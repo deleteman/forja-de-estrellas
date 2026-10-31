@@ -1,0 +1,431 @@
+// Planetas (sección 6 del GDD): el disco que se forma al encenderse una estrella de gas
+// enriquecido, la formación de los planetas, su tipo cuando la estrella cambia de fase, la
+// desintegración radiactiva y lo que los poderes de sistema les hacen. Nada aquí dibuja.
+//
+// Las órbitas son círculos fijos: un planeta solo guarda su distancia (UA) y un ángulo inicial;
+// la vista de sistema hace girar el ángulo con el tiempo. No hay gravedad entre planetas.
+import type { Rules } from '../rules/config';
+import { groupForZ } from '../rules/elements';
+import { CARBON_ELEMENTS, IRON_ELEMENTS } from '../rules/groups';
+import {
+  barsFromComposition,
+  isTemperate,
+  luminosityForMass,
+  luminosityForPhase,
+  normalizeBars,
+  orbitSlots,
+  planetClassAt,
+  planetCount,
+  planetTemp,
+  presentGroups,
+  type Bars,
+  type PlanetClass,
+  type PlanetFacts,
+} from '../rules/planets';
+import { classifyPlanet } from '../rules/planetTypes/registry';
+import { bodyMetallicity, displayName, isAliveStar, type Body } from './bodies';
+import { discoverFromFactory } from './ejecta';
+import { nextRandom } from './rng';
+import { emit, findBody, type World } from './state';
+
+/** Una línea del historial del planeta («deshelado en el año 4.100 millones»). */
+export interface PlanetHistory {
+  year: number;
+  kind: 'born' | 'type' | 'comet' | 'asteroid' | 'moon' | 'decay' | 'orbit' | 'heat';
+  /** Tipo nuevo, elemento regalado, escalones de calor... según `kind`. */
+  value?: string | number;
+  from?: string;
+}
+
+export interface Planet {
+  id: number;
+  hostId: number;
+  name: string;
+  cls: PlanetClass;
+  type: string;
+  /** Distancia a la estrella en UA. */
+  distance: number;
+  /** Ángulo con el que empezó su órbita (radianes). */
+  angle: number;
+  /** Brillo de la estrella al formarse (para la escala de la vista y los gigantes helados). */
+  baseLuminosity: number;
+  bars: Bars;
+  /** Elementos presentes (números atómicos). */
+  elements: number[];
+  /** Escalones de Calentar (+) y enfriar (−). */
+  heat: number;
+  moons: number;
+  /** Ya ha fabricado sus elementos por desintegración (lleva el icono radiactivo). */
+  radioactive: boolean;
+  /** Año desde el que tiene uranio y torio (cuenta atrás de la desintegración). */
+  uraniumSince: number | null;
+  bornYear: number;
+  /** Fase de la estrella la última vez que se miró (para saber qué cambió el tipo). */
+  hostPhase: string;
+  history: PlanetHistory[];
+}
+
+/** Disco que gira unos segundos antes de condensarse en planetas. */
+export interface Disk {
+  hostId: number;
+  count: number;
+  seconds: number;
+}
+
+const HISTORY_KEPT = 12;
+
+export function planetName(p: Planet): string {
+  return p.name || `Planeta ${p.id}`;
+}
+
+export function planetsOf(world: World, hostId: number): Planet[] {
+  return world.planets.filter((p) => p.hostId === hostId).sort((a, b) => a.distance - b.distance);
+}
+
+export function findPlanet(world: World, id: number): Planet | undefined {
+  return world.planets.find((p) => p.id === id);
+}
+
+function remember(p: Planet, entry: PlanetHistory): void {
+  p.history.push(entry);
+  if (p.history.length > HISTORY_KEPT) p.history.shift();
+}
+
+/** Lo que decide el tipo del planeta, con el brillo actual de su estrella. */
+export function planetFacts(p: Planet, host: Body, rules: Rules): PlanetFacts {
+  return {
+    cls: p.cls,
+    distanceAU: p.distance,
+    luminosity: luminosityForPhase(host.phase, host.mass, rules),
+    baseLuminosity: p.baseLuminosity,
+    heat: p.heat,
+    bars: p.bars,
+  };
+}
+
+/** Temperatura media (kelvin) y si está en la zona templada. */
+export function planetClimate(
+  p: Planet,
+  host: Body,
+  rules: Rules,
+): { tempK: number; temperate: boolean } {
+  const tempK = planetTemp(planetFacts(p, host, rules), rules);
+  return { tempK, temperate: isTemperate(tempK, rules) };
+}
+
+/**
+ * Al encenderse una estrella: si su gas tiene metales suficientes, se forma un disco
+ * (`disk_formed`) que en diskSeconds se condensa en planetas. Devuelve cuántos saldrán.
+ */
+export function startDisk(world: World, rules: Rules, star: Body): number {
+  if (!isAliveStar(star)) return 0;
+  const count = planetCount(bodyMetallicity(star), star.mass, rules);
+  if (count <= 0) return 0;
+  world.disks.push({ hostId: star.id, count, seconds: 0 });
+  emit(world, {
+    type: 'disk_formed',
+    id: star.id,
+    planets: count,
+    name: displayName(star),
+    x: star.x,
+    y: star.y,
+  });
+  return count;
+}
+
+/** Elementos ya descubiertos cuyo grupo está presente en la composición. */
+function elementsIn(world: World, comp: number[], rules: Rules): number[] {
+  const groups = new Set(presentGroups(comp, rules));
+  return Object.keys(world.discovered)
+    .map(Number)
+    .filter((z) => groups.has(groupForZ(z)))
+    .sort((a, b) => a - b);
+}
+
+/** Elige `count` de las órbitas posibles (con el generador del mundo), de dentro afuera. */
+function chooseDistances(world: World, rules: Rules, luminosity: number, count: number): number[] {
+  const slots = orbitSlots(luminosity, rules);
+  const order = slots.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(nextRandom(world.rng) * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  const jitter = rules.planets.spacingJitter;
+  return order
+    .slice(0, count)
+    .sort((a, b) => a - b)
+    .map((i) => slots[i]! * (1 + jitter * (nextRandom(world.rng) * 2 - 1)));
+}
+
+/** Condensa el disco: crea los planetas y emite `planet_born` por cada uno. */
+export function formPlanets(world: World, rules: Rules, star: Body, count: number): Planet[] {
+  const baseL = luminosityForMass(star.mass, rules);
+  const out: Planet[] = [];
+  for (const distance of chooseDistances(world, rules, baseL, count)) {
+    const cls = planetClassAt(distance, baseL, star.mass, rules);
+    const p: Planet = {
+      id: world.nextPlanetId++,
+      hostId: star.id,
+      name: '',
+      cls,
+      type: '',
+      distance,
+      angle: nextRandom(world.rng) * Math.PI * 2,
+      baseLuminosity: baseL,
+      bars: barsFromComposition(star.composition, cls, rules),
+      elements: elementsIn(world, star.composition, rules),
+      heat: 0,
+      moons: 0,
+      radioactive: false,
+      uraniumSince: null,
+      bornYear: world.year,
+      hostPhase: star.phase,
+      history: [],
+    };
+    p.type = classifyPlanet(planetFacts(p, star, rules), rules);
+    remember(p, { year: world.year, kind: 'born', value: p.type });
+    world.planets.push(p);
+    out.push(p);
+    const { temperate } = planetClimate(p, star, rules);
+    emit(world, {
+      type: 'planet_born',
+      id: p.id,
+      hostId: star.id,
+      planetType: p.type,
+      planetClass: cls,
+      temperate,
+      distance,
+      x: star.x,
+      y: star.y,
+    });
+  }
+  return out;
+}
+
+/** Los discos giran en segundos reales; al acabar, se condensan. */
+export function updateDisks(world: World, rules: Rules, seconds: number): void {
+  if (world.disks.length === 0) return;
+  world.disks = world.disks.filter((d) => {
+    const host = findBody(world, d.hostId);
+    if (!host) return false;
+    d.seconds += seconds;
+    if (d.seconds < rules.planets.diskSeconds) return true;
+    formPlanets(world, rules, host, d.count);
+    return false;
+  });
+}
+
+/**
+ * Recalcula el tipo con el brillo actual y emite `planet_type_changed` si cambia. `cause` es la
+ * fase nueva de la estrella (`red_giant`, `white_dwarf`...) o el poder que lo provocó.
+ */
+export function reclassify(
+  world: World,
+  rules: Rules,
+  p: Planet,
+  host: Body,
+  cause?: string,
+): boolean {
+  const phaseChanged = host.phase !== p.hostPhase;
+  p.hostPhase = host.phase;
+  const next = classifyPlanet(planetFacts(p, host, rules), rules);
+  if (next === p.type) return false;
+  const from = p.type;
+  p.type = next;
+  remember(p, { year: world.year, kind: 'type', value: next, from });
+  emit(world, {
+    type: 'planet_type_changed',
+    id: p.id,
+    hostId: host.id,
+    fromType: from,
+    planetType: next,
+    cause: cause ?? (phaseChanged ? host.phase : 'other'),
+    temperate: planetClimate(p, host, rules).temperate,
+    x: host.x,
+    y: host.y,
+  });
+  return true;
+}
+
+/** Quita un planeta y lo apunta en el diario. */
+export function destroyPlanet(
+  world: World,
+  p: Planet,
+  cause: string,
+  x?: number,
+  y?: number,
+): void {
+  world.planets = world.planets.filter((q) => q.id !== p.id);
+  emit(world, {
+    type: 'planet_destroyed',
+    id: p.id,
+    hostId: p.hostId,
+    planetType: p.type,
+    name: planetName(p),
+    cause,
+    x,
+    y,
+  });
+}
+
+/** Desintegración: un rocoso con uranio y torio fabrica polonio, radón... tras delayMy. */
+function updateDecay(world: World, rules: Rules, p: Planet, host: Body): void {
+  const d = rules.lateElements.decay;
+  if (!rules.laws.decay || p.radioactive || p.cls !== 'rocky') return;
+  if (!d.needs.every((z) => p.elements.includes(z))) {
+    p.uraniumSince = null;
+    return;
+  }
+  p.uraniumSince ??= world.year;
+  if (world.year - p.uraniumSince < d.delayMy * 1e6) return;
+  p.radioactive = true;
+  remember(p, { year: world.year, kind: 'decay' });
+  emit(world, {
+    type: 'decay_elements',
+    id: p.id,
+    hostId: host.id,
+    name: planetName(p),
+    x: host.x,
+    y: host.y,
+  });
+  const fresh = discoverFromFactory(world, rules, 'decay', [planetName(p)], host.x, host.y);
+  for (const z of fresh) if (!p.elements.includes(z)) p.elements.push(z);
+}
+
+/** Cada paso: planetas sin estrella se pierden, los demás miran su tipo y su uranio. */
+export function updatePlanets(world: World, rules: Rules): void {
+  for (const p of [...world.planets]) {
+    const host = findBody(world, p.hostId);
+    if (!host) {
+      destroyPlanet(world, p, 'host_lost');
+      continue;
+    }
+    reclassify(world, rules, p, host);
+    updateDecay(world, rules, p, host);
+  }
+}
+
+// ——— Lo que hacen los poderes de sistema ———
+
+function hostOf(world: World, p: Planet): Body | undefined {
+  return findBody(world, p.hostId);
+}
+
+/** Cometa de hielo: sube la barra de agua. */
+export function cometHit(world: World, rules: Rules, p: Planet): void {
+  const host = hostOf(world, p);
+  p.bars = normalizeBars({ ...p.bars, water: p.bars.water + rules.planets.cometWater });
+  remember(p, { year: world.year, kind: 'comet' });
+  emit(world, { type: 'comet_hit', id: p.id, hostId: p.hostId, x: host?.x, y: host?.y });
+  if (host) reclassify(world, rules, p, host, 'comet');
+}
+
+/** Asteroide de regalo: añade al planeta un elemento ya descubierto. */
+export function giftAsteroid(world: World, rules: Rules, p: Planet, z: number): boolean {
+  if (!world.discovered[z]) return false;
+  const host = hostOf(world, p);
+  if (!p.elements.includes(z)) {
+    p.elements.push(z);
+    p.elements.sort((a, b) => a - b);
+  }
+  const amount = rules.planets.asteroidAmount;
+  const bars = { ...p.bars };
+  const g = groupForZ(z);
+  if (CARBON_ELEMENTS.includes(z)) bars.carbon += amount;
+  else if (IRON_ELEMENTS.includes(z) || g >= 5) bars.iron += amount;
+  else if (g === 4 || g === 2) bars.rock += amount;
+  else if (g === 3) bars.water += amount;
+  else bars.gases += amount;
+  p.bars = normalizeBars(bars);
+  remember(p, { year: world.year, kind: 'asteroid', value: z });
+  emit(world, { type: 'asteroid_gift', id: p.id, hostId: p.hostId, z, x: host?.x, y: host?.y });
+  if (host) reclassify(world, rules, p, host, 'asteroid');
+  return true;
+}
+
+/** Calentar (+1) o enfriar (−1) un escalón. */
+export function heatPlanet(world: World, rules: Rules, p: Planet, dir: 1 | -1): void {
+  const host = hostOf(world, p);
+  p.heat += dir;
+  remember(p, { year: world.year, kind: 'heat', value: p.heat });
+  emit(world, { type: 'planet_heated', id: p.id, heat: p.heat, x: host?.x, y: host?.y });
+  if (host) reclassify(world, rules, p, host, dir > 0 ? 'heat' : 'cool');
+}
+
+export type MoveOutcome = 'moved' | 'ejected' | 'moon' | 'merged';
+
+/**
+ * Empujar un planeta a otra órbita. Más allá de ejectAU × √L sale despedido (`planet_ejected`).
+ * Si su nueva órbita cae sobre la de otro planeta, chocan: dos rocosos dejan una luna
+ * (`moon_formed`) en el que recibe el golpe; si no, el mayor se traga al otro.
+ */
+export function movePlanet(world: World, rules: Rules, p: Planet, distance: number): MoveOutcome {
+  const host = hostOf(world, p);
+  const scale = Math.sqrt(Math.max(p.baseLuminosity, 1e-9));
+  if (distance > rules.planets.ejectAU * scale) {
+    world.planets = world.planets.filter((q) => q.id !== p.id);
+    emit(world, {
+      type: 'planet_ejected',
+      id: p.id,
+      hostId: p.hostId,
+      planetType: p.type,
+      name: planetName(p),
+      x: host?.x,
+      y: host?.y,
+    });
+    return 'ejected';
+  }
+  const target = world.planets.find(
+    (q) =>
+      q.id !== p.id &&
+      q.hostId === p.hostId &&
+      Math.abs(Math.log(distance / q.distance)) < rules.planets.collisionGap,
+  );
+  if (target) {
+    if (p.cls === 'rocky' && target.cls === 'rocky') {
+      target.moons++;
+      remember(target, { year: world.year, kind: 'moon' });
+      destroyPlanet(world, p, 'collision', host?.x, host?.y);
+      emit(world, {
+        type: 'moon_formed',
+        id: target.id,
+        hostId: target.hostId,
+        moons: target.moons,
+        x: host?.x,
+        y: host?.y,
+      });
+      return 'moon';
+    }
+    const [big, small] = target.cls === 'giant' || p.cls !== 'giant' ? [target, p] : [p, target];
+    if (big === p) p.distance = target.distance;
+    destroyPlanet(world, small, 'collision', host?.x, host?.y);
+    return 'merged';
+  }
+  p.distance = Math.max(distance, 1e-3);
+  remember(p, { year: world.year, kind: 'orbit', value: p.distance });
+  if (host) reclassify(world, rules, p, host, 'orbit');
+  return 'moved';
+}
+
+/** Tira el planeta al agujero negro más cercano a su estrella. False si no hay ninguno. */
+export function throwIntoBlackHole(world: World, p: Planet): boolean {
+  const host = hostOf(world, p);
+  const holes = world.bodies.filter((b) => b.phase === 'black_hole');
+  if (holes.length === 0) return false;
+  const hx = host?.x ?? 0;
+  const hy = host?.y ?? 0;
+  holes.sort((a, b) => Math.hypot(a.x - hx, a.y - hy) - Math.hypot(b.x - hx, b.y - hy));
+  const bh = holes[0]!;
+  destroyPlanet(world, p, 'black_hole', bh.x, bh.y);
+  return true;
+}
+
+/** Pone nombre a un planeta (`planet_named`). */
+export function namePlanet(world: World, p: Planet, name: string): boolean {
+  const clean = name.trim().slice(0, 24);
+  if (!clean || clean === p.name) return false;
+  p.name = clean;
+  const host = hostOf(world, p);
+  emit(world, { type: 'planet_named', id: p.id, name: clean, x: host?.x, y: host?.y });
+  return true;
+}

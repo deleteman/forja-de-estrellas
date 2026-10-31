@@ -1,0 +1,19 @@
+{
+  "types": {
+    "rocky":     { "label": "Rocoso",          "color": "#9a8a7a" },
+    "ocean":     { "label": "Oceánico",        "color": "#3a8aff" },
+    "lava":      { "label": "Mundo de lava",   "color": "#ff4a2a" },
+    "snowball":  { "label": "Bola de nieve",   "color": "#cfe8ff" },
+    "iron":      { "label": "Planeta de hierro", "color": "#a8acb8" },
+    "carbon":    { "label": "Planeta de carbono", "color": "#2a2a34" },
+    "gas_giant": { "label": "Gigante gaseoso", "color": "#e0a050" },
+    "ice_giant": { "label": "Gigante helado",  "color": "#6ad8d0" }
+  },
+  "bars": {
+    "iron":   { "label": "Hierro", "color": "#a8acb8" },
+    "rock":   { "label": "Roca",   "color": "#9a7a5a" },
+    "water":  { "label": "Agua",   "color": "#3a8aff" },
+    "gases":  { "label": "Gases",  "color": "#e0a050" },
+    "carbon": { "label": "Carbono", "color": "#6a6a80" }
+  }
+}

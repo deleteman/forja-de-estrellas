@@ -1,5 +1,6 @@
 // Efectos que reaccionan a los eventos del diario: onda expansiva y destello de la supernova,
-// destello dorado de la kilonova, nebulosa de colores, sacudida de las ondas gravitatorias.
+// destello dorado de la kilonova, nebulosa de colores, sacudida de las ondas gravitatorias y el
+// disco de polvo que gira antes de condensarse en planetas.
 // Solo dibujan: la simulación ya ha hecho su trabajo cuando llegan.
 import type { Rules } from '../rules/config';
 import { ejectaRadius, factory } from '../rules/nucleosynthesis';
@@ -37,12 +38,23 @@ const PARTICLES: Record<string, readonly string[]> = {
   tidal_disruption: ['#ffb060', '#ff7a4a', '#ffe0b0'],
 };
 
+/** Disco protoplanetario: anillo aplanado que gira y se va apretando. */
+interface DiskFx {
+  x: number;
+  y: number;
+  t: number;
+  duration: number;
+}
+
+const DISK_COLORS = ['#d8b070', '#a08060', '#fff0c0'];
+
 /** Radio mínimo (celdas) con que se dibuja una nebulosa planetaria. */
 const NEBULA_MIN_CELLS = 8;
 
 export class Effects {
   private rings: Ring[] = [];
   private particles: Particle[] = [];
+  private disks: DiskFx[] = [];
   private flash = { color: '#ffffff', t: 1, duration: 0.25, strength: 0 };
   private shake = { t: 0, amount: 0 };
   private seed = 1;
@@ -109,6 +121,9 @@ export class Effects {
       case 'tidal_disruption':
         this.burst(x, y, 30, 'tidal_disruption', 0.08);
         break;
+      case 'disk_formed':
+        this.disks.push({ x, y, t: 0, duration: this.rules.planets.diskSeconds });
+        break;
       case 'star_born':
         this.rings.push({ x, y, radius: 2.5, colors: ['#ffffff'], t: 0, duration: 0.4, thick: 1 });
         break;
@@ -140,6 +155,8 @@ export class Effects {
   }
 
   update(dt: number): void {
+    for (const d of this.disks) d.t += dt;
+    this.disks = this.disks.filter((d) => d.t < d.duration);
     for (const r of this.rings) r.t += dt;
     this.rings = this.rings.filter((r) => r.t < r.duration);
     for (const p of this.particles) {
@@ -154,6 +171,26 @@ export class Effects {
     this.shake.t = Math.max(0, this.shake.t - dt);
   }
 
+  private drawDisk(ctx: CanvasRenderingContext2D, camera: Camera, d: DiskFx): void {
+    const k = d.t / d.duration;
+    const [sx, sy] = camera.toScreen(d.x, d.y);
+    const radius = (3 + 6 * (1 - k)) * camera.zoom;
+    const n = 40;
+    ctx.globalAlpha = 0.9 - 0.5 * k;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + d.t * 3;
+      const rr = radius * (0.6 + (0.4 * ((i * 7) % 5)) / 4);
+      ctx.fillStyle = DISK_COLORS[i % DISK_COLORS.length]!;
+      ctx.fillRect(
+        Math.round(sx + Math.cos(a) * rr),
+        Math.round(sy + Math.sin(a) * rr * 0.35),
+        1,
+        1,
+      );
+    }
+    ctx.globalAlpha = 1;
+  }
+
   /** Desplazamiento de pantalla para la sacudida (en píxeles). */
   shakeOffset(time: number): [number, number] {
     if (this.shake.t <= 0) return [0, 0];
@@ -162,6 +199,7 @@ export class Effects {
   }
 
   draw(ctx: CanvasRenderingContext2D, camera: Camera): void {
+    for (const d of this.disks) this.drawDisk(ctx, camera, d);
     for (const r of this.rings) {
       const k = r.t / r.duration;
       const [sx, sy] = camera.toScreen(r.x, r.y);

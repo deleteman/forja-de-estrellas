@@ -123,7 +123,7 @@ export function drawSideButtons(
 
 export const SHEET = { x: VIEW_W - MIN_BUTTON - 4 - 144, y: 46, w: 142 };
 
-function sheetFrame(
+export function sheetFrame(
   ctx: CanvasRenderingContext2D,
   ui: UiFrame,
   title: string,
@@ -140,7 +140,13 @@ function sheetFrame(
   return { x: r.x + 6, y: r.y + 20 };
 }
 
-function row(ctx: CanvasRenderingContext2D, x: number, y: number, label: string, value: string) {
+export function row(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  label: string,
+  value: string,
+) {
   drawText(ctx, label, x, y, THEME.dim);
   drawText(ctx, value, x + 24, y, THEME.text);
 }
@@ -149,7 +155,7 @@ export function drawStarSheet(
   ctx: CanvasRenderingContext2D,
   ui: UiFrame,
   body: Body,
-  actions: { onClose(): void; onName(): void },
+  actions: { onClose(): void; onName(): void; onSystem(): void },
 ): void {
   const rows = 6;
   const h = 20 + rows * 9 + MIN_BUTTON + 6;
@@ -169,6 +175,9 @@ export function drawStarSheet(
   const btn = { x: SHEET.x + 6, y: y + rows * 9 + 2, w: 64, h: MIN_BUTTON };
   drawButton(ctx, btn, { icon: 'name', label: 'Nombrar' });
   ui.button({ ...btn, id: 'sheet:name', onPress: actions.onName });
+  const sys = { ...btn, x: btn.x + btn.w + 2 };
+  drawButton(ctx, sys, { icon: 'lens', label: 'Sistema' });
+  ui.button({ ...sys, id: 'sheet:system', onPress: actions.onSystem });
 }
 
 export function drawGasSheet(

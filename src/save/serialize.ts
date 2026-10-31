@@ -4,9 +4,10 @@ import type { Rules } from '../rules/config';
 import type { TrackerState } from '../achievements/tracker';
 import type { Body } from '../sim/bodies';
 import { createGas, markActive } from '../sim/gas';
-import type { World } from '../sim/state';
+import type { Disk, Planet } from '../sim/planets';
+import type { LateEvent, World } from '../sim/state';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface SaveData {
   version: number;
@@ -29,10 +30,26 @@ interface SavedWorld {
   discovered: World['discovered'];
   attractions: World['attractions'];
   cannibals: string[];
+  planets: Planet[];
+  nextPlanetId: number;
+  disks: Disk[];
+  late: LateEvent[];
 }
 
-/** Migraciones: de la versión N a la N+1. Vacío mientras solo exista la versión 1. */
-const MIGRATIONS: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {};
+type RawSave = Record<string, unknown>;
+
+/** Migraciones: de la versión N a la N+1. */
+export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
+  // 1 → 2 (fase 3): llegan los planetas, los discos y los sucesos con fecha.
+  1: (old) => {
+    const world = { ...(old.world as RawSave) };
+    world.planets = [];
+    world.nextPlanetId = 1;
+    world.disks = [];
+    world.late = [];
+    return { ...old, version: 2, world };
+  },
+};
 
 /** Cuántos eventos del diario se guardan (el diario completo puede ser grande). */
 const JOURNAL_SAVED = 300;
@@ -78,6 +95,10 @@ export function serialize(
       discovered: world.discovered,
       attractions: world.attractions,
       cannibals: world.cannibals,
+      planets: world.planets,
+      nextPlanetId: world.nextPlanetId,
+      disks: world.disks,
+      late: world.late,
     },
     tracker,
     speedIndex,
@@ -127,6 +148,10 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       discovered: w.discovered ?? {},
       attractions: w.attractions ?? [],
       cannibals: w.cannibals ?? [],
+      planets: w.planets ?? [],
+      nextPlanetId: w.nextPlanetId ?? 1,
+      disks: w.disks ?? [],
+      late: w.late ?? [],
     };
     if (!Array.isArray(world.bodies) || typeof world.year !== 'number') return null;
     return {

@@ -1,0 +1,123 @@
+// Logros D (planetas) y el resto de C natural, evaluados sobre diarios sintéticos.
+import { describe, expect, it } from 'vitest';
+import achievementsJson from '../data/achievements.json';
+import { AchievementTracker, type AchievementDef } from '../src/achievements/tracker';
+import type { SimEvent } from '../src/sim/events';
+
+const defs = achievementsJson as AchievementDef[];
+
+function tracker(counts: Record<string, number> = {}) {
+  return new AchievementTracker(defs, {
+    count: (n) => counts[n] ?? 0,
+    state: () => 0,
+  });
+}
+
+const ev = (type: string, data: Record<string, unknown> = {}, year = 0): SimEvent => ({
+  type,
+  year,
+  ...data,
+});
+const born = (planetType: string, extra: Record<string, unknown> = {}) =>
+  ev('planet_born', { planetType, planetClass: 'rocky', temperate: false, ...extra });
+const changed = (fromType: string, planetType: string, cause: string, extra = {}) =>
+  ev('planet_type_changed', { fromType, planetType, cause, temperate: false, ...extra });
+
+function unlockedBy(events: SimEvent[], counts: Record<string, number> = {}): string[] {
+  const t = tracker(counts);
+  for (const e of events) t.onEvent(e);
+  t.check();
+  return t.unlockedList.map((u) => u.def.id);
+}
+
+describe('logros D: cada uno salta con su evento', () => {
+  it.each([
+    ['polvo_de_estrellas', [born('rocky')]],
+    ['roca_firme', [born('lava')]],
+    ['rey_de_los_planetas', [born('gas_giant', { planetClass: 'giant' })]],
+    ['rey_de_los_planetas', [changed('ice_giant', 'gas_giant', 'other')]],
+    ['ricitos_de_oro', [born('rocky', { temperate: true })]],
+    ['ricitos_de_oro', [changed('snowball', 'rocky', 'heat', { temperate: true })]],
+    ['agua', [born('ocean', { temperate: true })]],
+    ['agua', [changed('rocky', 'ocean', 'comet')]],
+    ['infierno', [changed('ocean', 'lava', 'red_giant')]],
+    ['bola_de_nieve', [born('snowball')]],
+    ['deshielo', [changed('snowball', 'lava', 'red_giant')]],
+    ['diamante', [born('carbon')]],
+    ['corazon_de_metal', [born('iron')]],
+    ['sistema_completo', [ev('disk_formed', { planets: 8 })]],
+    ['vagabundo', [ev('planet_ejected')]],
+    ['luna', [ev('moon_formed')]],
+  ])('%s', (id, events) => {
+    expect(unlockedBy(events)).toContain(id);
+  });
+
+  it('hay 13 logros D y solo Diamante es oculto', () => {
+    const d = defs.filter((x) => x.category === 'D');
+    expect(d).toHaveLength(13);
+    expect(d.filter((x) => x.hidden).map((x) => x.id)).toEqual(['diamante']);
+  });
+
+  it('deshelar con Calentar no cuenta como Deshielo: tiene que hincharse la estrella', () => {
+    expect(unlockedBy([changed('snowball', 'rocky', 'heat')])).not.toContain('deshielo');
+  });
+
+  it('un gigante no es Roca firme y un sistema de 7 no es Sistema completo', () => {
+    const ids = unlockedBy([
+      born('gas_giant', { planetClass: 'giant' }),
+      ev('disk_formed', { planets: 7 }),
+    ]);
+    expect(ids).not.toContain('roca_firme');
+    expect(ids).not.toContain('sistema_completo');
+  });
+
+  it('Agua desbloquea el Cometa y Roca firme el Asteroide', () => {
+    const t = tracker();
+    t.onEvent(born('ocean', { temperate: true }));
+    expect(t.hasReward('power:comet')).toBe(true);
+    expect(t.hasReward('power:asteroid')).toBe(true);
+  });
+});
+
+describe('logros C del resto de la tabla natural', () => {
+  const elements = (zs: number[]) => zs.map((z) => ev('element_discovered', { z }));
+
+  it('La fila de arriba pide los tres: litio, berilio y boro', () => {
+    expect(unlockedBy(elements([3, 4]))).not.toContain('la_fila_de_arriba');
+    expect(unlockedBy(elements([3, 4, 5]))).toContain('la_fila_de_arriba');
+  });
+
+  it('Fugaz es tocar el tecnecio; el prometio no vale', () => {
+    expect(unlockedBy([ev('ephemeral_seen', { z: 61 })])).not.toContain('fugaz');
+    expect(unlockedBy([ev('ephemeral_seen', { z: 43 })])).toContain('fugaz');
+  });
+
+  it('Radiactivo pide radio, radón, polonio, francio y astato', () => {
+    expect(unlockedBy(elements([84, 85, 86, 87]))).not.toContain('radiactivo');
+    expect(unlockedBy(elements([84, 85, 86, 87, 88]))).toContain('radiactivo');
+  });
+
+  it('Tierras raras pide los 15 lantánidos (también el prometio)', () => {
+    const lanthanides = Array.from({ length: 15 }, (_, i) => 57 + i);
+    expect(unlockedBy(elements(lanthanides.filter((z) => z !== 61)))).not.toContain(
+      'tierras_raras',
+    );
+    expect(unlockedBy(elements(lanthanides))).toContain('tierras_raras');
+  });
+
+  it('Muy nobles pide los seis gases nobles naturales (el radón sale de un planeta)', () => {
+    expect(unlockedBy(elements([2, 10, 18, 36, 54]))).not.toContain('muy_nobles');
+    expect(unlockedBy(elements([2, 10, 18, 36, 54, 86]))).toContain('muy_nobles');
+  });
+
+  it('Todo lo natural salta con 92 elementos', () => {
+    expect(unlockedBy([], { elements: 91 })).not.toContain('todo_lo_natural');
+    expect(unlockedBy([], { elements: 92 })).toContain('todo_lo_natural');
+  });
+
+  it('hay 12 logros C (los 14 menos los dos sintéticos) y Fugaz es oculto', () => {
+    const c = defs.filter((x) => x.category === 'C');
+    expect(c).toHaveLength(12);
+    expect(c.filter((x) => x.hidden).map((x) => x.id)).toEqual(['fugaz']);
+  });
+});

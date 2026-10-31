@@ -16,6 +16,72 @@ export interface Factory {
   yields: Record<string, number>;
   /** Radio del gas expulsado, en celdas: base + perSolar × masa, hasta max. */
   radius: { base: number; perSolar: number; max: number };
+  /** Parte del CNO fabricado que es carbono (el resto, oxígeno y nitrógeno). */
+  carbonShare?: number;
+  /** Parte del neón–hierro fabricado que es hierro (el resto, roca). */
+  ironShare?: number;
+}
+
+/** Números de los planetas (sección 6 del GDD). Distancias en UA, temperaturas en kelvin. */
+export interface PlanetRules {
+  /** Metalicidad mínima del gas para que haya disco y planetas. */
+  minMetallicity: number;
+  maxCount: number;
+  /** Zona templada: entre habitable[0] × √L y habitable[1] × √L. */
+  habitable: number[];
+  /** Línea de hielo: iceLine × √L. */
+  iceLine: number;
+  /** Metalicidad con la que sale el número máximo de planetas. */
+  fullMetallicity: number;
+  /** Las estrellas de menos de 1 sol tienen menos planetas: × masa ^ countMassExponent. */
+  countMassExponent: number;
+  /** Las órbitas se reparten en progresión geométrica entre innerAU y outerAU (× √L). */
+  innerAU: number;
+  outerAU: number;
+  spacingJitter: number;
+  /** Fuera de la línea de hielo salen gigantes si la estrella tiene al menos esta masa. */
+  giantMinMass: number;
+  /** Más allá de iceGiantFactor × línea de hielo, el gigante es helado. */
+  iceGiantFactor: number;
+  /** Segundos reales que gira el disco antes de condensarse en planetas. */
+  diskSeconds: number;
+  /** Brillo L = M ^ luminosityExponent. */
+  luminosityExponent: number;
+  /** La gigante roja multiplica su brillo por esto. */
+  redGiantBrightness: number;
+  /** Brillo fijo de una enana blanca y de los demás cadáveres. */
+  whiteDwarfLuminosity: number;
+  remnantLuminosity: number;
+  /** T = equilibriumK × L ^ 0,25 / √d. */
+  equilibriumK: number;
+  /** A partir de lavaK un rocoso es de lava; por debajo de snowK, bola de nieve. */
+  lavaK: number;
+  snowK: number;
+  /** Fracción de agua mínima para ser oceánico. */
+  oceanWater: number;
+  /** Planeta de hierro si hierro ≥ ironRatio × roca. */
+  ironRatio: number;
+  /** Cuánto hidrógeno y helio retiene un planeta rocoso. */
+  rockyGasRetention: number;
+  /** Un grupo cuenta como presente si es al menos esta fracción de los metales del planeta. */
+  elementPresence: number;
+  /** Agua que añade un cometa, cuánto aporta un asteroide y kelvin de cada escalón de calor. */
+  cometWater: number;
+  asteroidAmount: number;
+  heatStepK: number;
+  /** Más allá de ejectAU × √L un planeta sale despedido del sistema. */
+  ejectAU: number;
+  /** Dos órbitas más cerca que este margen (en logaritmo de la distancia) chocan. */
+  collisionGap: number;
+  /** Vueltas por segundo de la órbita más interior en la vista de sistema. */
+  orbitSpeed: number;
+}
+
+/** Elementos que aparecen tarde: rayos cósmicos, desintegración y efímeros. */
+export interface LateElementRules {
+  cosmicRays: { after: string[]; delayMy: number };
+  decay: { delayMy: number; needs: number[] };
+  ephemeral: { elements: number[]; delaySeconds: number; seconds: number };
 }
 
 export interface Rules {
@@ -102,7 +168,8 @@ export interface Rules {
     directCollapse: number;
     flare: { everyMyMin: number; everyMyMax: number; radiusAU: number };
   };
-  planets: { minMetallicity: number; maxCount: number; habitable: number[]; iceLine: number };
+  lateElements: LateElementRules;
+  planets: PlanetRules;
   life: {
     stableMy: number;
     supernovaDangerCells: number;

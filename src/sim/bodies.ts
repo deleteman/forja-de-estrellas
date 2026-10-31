@@ -43,8 +43,10 @@ export interface Body {
   name: string;
   /** 1 = nacida de gas primordial; 3 = como nuestro Sol. */
   generation: number;
-  /** Gas del que nació (8 grupos + linaje, en densidad). Decide su metalicidad y sus planetas. */
+  /** Gas del que nació (8 grupos + marcas, en densidad). Decide su metalicidad y sus planetas. */
   composition: Composition;
+  /** Ya se tocó el elemento efímero de esta gigante roja (solo cuenta una vez). */
+  ephemeralSeen?: boolean;
 }
 
 export interface StarSpec {

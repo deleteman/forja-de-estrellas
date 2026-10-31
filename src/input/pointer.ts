@@ -3,7 +3,7 @@
 import { bodyAt, currentRadius, type Body } from '../sim/bodies';
 import type { Camera } from '../render/camera';
 import { VIEW_H, VIEW_W } from '../render/screen';
-import type { UiFrame } from '../render/ui/widgets';
+import type { Draggable, UiFrame } from '../render/ui/widgets';
 import type { Gesture, Power, PowerEnv } from './powers/types';
 
 /** Movimiento (píxeles de canvas) por debajo del cual un gesto sigue contando como toque. */
@@ -12,6 +12,8 @@ const TAP_MOVE = 4;
 const TAP_MS = 280;
 /** Tolerancia para acertar a un cuerpo con el dedo, en píxeles de canvas. */
 const HIT_PX = 8;
+/** Dos toques sobre el mismo cuerpo en menos de esto son un doble toque. */
+const DOUBLE_TAP_MS = 350;
 
 export interface InputHost {
   ui: UiFrame;
@@ -24,11 +26,14 @@ export interface InputHost {
   onPointerDown(): void;
   /** Toque corto sobre un cuerpo, antes de que actúe el poder. */
   onBodyTap(body: Body): void;
+  /** Doble toque sobre un cuerpo (entrar en su sistema). */
+  onBodyDoubleTap(body: Body): void;
   /** ¿Hay una pantalla encima del mapa? Entonces el mapa no recibe gestos. */
   modal(): boolean;
 }
 
-type Mode = 'idle' | 'button' | 'swallow' | 'pending' | 'gesture' | 'pinch' | 'pan' | 'ignore';
+type Mode =
+  'idle' | 'button' | 'drag' | 'swallow' | 'pending' | 'gesture' | 'pinch' | 'pan' | 'ignore';
 
 interface Ptr {
   sx: number;
@@ -46,6 +51,9 @@ export class PointerInput {
   private gesturePower: Power | null = null;
   private pendingBody: Body | null = null;
   private pinch = { dist: 1, midX: 0, midY: 0, zoom: 1 };
+  private dragged: Draggable | null = null;
+  private dragMoved = false;
+  private lastTap = { id: -1, t: 0 };
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -113,6 +121,13 @@ export class PointerInput {
       this.buttonId = button.id;
       return;
     }
+    const draggable = this.host.ui.draggableAt(sx, sy);
+    if (draggable) {
+      this.mode = 'drag';
+      this.dragged = draggable;
+      this.dragMoved = false;
+      return;
+    }
     if (this.host.ui.covers(sx, sy)) {
       this.mode = 'swallow';
       return;
@@ -173,6 +188,10 @@ export class PointerInput {
           this.gesture.y = wy;
         }
         break;
+      case 'drag':
+        if (Math.hypot(sx - p.startSx, sy - p.startSy) > TAP_MOVE) this.dragMoved = true;
+        if (this.dragMoved) this.dragged?.onDrag?.(sx, sy);
+        break;
       case 'pinch':
         this.updatePinch();
         break;
@@ -200,12 +219,20 @@ export class PointerInput {
       if (this.mode === 'button') {
         const b = this.host.ui.buttonAt(sx, sy);
         if (b && b.id === this.buttonId) b.onPress();
+      } else if (this.mode === 'drag' && this.dragged) {
+        if (this.dragMoved) this.dragged.onDrop?.(sx, sy);
+        else this.dragged.onTap();
       } else if (this.mode === 'pending') {
         const power = this.host.power();
         if (this.pendingBody) {
-          this.host.onBodyTap(this.pendingBody);
-          if (power.tapBody && this.host.canUse(power)) power.tapBody(env, this.pendingBody);
-          else env.openSheet(this.pendingBody);
+          const body = this.pendingBody;
+          const now = performance.now();
+          const double = this.lastTap.id === body.id && now - this.lastTap.t < DOUBLE_TAP_MS;
+          this.lastTap = double ? { id: -1, t: 0 } : { id: body.id, t: now };
+          this.host.onBodyTap(body);
+          if (double) this.host.onBodyDoubleTap(body);
+          else if (power.tapBody && this.host.canUse(power)) power.tapBody(env, body);
+          else env.openSheet(body);
         } else if (power.tapEmpty && this.host.canUse(power)) {
           const [wx, wy] = this.host.camera.toWorld(sx, sy);
           power.tapEmpty(env, wx, wy);
@@ -215,6 +242,7 @@ export class PointerInput {
     this.finishGesture();
     this.mode = 'idle';
     this.pendingBody = null;
+    this.dragged = null;
   }
 
   private finishGesture(): void {

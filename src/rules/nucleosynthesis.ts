@@ -2,7 +2,16 @@
 // composición del gas que expulsa una estrella al morir. Funciones puras.
 import type { Factory, Rules } from './config';
 import type { ElementInfo } from './elements';
-import { GROUPS, GROUP_COUNT, COMPOSITION_LENGTH, LINEAGE } from './groups';
+import {
+  CARBON,
+  CNO_GROUP,
+  COMPOSITION_LENGTH,
+  GROUPS,
+  GROUP_COUNT,
+  IRON,
+  LINEAGE,
+  NE_FE_GROUP,
+} from './groups';
 
 export function factory(rules: Rules, id: string): Factory {
   const f = rules.nucleosynthesis[id];
@@ -22,23 +31,40 @@ export function ejectaRadius(f: Factory, massSolar: number): number {
   return Math.min(f.radius.max, f.radius.base + f.radius.perSolar * massSolar);
 }
 
+/** Qué parte de lo fabricado es carbono (del CNO) y qué parte es hierro (del neón–hierro). */
+export interface Shares {
+  carbon?: number;
+  iron?: number;
+}
+
+/** Las proporciones de una fábrica de rules.json. */
+export function factoryShares(f: Factory): Shares {
+  return { carbon: f.carbonShare ?? 0, iron: f.ironShare ?? 0 };
+}
+
 /**
  * Composición del gas expulsado: la de la estrella, escalada a `amount`, con una parte del
  * hidrógeno (y si no llega, del helio) convertida en los grupos de `yields`. La suma se conserva.
- * Si la estrella era de segunda generación o más, todo lo expulsado lleva la marca de linaje.
+ * Las marcas de carbono y hierro se heredan en proporción y crecen con lo fabricado según
+ * `shares`. Si la estrella era de segunda generación o más, todo lo expulsado lleva la marca de
+ * linaje.
  */
 export function ejectaComposition(
   starComposition: number[],
   amount: number,
   yields: Record<string, number>,
   generation: number,
+  shares: Shares = {},
 ): number[] {
   const out = new Array<number>(COMPOSITION_LENGTH).fill(0);
   let total = 0;
   for (let g = 0; g < GROUP_COUNT; g++) total += starComposition[g] ?? 0;
   if (amount <= 0) return out;
   if (total > 0) {
-    for (let g = 0; g < GROUP_COUNT; g++) out[g] = ((starComposition[g] ?? 0) / total) * amount;
+    const k = amount / total;
+    for (let g = 0; g < GROUP_COUNT; g++) out[g] = (starComposition[g] ?? 0) * k;
+    out[CARBON] = (starComposition[CARBON] ?? 0) * k;
+    out[IRON] = (starComposition[IRON] ?? 0) * k;
   } else {
     out[0] = amount * 0.75;
     out[1] = amount * 0.25;
@@ -47,12 +73,16 @@ export function ejectaComposition(
     const g = GROUPS.indexOf(name as (typeof GROUPS)[number]);
     if (g < 0) throw new Error(`Grupo desconocido en yields: ${name}`);
     let want = amount * fraction;
+    let made = 0;
     for (const from of [0, 1]) {
       const take = Math.min(want, out[from]!);
       out[from]! -= take;
       out[g]! += take;
       want -= take;
+      made += take;
     }
+    if (g === CNO_GROUP) out[CARBON]! += made * (shares.carbon ?? 0);
+    if (g === NE_FE_GROUP) out[IRON]! += made * (shares.iron ?? 0);
   }
   if (generation >= 2) out[LINEAGE] = amount;
   return out;

@@ -278,5 +278,195 @@
     "hidden": false,
     "unlocks": [],
     "when": {"count": "elements", "gte": 59}
+  },
+  {
+    "id": "la_fila_de_arriba", "category": "C", "name": "La fila de arriba",
+    "how": "Consigue litio, berilio y boro",
+    "hint": "No hagas nada: espera después de una gran explosión",
+    "lesson": "Se hacen en el espacio, por rayos cósmicos, no en estrellas",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"all": [{"event": "element_discovered", "where": {"z": 3}}, {"event": "element_discovered", "where": {"z": 4}}, {"event": "element_discovered", "where": {"z": 5}}]}
+  },
+  {
+    "id": "fugaz", "category": "C", "name": "Fugaz",
+    "how": "Toca el tecnecio mientras parpadea en una gigante roja",
+    "hint": "",
+    "lesson": "No tiene isótopos estables: desaparece solo",
+    "points": 3,
+    "hidden": true,
+    "unlocks": [],
+    "when": {"event": "ephemeral_seen", "where": {"z": 43}}
+  },
+  {
+    "id": "radiactivo", "category": "C", "name": "Radiactivo",
+    "how": "Radio, radón, polonio, francio y astato por desintegración",
+    "hint": "Un planeta rocoso con uranio y torio, y paciencia",
+    "lesson": "El uranio se convierte poco a poco en otros elementos",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"all": [{"event": "element_discovered", "where": {"z": 88}}, {"event": "element_discovered", "where": {"z": 86}}, {"event": "element_discovered", "where": {"z": 84}}, {"event": "element_discovered", "where": {"z": 87}}, {"event": "element_discovered", "where": {"z": 85}}]}
+  },
+  {
+    "id": "tierras_raras", "category": "C", "name": "Tierras raras",
+    "how": "Consigue los 15 lantánidos",
+    "hint": "Hace falta un choque muy violento... y estar atento a una gigante roja",
+    "lesson": "Están en los imanes y las pantallas de los móviles",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"all": [{"event": "element_discovered", "where": {"z": 57}}, {"event": "element_discovered", "where": {"z": 58}}, {"event": "element_discovered", "where": {"z": 59}}, {"event": "element_discovered", "where": {"z": 60}}, {"event": "element_discovered", "where": {"z": 61}}, {"event": "element_discovered", "where": {"z": 62}}, {"event": "element_discovered", "where": {"z": 63}}, {"event": "element_discovered", "where": {"z": 64}}, {"event": "element_discovered", "where": {"z": 65}}, {"event": "element_discovered", "where": {"z": 66}}, {"event": "element_discovered", "where": {"z": 67}}, {"event": "element_discovered", "where": {"z": 68}}, {"event": "element_discovered", "where": {"z": 69}}, {"event": "element_discovered", "where": {"z": 70}}, {"event": "element_discovered", "where": {"z": 71}}]}
+  },
+  {
+    "id": "muy_nobles", "category": "C", "name": "Muy nobles",
+    "how": "Los seis gases nobles naturales",
+    "hint": "Uno de ellos sale de dentro de un planeta",
+    "lesson": "No reaccionan con casi nada",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"all": [{"event": "element_discovered", "where": {"z": 2}}, {"event": "element_discovered", "where": {"z": 10}}, {"event": "element_discovered", "where": {"z": 18}}, {"event": "element_discovered", "where": {"z": 36}}, {"event": "element_discovered", "where": {"z": 54}}, {"event": "element_discovered", "where": {"z": 86}}]}
+  },
+  {
+    "id": "todo_lo_natural", "category": "C", "name": "Todo lo natural",
+    "how": "Consigue 92 elementos",
+    "hint": "Todas las muertes de estrella, rayos cósmicos y planetas radiactivos",
+    "lesson": "Los que existen sin laboratorio",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"count": "elements", "gte": 92}
+  },
+  {
+    "id": "polvo_de_estrellas", "category": "D", "name": "Polvo de estrellas",
+    "how": "Tu primer planeta",
+    "hint": "Enciende una estrella en gas con restos de otras estrellas",
+    "lesson": "Los planetas se hacen con los restos de estrellas muertas",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "planet_born"}
+  },
+  {
+    "id": "roca_firme", "category": "D", "name": "Roca firme",
+    "how": "Un planeta rocoso",
+    "hint": "Hace falta gas con restos de una explosión",
+    "lesson": "Hace falta silicio, hierro y magnesio en el gas",
+    "points": 1,
+    "hidden": false,
+    "unlocks": ["power:asteroid"],
+    "when": {"event": "planet_born", "where": {"planetClass": "rocky"}}
+  },
+  {
+    "id": "rey_de_los_planetas", "category": "D", "name": "Rey de los planetas",
+    "how": "Un gigante gaseoso",
+    "hint": "Lejos de una estrella con gas de sobra",
+    "lesson": "Lejos de la estrella el gas frío se junta en bolas enormes",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "planet_born", "where": {"planetType": "gas_giant"}}, {"event": "planet_type_changed", "where": {"planetType": "gas_giant"}}]}
+  },
+  {
+    "id": "ricitos_de_oro", "category": "D", "name": "Ricitos de oro",
+    "how": "Un planeta en la zona templada",
+    "hint": "Ni muy cerca ni muy lejos de su estrella",
+    "lesson": "Ni muy cerca ni muy lejos",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "planet_born", "where": {"temperate": true}}, {"event": "planet_type_changed", "where": {"temperate": true}}]}
+  },
+  {
+    "id": "agua", "category": "D", "name": "Agua",
+    "how": "Un planeta con océanos",
+    "hint": "Un rocoso en el anillo verde, con oxígeno en el gas",
+    "lesson": "Hidrógeno más oxígeno a la temperatura justa",
+    "points": 2,
+    "hidden": false,
+    "unlocks": ["power:comet"],
+    "when": {"any": [{"event": "planet_born", "where": {"planetType": "ocean"}}, {"event": "planet_type_changed", "where": {"planetType": "ocean"}}]}
+  },
+  {
+    "id": "infierno", "category": "D", "name": "Infierno",
+    "how": "Un mundo de lava",
+    "hint": "Un rocoso pegado a su estrella",
+    "lesson": "Demasiado cerca de la estrella",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "planet_born", "where": {"planetType": "lava"}}, {"event": "planet_type_changed", "where": {"planetType": "lava"}}]}
+  },
+  {
+    "id": "bola_de_nieve", "category": "D", "name": "Bola de nieve",
+    "how": "Un mundo helado",
+    "hint": "Un rocoso muy lejos de su estrella",
+    "lesson": "Demasiado lejos",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "planet_born", "where": {"planetType": "snowball"}}, {"event": "planet_type_changed", "where": {"planetType": "snowball"}}]}
+  },
+  {
+    "id": "deshielo", "category": "D", "name": "Deshielo",
+    "how": "Una bola de nieve se funde cuando su estrella se hincha",
+    "hint": "Espera a que la estrella de una bola de nieve se haga vieja",
+    "lesson": "La zona templada se mueve con la edad de la estrella",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "planet_type_changed", "where": {"fromType": "snowball", "cause": "red_giant"}}
+  },
+  {
+    "id": "diamante", "category": "D", "name": "Diamante",
+    "how": "Un planeta de carbono",
+    "hint": "",
+    "lesson": "Con más carbono que oxígeno, la roca es diamante",
+    "points": 2,
+    "hidden": true,
+    "unlocks": [],
+    "when": {"any": [{"event": "planet_born", "where": {"planetType": "carbon"}}, {"event": "planet_type_changed", "where": {"planetType": "carbon"}}]}
+  },
+  {
+    "id": "corazon_de_metal", "category": "D", "name": "Corazón de metal",
+    "how": "Un planeta de hierro",
+    "hint": "Gas de una estrella muerta y pequeña que comió demasiado",
+    "lesson": "Como Mercurio, casi todo núcleo",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "planet_born", "where": {"planetType": "iron"}}, {"event": "planet_type_changed", "where": {"planetType": "iron"}}]}
+  },
+  {
+    "id": "sistema_completo", "category": "D", "name": "Sistema completo",
+    "how": "Un sistema con 8 planetas",
+    "hint": "Una estrella grande en gas muy rico",
+    "lesson": "",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "disk_formed", "where": {"planets": {"gte": 8}}}
+  },
+  {
+    "id": "vagabundo", "category": "D", "name": "Vagabundo",
+    "how": "Expulsa un planeta de su sistema",
+    "hint": "Empuja un planeta muy, muy lejos",
+    "lesson": "Hay planetas errantes vagando entre las estrellas",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "planet_ejected"}
+  },
+  {
+    "id": "luna", "category": "D", "name": "Luna",
+    "how": "Choca dos planetas rocosos y queda una luna",
+    "hint": "Empuja un rocoso contra la órbita de otro",
+    "lesson": "Así nació nuestra Luna",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "moon_formed"}
   }
 ]

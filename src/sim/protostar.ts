@@ -4,6 +4,7 @@
 import type { Rules } from '../rules/config';
 import { ignitionMass } from '../rules/stars';
 import type { Body } from './bodies';
+import { startDisk } from './planets';
 import {
   addComposition,
   emptyComposition,
@@ -130,6 +131,7 @@ export function releaseProtostar(world: World, rules: Rules, proto: Protostar): 
     x: star.x,
     y: star.y,
   });
+  startDisk(world, rules, star);
   proto.mass = 0;
   proto.composition = emptyComposition();
   return star;

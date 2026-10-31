@@ -96,3 +96,31 @@ export function seedElement(
   });
   return added;
 }
+
+/**
+ * Poner en órbita: `body` pasa a girar alrededor de `center` con la velocidad de una órbita
+ * circular para la gravedad del juego (con su suavizado). Devuelve false si son el mismo cuerpo.
+ */
+export function setCircularOrbit(world: World, rules: Rules, body: Body, center: Body): boolean {
+  if (body.id === center.id) return false;
+  const dx = body.x - center.x;
+  const dy = body.y - center.y;
+  const r = Math.hypot(dx, dy);
+  if (r <= 0) return false;
+  const g = rules.physics.gravity * rules.laws.gravity;
+  const eps2 = rules.physics.softening ** 2;
+  // Aceleración hacia el centro = G·M·r / (r² + ε²)^1,5 = v² / r.
+  const accel = (g * center.mass * r) / Math.pow(r * r + eps2, 1.5);
+  const v = Math.min(Math.sqrt(accel * r), rules.physics.maxSpeed);
+  body.vx = center.vx - (dy / r) * v;
+  body.vy = center.vy + (dx / r) * v;
+  emit(world, {
+    type: 'orbit_set',
+    id: body.id,
+    center: center.id,
+    names: [displayName(body), displayName(center)],
+    x: body.x,
+    y: body.y,
+  });
+  return true;
+}

@@ -2,6 +2,7 @@
 // gesto; se registran en registry.ts y la barra inferior los enseña en ese orden.
 import type { Rules } from '../../rules/config';
 import type { Body } from '../../sim/bodies';
+import type { Planet } from '../../sim/planets';
 import type { World } from '../../sim/world';
 import type { Camera } from '../../render/camera';
 
@@ -19,10 +20,16 @@ export interface PowerEnv {
   /** Elemento elegido para Sembrar (número atómico) o null. */
   seedZ(): number | null;
   openElementPicker(): void;
+  /** Entra en el sistema de una estrella (Lupa). */
+  openSystem(body: Body): void;
+  openPlanetSheet(planet: Planet): void;
+  askPlanetName(planet: Planet): void;
+  /** ¿Se ha ganado esta recompensa ("name:planets"...)? */
+  hasReward(reward: string): boolean;
 }
 
 /** Pestañas de la barra de poderes (como en WorldBox). */
-export type PowerCategory = 'create' | 'move' | 'energy' | 'destroy' | 'info';
+export type PowerCategory = 'create' | 'move' | 'energy' | 'destroy' | 'life' | 'info';
 
 /** Un gesto de un dedo sobre el mapa, en coordenadas de celda. */
 export interface Gesture {
@@ -62,4 +69,10 @@ export interface Power {
   end?(env: PowerEnv, g: Gesture): void;
   /** Dibujo encima del mapa (anillo del pincel, flecha...). `g` es null si no hay gesto. */
   draw?(o: OverlayContext, g: Gesture | null): void;
+  /** Al elegirlo hay que escoger antes un elemento (Sembrar, Asteroide). */
+  needsElement?: boolean;
+  /** En la vista de sistema: toque sobre un planeta. Si no se define, se abre su ficha. */
+  tapPlanet?(env: PowerEnv, planet: Planet): void;
+  /** En la vista de sistema: arrastrar un planeta y soltarlo a `distanceAU` de su estrella. */
+  dropPlanet?(env: PowerEnv, planet: Planet, distanceAU: number): void;
 }

@@ -180,10 +180,10 @@ describe('máquina de estados de la estrella', () => {
   it('tocar una estrella que funde hierro emite iron_touched', () => {
     const world = createWorld(rules);
     const star: Body = addStar(world, { mass: 12, x: 40, y: 30 }, rules);
-    touchBody(world, star);
+    touchBody(world, rules, star);
     expect(drainEvents(world)).toHaveLength(0);
     star.phase = 'iron_flash';
-    touchBody(world, star);
+    touchBody(world, rules, star);
     expect(drainEvents(world)[0]?.type).toBe('iron_touched');
   });
 

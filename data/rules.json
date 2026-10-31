@@ -37,13 +37,20 @@
     "cannibal": { "massRatio": 3, "rangeFactor": 2.5, "ratePerMy": 0.002 }
   },
   "nucleosynthesis": {
-    "planetary_nebula": { "sources": ["red_giant", "s_process"], "elements": [], "yields": { "cno": 0.03, "heavy": 0.0003 }, "radius": { "base": 2, "perSolar": 0.6, "max": 8 } },
-    "supernova":        { "sources": ["massive_core", "supernova"], "elements": [], "yields": { "cno": 0.02, "ne_fe": 0.06, "co_sn": 0.004 }, "radius": { "base": 4, "perSolar": 0.25, "max": 14 } },
-    "supernova_ia":     { "sources": ["supernova_ia"], "elements": [22, 23, 24, 25, 26, 28], "yields": { "ne_fe": 0.6, "co_sn": 0.03 }, "radius": { "base": 6, "perSolar": 0, "max": 6 } },
+    "planetary_nebula": { "sources": ["red_giant", "s_process"], "elements": [], "yields": { "cno": 0.03, "heavy": 0.0003 }, "carbonShare": 0.6, "radius": { "base": 2, "perSolar": 0.6, "max": 8 } },
+    "supernova":        { "sources": ["massive_core", "supernova"], "elements": [], "yields": { "cno": 0.02, "ne_fe": 0.06, "co_sn": 0.004 }, "carbonShare": 0.25, "ironShare": 0.3, "radius": { "base": 4, "perSolar": 0.25, "max": 14 } },
+    "supernova_ia":     { "sources": ["supernova_ia"], "elements": [22, 23, 24, 25, 26, 28], "yields": { "ne_fe": 0.6, "co_sn": 0.03 }, "ironShare": 0.9, "radius": { "base": 6, "perSolar": 0, "max": 6 } },
     "kilonova":         { "sources": ["kilonova"], "elements": [], "yields": { "heavy": 0.3, "co_sn": 0.05 }, "radius": { "base": 5, "perSolar": 0, "max": 5 } },
     "kilonova_weak":    { "sources": ["kilonova"], "elements": [], "yields": { "heavy": 0.1, "co_sn": 0.02 }, "radius": { "base": 4, "perSolar": 0, "max": 4 } },
     "tidal_disruption": { "sources": [], "elements": [], "yields": {}, "radius": { "base": 3, "perSolar": 0.1, "max": 6 } },
-    "direct_collapse":  { "sources": [], "elements": [], "yields": {}, "radius": { "base": 2, "perSolar": 0.05, "max": 4 } }
+    "direct_collapse":  { "sources": [], "elements": [], "yields": {}, "radius": { "base": 2, "perSolar": 0.05, "max": 4 } },
+    "cosmic_rays":      { "sources": ["cosmic_rays"], "elements": [], "yields": {}, "radius": { "base": 0, "perSolar": 0, "max": 0 } },
+    "decay":            { "sources": ["decay"], "elements": [], "yields": {}, "radius": { "base": 0, "perSolar": 0, "max": 0 } }
+  },
+  "lateElements": {
+    "cosmicRays": { "after": ["supernova", "supernova_ia"], "delayMy": 100 },
+    "decay": { "delayMy": 500, "needs": [90, 92] },
+    "ephemeral": { "elements": [43, 61], "delaySeconds": 3, "seconds": 2 }
   },
   "stars": {
     "ignitionMass": 0.08,
@@ -66,7 +73,18 @@
     "chandrasekhar": 1.4, "directCollapse": 40,
     "flare": { "everyMyMin": 50, "everyMyMax": 200, "radiusAU": 0.3 }
   },
-  "planets": { "minMetallicity": 0.01, "maxCount": 8, "habitable": [0.95, 1.4], "iceLine": 2.7 },
+  "planets": {
+    "minMetallicity": 0.01, "maxCount": 8, "habitable": [0.95, 1.4], "iceLine": 2.7,
+    "fullMetallicity": 0.04, "countMassExponent": 0.5,
+    "innerAU": 0.3, "outerAU": 30, "spacingJitter": 0.15,
+    "giantMinMass": 0.3, "iceGiantFactor": 4,
+    "diskSeconds": 2,
+    "luminosityExponent": 3.5, "redGiantBrightness": 100, "whiteDwarfLuminosity": 0.0005, "remnantLuminosity": 0,
+    "equilibriumK": 278, "lavaK": 400, "snowK": 200,
+    "oceanWater": 0.1, "ironRatio": 1.5, "rockyGasRetention": 0.002, "elementPresence": 0.005,
+    "cometWater": 0.15, "heatStepK": 40, "asteroidAmount": 0.05,
+    "ejectAU": 100, "collisionGap": 0.08, "orbitSpeed": 1
+  },
   "life": { "stableMy": 500, "supernovaDangerCells": 3, "collapseChance": 0.05, "collapseEveryMy": 100, "atomSelfDestruct": 0.10 },
   "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false }
 }

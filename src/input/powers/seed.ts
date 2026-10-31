@@ -11,6 +11,7 @@ export const seed: Power = {
   label: 'Sembrar',
   icon: 'seed',
   category: 'create',
+  needsElement: true,
   onReselect(env) {
     env.openElementPicker();
   },

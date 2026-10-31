@@ -7,6 +7,7 @@ import {
   ejectaRadius,
   elementsForFactory,
   factory,
+  factoryShares,
 } from '../rules/nucleosynthesis';
 import { addComposition, forEachInCircle } from './gas';
 import { emit, type World } from './state';
@@ -29,7 +30,7 @@ export function depositEjecta(world: World, rules: Rules, e: Ejection): void {
   if (e.mass <= 0) return;
   const f = factory(rules, e.factory);
   const amount = e.mass / rules.gas.gasToSolar;
-  const comp = ejectaComposition(e.composition, amount, f.yields, e.generation);
+  const comp = ejectaComposition(e.composition, amount, f.yields, e.generation, factoryShares(f));
   const radius = ejectaRadius(f, e.mass);
   const cells: Array<[number, number]> = [];
   let total = 0;
@@ -76,8 +77,27 @@ export function discoverFromFactory(
   return fresh;
 }
 
+/**
+ * Tras una supernova, los rayos cósmicos rompen átomos en sus restos: delayMy después llegan el
+ * litio, el berilio y el boro. Solo se apunta uno a la vez y mientras falte alguno.
+ */
+export function scheduleCosmicRays(world: World, rules: Rules, e: Ejection): void {
+  const c = rules.lateElements.cosmicRays;
+  if (!c.after.includes(e.factory) || world.late.some((l) => l.kind === 'cosmic_rays')) return;
+  const zs = elementsForFactory(factory(rules, 'cosmic_rays'), ELEMENTS);
+  if (zs.every((z) => world.discovered[z])) return;
+  world.late.push({
+    kind: 'cosmic_rays',
+    year: world.year + c.delayMy * 1e6,
+    x: e.x,
+    y: e.y,
+    names: e.names,
+  });
+}
+
 /** Expulsa el gas y descubre los elementos de su fábrica. */
 export function eject(world: World, rules: Rules, e: Ejection): void {
   depositEjecta(world, rules, e);
   discoverFromFactory(world, rules, e.factory, e.names, e.x, e.y);
+  scheduleCosmicRays(world, rules, e);
 }

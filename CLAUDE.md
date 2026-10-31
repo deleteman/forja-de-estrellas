@@ -54,6 +54,19 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   `star_named`, `gas_painted`, `star_phase`, `star_died`, `nebula`, `supernova`, `supernova_ia`,
   `kilonova`, `black_hole_merge`, `merge`, `tidal_disruption`, `cannibal`, `iron_touched`,
   `element_discovered`, `black_hole_placed`, `attract`. Se publican en el EventBus desde game.ts.
+- Planetas (fase 3): reglas puras en src/rules/planets.ts; tipos como estrategias en
+  src/rules/planetTypes/ (registry.ts, orden = prioridad). Simulación en src/sim/planets.ts:
+  `world.planets` (con `hostId`), discos (`world.disks`) que se condensan en
+  `planets.diskSeconds` segundos reales, reclasificación en cada paso según la fase de la estrella.
+  Los poderes de planeta implementan `tapPlanet`/`dropPlanet`; la vista de sistema está en
+  src/render/screens/systemView.ts (escala logarítmica en src/render/systemGeometry.ts).
+- Composición: tras los 8 grupos van tres marcas que no son masa: linaje, carbono (parte del CNO)
+  e hierro (parte del Ne–Fe). Cada fábrica de rules.json lleva `carbonShare`/`ironShare`.
+- Elementos tardíos: rayos cósmicos (`world.late`, en ejecta.ts/lateElements.ts), desintegración
+  (en planets.ts) y efímeros Tc/Pm (tocar una gigante roja en su ventana, lateElements.ts).
+- Eventos de la fase 3: `disk_formed`, `planet_born`, `planet_type_changed` (con `cause`),
+  `planet_ejected`, `moon_formed`, `planet_destroyed`, `planet_named`, `comet_hit`,
+  `asteroid_gift`, `planet_heated`, `orbit_set`, `decay_elements`, `cosmic_rays`, `ephemeral_seen`.
 - Guardado: src/save/ (formato versionado, SAVE_VERSION; si cambia, añadir una migración).
 - Datos del diseñador: stars.json (tipos y fases), families.json, sources.json (pistas y textos
   de «forjado por primera vez»).

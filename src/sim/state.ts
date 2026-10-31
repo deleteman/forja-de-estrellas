@@ -5,6 +5,7 @@ import { ELEMENTS } from '../rules/elements';
 import { createStar, type Body, type StarSpec } from './bodies';
 import { JOURNAL_LIMIT, type SimEvent } from './events';
 import { createGas, type GasGrid } from './gas';
+import type { Disk, Planet } from './planets';
 import type { RngState } from './rng';
 
 /** Cuándo y cómo se forjó por primera vez un elemento. */
@@ -33,6 +34,21 @@ export interface World {
   attractions: Array<[number, number]>;
   /** Parejas caníbales ya anunciadas (para no repetir el evento). */
   cannibals: string[];
+  planets: Planet[];
+  nextPlanetId: number;
+  /** Discos que todavía giran antes de condensarse en planetas. */
+  disks: Disk[];
+  /** Sucesos con fecha: rayos cósmicos que llegarán tras una supernova. */
+  late: LateEvent[];
+}
+
+/** Algo que pasará en un año concreto (p. ej. rayos cósmicos 100 millones de años después). */
+export interface LateEvent {
+  kind: 'cosmic_rays';
+  year: number;
+  x: number;
+  y: number;
+  names: string[];
 }
 
 export function createWorld(rules: Rules, seed = 1): World {
@@ -47,6 +63,10 @@ export function createWorld(rules: Rules, seed = 1): World {
     discovered: {},
     attractions: [],
     cannibals: [],
+    planets: [],
+    nextPlanetId: 1,
+    disks: [],
+    late: [],
   };
   // Hidrógeno y helio están desde el principio (sin evento: no es un descubrimiento).
   for (const e of ELEMENTS) {

@@ -31,6 +31,16 @@ export interface Button extends Rect {
   onPress: () => void;
 }
 
+/** Algo que se puede tocar o arrastrar (un planeta en la vista de sistema). */
+export interface Draggable extends Rect {
+  id: string;
+  onTap(): void;
+  /** Mientras se arrastra, con la posición del dedo en píxeles de canvas. */
+  onDrag?(sx: number, sy: number): void;
+  /** Al soltar tras arrastrar. */
+  onDrop?(sx: number, sy: number): void;
+}
+
 export function contains(r: Rect, x: number, y: number): boolean {
   return x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
 }
@@ -39,10 +49,31 @@ export function contains(r: Rect, x: number, y: number): boolean {
 export class UiFrame {
   buttons: Button[] = [];
   panels: Rect[] = [];
+  draggables: Draggable[] = [];
 
   reset(): void {
     this.buttons = [];
     this.panels = [];
+    this.draggables = [];
+  }
+
+  draggable(d: Draggable): void {
+    this.draggables.push(d);
+  }
+
+  /** El arrastrable más cercano a (x, y) de los que lo contienen. */
+  draggableAt(x: number, y: number): Draggable | undefined {
+    let best: Draggable | undefined;
+    let bestD = Infinity;
+    for (const d of this.draggables) {
+      if (!contains(d, x, y)) continue;
+      const dist = Math.hypot(d.x + d.w / 2 - x, d.y + d.h / 2 - y);
+      if (dist < bestD) {
+        best = d;
+        bestD = dist;
+      }
+    }
+    return best;
   }
 
   button(b: Button): void {

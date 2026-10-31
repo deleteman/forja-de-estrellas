@@ -11,6 +11,7 @@ import { lifetimeMy, remnantMass, starTypeForMass } from '../rules/stars';
 import { displayName, isLiving, type Body, type Phase } from './bodies';
 import { eject } from './ejecta';
 import { FATES, REMNANT_FATES } from './fates/registry';
+import { touchEphemeral } from './lateElements';
 import type { FateContext } from './fates/types';
 import { emit, removeBody, type World } from './state';
 
@@ -134,9 +135,13 @@ export function updateStars(world: World, rules: Rules, years: number, seconds: 
   }
 }
 
-/** Tocar una estrella: si está fundiendo hierro, cuenta para «Corazón de hierro». */
-export function touchBody(world: World, star: Body): void {
+/**
+ * Tocar una estrella: si está fundiendo hierro, cuenta para «Corazón de hierro»; si es una gigante
+ * roja con un elemento efímero parpadeando, se lo queda el jugador.
+ */
+export function touchBody(world: World, rules: Rules, star: Body): void {
   if (star.phase === 'iron_flash') {
     emit(world, { type: 'iron_touched', id: star.id, mass: star.mass, x: star.x, y: star.y });
   }
+  touchEphemeral(world, rules, star);
 }

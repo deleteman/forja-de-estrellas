@@ -20,6 +20,9 @@
     "supernova": "la supernova de {names}",
     "supernova_ia": "la supernova Ia de {names}",
     "kilonova": "la colisión de {names}",
-    "kilonova_weak": "la colisión de {names}"
+    "kilonova_weak": "la colisión de {names}",
+    "cosmic_rays": "los rayos cósmicos sobre los restos de {names}",
+    "decay": "el interior del planeta {names}",
+    "ephemeral": "un destello de la gigante roja {names}"
   }
 }

@@ -49,3 +49,14 @@ export function formatPercent(fraction: number): string {
   const pct = fraction * 100;
   return `${formatNumber(pct, pct > 0 && pct < 10 ? 1 : 0).replace(/,0$/, '')}%`;
 }
+
+/** Distancia en unidades astronómicas: «0,39 UA», «5,2 UA», «56 UA». */
+export function formatAU(au: number): string {
+  const decimals = au < 1 ? 2 : au < 10 ? 1 : 0;
+  return `${formatNumber(au, decimals).replace(/,0+$/, '')} UA`;
+}
+
+/** Temperatura en grados Celsius a partir de kelvin: «15 °C», «-120 °C». */
+export function formatTemp(kelvin: number): string {
+  return `${formatNumber(Math.round(kelvin - 273))} °C`;
+}

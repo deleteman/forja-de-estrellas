@@ -1,21 +1,22 @@
 // Rejilla de gas: densidad por celda y 8 grupos de elementos. La densidad es siempre la suma
 // de los grupos. Las unidades son «densidad»; rules.gas.gasToSolar las pasa a soles.
-// Hay una novena capa, el linaje (ver rules/groups.ts), que viaja con el gas pero no es masa.
-import { COMPOSITION_LENGTH, GROUP_COUNT, LINEAGE } from '../rules/groups';
+// Tras los grupos van las marcas (linaje, carbono, hierro; ver rules/groups.ts), que viajan con
+// el gas pero no son masa.
+import { COMPOSITION_LENGTH, isMarker } from '../rules/groups';
 
-export { GROUPS, GROUP_COUNT, LINEAGE, COMPOSITION_LENGTH } from '../rules/groups';
+export { CARBON, COMPOSITION_LENGTH, GROUPS, GROUP_COUNT, IRON, LINEAGE } from '../rules/groups';
 
 export interface GasGrid {
   cols: number;
   rows: number;
   density: Float32Array;
-  /** 8 grupos de elementos más el linaje (índice LINEAGE). */
+  /** 8 grupos de elementos más las marcas (linaje, carbono, hierro). */
   groups: Float32Array[];
   /** Capas que alguna vez han tenido algo (las demás se saltan por rendimiento). */
   active: number[];
 }
 
-/** Composición: cantidad (en densidad) de cada grupo, más el linaje en la última posición. */
+/** Composición: cantidad (en densidad) de cada grupo, más las marcas tras los grupos. */
 export type Composition = number[];
 
 export function emptyComposition(): Composition {
@@ -80,7 +81,10 @@ export function forEachInCircle(
   }
 }
 
-/** Añade gas con la composición dada (fracciones) sin pasar de maxDensity. Devuelve lo añadido. */
+/**
+ * Añade gas con la composición dada (fracciones, que pueden incluir marcas) sin pasar de
+ * maxDensity. Devuelve lo añadido.
+ */
 export function addGasAt(
   gas: GasGrid,
   i: number,
@@ -92,12 +96,12 @@ export function addGasAt(
   const add = Math.min(amount, room);
   if (add <= 0) return 0;
   let total = 0;
-  for (let g = 0; g < GROUP_COUNT; g++) {
+  for (let g = 0; g < COMPOSITION_LENGTH; g++) {
     const part = add * (fractions[g] ?? 0);
     if (part <= 0) continue;
     markActive(gas, g);
     gas.groups[g]![i]! += part;
-    total += part;
+    if (!isMarker(g)) total += part;
   }
   gas.density[i]! += total;
   return total;
@@ -117,7 +121,7 @@ export function takeFraction(
     const arr = gas.groups[g]!;
     const part = arr[i]! * f;
     arr[i] = arr[i]! - part;
-    if (g !== LINEAGE) taken += part;
+    if (!isMarker(g)) taken += part;
     if (into) into[g] = (into[g] ?? 0) + part;
   }
   gas.density[i] = Math.max(0, gas.density[i]! - taken);
@@ -133,7 +137,7 @@ export function addComposition(gas: GasGrid, i: number, comp: Composition): void
     if (part <= 0) continue;
     markActive(gas, g);
     gas.groups[g]![i]! += part;
-    if (g !== LINEAGE) total += part;
+    if (!isMarker(g)) total += part;
   }
   gas.density[i]! += total;
 }
@@ -154,7 +158,7 @@ export function moveFraction(gas: GasGrid, from: number, to: number, fraction: n
     if (part === 0) continue;
     arr[from] = arr[from]! - part;
     arr[to] = arr[to]! + part;
-    if (g !== LINEAGE) moved += part;
+    if (!isMarker(g)) moved += part;
   }
   gas.density[from] = gas.density[from]! - moved;
   gas.density[to] = gas.density[to]! + moved;
@@ -203,7 +207,7 @@ export function diffuse(gas: GasGrid, rate: number): void {
       }
     }
     src.set(next);
-    if (g === LINEAGE) continue;
+    if (isMarker(g)) continue;
     for (let i = 0; i < n; i++) gas.density[i]! += src[i]!;
   }
 }

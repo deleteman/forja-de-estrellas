@@ -1,7 +1,8 @@
 // Empujar: arrastra desde un cuerpo y suéltalo; sale disparado en la dirección del gesto.
-// Los cuerpos pesados cuestan más de mover.
+// Los cuerpos pesados cuestan más de mover. En un sistema, arrastra planetas de órbita.
 import type { Body } from '../../sim/bodies';
 import type { Rules } from '../../rules/config';
+import { movePlanet } from '../../sim/planets';
 import type { Power } from './types';
 
 /** Velocidad (celdas/paso) que gana un cuerpo al empujarlo con un arrastre de (dx, dy) celdas. */
@@ -17,6 +18,13 @@ export const push: Power = {
   category: 'move',
   requires: 'power:push',
   needsBody: true,
+  // En la vista de sistema: arrastra un planeta a otra órbita, contra otro o fuera del sistema.
+  dropPlanet(env, planet, distanceAU) {
+    const outcome = movePlanet(env.world, env.rules, planet, distanceAU);
+    if (outcome === 'ejected') env.notify('¡Fuera del sistema!');
+    else if (outcome === 'merged') env.notify('¡Choque!');
+    else if (outcome === 'moon') env.notify('¡Choque! Queda una luna');
+  },
   end(env, g) {
     if (!g.body) return;
     const [ix, iy] = pushImpulse(g.body, g.x - g.body.x, g.y - g.body.y, env.rules);

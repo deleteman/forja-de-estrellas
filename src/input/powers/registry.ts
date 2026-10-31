@@ -1,15 +1,21 @@
 // Tabla de poderes y de pestañas. Añadir un poder es crear su archivo y añadirlo aquí.
+import { asteroid } from './asteroid';
 import { attract } from './attract';
 import { blackHole } from './blackHole';
 import { brush } from './brush';
+import { comet } from './comet';
 import { compress } from './compress';
 import { eraser } from './eraser';
+import { cool, heat } from './heat';
 import { ignite } from './ignite';
 import { info } from './info';
+import { lens } from './lens';
 import { name } from './name';
+import { orbit } from './orbit';
 import { push } from './push';
 import { seed } from './seed';
 import { supernova } from './supernova';
+import { swallow } from './swallow';
 import type { Power, PowerCategory } from './types';
 
 export const POWERS: readonly Power[] = [
@@ -19,10 +25,17 @@ export const POWERS: readonly Power[] = [
   seed,
   push,
   attract,
+  orbit,
+  comet,
   ignite,
+  heat,
+  cool,
   supernova,
   blackHole,
+  swallow,
+  asteroid,
   info,
+  lens,
   name,
 ];
 
@@ -37,6 +50,7 @@ export const CATEGORIES: readonly CategoryInfo[] = [
   { id: 'move', label: 'Mover', icon: 'move' },
   { id: 'energy', label: 'Energía', icon: 'bolt' },
   { id: 'destroy', label: 'Destruir', icon: 'boom' },
+  { id: 'life', label: 'Vida', icon: 'leaf' },
   { id: 'info', label: 'Info', icon: 'info' },
 ];
 

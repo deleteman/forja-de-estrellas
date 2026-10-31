@@ -4,6 +4,8 @@ import type { Rules } from '../rules/config';
 import { diffuse, totalGas } from './gas';
 import { applyGravity, driftGas, moveBodies } from './gravity';
 import { applyAttractions, handleCannibals, handleCollisions } from './interactions';
+import { updateLate } from './lateElements';
+import { updateDisks, updatePlanets } from './planets';
 import { updateStars } from './star';
 import { emit, findBody, type World } from './state';
 
@@ -16,6 +18,7 @@ export {
   findBody,
   removeBody,
   type Discovery,
+  type LateEvent,
   type World,
 } from './state';
 
@@ -59,4 +62,8 @@ export function step(
 
   driftGas(world.gas, world.bodies, rules);
   diffuse(world.gas, rules.gas.diffusion);
+
+  updateDisks(world, rules, seconds);
+  updatePlanets(world, rules);
+  updateLate(world, rules);
 }
