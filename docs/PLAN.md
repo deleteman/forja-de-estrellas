@@ -260,8 +260,8 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 - [x] M · Elementos tardíos: `cosmic_rays` 100 millones de años después de una supernova (litio, berilio, boro); `decay_elements` 500 millones de años después de nacer un planeta rocoso con uranio y torio, con icono radiactivo en el planeta; `ephemeral_seen` al tocar una gigante roja mientras parpadea el tecnecio o el prometio (2 segundos, una vez por gigante roja).
 - [x] M · Logros D (13) y el resto de C natural (La fila de arriba, Fugaz, Radiactivo, Tierras raras, Muy nobles, Fiebre del oro, Todo lo natural).
 - [x] M · Pruebas: temperatura y tipo para seis casos (Tierra, Mercurio, Júpiter, planeta de enana roja a 0,06 UA, planeta de gigante azul a 56 UA, bola de nieve que se deshiela), número de planetas por metalicidad, cambio de tipo al cambiar de fase, aparición de los elementos tardíos en el año correcto.
-- [ ] E · Planetas errantes que cruzan la región y pueden ser capturados por otra estrella.
-- [ ] E · Mini mapa pixel del planeta en la ficha (ruido simple coloreado por tipo), preparado para las luces de la fase 4.
+- [ ] ~~E · Planetas errantes que cruzan la región y pueden ser capturados por otra estrella.~~ Pasa a la fase 4.
+- [ ] ~~E · Mini mapa pixel del planeta en la ficha (ruido simple coloreado por tipo), preparado para las luces de la fase 4.~~ Pasa a la fase 4.
 
 **Tareas del diseñador**
 
@@ -300,6 +300,8 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 - [ ] M · Pruebas: las cinco condiciones una a una (quitar cada una impide la vida), progresión de etapas con y sin el elemento requerido, resolución de guerra determinista con semilla fija, extinción por supernova dentro y fuera del radio, Supervivientes.
 - [ ] E · Panspermia: un cometa que pasa por un planeta con vida y acaba en otro habitable lleva microbios (`life_started` con origen).
 - [ ] E · Personalidad de civilización (pacífica, expansiva, científica) que sesga la probabilidad de alianza, el ritmo de expansión y la frecuencia de `lab_element`.
+- [ ] M · Mini mapa pixel del planeta en la ficha (ruido simple coloreado por tipo), con el tinte verde, las luces, el humo y los satélites de la tarea de render. Viene de la fase 3 y pasa a M aquí porque esa tarea de render lo necesita.
+- [ ] E · Planetas errantes que cruzan la región y pueden ser capturados por otra estrella (viene de la fase 3; hoy un planeta expulsado desaparece).
 
 **Tareas del diseñador**
 
