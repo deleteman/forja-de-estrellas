@@ -1,0 +1,70 @@
+[
+  {
+    "id": "hagase_la_luz", "category": "A", "name": "Hágase la luz",
+    "hint": "Junta gas hasta que se encienda",
+    "lesson": "Hace falta una masa mínima para que empiece la fusión",
+    "points": 1, "hidden": false, "unlocks": ["power:push"],
+    "when": { "any": [
+      { "event": "star_born", "where": { "mass": { "gte": 0.08 } } },
+      { "event": "star_grew", "where": { "fromType": "brown_dwarf", "mass": { "gte": 0.08 } } }
+    ] }
+  },
+  {
+    "id": "casi_casi", "category": "A", "name": "Casi, casi",
+    "hint": "Una bola de gas que se quedó corta",
+    "lesson": "Con menos de 0,08 soles hay calor, pero no fusión",
+    "points": 1, "hidden": false, "unlocks": ["power:ignite"],
+    "when": { "event": "star_born", "where": { "starType": "brown_dwarf" } }
+  },
+  {
+    "id": "pequena_pero_matona", "category": "A", "name": "Pequeña pero matona",
+    "hint": "Una estrella con poquito gas",
+    "lesson": "Las estrellas pequeñas gastan despacio y viven muchísimo",
+    "points": 1, "hidden": false, "unlocks": [],
+    "when": { "any": [
+      { "event": "star_born", "where": { "starType": "red_dwarf" } },
+      { "event": "star_grew", "where": { "starType": "red_dwarf" } }
+    ] }
+  },
+  {
+    "id": "como_en_casa", "category": "A", "name": "Como en casa",
+    "hint": "Una estrella como la nuestra",
+    "lesson": "Nuestro Sol es una estrella mediana y tranquila",
+    "points": 1, "hidden": false, "unlocks": [],
+    "when": { "any": [
+      { "event": "star_born", "where": { "mass": { "gte": 0.9, "lte": 1.1 } } },
+      { "event": "star_grew", "where": { "mass": { "gte": 0.9, "lte": 1.1 } } }
+    ] }
+  },
+  {
+    "id": "gigante_azul", "category": "A", "name": "Gigante azul",
+    "hint": "Muchísimo gas en una sola bola",
+    "lesson": "Más masa, más calor (azul) y menos vida",
+    "points": 1, "hidden": false, "unlocks": [],
+    "when": { "any": [
+      { "event": "star_born", "where": { "mass": { "gt": 8 } } },
+      { "event": "star_grew", "where": { "mass": { "gt": 8 } } }
+    ] }
+  },
+  {
+    "id": "paciencia_cosmica", "category": "A", "name": "Paciencia cósmica",
+    "hint": "Deja correr el tiempo",
+    "lesson": "El universo trabaja a escalas que no vemos",
+    "points": 1, "hidden": false, "unlocks": [],
+    "when": { "state": "year", "gte": 1000000000 }
+  },
+  {
+    "id": "bautizo", "category": "A", "name": "Bautizo",
+    "hint": "Las estrellas también tienen nombre",
+    "lesson": "Las estrellas con nombre se recuerdan",
+    "points": 1, "hidden": false, "unlocks": ["name:planets", "name:civs"],
+    "when": { "event": "star_named" }
+  },
+  {
+    "id": "familia_numerosa", "category": "A", "name": "Familia numerosa",
+    "hint": "Muchas estrellas encendidas a la vez",
+    "lesson": "Las estrellas nacen en grupos (cúmulos)",
+    "points": 1, "hidden": false, "unlocks": [],
+    "when": { "count": "stars_alive", "gte": 10 }
+  }
+]

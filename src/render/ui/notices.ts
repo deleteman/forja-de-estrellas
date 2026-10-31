@@ -1,0 +1,70 @@
+// Avisos que no pausan el juego: la medalla de logro (entra desde arriba y se queda 3 s) y
+// mensajes cortos encima de la barra de poderes.
+import { drawText, wrapText } from '../font';
+import { VIEW_H, VIEW_W } from '../screen';
+import { THEME, drawPanel } from './widgets';
+
+export const MEDAL_SECONDS = 3;
+const SLIDE = 0.25;
+const TOAST_SECONDS = 2.2;
+
+interface Medal {
+  title: string;
+  lesson: string;
+  t: number;
+}
+
+export class Notices {
+  private medals: Medal[] = [];
+  private toast: { text: string; t: number } | null = null;
+
+  medal(title: string, lesson: string): void {
+    this.medals.push({ title, lesson, t: 0 });
+  }
+
+  say(text: string): void {
+    this.toast = { text, t: 0 };
+  }
+
+  update(dtSec: number): void {
+    const m = this.medals[0];
+    if (m) {
+      m.t += dtSec;
+      if (m.t > MEDAL_SECONDS + SLIDE * 2) this.medals.shift();
+    }
+    if (this.toast) {
+      this.toast.t += dtSec;
+      if (this.toast.t > TOAST_SECONDS) this.toast = null;
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D): void {
+    const m = this.medals[0];
+    if (m) {
+      const w = 200;
+      const lines = wrapText(m.lesson, w - 12);
+      const h = 18 + lines.length * 7;
+      const x = VIEW_W - w - 2;
+      const total = MEDAL_SECONDS + SLIDE * 2;
+      const enter = Math.min(1, m.t / SLIDE);
+      const leave = Math.min(1, Math.max(0, (total - m.t) / SLIDE));
+      const y = Math.round(-h + (h + 2) * Math.min(enter, leave));
+      drawPanel(ctx, { x, y, w, h });
+      ctx.fillStyle = THEME.gold;
+      ctx.fillRect(x, y, 2, h);
+      drawText(ctx, `¡Logro! ${m.title}`, x + 6, y + 4, THEME.gold);
+      lines.forEach((line, i) => drawText(ctx, line, x + 6, y + 13 + i * 7, THEME.text));
+    }
+    if (this.toast) {
+      const lines = wrapText(this.toast.text, 220);
+      const h = 6 + lines.length * 7;
+      const w = Math.max(...lines.map((l) => l.length * 4)) + 12;
+      const x = Math.round((VIEW_W - w) / 2);
+      const y = VIEW_H - 40 - h;
+      drawPanel(ctx, { x, y, w, h });
+      lines.forEach((line, i) =>
+        drawText(ctx, line, VIEW_W / 2, y + 4 + i * 7, THEME.text, 1, 'center'),
+      );
+    }
+  }
+}

@@ -1,0 +1,54 @@
+// Contrato de los poderes del dios. Cada poder es un objeto con sus propios manejadores de
+// gesto; se registran en registry.ts y la barra inferior los enseña en ese orden.
+import type { Rules } from '../../rules/config';
+import type { Body } from '../../sim/bodies';
+import type { World } from '../../sim/world';
+import type { Camera } from '../../render/camera';
+
+/** Lo que un poder puede tocar del juego. */
+export interface PowerEnv {
+  world: World;
+  rules: Rules;
+  /** Radio del pincel elegido, en celdas. */
+  brushRadius(): number;
+  openSheet(body: Body): void;
+  openGasSheet(x: number, y: number): void;
+  askName(body: Body): void;
+}
+
+/** Un gesto de un dedo sobre el mapa, en coordenadas de celda. */
+export interface Gesture {
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  /** Cuerpo bajo el dedo al empezar (si lo había). */
+  body: Body | null;
+}
+
+export interface OverlayContext {
+  ctx: CanvasRenderingContext2D;
+  camera: Camera;
+  env: PowerEnv;
+  timeSec: number;
+}
+
+export interface Power {
+  id: string;
+  label: string;
+  icon: string;
+  /** Recompensa necesaria para usarlo ("power:push"); sin ella sale bloqueado. */
+  requires?: string;
+  /** El gesto solo empieza sobre un cuerpo (p. ej. Empujar). */
+  needsBody?: boolean;
+  /** Toque corto sobre un cuerpo. Si no se define, se abre su ficha. */
+  tapBody?(env: PowerEnv, body: Body): void;
+  /** Toque corto sobre el vacío. */
+  tapEmpty?(env: PowerEnv, x: number, y: number): void;
+  start?(env: PowerEnv, g: Gesture): void;
+  /** Se llama cada fotograma mientras el dedo sigue apoyado (tiempo real, también en pausa). */
+  hold?(env: PowerEnv, g: Gesture, dtSec: number): void;
+  end?(env: PowerEnv, g: Gesture): void;
+  /** Dibujo encima del mapa (anillo del pincel, flecha...). `g` es null si no hay gesto. */
+  draw?(o: OverlayContext, g: Gesture | null): void;
+}

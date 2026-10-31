@@ -1,0 +1,106 @@
+// Botones y paneles dibujados en el canvas. Cada fotograma se reconstruye la lista de botones
+// (modo inmediato) y la entrada consulta esa lista para saber qué se ha tocado.
+import { drawText } from '../font';
+import { drawIcon } from './icons';
+
+export const THEME = {
+  panel: 'rgba(10, 12, 28, 0.86)',
+  panelBorder: '#2c3360',
+  button: 'rgba(22, 26, 56, 0.9)',
+  buttonActive: '#3a3270',
+  border: '#3c4580',
+  borderActive: '#ffd65a',
+  text: '#c8d0f0',
+  dim: '#5a6280',
+  gold: '#ffd65a',
+  warn: '#ff7a4a',
+};
+
+/** Tamaño mínimo de un botón en píxeles del canvas (≈ 44 px de pantalla en un móvil típico). */
+export const MIN_BUTTON = 32;
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Button extends Rect {
+  id: string;
+  onPress: () => void;
+}
+
+export function contains(r: Rect, x: number, y: number): boolean {
+  return x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
+}
+
+/** Lo que la interfaz ocupa en este fotograma: botones y paneles que se tragan los toques. */
+export class UiFrame {
+  buttons: Button[] = [];
+  panels: Rect[] = [];
+
+  reset(): void {
+    this.buttons = [];
+    this.panels = [];
+  }
+
+  button(b: Button): void {
+    this.buttons.push(b);
+  }
+
+  panel(r: Rect): void {
+    this.panels.push(r);
+  }
+
+  buttonAt(x: number, y: number): Button | undefined {
+    for (let i = this.buttons.length - 1; i >= 0; i--) {
+      const b = this.buttons[i]!;
+      if (contains(b, x, y)) return b;
+    }
+    return undefined;
+  }
+
+  /** ¿Cae el punto sobre algún panel o botón? */
+  covers(x: number, y: number): boolean {
+    return !!this.buttonAt(x, y) || this.panels.some((p) => contains(p, x, y));
+  }
+}
+
+export function drawPanel(ctx: CanvasRenderingContext2D, r: Rect): void {
+  ctx.fillStyle = THEME.panel;
+  ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = THEME.panelBorder;
+  ctx.fillRect(r.x, r.y, r.w, 1);
+  ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1);
+  ctx.fillRect(r.x, r.y, 1, r.h);
+  ctx.fillRect(r.x + r.w - 1, r.y, 1, r.h);
+}
+
+export interface ButtonLook {
+  label?: string;
+  icon?: string;
+  active?: boolean;
+  disabled?: boolean;
+}
+
+export function drawButton(ctx: CanvasRenderingContext2D, r: Rect, look: ButtonLook): void {
+  ctx.fillStyle = look.active ? THEME.buttonActive : THEME.button;
+  ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = look.active ? THEME.borderActive : THEME.border;
+  ctx.fillRect(r.x, r.y, r.w, 1);
+  ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1);
+  ctx.fillRect(r.x, r.y, 1, r.h);
+  ctx.fillRect(r.x + r.w - 1, r.y, 1, r.h);
+
+  const color = look.disabled ? THEME.dim : look.active ? THEME.gold : THEME.text;
+  const cx = r.x + r.w / 2;
+  if (look.icon && look.label) {
+    drawIcon(ctx, look.icon, Math.round(cx - 8), r.y + 4, color, 2);
+    drawText(ctx, look.label, cx, r.y + r.h - 8, color, 1, 'center');
+  } else if (look.icon) {
+    drawIcon(ctx, look.icon, Math.round(cx - 8), Math.round(r.y + r.h / 2 - 8), color, 2);
+  } else if (look.label) {
+    drawText(ctx, look.label, cx, Math.round(r.y + r.h / 2 - 2), color, 1, 'center');
+  }
+}

@@ -1,0 +1,161 @@
+// Interfaz fija: tiempo arriba a la izquierda, barra de poderes abajo, ficha a la derecha,
+// FPS y versión en la esquina inferior derecha.
+import type { Rules } from '../../rules/config';
+import { bodyMetallicity, displayName, type Body } from '../../sim/bodies';
+import { metallicity, type GasGrid } from '../../sim/gas';
+import type { TimeControl } from '../../sim/time';
+import type { Power } from '../../input/powers/types';
+import { drawText } from '../font';
+import { formatAge, formatMass, formatPercent, formatSpeed, formatYear } from '../format';
+import { VIEW_H, VIEW_W } from '../screen';
+import { starLook } from '../starLayer';
+import { drawIcon } from './icons';
+import { MIN_BUTTON, THEME, drawButton, drawPanel, type UiFrame } from './widgets';
+
+const GAP = 1;
+
+export function drawTimeBar(
+  ctx: CanvasRenderingContext2D,
+  ui: UiFrame,
+  time: TimeControl,
+  year: number,
+  realYearsPerSecond: number,
+): void {
+  const size = MIN_BUTTON;
+  let x = 2;
+  const y = 2;
+  const pauseRect = { x, y, w: size, h: size };
+  drawButton(ctx, pauseRect, { icon: time.paused ? 'play' : 'pause', active: time.paused });
+  ui.button({ ...pauseRect, id: 'time:pause', onPress: () => time.togglePause() });
+  x += size + GAP;
+
+  time.speeds.forEach((speed, i) => {
+    const w = speed >= 1000 ? 30 : size;
+    const r = { x, y, w, h: size };
+    drawButton(ctx, r, { label: `×${speed}`, active: !time.paused && time.speedIndex === i });
+    ui.button({ ...r, id: `time:${i}`, onPress: () => time.setSpeed(i) });
+    x += w + GAP;
+  });
+
+  const textY = y + size + 4;
+  drawText(ctx, formatYear(year), 4, textY, THEME.text);
+  // Si el móvil no llega a la velocidad pedida, se enseña la real.
+  const wanted = time.speed * time.baseYearsPerSecond;
+  if (!time.paused && realYearsPerSecond > 0 && realYearsPerSecond < wanted * 0.9) {
+    drawText(
+      ctx,
+      `Real ${formatSpeed(realYearsPerSecond, time.baseYearsPerSecond)}`,
+      4,
+      textY + 8,
+      THEME.warn,
+    );
+  }
+}
+
+export interface PowerBarState {
+  powers: readonly Power[];
+  activeId: string;
+  brushSize: number;
+  brushSizes: number;
+  isLocked(p: Power): boolean;
+  onSelect(p: Power): void;
+}
+
+export const POWER_BUTTON_W = 40;
+
+export function drawPowerBar(ctx: CanvasRenderingContext2D, ui: UiFrame, s: PowerBarState): void {
+  const h = MIN_BUTTON;
+  const w = POWER_BUTTON_W;
+  const total = s.powers.length * (w + GAP) - GAP;
+  let x = Math.round((VIEW_W - total) / 2);
+  const y = VIEW_H - h - 2;
+  for (const p of s.powers) {
+    const r = { x, y, w, h };
+    const locked = s.isLocked(p);
+    const active = p.id === s.activeId;
+    drawButton(ctx, r, {
+      icon: locked ? 'lock' : p.icon,
+      label: p.label,
+      active,
+      disabled: locked,
+    });
+    if (p.id === 'brush' || p.id === 'eraser') {
+      // Puntitos con el tamaño del pincel (compartido por Pincel y Borrar).
+      for (let i = 0; i < s.brushSizes; i++) {
+        ctx.fillStyle = i <= s.brushSize ? (active ? THEME.gold : THEME.text) : THEME.dim;
+        ctx.fillRect(r.x + r.w - 5, r.y + 4 + i * 3, 2, 2);
+      }
+    }
+    ui.button({ ...r, id: `power:${p.id}`, onPress: () => s.onSelect(p) });
+    x += w + GAP;
+  }
+}
+
+export const SHEET = { x: VIEW_W - 144, y: 46, w: 142 };
+
+function sheetFrame(
+  ctx: CanvasRenderingContext2D,
+  ui: UiFrame,
+  title: string,
+  h: number,
+  onClose: () => void,
+): { x: number; y: number } {
+  const r = { ...SHEET, h };
+  drawPanel(ctx, r);
+  ui.panel(r);
+  drawText(ctx, title, r.x + 6, r.y + 6, THEME.gold);
+  const close = { x: r.x + r.w - MIN_BUTTON, y: r.y, w: MIN_BUTTON, h: 20 };
+  drawIcon(ctx, 'close', close.x + 12, close.y + 6, THEME.text);
+  ui.button({ ...close, h: MIN_BUTTON, id: 'sheet:close', onPress: onClose });
+  return { x: r.x + 6, y: r.y + 20 };
+}
+
+function row(ctx: CanvasRenderingContext2D, x: number, y: number, label: string, value: string) {
+  drawText(ctx, label, x, y, THEME.dim);
+  drawText(ctx, value, x + 24, y, THEME.text);
+}
+
+export function drawStarSheet(
+  ctx: CanvasRenderingContext2D,
+  ui: UiFrame,
+  body: Body,
+  actions: { onClose(): void; onName(): void },
+): void {
+  const h = 20 + 4 * 9 + MIN_BUTTON + 6;
+  const look = starLook(body.type);
+  const { x, y } = sheetFrame(ctx, ui, displayName(body), h, actions.onClose);
+  ctx.fillStyle = look.color;
+  ctx.fillRect(x, y, 3, 3 * 9 + 5);
+  const tx = x + 6;
+  row(ctx, tx, y, 'Tipo', look.label);
+  row(ctx, tx, y + 9, 'Masa', formatMass(body.mass));
+  row(ctx, tx, y + 18, 'Edad', formatAge(body.age));
+  row(ctx, tx, y + 27, 'Metal', formatPercent(bodyMetallicity(body)));
+
+  const btn = { x: SHEET.x + 6, y: y + 4 * 9 + 2, w: 64, h: MIN_BUTTON };
+  drawButton(ctx, btn, { icon: 'name', label: 'Nombrar' });
+  ui.button({ ...btn, id: 'sheet:name', onPress: actions.onName });
+}
+
+export function drawGasSheet(
+  ctx: CanvasRenderingContext2D,
+  ui: UiFrame,
+  gas: GasGrid,
+  cx: number,
+  cy: number,
+  rules: Rules,
+  onClose: () => void,
+): void {
+  const i = cy * gas.cols + cx;
+  const d = gas.density[i] ?? 0;
+  const h = 20 + 3 * 9 + 2;
+  const { x, y } = sheetFrame(ctx, ui, 'Gas', h, onClose);
+  row(ctx, x, y, 'Masa', d > 0 ? formatMass(d * rules.gas.gasToSolar) : 'vacío');
+  row(ctx, x, y + 9, 'Metal', formatPercent(metallicity(gas, i)));
+  row(ctx, x, y + 18, 'Celda', `${cx}, ${cy}`);
+}
+
+export function drawDebug(ctx: CanvasRenderingContext2D, version: string, fps: number): void {
+  drawText(ctx, `${Math.round(fps)} FPS`, VIEW_W - 3, VIEW_H - 16, THEME.dim, 1, 'right');
+  drawText(ctx, `v${version}`, VIEW_W - 3, VIEW_H - 8, THEME.dim, 1, 'right');
+}

@@ -1,0 +1,134 @@
+// Comprimir: el gas bajo el dedo se junta en una protoestrella. Al soltar, si tiene masa
+// suficiente se enciende (o se queda en enana marrón); si no, el gas vuelve a su celda.
+// Comprimir encima de una estrella ya existente la alimenta en vez de crear otra.
+import type { Rules } from '../rules/config';
+import { ignitionMass, starTypeForMass } from '../rules/stars';
+import type { Body } from './bodies';
+import {
+  addComposition,
+  emptyComposition,
+  forEachInCircle,
+  takeFraction,
+  type Composition,
+} from './gas';
+import { addStar, emit, type World } from './world';
+
+export interface Protostar {
+  x: number;
+  y: number;
+  /** Masa en soles. */
+  mass: number;
+  /** Gas recogido (en densidad, 8 grupos). */
+  composition: Composition;
+}
+
+export function createProtostar(x: number, y: number): Protostar {
+  return { x, y, mass: 0, composition: emptyComposition() };
+}
+
+/**
+ * Junta en la protoestrella una fracción del gas del círculo de compressRadius alrededor de (x, y).
+ * La protoestrella sigue al dedo. Devuelve los soles recogidos.
+ */
+export function gatherGas(
+  world: World,
+  rules: Rules,
+  proto: Protostar,
+  x: number,
+  y: number,
+  fraction: number,
+): number {
+  proto.x = x;
+  proto.y = y;
+  let taken = 0;
+  forEachInCircle(world.gas, x, y, rules.gas.compressRadius, (i, weight) => {
+    taken += takeFraction(world.gas, i, fraction * weight, proto.composition);
+  });
+  const solar = taken * rules.gas.gasToSolar;
+  proto.mass += solar;
+  return solar;
+}
+
+/** Fracción a recoger en dtSeconds con el ritmo exponencial de compressRate. */
+export function compressFraction(rules: Rules, dtSeconds: number): number {
+  return 1 - Math.exp(-rules.gas.compressRate * Math.max(0, dtSeconds));
+}
+
+/**
+ * Comprimir encima de una estrella que ya existe la alimenta: el gas del círculo alrededor de
+ * (x, y) pasa a su masa y su tipo se recalcula al momento. Devuelve los soles añadidos.
+ */
+export function feedStar(
+  world: World,
+  rules: Rules,
+  star: Body,
+  x: number,
+  y: number,
+  fraction: number,
+): number {
+  let taken = 0;
+  forEachInCircle(world.gas, x, y, rules.gas.compressRadius, (i, weight) => {
+    taken += takeFraction(world.gas, i, fraction * weight, star.composition);
+  });
+  const solar = taken * rules.gas.gasToSolar;
+  star.mass += solar;
+  star.type = starTypeForMass(star.mass, rules.stars.bands);
+  return solar;
+}
+
+/** Al terminar de alimentar una estrella, apunta en el diario cuánto creció (`star_grew`). */
+export function finishFeeding(world: World, star: Body, fromMass: number, fromType: string): void {
+  if (star.mass <= fromMass) return;
+  emit(world, {
+    type: 'star_grew',
+    id: star.id,
+    mass: star.mass,
+    starType: star.type,
+    fromMass,
+    fromType,
+    x: star.x,
+    y: star.y,
+  });
+}
+
+export type ProtostarOutcome = 'star' | 'brown_dwarf' | 'dispersed';
+
+/** Qué saldrá de una protoestrella con esta masa. */
+export function protostarOutcome(mass: number, rules: Rules): ProtostarOutcome {
+  if (mass >= ignitionMass(rules)) return 'star';
+  if (mass >= rules.stars.brownDwarfMinMass) return 'brown_dwarf';
+  return 'dispersed';
+}
+
+/**
+ * Resuelve la protoestrella al soltar el dedo. Crea la estrella (o enana marrón) con toda la masa
+ * recogida y emite `star_born`; si no llega al mínimo, devuelve el gas a la celda del centro.
+ */
+export function releaseProtostar(world: World, rules: Rules, proto: Protostar): Body | null {
+  const outcome = protostarOutcome(proto.mass, rules);
+  if (outcome === 'dispersed') {
+    const cx = Math.min(world.gas.cols - 1, Math.max(0, Math.floor(proto.x)));
+    const cy = Math.min(world.gas.rows - 1, Math.max(0, Math.floor(proto.y)));
+    addComposition(world.gas, cy * world.gas.cols + cx, proto.composition);
+    proto.mass = 0;
+    proto.composition = emptyComposition();
+    return null;
+  }
+  const star = addStar(
+    world,
+    { mass: proto.mass, x: proto.x, y: proto.y, composition: proto.composition },
+    rules,
+  );
+  emit(world, {
+    type: 'star_born',
+    id: star.id,
+    mass: star.mass,
+    // `type` ya es el tipo de evento, así que el tipo de estrella va en `starType`.
+    starType: star.type,
+    x: star.x,
+    y: star.y,
+  });
+  proto.mass = 0;
+  proto.composition = emptyComposition();
+  return star;
+}

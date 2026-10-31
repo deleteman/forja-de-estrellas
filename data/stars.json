@@ -1,0 +1,8 @@
+{
+  "brown_dwarf": { "label": "Enana marrón", "color": "#8a2b3a" },
+  "red_dwarf":   { "label": "Enana roja",   "color": "#ff4a32" },
+  "sunlike":     { "label": "Tipo Sol",     "color": "#ffc23a" },
+  "white":       { "label": "Estrella blanca", "color": "#f2f0ff" },
+  "blue_giant":  { "label": "Gigante azul", "color": "#6aa6ff" },
+  "hypergiant":  { "label": "Hipergigante", "color": "#9fdcff" }
+}

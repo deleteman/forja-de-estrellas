@@ -1,0 +1,51 @@
+// Números en español para la interfaz: punto de miles y coma decimal («1.000», «0,08»).
+
+/** Formatea con punto de miles y `decimals` decimales con coma. */
+export function formatNumber(value: number, decimals = 0): string {
+  const negative = value < 0;
+  const fixed = Math.abs(value).toFixed(decimals);
+  const [int = '0', frac] = fixed.split('.');
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (negative ? '-' : '') + grouped + (frac ? `,${frac}` : '');
+}
+
+/** Millones con un decimal por debajo de 10 (sin «,0»). */
+function millions(years: number): string {
+  const m = years / 1e6;
+  const text = m < 10 ? formatNumber(m, 1).replace(/,0$/, '') : formatNumber(m);
+  return text === '1' ? '1 millón' : `${text} millones`;
+}
+
+/** Año del universo para el contador: «Año 12.000», «Año 2.300 millones». */
+export function formatYear(years: number): string {
+  if (years < 1e6) return `Año ${formatNumber(Math.floor(years))}`;
+  return `Año ${millions(years)}`;
+}
+
+/** Edad: «12.000 años», «3,4 millones de años». */
+export function formatAge(years: number): string {
+  if (years < 1e6) return `${formatNumber(Math.floor(years))} años`;
+  return `${millions(years)} de años`;
+}
+
+/**
+ * Masa en soles. Se trunca en vez de redondear para no enseñar nunca un umbral que no se ha
+ * alcanzado: una enana marrón de 0,0799 soles sale como «0,079», no como «0,080».
+ */
+export function formatMass(solar: number): string {
+  const decimals = solar < 0.1 ? 3 : solar < 10 ? 2 : solar < 100 ? 1 : 0;
+  const f = 10 ** decimals;
+  const text = formatNumber(Math.floor(solar * f + 1e-9) / f, decimals);
+  return `${text} ${text === '1,00' ? 'sol' : 'soles'}`;
+}
+
+/** Velocidad real como multiplicador: «×640». */
+export function formatSpeed(yearsPerSecond: number, baseYearsPerSecond: number): string {
+  const ratio = yearsPerSecond / baseYearsPerSecond;
+  return `×${formatNumber(ratio, ratio < 10 ? 1 : 0).replace(/,0$/, '')}`;
+}
+
+export function formatPercent(fraction: number): string {
+  const pct = fraction * 100;
+  return `${formatNumber(pct, pct > 0 && pct < 10 ? 1 : 0).replace(/,0$/, '')}%`;
+}

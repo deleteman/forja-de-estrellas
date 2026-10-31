@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "sim": { "stepYears": 1000, "stepsPerSecond": 60, "speeds": [1, 10, 100, 1000], "maxStepsPerFrame": 50 },
+  "map": { "cols": 96, "rows": 64, "cellAU": 20000 },
+  "gas": {
+    "gasToSolar": 0.03,
+    "maxDensity": 4,
+    "primordial": [0.75, 0.25, 0, 0, 0, 0, 0, 0],
+    "brushRadii": [1, 2, 4],
+    "paintRate": 8,
+    "eraseRate": 6,
+    "compressRadius": 3,
+    "compressRate": 3,
+    "diffusion": 0.002,
+    "drift": 0.004,
+    "driftRadius": 6
+  },
+  "physics": { "gravity": 0.02, "softening": 1.5, "maxSpeed": 0.4, "friction": 0.002, "edgeBounce": 0.5 },
+  "powers": { "pushStrength": 0.01 },
+  "stars": {
+    "ignitionMass": 0.08,
+    "brownDwarfMinMass": 0.01,
+    "brownDwarfFadeMy": 100,
+    "radiusBase": 2,
+    "radiusExponent": 0.8,
+    "radiusMax": 16,
+    "bands": [
+      { "max": 0.08, "type": "brown_dwarf" },
+      { "max": 0.5,  "type": "red_dwarf" },
+      { "max": 2,    "type": "sunlike" },
+      { "max": 8,    "type": "white" },
+      { "max": 25,   "type": "blue_giant" },
+      { "max": 999,  "type": "hypergiant" }
+    ],
+    "lifetimeBase": 10000, "lifetimeExponent": -2.5,
+    "phases": { "mainSequence": 0.90, "redGiant": 0.09, "nebula": 0.01, "ironFlashSeconds": 2 },
+    "chandrasekhar": 1.4, "directCollapse": 40,
+    "flare": { "everyMyMin": 50, "everyMyMax": 200, "radiusAU": 0.3 }
+  },
+  "planets": { "minMetallicity": 0.01, "maxCount": 8, "habitable": [0.95, 1.4], "iceLine": 2.7 },
+  "life": { "stableMy": 500, "supernovaDangerCells": 3, "collapseChance": 0.05, "collapseEveryMy": 100, "atomSelfDestruct": 0.10 },
+  "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false }
+}

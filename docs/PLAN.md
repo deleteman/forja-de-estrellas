@@ -1,0 +1,411 @@
+# Forja de Estrellas — Plan de desarrollo
+
+Oct 31, 2026 · @Fernando Doglio
+
+Siete fases de un fin de semana cada una, y cada fase termina con algo jugable en el móvil y con un bloque nuevo de logros. Este plan desarrolla la sección 14 del GDD (Doc) con tareas marcables, criterios de hecho y peticiones listas para Claude Code.
+
+## 1. Cómo usar este plan
+
+Cada fase es un fin de semana, y la regla de oro es que el domingo por la tarde haya algo nuevo que jugar en el móvil, aunque sea pequeño. Las tareas están marcadas como **M** (mínimo: sin esto la fase no cierra) o **E** (extra: si sobra tiempo, y si no, pasa a la siguiente). Marcad las casillas aquí mismo según avancéis.
+
+**El ritual de cada fin de semana**
+
+1. Sábado, 15 minutos: el diseñador juega la versión del finde anterior y dicta su lista de deseos. Se eligen tres cosas de esa lista para meterlas en la fase, el resto va a `docs/DESEOS.md`.
+2. Sesiones de 45 minutos con Claude Code, una mecánica por sesión, con el móvil al lado conectado por Wi-Fi para probar en el momento. Entre sesiones, descanso de verdad.
+3. El diseñador trabaja en paralelo en sus archivos (`data/`, `art/`) con Piskel o un editor de texto, sin esperar al programador.
+4. Domingo por la tarde: `git push`, se abre la URL pública en el móvil y se hace una demo a quien haya en casa. Se marcan las tareas hechas y se apunta lo que quedó a medias.
+
+**Definición de hecho.** Una tarea está hecha cuando funciona en el móvil (no solo en el navegador del ordenador), trae sus pruebas unitarias y toda la suite pasa (`npm test` en verde: ninguna iteración se cierra con pruebas en rojo), su contenido vive en un archivo de `data/` si es contenido, ningún archivo del proyecto supera las 1.000 líneas, y está en un commit con un mensaje que lo describa. Una fase está hecha cuando se cumple su hito (la línea «Jugable cuando») y todas sus tareas M están marcadas.
+
+**Cómo pedir cosas a Claude Code.** Cada fase incluye peticiones de ejemplo ya redactadas. Funcionan mejor con cuatro hábitos: empezar la petición señalando la sección del GDD que toca («Lee la sección 3 de docs/GDD.md y...»); pedir primero un plan corto y luego el código cuando la tarea toca más de dos archivos; pedir siempre las pruebas de las reglas en la misma petición; y prohibirle tocar `data/` sin avisar, porque esos archivos son del diseñador. El archivo `CLAUDE.md` de la fase 0 recoge estas normas para no tener que repetirlas.
+
+**Lo que hace cada uno.** El programador (padre con Claude Code) construye la simulación, el render y las herramientas. El diseñador (hijo) decide números, nombres, textos, sprites, escenarios y retos, y es el juez de si algo «se siente bien». Cuando el diseñador quiere cambiar una regla, no pide código: cambia el número en `rules.json`, recarga y mira.
+
+## 2. Mapa de fases
+
+&#91;embedded content: mapa de fases · 7 fases, un hito jugable cada una\]
+
+Cada fase depende de la anterior y ninguna se salta: la fase 2 necesita las estrellas de la 1, la 3 el gas enriquecido de la 2, la 4 los planetas de la 3. Las fases 5 y 6 se pueden intercambiar si el diseñador tiene más ganas de compartir que de pulir.
+
+## 3. Contratos de datos y eventos
+
+Estos cuatro archivos y la lista de eventos son la frontera entre lo que programa Claude Code y lo que edita el diseñador. Se crean vacíos o con plantilla en la fase 0 y se rellenan fase a fase; los esquemas no deberían cambiar sin actualizar esta sección.
+
+**`rules.json`**: todos los números del GDD, editables en caliente (el juego los recarga al guardar el archivo en desarrollo).
+
+```json
+{
+  "version": 1,
+  "sim": { "stepYears": 1000, "stepsPerSecond": 60, "speeds": [1, 10, 100, 1000], "maxStepsPerFrame": 50 },
+  "map": { "cols": 96, "rows": 64, "cellAU": 20000 },
+  "stars": {
+    "ignitionMass": 0.08,
+    "bands": [
+      { "max": 0.08, "type": "brown_dwarf" },
+      { "max": 0.5,  "type": "red_dwarf" },
+      { "max": 2,    "type": "sunlike" },
+      { "max": 8,    "type": "white" },
+      { "max": 25,   "type": "blue_giant" },
+      { "max": 999,  "type": "hypergiant" }
+    ],
+    "lifetimeBase": 10000, "lifetimeExponent": -2.5,
+    "phases": { "mainSequence": 0.90, "redGiant": 0.09, "nebula": 0.01, "ironFlashSeconds": 2 },
+    "chandrasekhar": 1.4, "directCollapse": 40,
+    "flare": { "everyMyMin": 50, "everyMyMax": 200, "radiusAU": 0.3 }
+  },
+  "planets": { "minMetallicity": 0.01, "maxCount": 8, "habitable": [0.95, 1.4], "iceLine": 2.7 },
+  "life": { "stableMy": 500, "supernovaDangerCells": 3, "collapseChance": 0.05, "collapseEveryMy": 100, "atomSelfDestruct": 0.10 },
+  "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false }
+}
+```
+
+**`elements.json`**: 118 entradas, una por elemento, con el mismo esquema. El campo `source` es la fábrica de la sección 4 del GDD y es lo que la simulación usa para iluminar la casilla.
+
+```json
+{
+  "z": 79, "symbol": "Au", "name": "Oro", "family": "transition",
+  "source": "kilonova",
+  "fact": "Todo el oro extraído en la historia cabría en un cubo de 22 metros de lado.",
+  "where": "Choque de dos estrellas de neutrones",
+  "uses": "Electrónica y joyas; desbloquea la etapa Electrónica con silicio y cobre",
+  "sprite": "art/elements/079.png"
+}
+```
+
+Valores de `source`: `bigbang`, `cosmic_rays`, `red_giant`, `s_process`, `massive_core`, `supernova`, `supernova_ia`, `kilonova`, `decay`, `lab_atom`, `lab_space`, `lab_interstellar`, `ephemeral`.
+
+**`achievements.json`**: 87 entradas. La condición es declarativa, nunca código: se evalúa sobre el diario de eventos y el estado del mundo, y añadir un logro es añadir una entrada.
+
+```json
+{
+  "id": "choque_de_titanes", "category": "B", "name": "Choque de titanes",
+  "hint": "Dos cadáveres muy densos, muy cerca",
+  "lesson": "Así se fabricó casi todo el oro del universo",
+  "points": 3, "hidden": false,
+  "unlocks": ["scenario:cementerio"],
+  "when": { "event": "kilonova" }
+}
+```
+
+Formas de `when` que basta implementar: `{ "event": "<tipo>", "where": { "mass": { "gte": 8 } } }` (ha ocurrido un evento, con filtros opcionales sobre sus datos), `{ "count": "elements", "gte": 59 }` (recuento sobre el estado: `elements`, `stars_alive`, `planets`, `civs`, `systems_of_biggest_civ`), `{ "state": "year", "gte": 1000 }` (un valor del estado), `{ "all": […] }` y `{ "any": […] }` para combinar, y `{ "within_my": 1, "event": "planet_destroyed", "times": 3 }` para varios eventos en poco tiempo.
+
+**El diario de eventos** es la única salida de la simulación hacia el resto del juego. Cada evento lleva `type`, `year`, posición y datos propios. Tipos por fase: fase 1 `star_born`, `gas_painted`; fase 2 `star_phase`, `star_died`, `nebula`, `supernova`, `supernova_ia`, `kilonova`, `black_hole_merge`, `merge`, `tidal_disruption`, `element_discovered`; fase 3 `disk_formed`, `planet_born`, `planet_type_changed`, `planet_ejected`, `moon_formed`, `planet_destroyed`, `decay_elements`, `cosmic_rays`, `ephemeral_seen`; fase 4 `life_started`, `life_ended`, `civ_stage`, `civ_born`, `civ_died`, `civ_claimed`, `war`, `collapse`, `extinction`, `grb_fired`, `lab_element`; fase 5 `law_changed`, `scenario_shared`, `scenario_loaded`, `challenge_done`.
+
+**`scenarios.json`** y el código `FE1-` comparten el mismo contenido: `{ version, name, description, laws, gas (celdas 4 × 4 comprimidas), bodies [{ type, mass, x, y, vx, vy, age, name }], discovered [z…], challenge? { goal: <when>, limits: { maxStars?, noComets?, chaos? }, medalsMy: [oro, plata, bronce] } }`.
+
+## 4. Fase 0 · Preparación
+
+**Objetivo:** que el domingo el juego (una pantalla negra con un contador) se abra en el móvil por la Wi-Fi de casa y por su URL pública, instalado en la pantalla de inicio con su icono. Todo lo que se monta aquí se usa cada fin de semana, así que merece la pena hacerlo bien. Unas 4 horas de programación.
+
+**Jugable cuando:** el diseñador toca el icono en su móvil y se abre a pantalla completa una pantalla negra con el nombre del juego, la versión y los fotogramas por segundo.
+
+**Tareas de programación**
+
+- [ ] M · Crear el repositorio `forja-de-estrellas` en GitHub (público, para que GitHub Pages sea gratis) y clonarlo.
+- [x] M · Proyecto con `npm create vite@latest -- --template vanilla-ts`, más Vitest para pruebas y la estructura de carpetas de la sección 15 del GDD (`src/sim`, `src/rules`, `src/render`, `src/input`, `src/achievements`, `src/share`, `data/`, `art/`, `tests/`, `docs/`).
+- [x] M · Exportar el GDD en Markdown a `docs/GDD.md` y este plan a `docs/PLAN.md`.
+- [x] M · Escribir `CLAUDE.md` (plantilla más abajo).
+- [x] M · Canvas de 384 × 256 escalado a toda la pantalla con `image-rendering: pixelated`, fondo negro, contador de FPS y número de versión en una esquina. Bloqueo de orientación horizontal cuando el navegador lo permita.
+- [x] M · Bucle `requestAnimationFrame` con paso de simulación fijo y acumulador, aunque la simulación todavía no haga nada.
+- [x] M · PWA con `vite-plugin-pwa`: manifest (nombre, iconos 192 y 512, `display: standalone`, `orientation: landscape`, fondo negro) y service worker que cachea el juego para abrirlo sin conexión.
+- [ ] M · Despliegue automático a GitHub Pages con GitHub Actions en cada push a `main`, con la opción `base` de Vite apuntando al nombre del repositorio.
+- [x] M · `npm run dev -- --host` documentado en el README, con código QR en la terminal (`vite-plugin-qrcode`) para que el móvil entre escaneando.
+- [x] M · Crear `data/rules.json` con los valores de la sección 3 de este plan, y `data/elements.json` con las 118 entradas en plantilla (número, símbolo, nombre y familia rellenos; el resto vacío).
+- [x] E · Prettier y ESLint con la configuración por defecto.
+- [x] E · Script `npm run check` que pasa tipos, pruebas y lint de una vez.
+
+**Tareas del diseñador**
+
+- [ ] Elegir el nombre definitivo del juego (Forja de Estrellas es el nombre de trabajo).
+- [ ] Dibujar el icono en Piskel a 32 × 32 (se escala a 192 y 512) y elegir la paleta de 16 colores del juego.
+- [ ] Instalar el juego en su móvil desde la URL pública y comprobar que se abre sin barras del navegador.
+
+**Plantilla de `CLAUDE.md`**
+
+```markdown
+# Forja de Estrellas
+Juego web (TypeScript + Vite + Canvas 2D) para móvil. El diseño completo está en docs/GDD.md
+y el plan por fases en docs/PLAN.md. Lee la sección del GDD que toque antes de implementar.
+
+## Arquitectura y extensibilidad
+- La simulación (src/sim, src/rules) no dibuja nada ni toca el DOM: produce estado y eventos.
+- Usa patrones que permitan añadir contenido sin tocar lo existente: estrategia para los destinos
+  de estrella y los tipos de planeta (un módulo por caso, registrados en una tabla), máquina de
+  estados explícita para estrellas y civilizaciones, observador para el diario de eventos (quien
+  necesita reaccionar se suscribe; la simulación no conoce a logros, render ni sonido),
+  comando para los poderes (cada poder es un objeto con apply/undo) y fábrica para crear cuerpos.
+- Añadir un elemento, un logro, un poder o un tipo de planeta nunca debe exigir modificar un
+  switch central: se añade un archivo o una entrada en data/ y se registra.
+- Ningún archivo supera las 1.000 líneas. Si uno se acerca, divídelo antes de seguir.
+- Toda regla numérica lee sus números de data/rules.json, nunca constantes en el código.
+
+## Pruebas (obligatorias)
+- Cada iteración incluye pruebas unitarias (Vitest) de lo que añade o cambia. Sin pruebas no hay
+  iteración terminada.
+- Una iteración solo se da por cerrada con toda la suite en verde: ejecuta `npm test` al final y,
+  si algo falla, arréglalo antes de dar la tarea por hecha. Nunca desactives ni borres una prueba
+  para que pase.
+- Toda regla numérica tiene prueba en tests/. Las pruebas se escriben con la regla, no después.
+
+## Datos y permisos
+- Los archivos de data/ y art/ son del diseñador: no los modifiques sin que te lo pidan.
+- Los logros se definen en data/achievements.json con condiciones declarativas, nunca con código especial.
+- Pide confirmación antes de añadir dependencias.
+
+## Comandos
+npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   npm run build
+```
+
+**Peticiones de ejemplo para Claude Code**
+
+> Lee docs/GDD.md sección 15 y docs/PLAN.md fase 0. Crea el proyecto Vite con TypeScript y la estructura de carpetas, un canvas pixelado de 384 × 256 que llene la pantalla en horizontal, un bucle con paso fijo de 60 pasos por segundo y un contador de FPS. Sin simulación todavía.
+
+> Configura vite-plugin-pwa con el manifest de la fase 0 y un workflow de GitHub Actions que despliegue a GitHub Pages en cada push a main. Dime qué tengo que activar a mano en la configuración del repositorio.
+
+**Hecho cuando** la URL pública se abre en el móvil, el icono está en la pantalla de inicio, `npm test` pasa (aunque solo haya una prueba de ejemplo) y `CLAUDE.md` está en el repositorio.
+
+## 5. Fase 1 · Chispa
+
+**Objetivo:** el núcleo táctil del juego: pintar gas, comprimirlo y ver nacer una estrella cuyo color y tamaño dependen de la masa, con el tiempo corriendo. Es la fase que decide si el juego «se siente bien» en el dedo, así que el diseñador prueba cada sesión. Unas 8 horas de programación.
+
+**Jugable cuando:** se pinta una nube, se comprime y se enciende una estrella; con más gas sale más grande y más azul, con menos más pequeña y más roja; el año del universo avanza a cuatro velocidades.
+
+**Tareas de programación**
+
+- [x] M · Estado del mundo en `src/sim/world.ts`: año, rejilla de gas, lista de cuerpos, diario de eventos. Función `step(world, rules)` pura que avanza 1.000 años.
+- [x] M · Rejilla de gas de 96 × 64: `Float32Array` de densidad y 8 `Float32Array` para los grupos de elementos (hidrógeno, helio, ligeros, CNO, neón a hierro, cobalto a estaño, pesados, sintéticos). Difusión suave entre celdas vecinas y deriva hacia los cuerpos cercanos.
+- [x] M · Poderes Pincel (tres tamaños), Borrador y Comprimir. Comprimir mueve densidad de un radio de 3 celdas al centro; cuando la masa acumulada bajo el dedo pasa `ignitionMass` (0,08 soles), se crea una estrella con esa masa y se vacía el gas. Conversión densidad a soles en `rules.json` (`map.cellAU` y un factor `gasToSolar`).
+- [x] M · Entidad estrella: masa, posición, velocidad, edad, tipo según las bandas de `rules.json`. Color por tipo (granate, rojo, naranja, amarillo, blanco, azul) y radio proporcional a la masa elevada a 0,8, con halo.
+- [x] M · Gravedad entre cuerpos (todas las parejas, Newton con suavizado para evitar infinitos) y arrastre del gas hacia los cuerpos. Enana marrón que brilla débil y se apaga a los 100 millones de años.
+- [x] M · Control del tiempo: pausa y velocidades ×1, ×10, ×100, ×1.000. Las velocidades altas ejecutan varios pasos por fotograma hasta `maxStepsPerFrame`; si no llega, suben los años por paso y la interfaz muestra la velocidad real.
+- [x] M · Entrada táctil con Pointer Events: un dedo aplica el poder, dos dedos mueven y hacen zoom (pellizco), toque corto sobre un cuerpo abre su ficha. Botones de al menos 44 × 44 píxeles de pantalla.
+- [x] M · Barra inferior de poderes con el activo resaltado; arriba a la izquierda el año y el tiempo. Ficha de estrella: nombre, masa, tipo, edad.
+- [x] M · Sistema de logros mínimo: carga de `achievements.json`, evaluación de las formas `event`, `count` y `state` sobre el diario, aviso de medalla de 3 segundos. Logros A (8).
+- [x] M · Poderes Empujar (arrastre sobre un cuerpo) y Nombrar.
+- [x] M · Pruebas: masa a tipo según bandas, conservación de masa al comprimir, ignición exactamente en el umbral, evaluación de las tres formas de condición.
+- [x] E · Render del gas por metalicidad (azul grisáceo a dorado); en esta fase todo es hidrógeno, pero deja el camino hecho.
+- [x] E · Fondo de estrellas lejanas con parpadeo sutil.
+
+**Tareas del diseñador**
+
+- [ ] Ajustar en `rules.json` cuánto gas hace falta para encender y cuánto tarda en comprimirse hasta que «se sienta bien».
+- [ ] Decidir los seis colores de estrella en la paleta y el aspecto del halo.
+- [ ] Escribir los textos de los 8 logros de la categoría A en `achievements.json` (nombre, pista, lección).
+- [ ] Poner nombre a las primeras estrellas y comprobar que el logro Bautizo salta.
+
+**Decisiones técnicas que conviene fijar ahora.** La simulación es determinista: toda aleatoriedad sale de un generador con semilla guardado en el estado, para que las pruebas y los escenarios compartidos se comporten igual en todos los móviles. Las coordenadas del mundo son celdas con decimales (un cuerpo puede estar en 12,4, 40,7), y el render traduce a píxeles con el zoom actual. El diario de eventos se recorta a los últimos 2.000 eventos, pero los contadores que usan los logros se mantienen aparte.
+
+**Peticiones de ejemplo para Claude Code**
+
+> Lee docs/GDD.md secciones 2 y 3 y docs/PLAN.md fase 1. Implementa la rejilla de gas y los poderes Pincel, Borrador y Comprimir con Pointer Events, con la ignición de una estrella al superar ignitionMass de rules.json. Primero propón el diseño de los tipos en src/sim y las pruebas que escribirías; después implementa.
+
+> Añade el control del tiempo con pasos múltiples por fotograma y el límite maxStepsPerFrame. Si el móvil no llega, la velocidad mostrada debe ser la real, no la pedida.
+
+**Hecho cuando** el diseñador enciende diez estrellas de masas distintas en su móvil, los ocho logros A saltan, y `npm test` pasa con las pruebas de bandas, ignición y condiciones.
+
+## 6. Fase 2 · Forja
+
+**Objetivo:** el ciclo completo de vida y muerte de las estrellas, los choques, la nucleosíntesis y la tabla periódica que se ilumina. Al acabar esta fase el juego ya tiene su bucle principal entero y su colección; todo lo demás se construye encima. Es la fase más cargada, unas 10 horas; si no cabe, las partículas y el sonido pasan a la fase 3.
+
+**Jugable cuando:** una gigante azul parpadea en blanco, explota en supernova, deja una estrella de neutrones, el gas de alrededor cambia de color y el hierro se ilumina en la tabla periódica con la medalla «Bum».
+
+**Tareas de programación**
+
+- [ ] M · Máquina de estados de la estrella en `src/sim/star.ts`: `protostar` → `main_sequence` → según tipo: `red_giant` → `nebula` → `white_dwarf` (tipo Sol y blanca); `iron_flash` → `supernova` → `neutron_star` (gigante azul) o `black_hole` (hipergigante); `brown_dwarf` que se apaga; `red_dwarf` sin fin. Duraciones con `lifetimeBase × masa ^ lifetimeExponent` y los porcentajes de `rules.json`.
+- [ ] M · Cambios visibles por fase: la gigante roja crece 50 veces y se vuelve roja, la nebulosa se expande 3 segundos y se difumina en el gas, la enana blanca es un punto blanco que se apaga, el parpadeo de hierro dura 2 segundos y emite el evento `star_phase: iron_flash`.
+- [ ] M · Colisiones por solapamiento de radios y tabla de combos de la sección 3 del GDD: fusión de estrellas vivas (suma de masas, nuevo tipo), enana blanca que pasa de 1,4 soles (supernova Ia), dos enanas blancas (Ia), dos estrellas de neutrones (kilonova, queda agujero negro), neutrones y agujero negro, dos agujeros negros (fusión y sacudida de pantalla), estrella cerca de un agujero negro (desgarro y gas en espiral), caníbal entre vecinas.
+- [ ] M · Nucleosíntesis en `src/rules/nucleosynthesis.ts`: cada evento de muerte añade grupos de elementos al gas en un radio proporcional a la masa, y marca como descubiertos los elementos cuyo `source` coincide (tabla de la sección 4 del GDD). Evento `element_discovered` con el nombre de la estrella y el año.
+- [ ] M · Metalicidad por celda y render del gas por color según metalicidad.
+- [ ] M · Pantalla de tabla periódica: 118 casillas con color de familia, apagadas o encendidas, porcentaje, filtro «qué me falta y dónde se hace» (muestra la pista del `source`, no la solución), ficha al tocar con los campos de `elements.json` y el registro del primer forjado. Pausa de medio segundo y animación al iluminar una casilla nueva.
+- [ ] M · Sistema de logros completo: todas las formas de `when` de la sección 3, pantalla de logros con pestañas por categoría, ocultos como «???», asterisco reservado para la fase 5. Logros B (14) y C hasta el hierro y CHON (10 de los 14).
+- [ ] M · Poderes que se desbloquean: Encender a la fuerza, Provocar supernova, Agujero negro (10 soles), Atraer (toque largo en dos cuerpos). Sembrar elemento (solo los descubiertos).
+- [ ] M · Guardado automático en `localStorage` cada 30 segundos con número de versión del formato desde el primer día, y carga al abrir.
+- [ ] M · Pruebas: destino por masa para las seis bandas y los bordes (0,08, 0,5, 2, 8, 25, 40), fórmula de vida en tres masas, cada combo produce el resultado de la tabla, cada `source` ilumina exactamente sus elementos, 24 logros evaluados sobre diarios sintéticos.
+- [ ] E · Partículas: onda expansiva y destello blanco de un fotograma en la supernova, partículas de color por grupo de elementos, destello dorado de la kilonova, anillo brillante del agujero negro.
+- [ ] E · Sonido básico con Web Audio: ignición, supernova, elemento nuevo, medalla. El audio arranca con el primer toque del usuario (requisito de los navegadores móviles).
+- [ ] E · Vibración en la supernova con `navigator.vibrate` donde exista.
+
+**Tareas del diseñador**
+
+- [ ] Escribir las fichas de los primeros 30 elementos (hasta el zinc) en `elements.json`: dato curioso, dónde se forja, para qué sirve.
+- [ ] Dibujar las medallas de 16 × 16 de los logros A, B y C en `art/medals/`.
+- [ ] Dibujar el sprite de 8 × 8 de las casillas de los 30 primeros elementos.
+- [ ] Ajustar en `rules.json` los porcentajes de fase y los segundos de nebulosa y parpadeo hasta que el espectáculo tenga el ritmo que le guste.
+- [ ] Elegir la paleta de la nebulosa planetaria (logro Flor cósmica).
+
+**Peticiones de ejemplo para Claude Code**
+
+> Lee docs/GDD.md sección 3 y docs/PLAN.md fase 2. Implementa la máquina de estados de la estrella con todas las fases y finales, leyendo bandas, porcentajes y fórmula de vida de rules.json. Escribe primero las pruebas de destino por masa en los seis bordes y de la fórmula de vida, y luego el código que las pase.
+
+> Lee docs/GDD.md sección 4. Implementa nucleosynthesis.ts: cada evento de muerte añade grupos de elementos al gas y descubre los elementos de elements.json cuyo source coincide. No edites elements.json; si falta un source, dímelo.
+
+> Implementa la tabla de combos de colisión de la sección 3 del GDD como una función pura `resolveCollision(a, b, rules)` que devuelve los cuerpos resultantes y los eventos, con una prueba por fila de la tabla.
+
+**Hecho cuando** el diseñador consigue en su móvil los 14 logros B sin ayuda, la tabla muestra al menos 26 elementos, una partida guardada se recupera al reabrir, y `npm test` pasa con las pruebas de bandas, vida, combos, fuentes y logros.
+
+## 7. Fase 3 · Mundos
+
+**Objetivo:** que las estrellas nacidas de gas enriquecido tengan planetas con composición, temperatura y tipo, visibles en una vista de sistema con la zona templada dibujada, y que el resto de la tabla natural (hasta el uranio, más los radiactivos) sea alcanzable. Unas 8 horas.
+
+**Jugable cuando:** una estrella de segunda generación nace con un disco que se condensa en planetas, uno de ellos azul en el anillo verde, y al tocarlo la ficha dice «oceánico» con la medalla «Agua».
+
+**Tareas de programación**
+
+- [ ] M · Formación en `src/sim/planets.ts`: al encenderse una estrella en una celda con metalicidad ≥ `minMetallicity`, evento `disk_formed`, animación de disco de 2 segundos y creación de 0 a `maxCount` planetas según metalicidad y masa. Distancias repartidas en progresión geométrica entre 0,3 y 30 UA escaladas por la raíz del brillo.
+- [ ] M · Reglas puras en `src/rules/planets.ts`: brillo `L = M ^ 3.5`; zona templada entre `habitable[0] × √L` y `habitable[1] × √L` UA; línea de hielo en `iceLine × √L`; temperatura de equilibrio `T = 278 × L ^ 0.25 / √d` kelvin; tipo según la tabla de la sección 6 del GDD a partir de distancia, línea de hielo y composición de la celda (hierro, roca, agua, gases, carbono).
+- [ ] M · Recalcular zonas y tipos cuando la estrella cambia de fase: la gigante roja multiplica el brillo por 100, los interiores pasan a lava y las bolas de nieve se deshielan (`planet_type_changed`). La enana blanca deja todo congelado.
+- [ ] M · Vista de sistema (Lupa): doble toque o botón, órbitas circulares a velocidad fija, anillo verde de zona templada, línea de hielo punteada, planetas con sprite por tipo, Atrás para salir. Las órbitas no usan gravedad: ángulo que avanza con el tiempo.
+- [ ] M · Ficha de planeta: nombre, tipo, distancia, temperatura, cinco barras de composición, elementos presentes, historial.
+- [ ] M · Poderes de sistema: Cometa (sube la barra de agua), Asteroide de regalo (añade un elemento descubierto al planeta), Poner en órbita, Calentar y enfriar (un escalón de temperatura), Empujar para cambiar de órbita o expulsar (`planet_ejected`), chocar dos rocosos de lado (`moon_formed`), tirar un planeta al agujero negro (`planet_destroyed`).
+- [ ] M · Elementos tardíos: `cosmic_rays` 100 millones de años después de una supernova (litio, berilio, boro); `decay_elements` 500 millones de años después de nacer un planeta rocoso con uranio y torio, con icono radiactivo en el planeta; `ephemeral_seen` al tocar una gigante roja mientras parpadea el tecnecio o el prometio (2 segundos, una vez por gigante roja).
+- [ ] M · Logros D (13) y el resto de C natural (La fila de arriba, Fugaz, Radiactivo, Tierras raras, Muy nobles, Fiebre del oro, Todo lo natural).
+- [ ] M · Pruebas: temperatura y tipo para seis casos (Tierra, Mercurio, Júpiter, planeta de enana roja a 0,06 UA, planeta de gigante azul a 56 UA, bola de nieve que se deshiela), número de planetas por metalicidad, cambio de tipo al cambiar de fase, aparición de los elementos tardíos en el año correcto.
+- [ ] E · Planetas errantes que cruzan la región y pueden ser capturados por otra estrella.
+- [ ] E · Mini mapa pixel del planeta en la ficha (ruido simple coloreado por tipo), preparado para las luces de la fase 4.
+
+**Tareas del diseñador**
+
+- [ ] Dibujar los 8 tipos de planeta a 16 × 16 y sus versiones de 4 × 4 para la vista de región.
+- [ ] Escribir las fichas de los elementos 31 a 92 (se puede repartir en dos fines de semana).
+- [ ] Decidir los umbrales de temperatura entre lava, templado y hielo en `rules.json` jugando con el deslizador de distancia.
+- [ ] Medallas de la categoría D.
+
+**Peticiones de ejemplo para Claude Code**
+
+> Lee docs/GDD.md sección 6 y docs/PLAN.md fase 3. Implementa src/rules/planets.ts con brillo, zona templada, línea de hielo, temperatura de equilibrio y clasificación por tipo como funciones puras, con las seis pruebas de la fase. Luego la formación de planetas en src/sim/planets.ts a partir de la celda de gas.
+
+> Añade la vista de sistema: al hacer doble toque en una estrella, la cámara entra en su sistema con órbitas circulares, anillo de zona templada y fichas de planeta. El botón Atrás del móvil sale de la vista sin cerrar el juego.
+
+**Hecho cuando** el diseñador consigue Agua, Ricitos de oro, Deshielo y Luna en su móvil, hay al menos 60 elementos iluminados en una partida de prueba, y las pruebas de planetas pasan.
+
+## 8. Fase 4 · Vida
+
+**Objetivo:** la capa WorldBox: vida que aparece sola donde se cumplen las condiciones, civilizaciones que avanzan según los elementos de su planeta, se expanden, pelean y colapsan, y los poderes para cuidarlas o destruirlas. Es la fase con más reglas, unas 10 horas; la expansión interestelar y las guerras son lo primero que se recorta si no cabe.
+
+**Jugable cuando:** un planeta oceánico se tiñe de verde, siglos después aparecen luces de noche, la civilización sube de etapa en etapa y lanza naves a otro planeta de su sistema con la medalla «Despegue».
+
+**Tareas de programación**
+
+- [ ] M · Comprobación de condiciones en `src/rules/life.ts` cada 10 pasos (10.000 años): tipo y zona, agua, CHNOPS presentes, estrella tranquila (sin fogonazos en su radio y con más de 1.000 millones de años por delante), sin catástrofe reciente. Contador de estabilidad; al llegar a `stableMy` (500 millones), evento `life_started`.
+- [ ] M · Máquina de etapas de la civilización en `src/sim/civ.ts` con la tabla de la sección 7 del GDD: requisitos de elementos por etapa, duraciones, estado «atascada: falta X» visible en la ficha, colapso con probabilidad `collapseChance` cada `collapseEveryMy`, autodestrucción del 10 % una sola vez al entrar en Átomo.
+- [ ] M · Elementos sintéticos: en Átomo, Espacial e Interestelar, un evento `lab_element` cada 10 a 50 millones de años descubre el siguiente elemento del rango de esa etapa.
+- [ ] M · Catástrofes: supernova a ≤ `supernovaDangerCells` celdas extingue la vida salvo si la civilización es Espacial o superior (logro Supervivientes); fogonazo de enana roja a ≤ 0,3 UA mata microbios y vida compleja; estallido de rayos gamma esteriliza en línea recta; planeta destruido elimina la civilización.
+- [ ] M · Expansión: Espacial coloniza los rocosos de su sistema; Interestelar reclama sistemas con planeta habitable a ≤ 10 celdas, uno cada 50 millones de años. Mapa de reclamaciones por civilización; anillo de color alrededor de cada estrella reclamada y rutas de luz entre ellas.
+- [ ] M · Conflicto: cuando dos civilizaciones reclaman el mismo sistema, evento `war` resuelto con etapa y número de sistemas más un 20 % de azar con semilla; la perdedora pierde el sistema, o desaparece si era el único. Vecinos en el mismo sistema se detectan en Electrónica y se alian o pelean (50 %).
+- [ ] M · Poderes de vida: Sembrar vida, Bendecir (sube una etapa si tiene los elementos), Maldecir (baja una), Plaga (pierde la mitad de sus sistemas), Estallido de rayos gamma (línea desde el punto tocado en la dirección del arrastre). Confirmación una vez por partida antes de borrar una civilización interestelar.
+- [ ] M · Diario del dios: pestaña con los eventos y su año, filtros por tipo (estrellas, elementos, vida, guerras), y el año de cada entrada tocándola centra la cámara donde ocurrió.
+- [ ] M · Nombres y banderas: generador de nombres a partir de sílabas de `data/names.json` (del diseñador), bandera procedimental de 8 × 8 con dos colores de la paleta; el jugador puede renombrar.
+- [ ] M · Render: tinte verde en océanos con microbios, continentes verdes con vida compleja, luces en la cara nocturna desde Tribus, humo en Industrial, satélites en Electrónica, naves en Espacial, rutas en Interestelar.
+- [ ] M · Logros E (17), F (8) y C sintéticos (Hecho por manos, Oganesón).
+- [ ] M · Pruebas: las cinco condiciones una a una (quitar cada una impide la vida), progresión de etapas con y sin el elemento requerido, resolución de guerra determinista con semilla fija, extinción por supernova dentro y fuera del radio, Supervivientes.
+- [ ] E · Panspermia: un cometa que pasa por un planeta con vida y acaba en otro habitable lleva microbios (`life_started` con origen).
+- [ ] E · Personalidad de civilización (pacífica, expansiva, científica) que sesga la probabilidad de alianza, el ritmo de expansión y la frecuencia de `lab_element`.
+
+**Tareas del diseñador**
+
+- [ ] Escribir `data/names.json`: sílabas y terminaciones para nombres de civilizaciones y planetas.
+- [ ] Escribir los textos del diario (una plantilla por tipo de evento, con huecos para nombres y años).
+- [ ] Fichas de los elementos 93 a 118.
+- [ ] Dibujar los iconos de etapa (fuego, yunque, chimenea, chip, átomo, cohete, estrella) y las medallas E y F.
+- [ ] Ajustar en `rules.json` las duraciones de etapa hasta que una civilización tarde «un rato interesante» en llegar al espacio a ×1.000.
+
+**Peticiones de ejemplo para Claude Code**
+
+> Lee docs/GDD.md sección 7 y docs/PLAN.md fase 4. Implementa src/rules/life.ts con las cinco condiciones como funciones puras y una prueba por condición que demuestre que quitarla impide la vida. Luego el contador de estabilidad en la simulación.
+
+> Implementa la máquina de etapas de civilización leyendo requisitos y duraciones de rules.json. La ficha debe decir qué elemento falta cuando está atascada. Sin expansión ni guerras todavía; eso es la siguiente sesión.
+
+> Añade la expansión interestelar y la resolución de guerras con el generador con semilla del mundo, y una prueba que ejecute la misma guerra dos veces con la misma semilla y compruebe el mismo resultado.
+
+**Hecho cuando** en una partida de prueba a ×1.000 aparecen dos civilizaciones sin intervención, una llega a Espacial, hay al menos una guerra en el diario, el diseñador consigue Caldo primordial, Regalo de los dioses y Fin del mundo, y las pruebas de vida y civilizaciones pasan.
+
+## 9. Fase 5 · Leyes y retos
+
+**Objetivo:** la capa de experimentación y de compartir: las leyes del universo como deslizadores, el editor de escenarios, los códigos `FE1-`, los retos con medallas, los rangos y las misiones en pantalla. Unas 8 horas.
+
+**Jugable cuando:** el diseñador prepara un escenario, copia el código, se lo manda a un amigo por WhatsApp y el amigo lo abre en su móvil y juega el reto.
+
+**Tareas de programación**
+
+- [ ] M · Las seis leyes de la sección 9 del GDD aplicadas en las reglas puras, siempre como multiplicadores leídos de `rules.laws`: gravedad divide la masa de ignición y la vida de las estrellas; fusión a 0 impide encender y a 2 duplica el brillo; ritmo de las estrellas multiplica la velocidad del ciclo; facilidad de la vida divide los tiempos de etapa (0 la desactiva); metalicidad inicial siembra el gas de partida; tamaño del mapa fija la rejilla al crear la partida.
+- [ ] M · Los cuatro interruptores (supernovas peligrosas, civilizaciones, desintegración, modo caos con un evento aleatorio cada 100 millones de años).
+- [ ] M · Pantalla de leyes con deslizadores e interruptores, cambiables en caliente, y el asterisco en los logros conseguidos con alguna ley fuera de su valor normal, salvo la categoría G.
+- [ ] M · Modo editor: tiempo parado, todos los poderes disponibles, paleta de restos (enana blanca, estrella de neutrones, agujero negro) para colocar, elección de elementos ya descubiertos, título y descripción, botón Guardar.
+- [ ] M · Serialización `FE1-` en `src/share/`: estado a JSON compacto (gas en bloques de 4 × 4, cuerpos con dos decimales), compresión con `CompressionStream` (deflate) o `pako` donde no exista, base64url, prefijo de versión. Lectura tolerante: un código roto muestra un mensaje y no toca la partida en curso.
+- [ ] M · Compartir: copiar al portapapeles, hoja de compartir del móvil (`navigator.share`), código QR en pantalla con la librería `qrcode`, y pegar o escanear (`BarcodeDetector` donde exista, con la cámara) para abrir.
+- [ ] M · Retos: objetivo con la misma forma `when` de los logros, restricciones (máximo de estrellas, sin cometas, modo caos obligatorio), tres tiempos de medalla; pantalla de retos con los cinco incluidos de la sección 12 del GDD y los importados.
+- [ ] M · Rangos por puntos con los umbrales de la sección 11 del GDD, desbloqueo «el logro o el rango, lo que llegue antes», barra de progreso, escenarios Guardería, Barrio del Sol, Cementerio y Fin de los tiempos.
+- [ ] M · Misiones: las tres más cercanas elegidas por la categoría del último evento relevante, sin ocultos, con pista y condición al tocar.
+- [ ] M · Logros G (6) y H (7).
+- [ ] M · Pruebas: ida y vuelta de serialización (un estado codificado y decodificado es idéntico), código corrupto rechazado sin excepción, cada ley cambia la regla que debe (gravedad 2 reduce la ignición a 0,04), asterisco aplicado solo fuera de la categoría G, umbrales de rango.
+- [ ] E · Exportar e importar la partida completa con el mismo formato (para cambiar de móvil).
+- [ ] E · Galería local de escenarios guardados con miniatura.
+
+**Tareas del diseñador**
+
+- [ ] Diseñar y probar los cinco retos incluidos y al menos tres escenarios propios.
+- [ ] Probar los códigos con dos amigos en móviles distintos y apuntar lo que no entienden.
+- [ ] Escribir las descripciones de las leyes (una frase cada una, qué pasa si la subes o la bajas).
+- [ ] Medallas G y H, y los iconos de rango.
+
+**Peticiones de ejemplo para Claude Code**
+
+> Lee docs/GDD.md sección 9 y docs/PLAN.md fase 5. Haz que todas las reglas puras lean los multiplicadores de rules.laws, con una prueba por ley que compruebe el efecto descrito en el plan. No cambies los valores por defecto.
+
+> Lee docs/GDD.md sección 12. Implementa src/share con la serialización FE1- (JSON compacto, deflate, base64url) y la lectura tolerante a errores, con una prueba de ida y vuelta y otra de código corrupto. Luego los botones de copiar, compartir y QR.
+
+**Hecho cuando** un código generado en un móvil se abre en otro, los cinco retos se pueden completar, los rangos suben con los puntos, y las pruebas de leyes y serialización pasan.
+
+## 10. Fase 6 · Pulido
+
+**Objetivo:** que el juego se sienta terminado: sonido completo, rendimiento estable en móviles modestos, pantalla de inicio, ranuras de guardado y, si apetece, un APK de Android. Unas 6 horas, más lo que el diseñador quiera invertir en arte y sonido.
+
+**Jugable cuando:** el juego instalado desde la pantalla de inicio va fluido con 100 cuerpos y 20 civilizaciones en el móvil del diseñador, con sonido, vibración y menú de inicio.
+
+**Tareas de programación**
+
+- [ ] M · Perfilado con las herramientas del navegador en el móvil (depuración remota por USB): medir el coste de gas, gravedad, render y partículas a ×1.000 con 100 cuerpos. Objetivo: 60 fotogramas por segundo; si no llega, reducir pasos por fotograma antes que tirones.
+- [ ] M · Optimizaciones solo donde el perfil lo pida: rejilla espacial para colisiones, `OffscreenCanvas` para el gas, menos partículas en gama baja (detección por fotogramas medidos en los primeros segundos).
+- [ ] M · Sonido completo según la sección 13 del GDD: zumbido de fondo que sube con la velocidad, ignición, supernova, kilonova, elemento nuevo, subida de etapa, campana de logro. Ajustes separados de música, efectos y vibración.
+- [ ] M · Pantalla de inicio: continuar, nueva partida (con escenario y leyes), tres ranuras de guardado con fecha y año del universo, retos, ajustes, créditos con el nombre del diseñador.
+- [ ] M · Icono final, pantalla de carga con el nombre del juego y versión; comprobar la instalación desde cero en Android (Chrome) y en iPhone (Safari).
+- [ ] M · Repaso de accesibilidad básica: botones de al menos 44 píxeles, textos legibles en pantallas pequeñas, modo de color alternativo para las familias de elementos.
+- [ ] M · Pruebas: la suite completa en verde, más una prueba de rendimiento que simula 10.000 pasos con 100 cuerpos y falla si tarda más de un umbral.
+- [ ] E · APK con Capacitor: `npm i @capacitor/core @capacitor/cli @capacitor/android`, `npx cap init`, `npx cap add android`, `npm run build && npx cap sync`, abrir en Android Studio y ejecutar con el móvil conectado por USB y la depuración activada. El APK generado se puede pasar por WhatsApp o cable.
+- [ ] E · Estadísticas de partida en la pantalla de inicio: estrellas encendidas, supernovas, elementos, civilizaciones, años jugados.
+- [ ] E · Modo foto: ocultar la interfaz y guardar una captura del universo.
+
+**Tareas del diseñador**
+
+- [ ] Elegir o grabar los sonidos (hay bibliotecas libres como Freesound; también sirve grabar cosas de casa y bajarles el tono).
+- [ ] Revisar todas las fichas y textos de logros con ojos de jugador: que se entiendan sin ayuda.
+- [ ] Pulir las medallas que quedaron provisionales y el icono final.
+- [ ] Probar el juego con tres amigos en móviles distintos y anotar dónde se atascan.
+
+**Peticiones de ejemplo para Claude Code**
+
+> Lee docs/PLAN.md fase 6. Mide el coste por paso de la simulación con 100 cuerpos y 20 civilizaciones a ×1.000 y propón las tres optimizaciones con más efecto antes de tocar nada. Después implementa solo la primera y vuelve a medir.
+
+> Añade la pantalla de inicio con tres ranuras de guardado, nueva partida con escenario y leyes, y la pantalla de ajustes de sonido y vibración. Mantén cada archivo por debajo de 1.000 líneas y añade pruebas del guardado y carga en ranuras.
+
+**Hecho cuando** el diseñador juega media hora seguida sin tirones ni errores en su móvil, la instalación desde cero funciona en Android y en iPhone, y la suite completa, incluida la prueba de rendimiento, pasa.
+
+## 11. Riesgos y plan B
+
+El riesgo principal de un proyecto así no es técnico, es que una fase se alargue dos fines de semana sin nada nuevo que jugar y el diseñador pierda el interés. Por eso cada fase tiene tareas M y E, y la regla es cortar extras antes que alargar.
+
+| Riesgo | Señal de alarma | Plan B |
+| --- | --- | --- |
+| La fase no cabe en el fin de semana | El sábado por la noche quedan más de dos tareas M | Pasar todas las E a la fase siguiente; si no basta, dividir la fase en dos y publicar lo que haya |
+| El gas o la gravedad van lentos en el móvil | Menos de 40 fotogramas por segundo a ×100 con 30 cuerpos | Reducir `maxStepsPerFrame`, simular el gas cada 2 pasos, bajar a mapa de 64 × 48; la rejilla espacial para colisiones solo si el perfil la pide |
+| Los números no «se sienten bien» | El diseñador dice que comprimir aburre o que todo muere demasiado rápido | Es trabajo del diseñador, no del programador: ajustar `rules.json` en caliente, nunca tocar código |
+| Se pierden partidas al cambiar el formato de guardado | Una partida guardada no carga tras una actualización | Versión de formato desde la fase 2 y una función de migración por versión, con prueba que carga un guardado antiguo |
+| iPhone se comporta distinto | Sin vibración, audio mudo hasta el primer toque, instalación solo desde Safari | Probar en Safari desde la fase 1; el audio arranca con el primer toque en todas las plataformas; la vibración es siempre opcional |
+| Un archivo crece sin control | Cualquier archivo pasa de 700 líneas | Dividirlo en esa misma sesión por responsabilidad (un destino de estrella por archivo, un poder por archivo), antes del límite de 1.000 |
+| Claude Code toca `data/` o salta pruebas | Un commit cambia `elements.json` sin que el diseñador lo pidiera, o una prueba aparece desactivada | Las normas están en `CLAUDE.md`; revisar el diff antes de cada commit y revertir lo que no se pidió |
+| La ciencia simplificada genera dudas | Alguien pregunta «¿y esto es verdad?» | La sección 16 del GDD tiene la lista de simplificaciones; añadir ahí cada nueva que se tome |
+| El alcance crece con la lista de deseos | La lista de `docs/DESEOS.md` tiene más de 20 entradas | Elegir tres por fase y no más; el resto es material para una versión 2 que se decide al acabar la fase 6 |
+
+**Qué no hacer en la versión 1.** Servidores, cuentas, ranking online y multijugador: los códigos `FE1-` cubren el compartir sin nada de eso. 3D o motor externo: el canvas pixelado es parte del encanto y del rendimiento. Tiendas de aplicaciones: la PWA llega al móvil del diseñador y de sus amigos sin pasar por ellas; Google Play solo si al terminar la fase 6 sigue apeteciendo.
+
+**Después de la fase 6.** Si el juego sigue vivo, la lista de deseos decide la versión 2. Candidatos naturales que el GDD ya deja preparados: personalidades de civilización, panspermia, galería de escenarios, modo foto y un modo historia con una secuencia de retos encadenados que recorra la tabla periódica en orden.
