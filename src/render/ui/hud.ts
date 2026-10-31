@@ -1,12 +1,19 @@
 // Interfaz fija: tiempo arriba a la izquierda, barra de poderes abajo, botones laterales y
 // ficha a la derecha, FPS y versión bajo los botones laterales.
 import type { Rules } from '../../rules/config';
-import { bodyMetallicity, displayName, isRemnant, type Body } from '../../sim/bodies';
+import {
+  bodyMetallicity,
+  displayName,
+  isRemnant,
+  lifeInfo,
+  type Body,
+  type LifeInfo,
+} from '../../sim/bodies';
 import { metallicity, type GasGrid } from '../../sim/gas';
 import type { TimeControl } from '../../sim/time';
 import type { Power } from '../../input/powers/types';
 import type { CategoryInfo } from '../../input/powers/registry';
-import { drawText } from '../font';
+import { drawText, wrapText } from '../font';
 import { formatAge, formatMass, formatPercent, formatSpeed, formatYear } from '../format';
 import { VIEW_H, VIEW_W } from '../screen';
 import { phaseLabel, starLook } from '../starLayer';
@@ -151,18 +158,42 @@ export function row(
   drawText(ctx, value, x + 24, y, THEME.text);
 }
 
+/** Qué le pasa después a la estrella, en palabras: «Se hace vieja en 900 millones de años». */
+export function milestoneText(info: LifeInfo): string {
+  const next = info.next;
+  if (!next) return '';
+  const when = formatAge(next.inYears);
+  switch (next.kind) {
+    case 'old':
+      return `Se hace vieja en ${when}`;
+    case 'dies':
+      return `Muere en ${when}`;
+    case 'explodes':
+      return `Explota en ${when}`;
+    case 'collapses':
+      return `Se hunde en un agujero negro en ${when}`;
+    case 'fades':
+      return `Se apaga en ${when}`;
+    case 'never':
+      return 'Vive más que el universo';
+  }
+}
+
 export function drawStarSheet(
   ctx: CanvasRenderingContext2D,
   ui: UiFrame,
   body: Body,
+  rules: Rules,
   actions: { onClose(): void; onName(): void; onSystem(): void },
 ): void {
-  const rows = 6;
+  const life = lifeInfo(body, rules);
+  const lines = wrapText(milestoneText(life), SHEET.w - 18);
+  const rows = 7 + lines.length;
   const h = 20 + rows * 9 + MIN_BUTTON + 6;
   const look = starLook(body.type);
   const { x, y } = sheetFrame(ctx, ui, displayName(body), h, actions.onClose);
   ctx.fillStyle = look.color;
-  ctx.fillRect(x, y, 3, (rows - 1) * 9 + 5);
+  ctx.fillRect(x, y, 3, 6 * 9 - 4);
   const tx = x + 6;
   const remnant = isRemnant(body) || body.phase === 'nebula';
   row(ctx, tx, y, 'Tipo', remnant ? phaseLabel(body.phase) : look.label);
@@ -171,6 +202,8 @@ export function drawStarSheet(
   row(ctx, tx, y + 27, 'Edad', formatAge(body.age));
   row(ctx, tx, y + 36, 'Metal', formatPercent(bodyMetallicity(body)));
   row(ctx, tx, y + 45, 'Gen.', String(body.generation));
+  row(ctx, tx, y + 54, 'Vida', life.lifeYears === null ? '-' : formatAge(life.lifeYears));
+  lines.forEach((line, i) => drawText(ctx, line, tx, y + 63 + i * 9, THEME.gold));
 
   const btn = { x: SHEET.x + 6, y: y + rows * 9 + 2, w: 64, h: MIN_BUTTON };
   drawButton(ctx, btn, { icon: 'name', label: 'Nombrar' });

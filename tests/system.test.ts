@@ -11,6 +11,8 @@ import {
   type SystemFrame,
 } from '../src/render/systemGeometry';
 import { historyText } from '../src/render/ui/planetSheet';
+import { milestoneText } from '../src/render/ui/hud';
+import { lifeInfo } from '../src/sim/bodies';
 import { ICONS } from '../src/render/ui/icons';
 import { UiFrame } from '../src/render/ui/widgets';
 import { CATEGORIES, POWERS } from '../src/input/powers/registry';
@@ -158,5 +160,46 @@ describe('interfaz', () => {
     expect(p.heat).toBe(1);
     POWERS.find((x) => x.id === 'name')!.tapPlanet!(env, p);
     expect(notes.at(-1)).toMatch(/estrella/);
+  });
+});
+
+describe('vida de la estrella en la ficha', () => {
+  const star = (mass: number) => {
+    const world = createWorld(rules);
+    return addStar(world, { mass, x: 10, y: 10 }, rules);
+  };
+
+  it('una tipo Sol se hace vieja al 90 % de su vida y muere al final', () => {
+    const s = star(1);
+    s.age = 1e9;
+    const info = lifeInfo(s, rules);
+    expect(info.lifeYears).toBeCloseTo(10_000e6, -3);
+    expect(info.next).toEqual({ kind: 'old', inYears: 9_000e6 - 1e9 });
+    expect(milestoneText(info)).toBe('Se hace vieja en 8.000 millones de años');
+    s.phase = 'red_giant';
+    s.age = 9_500e6;
+    expect(lifeInfo(s, rules).next).toEqual({ kind: 'dies', inYears: 500e6 });
+  });
+
+  it('las masivas explotan, las de más de 40 colapsan y las enanas rojas no mueren', () => {
+    expect(lifeInfo(star(12), rules).next?.kind).toBe('explodes');
+    expect(lifeInfo(star(50), rules).next?.kind).toBe('collapses');
+    const red = lifeInfo(star(0.3), rules);
+    expect(red.next?.kind).toBe('never');
+    expect(milestoneText(red)).toBe('Vive más que el universo');
+  });
+
+  it('la enana marrón se apaga y los cadáveres no tienen vida', () => {
+    const bd = star(0.05);
+    bd.age = 40e6;
+    expect(lifeInfo(bd, rules).next).toEqual({ kind: 'fades', inYears: 60e6 });
+    const wd = star(1);
+    wd.phase = 'white_dwarf';
+    expect(lifeInfo(wd, rules)).toEqual({ lifeYears: null, next: null });
+    expect(milestoneText(lifeInfo(wd, rules))).toBe('');
+  });
+
+  it('la vida coincide con la fórmula 10.000 × M^-2,5 (con el ritmo de las estrellas)', () => {
+    expect(lifeInfo(star(2), rules).lifeYears).toBeCloseTo(1767.8e6, -5);
   });
 });

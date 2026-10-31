@@ -1,7 +1,14 @@
 // Cuerpos del mapa (estrellas y sus cadáveres) y la fábrica que los crea.
 import type { Rules } from '../rules/config';
 import { generationFromComposition } from '../rules/nucleosynthesis';
-import { CELL_PX, lifetimeMy, starRadius, starTypeForMass, type StarType } from '../rules/stars';
+import {
+  CELL_PX,
+  deathKindForMass,
+  lifetimeMy,
+  starRadius,
+  starTypeForMass,
+  type StarType,
+} from '../rules/stars';
 import { emptyComposition, type Composition } from './gas';
 
 /**
@@ -178,4 +185,42 @@ export function bodyAt(
     }
   }
   return best;
+}
+
+/** Lo próximo que le pasa a una estrella por su edad. */
+export type MilestoneKind = 'old' | 'dies' | 'explodes' | 'collapses' | 'fades' | 'never';
+
+export interface LifeInfo {
+  /** Vida total en años (null si nunca muere en una partida o ya es un cadáver). */
+  lifeYears: number | null;
+  next: { kind: MilestoneKind; inYears: number } | null;
+}
+
+/**
+ * Vida de una estrella y cuánto le falta para lo siguiente (hacerse vieja, morir, explotar...),
+ * con las mismas reglas que los destinos de sim/fates. Los cadáveres no tienen.
+ */
+export function lifeInfo(body: Body, rules: Rules): LifeInfo {
+  if (body.phase === 'brown_dwarf') {
+    const life = rules.stars.brownDwarfFadeMy * 1e6;
+    return { lifeYears: life, next: { kind: 'fades', inYears: Math.max(0, life - body.age) } };
+  }
+  if (!isAliveStar(body)) return { lifeYears: null, next: null };
+  const life = lifetimeMy(body.mass, rules) * 1e6;
+  const left = (until: number) => Math.max(0, until - body.age);
+  switch (deathKindForMass(body.mass, rules)) {
+    case 'planetary_nebula':
+      return body.phase === 'red_giant'
+        ? { lifeYears: life, next: { kind: 'dies', inYears: left(life) } }
+        : {
+            lifeYears: life,
+            next: { kind: 'old', inYears: left(life * rules.stars.phases.mainSequence) },
+          };
+    case 'supernova':
+      return { lifeYears: life, next: { kind: 'explodes', inYears: left(life) } };
+    case 'direct_collapse':
+      return { lifeYears: life, next: { kind: 'collapses', inYears: left(life) } };
+    default:
+      return { lifeYears: null, next: { kind: 'never', inYears: Infinity } };
+  }
 }

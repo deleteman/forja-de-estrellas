@@ -448,7 +448,7 @@ export class Game {
 
     if (this.sheet?.kind === 'star') {
       if (selected) {
-        drawStarSheet(ctx, this.ui, selected, {
+        drawStarSheet(ctx, this.ui, selected, rules, {
           onClose: () => (this.sheet = null),
           onName: () => this.askName(selected),
           onSystem: () => this.openSystem(selected),
