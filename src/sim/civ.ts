@@ -1,0 +1,306 @@
+// Máquina de estados de las civilizaciones (sección 7 del GDD). Los estados son las etapas de
+// rules.json (`life.stages`) a partir de `civFrom` (Tribus); las transiciones son:
+//
+//   etapa N ──(pasó su duración y tiene los elementos de N+1)──▶ etapa N+1     (civ_stage)
+//   etapa N ──(le falta algo)──▶ atascada en N (la ficha dice qué falta)
+//   etapa N ──(colapso interno, collapseChance cada collapseEveryMy)──▶ etapa N−1   (collapse)
+//   al entrar en una etapa con selfDestruct ──(atomSelfDestruct, una vez)──▶ desaparece (civ_died)
+//
+// En las etapas con laboratorio fabrica elementos sintéticos (lab_element). Nada aquí dibuja.
+import type { Rules } from '../rules/config';
+import { elementByZ } from '../rules/elements';
+import {
+  checkAdvance,
+  lifeYears,
+  maxStageIndex,
+  nextLabElement,
+  requirementMet,
+  stageAt,
+  stageIndex,
+} from '../rules/life';
+import type { Body } from './bodies';
+import { findPlanet, type Planet } from './planets';
+import { nextRandom, randomRange } from './rng';
+import { emit, findBody, type World } from './state';
+
+export interface Civ {
+  id: number;
+  name: string;
+  /** Planeta donde nació. */
+  homeId: number;
+  /** Índice en rules.life.stages. */
+  stage: number;
+  /** Años en la etapa actual. */
+  stageYears: number;
+  /** Años sin colapsos ni catástrofes (la etapa Interestelar pide stableMy). */
+  stableYears: number;
+  /** Ya pasó el tiempo de su etapa pero no puede avanzar. */
+  stuck: boolean;
+  /** Elementos que le faltan para la siguiente etapa. */
+  missing: number[];
+  /** Le falta tiempo de estabilidad para la siguiente etapa. */
+  needsStability: boolean;
+  /** Años acumulados para la próxima tirada de colapso. */
+  collapseYears: number;
+  /** Años desde el último elemento de laboratorio y años que tardará el siguiente (0: sin fecha). */
+  labYears: number;
+  labDue: number;
+  /** Ya pasó la tirada de autodestrucción. */
+  selfDestructDone: boolean;
+  bornYear: number;
+}
+
+export function findCiv(world: World, id: number | null | undefined): Civ | undefined {
+  return id == null ? undefined : world.civs.find((c) => c.id === id);
+}
+
+/** Planetas donde vive la civilización. */
+export function civPlanets(world: World, civ: Civ): Planet[] {
+  return world.planets.filter((p) => p.life?.civId === civ.id);
+}
+
+/** Elementos a mano: los de todos sus planetas. */
+export function civElements(world: World, civ: Civ): number[] {
+  const set = new Set<number>();
+  for (const p of civPlanets(world, civ)) for (const z of p.elements) set.add(z);
+  return [...set].sort((a, b) => a - b);
+}
+
+/** Planeta natal (o el primero que le quede) y su estrella, para situar sus eventos. */
+function civPlace(world: World, civ: Civ): { planet?: Planet; host?: Body } {
+  const planet = findPlanet(world, civ.homeId) ?? civPlanets(world, civ)[0];
+  return { planet, host: planet ? findBody(world, planet.hostId) : undefined };
+}
+
+export function stageLabel(index: number, rules: Rules): string {
+  return stageAt(index, rules)?.label ?? '';
+}
+
+/** Nace una civilización en un planeta con vida (al llegar a la etapa civFrom). */
+export function createCiv(world: World, rules: Rules, planet: Planet, host: Body): Civ | null {
+  if (!planet.life) return null;
+  const civ: Civ = {
+    id: world.nextCivId++,
+    name: '',
+    homeId: planet.id,
+    stage: stageIndex(rules.life.civFrom, rules),
+    stageYears: 0,
+    stableYears: 0,
+    stuck: false,
+    missing: [],
+    needsStability: false,
+    collapseYears: 0,
+    labYears: 0,
+    labDue: 0,
+    selfDestructDone: false,
+    bornYear: world.year,
+  };
+  civ.name = `Civilización ${civ.id}`;
+  world.civs.push(civ);
+  planet.life.civId = civ.id;
+  planet.life.stage = civ.stage;
+  planet.life.stageYears = 0;
+  emit(world, {
+    type: 'civ_born',
+    id: civ.id,
+    planetId: planet.id,
+    hostId: host.id,
+    name: civ.name,
+    x: host.x,
+    y: host.y,
+  });
+  emitStage(world, rules, civ, 'time', false);
+  return civ;
+}
+
+function emitStage(world: World, rules: Rules, civ: Civ, cause: string, unstuck: boolean): void {
+  const { planet, host } = civPlace(world, civ);
+  const stage = stageAt(civ.stage, rules);
+  emit(world, {
+    type: 'civ_stage',
+    civId: civ.id,
+    id: planet?.id,
+    hostId: host?.id,
+    stage: stage?.id,
+    stageIndex: civ.stage,
+    label: stage?.label,
+    name: civ.name,
+    cause,
+    unstuck,
+    x: host?.x,
+    y: host?.y,
+  });
+}
+
+/** Cambia de etapa (sus planetas la comparten) y lo apunta en el diario. */
+function setStage(
+  world: World,
+  rules: Rules,
+  civ: Civ,
+  index: number,
+  cause: string,
+  unstuck = false,
+): void {
+  const up = index > civ.stage;
+  civ.stage = index;
+  civ.stageYears = 0;
+  civ.stuck = false;
+  civ.missing = [];
+  civ.needsStability = false;
+  civ.labYears = 0;
+  civ.labDue = 0;
+  for (const p of civPlanets(world, civ)) {
+    p.life!.stage = index;
+    p.life!.stageYears = 0;
+  }
+  emitStage(world, rules, civ, cause, unstuck);
+  if (up && stageAt(index, rules)?.selfDestruct && !civ.selfDestructDone) {
+    civ.selfDestructDone = true;
+    if (nextRandom(world.rng) < rules.life.atomSelfDestruct)
+      killCiv(world, rules, civ, 'self_destruct');
+  }
+}
+
+/**
+ * La civilización desaparece: sus planetas conservan la vida compleja (la etapa anterior a
+ * civFrom), que puede volver a intentarlo.
+ */
+export function killCiv(world: World, rules: Rules, civ: Civ, cause: string): void {
+  const { host } = civPlace(world, civ);
+  const fallback = Math.max(0, stageIndex(rules.life.civFrom, rules) - 1);
+  for (const p of civPlanets(world, civ)) {
+    p.life!.civId = null;
+    p.life!.stage = fallback;
+    p.life!.stageYears = 0;
+  }
+  world.civs = world.civs.filter((c) => c.id !== civ.id);
+  emit(world, {
+    type: 'civ_died',
+    id: civ.id,
+    name: civ.name,
+    cause,
+    stage: stageAt(civ.stage, rules)?.id,
+    stageIndex: civ.stage,
+    x: host?.x,
+    y: host?.y,
+  });
+}
+
+/** Sube una etapa si tiene los elementos (sin esperar a la duración). Para Bendecir. */
+export function advanceCiv(world: World, rules: Rules, civ: Civ, cause: string): boolean {
+  if (civ.stage >= maxStageIndex(rules)) return false;
+  const next = stageAt(civ.stage + 1, rules);
+  if (!requirementMet(next?.requires, civElements(world, civ))) return false;
+  setStage(world, rules, civ, civ.stage + 1, cause);
+  return true;
+}
+
+/** Baja una etapa, sin pasar de civFrom. Para Maldecir y los colapsos. */
+export function regressCiv(world: World, rules: Rules, civ: Civ, cause: string): boolean {
+  if (civ.stage <= stageIndex(rules.life.civFrom, rules)) return false;
+  civ.stableYears = 0;
+  setStage(world, rules, civ, civ.stage - 1, cause);
+  return true;
+}
+
+/** Fabrica el siguiente elemento sintético (`lab_element` y `element_discovered`). */
+function makeLabElement(world: World, rules: Rules, civ: Civ, z: number): void {
+  const factory = stageAt(civ.stage, rules)?.lab ?? 'lab';
+  const { planet, host } = civPlace(world, civ);
+  const el = elementByZ(z);
+  world.discovered[z] = { year: world.year, factory, names: [civ.name] };
+  if (planet && !planet.elements.includes(z)) {
+    planet.elements.push(z);
+    planet.elements.sort((a, b) => a - b);
+  }
+  emit(world, {
+    type: 'lab_element',
+    civId: civ.id,
+    z,
+    symbol: el?.symbol ?? '',
+    name: civ.name,
+    factory,
+    x: host?.x,
+    y: host?.y,
+  });
+  emit(world, {
+    type: 'element_discovered',
+    z,
+    symbol: el?.symbol ?? '',
+    name: el?.name ?? '',
+    factory,
+    names: [civ.name],
+    x: host?.x,
+    y: host?.y,
+  });
+}
+
+function updateLab(world: World, rules: Rules, civ: Civ, years: number): void {
+  const z = nextLabElement(civ.stage, (e) => !!world.discovered[e], rules);
+  if (z === null) return;
+  const l = rules.life.lab;
+  if (civ.labDue <= 0) civ.labDue = randomRange(world.rng, l.everyMyMin, l.everyMyMax) * 1e6;
+  civ.labYears += years;
+  if (civ.labYears < civ.labDue) return;
+  civ.labYears = 0;
+  civ.labDue = 0;
+  makeLabElement(world, rules, civ, z);
+}
+
+function updateCollapse(world: World, rules: Rules, civ: Civ, years: number): boolean {
+  const every = rules.life.collapseEveryMy * 1e6;
+  civ.collapseYears += years;
+  while (civ.collapseYears >= every) {
+    civ.collapseYears -= every;
+    if (nextRandom(world.rng) >= rules.life.collapseChance) continue;
+    const from = civ.stage;
+    if (!regressCiv(world, rules, civ, 'collapse')) continue;
+    const { host } = civPlace(world, civ);
+    emit(world, {
+      type: 'collapse',
+      civId: civ.id,
+      name: civ.name,
+      fromStage: stageAt(from, rules)?.id,
+      stage: stageAt(civ.stage, rules)?.id,
+      x: host?.x,
+      y: host?.y,
+    });
+    return true;
+  }
+  return false;
+}
+
+/** Cada comprobación: tiempo, colapsos, laboratorio y paso de etapa. */
+export function updateCivs(world: World, rules: Rules, years: number): void {
+  for (const civ of [...world.civs]) {
+    if (civPlanets(world, civ).length === 0) {
+      killCiv(world, rules, civ, 'no_planets');
+      continue;
+    }
+    civ.stageYears += years;
+    civ.stableYears += years;
+    if (updateCollapse(world, rules, civ, years)) continue;
+    updateLab(world, rules, civ, years);
+    const adv = checkAdvance(
+      civ.stage,
+      civ.stageYears,
+      civ.stableYears,
+      civElements(world, civ),
+      rules,
+    );
+    if (adv.ok) {
+      // «Desatascada»: estaba parada por un elemento que ya tiene (se lo han regalado).
+      setStage(world, rules, civ, civ.stage + 1, 'time', civ.stuck && civ.missing.length > 0);
+    } else {
+      civ.stuck = adv.ready;
+      civ.missing = adv.missing;
+      civ.needsStability = adv.needsStability;
+    }
+  }
+}
+
+/** Duración de la etapa actual en años de juego (Infinity si no acaba). */
+export function stageDuration(civ: Civ, rules: Rules): number {
+  const d = stageAt(civ.stage, rules)?.durationMy;
+  return d == null ? Infinity : lifeYears(d, rules);
+}

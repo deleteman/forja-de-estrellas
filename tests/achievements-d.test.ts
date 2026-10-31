@@ -115,9 +115,9 @@ describe('logros C del resto de la tabla natural', () => {
     expect(unlockedBy([], { elements: 92 })).toContain('todo_lo_natural');
   });
 
-  it('hay 12 logros C (los 14 menos los dos sintéticos) y Fugaz es oculto', () => {
+  it('hay 14 logros C (con los dos sintéticos de la fase 4) y Fugaz es oculto', () => {
     const c = defs.filter((x) => x.category === 'C');
-    expect(c).toHaveLength(12);
+    expect(c).toHaveLength(14);
     expect(c.filter((x) => x.hidden).map((x) => x.id)).toEqual(['fugaz']);
   });
 });

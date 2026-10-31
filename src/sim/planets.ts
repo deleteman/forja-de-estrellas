@@ -25,13 +25,24 @@ import {
 import { classifyPlanet } from '../rules/planetTypes/registry';
 import { bodyMetallicity, displayName, isAliveStar, type Body } from './bodies';
 import { discoverFromFactory } from './ejecta';
+import type { PlanetLife } from './life';
 import { nextRandom } from './rng';
 import { emit, findBody, type World } from './state';
 
 /** Una línea del historial del planeta («deshelado en el año 4.100 millones»). */
 export interface PlanetHistory {
   year: number;
-  kind: 'born' | 'type' | 'comet' | 'asteroid' | 'moon' | 'decay' | 'orbit' | 'heat';
+  kind:
+    | 'born'
+    | 'type'
+    | 'comet'
+    | 'asteroid'
+    | 'moon'
+    | 'decay'
+    | 'orbit'
+    | 'heat'
+    | 'life'
+    | 'extinct';
   /** Tipo nuevo, elemento regalado, escalones de calor... según `kind`. */
   value?: string | number;
   from?: string;
@@ -63,6 +74,12 @@ export interface Planet {
   /** Fase de la estrella la última vez que se miró (para saber qué cambió el tipo). */
   hostPhase: string;
   history: PlanetHistory[];
+  /** Vida del planeta (null: sin vida). */
+  life: PlanetLife | null;
+  /** Años seguidos cumpliendo las cinco condiciones de la vida. */
+  stableYears: number;
+  /** Año de la última catástrofe que le alcanzó (supernova cercana...). */
+  lastCatastrophe: number | null;
 }
 
 /** Disco que gira unos segundos antes de condensarse en planetas. */
@@ -86,7 +103,7 @@ export function findPlanet(world: World, id: number): Planet | undefined {
   return world.planets.find((p) => p.id === id);
 }
 
-function remember(p: Planet, entry: PlanetHistory): void {
+export function rememberPlanet(p: Planet, entry: PlanetHistory): void {
   p.history.push(entry);
   if (p.history.length > HISTORY_KEPT) p.history.shift();
 }
@@ -181,9 +198,12 @@ export function formPlanets(world: World, rules: Rules, star: Body, count: numbe
       bornYear: world.year,
       hostPhase: star.phase,
       history: [],
+      life: null,
+      stableYears: 0,
+      lastCatastrophe: null,
     };
     p.type = classifyPlanet(planetFacts(p, star, rules), rules);
-    remember(p, { year: world.year, kind: 'born', value: p.type });
+    rememberPlanet(p, { year: world.year, kind: 'born', value: p.type });
     world.planets.push(p);
     out.push(p);
     const { temperate } = planetClimate(p, star, rules);
@@ -232,7 +252,7 @@ export function reclassify(
   if (next === p.type) return false;
   const from = p.type;
   p.type = next;
-  remember(p, { year: world.year, kind: 'type', value: next, from });
+  rememberPlanet(p, { year: world.year, kind: 'type', value: next, from });
   emit(world, {
     type: 'planet_type_changed',
     id: p.id,
@@ -263,6 +283,8 @@ export function destroyPlanet(
     planetType: p.type,
     name: planetName(p),
     cause,
+    hasLife: p.life !== null,
+    civId: p.life?.civId ?? null,
     x,
     y,
   });
@@ -279,7 +301,7 @@ function updateDecay(world: World, rules: Rules, p: Planet, host: Body): void {
   p.uraniumSince ??= world.year;
   if (world.year - p.uraniumSince < d.delayMy * 1e6) return;
   p.radioactive = true;
-  remember(p, { year: world.year, kind: 'decay' });
+  rememberPlanet(p, { year: world.year, kind: 'decay' });
   emit(world, {
     type: 'decay_elements',
     id: p.id,
@@ -315,7 +337,7 @@ function hostOf(world: World, p: Planet): Body | undefined {
 export function cometHit(world: World, rules: Rules, p: Planet): void {
   const host = hostOf(world, p);
   p.bars = normalizeBars({ ...p.bars, water: p.bars.water + rules.planets.cometWater });
-  remember(p, { year: world.year, kind: 'comet' });
+  rememberPlanet(p, { year: world.year, kind: 'comet' });
   emit(world, { type: 'comet_hit', id: p.id, hostId: p.hostId, x: host?.x, y: host?.y });
   if (host) reclassify(world, rules, p, host, 'comet');
 }
@@ -337,7 +359,7 @@ export function giftAsteroid(world: World, rules: Rules, p: Planet, z: number): 
   else if (g === 3) bars.water += amount;
   else bars.gases += amount;
   p.bars = normalizeBars(bars);
-  remember(p, { year: world.year, kind: 'asteroid', value: z });
+  rememberPlanet(p, { year: world.year, kind: 'asteroid', value: z });
   emit(world, { type: 'asteroid_gift', id: p.id, hostId: p.hostId, z, x: host?.x, y: host?.y });
   if (host) reclassify(world, rules, p, host, 'asteroid');
   return true;
@@ -347,7 +369,7 @@ export function giftAsteroid(world: World, rules: Rules, p: Planet, z: number): 
 export function heatPlanet(world: World, rules: Rules, p: Planet, dir: 1 | -1): void {
   const host = hostOf(world, p);
   p.heat += dir;
-  remember(p, { year: world.year, kind: 'heat', value: p.heat });
+  rememberPlanet(p, { year: world.year, kind: 'heat', value: p.heat });
   emit(world, { type: 'planet_heated', id: p.id, heat: p.heat, x: host?.x, y: host?.y });
   if (host) reclassify(world, rules, p, host, dir > 0 ? 'heat' : 'cool');
 }
@@ -370,6 +392,8 @@ export function movePlanet(world: World, rules: Rules, p: Planet, distance: numb
       hostId: p.hostId,
       planetType: p.type,
       name: planetName(p),
+      hasLife: p.life !== null,
+      civId: p.life?.civId ?? null,
       x: host?.x,
       y: host?.y,
     });
@@ -384,7 +408,7 @@ export function movePlanet(world: World, rules: Rules, p: Planet, distance: numb
   if (target) {
     if (p.cls === 'rocky' && target.cls === 'rocky') {
       target.moons++;
-      remember(target, { year: world.year, kind: 'moon' });
+      rememberPlanet(target, { year: world.year, kind: 'moon' });
       destroyPlanet(world, p, 'collision', host?.x, host?.y);
       emit(world, {
         type: 'moon_formed',
@@ -402,7 +426,7 @@ export function movePlanet(world: World, rules: Rules, p: Planet, distance: numb
     return 'merged';
   }
   p.distance = Math.max(distance, 1e-3);
-  remember(p, { year: world.year, kind: 'orbit', value: p.distance });
+  rememberPlanet(p, { year: world.year, kind: 'orbit', value: p.distance });
   if (host) reclassify(world, rules, p, host, 'orbit');
   return 'moved';
 }

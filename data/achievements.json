@@ -340,6 +340,26 @@
     "when": {"count": "elements", "gte": 92}
   },
   {
+    "id": "hecho_por_manos", "category": "C", "name": "Hecho por manos",
+    "how": "Primer elemento sintético (93 o más) de una civilización",
+    "hint": "Una civilización en la era del átomo sabe fabricarlos",
+    "lesson": "Más allá del uranio no existe nada en la naturaleza",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "lab_element"}
+  },
+  {
+    "id": "oganeson", "category": "C", "name": "Oganesón",
+    "how": "Consigue el elemento 118",
+    "hint": "Solo una civilización entre las estrellas llega tan lejos",
+    "lesson": "Es el último elemento de la tabla: dura menos de una milésima de segundo",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "element_discovered", "where": {"z": 118}}
+  },
+  {
     "id": "polvo_de_estrellas", "category": "D", "name": "Polvo de estrellas",
     "how": "Tu primer planeta",
     "hint": "Enciende una estrella en gas con restos de otras estrellas",
@@ -468,5 +488,115 @@
     "hidden": false,
     "unlocks": [],
     "when": {"event": "moon_formed"}
+  },
+  {
+    "id": "caldo_primordial", "category": "E", "name": "Caldo primordial",
+    "how": "Aparece la primera vida",
+    "hint": "Un planeta con agua junto a una estrella como el Sol, y paciencia",
+    "lesson": "Agua, CHNOPS, una estrella tranquila y mucho tiempo",
+    "points": 3,
+    "hidden": false,
+    "unlocks": ["power:seed_life"],
+    "when": {"event": "life_started"}
+  },
+  {
+    "id": "lo_imposible", "category": "E", "name": "Lo imposible",
+    "how": "Vida junto a una enana roja",
+    "hint": "Su zona templada está pegada a la estrella, bajo sus fogonazos",
+    "lesson": "Posible, pero los fogonazos lo ponen muy difícil",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "life_started", "where": {"hostType": "red_dwarf"}}
+  },
+  {
+    "id": "respira", "category": "E", "name": "Respira",
+    "how": "Un planeta gana oxígeno en la atmósfera gracias a sus microbios",
+    "hint": "Deja que los microbios trabajen mucho tiempo",
+    "lesson": "El oxígeno de la Tierra lo fabricó la vida",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_stage", "where": {"stage": "complex"}}
+  },
+  {
+    "id": "tribu", "category": "E", "name": "Tribu",
+    "how": "Tu primera civilización",
+    "hint": "La vida compleja acaba encendiendo fuegos",
+    "lesson": "Las civilizaciones tienen nombre y bandera",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_born"}
+  },
+  {
+    "id": "herreros", "category": "E", "name": "Herreros",
+    "how": "Una civilización llega a la Edad de los metales",
+    "hint": "Necesita cobre y estaño, o hierro",
+    "lesson": "Sin cobre o hierro no hay herramientas",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_stage", "where": {"stage": "metals"}}
+  },
+  {
+    "id": "chimeneas", "category": "E", "name": "Chimeneas",
+    "how": "Etapa Industrial",
+    "hint": "Hierro y carbono",
+    "lesson": "Hierro y carbón",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_stage", "where": {"stage": "industrial"}}
+  },
+  {
+    "id": "atomo", "category": "E", "name": "Átomo",
+    "how": "Etapa Átomo",
+    "hint": "Le hace falta uranio",
+    "lesson": "Sin uranio no hay energía nuclear",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_stage", "where": {"stage": "atom"}}
+  },
+  {
+    "id": "despegue", "category": "E", "name": "Despegue",
+    "how": "Etapa Espacial",
+    "hint": "Aluminio, titanio y platino",
+    "lesson": "Aluminio y titanio para las naves",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_stage", "where": {"stage": "space"}}
+  },
+  {
+    "id": "entre_las_estrellas", "category": "E", "name": "Entre las estrellas",
+    "how": "Etapa Interestelar",
+    "hint": "Una civilización espacial y mucha calma",
+    "lesson": "Para viajar entre estrellas hace falta tiempo sin desastres",
+    "points": 3,
+    "hidden": false,
+    "unlocks": ["power:bless"],
+    "when": {"event": "civ_stage", "where": {"stage": "interstellar"}}
+  },
+  {
+    "id": "regalo_de_los_dioses", "category": "E", "name": "Regalo de los dioses",
+    "how": "Desatasca una civilización regalándole el elemento que le faltaba",
+    "hint": "Mira en la ficha qué le falta y lánzale un asteroide",
+    "lesson": "Sin el elemento no hay tecnología",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_stage", "where": {"unstuck": true}}
+  },
+  {
+    "id": "jardin", "category": "E", "name": "Jardín",
+    "how": "Cinco planetas con vida a la vez",
+    "hint": "Muchas estrellas tranquilas con agua cerca",
+    "lesson": "La vida aparece donde se dan las condiciones",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"count": "planets_with_life", "gte": 5}
   }
 ]

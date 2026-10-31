@@ -67,6 +67,15 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 - Eventos de la fase 3: `disk_formed`, `planet_born`, `planet_type_changed` (con `cause`),
   `planet_ejected`, `moon_formed`, `planet_destroyed`, `planet_named`, `comet_hit`,
   `asteroid_gift`, `planet_heated`, `orbit_set`, `decay_elements`, `cosmic_rays`, `ephemeral_seen`.
+- Vida (fase 4): reglas puras en src/rules/life.ts (cinco condiciones, requisitos de etapa como
+  árbol `all`/`any` de números atómicos, laboratorio); simulación en src/sim/life.ts (contador de
+  estabilidad cada `life.checkYears`, `planet.life`) y máquina de etapas en src/sim/civ.ts
+  (`world.civs`). Las etapas están en rules.json `life.stages`; desde `civFrom` la etapa la lleva la
+  civilización. Catástrofes como estrategias en src/sim/catastrophes.ts: la vida lee el diario por
+  `seq` (cada evento lleva su número de orden). Recuentos de logros en src/sim/counts.ts.
+- Eventos de la fase 4 (hasta ahora): `life_started` (con `hostType`, `origin`), `life_ended`
+  (`cause`), `civ_stage` (`stage`, `unstuck`; también microbios → vida compleja, con `civId` null),
+  `civ_born`, `civ_died`, `collapse`, `lab_element`.
 - Guardado: src/save/ (formato versionado, SAVE_VERSION; si cambia, añadir una migración).
 - Datos del diseñador: stars.json (tipos y fases), families.json, sources.json (pistas y textos
   de «forjado por primera vez»).

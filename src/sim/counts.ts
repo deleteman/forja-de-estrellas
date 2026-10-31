@@ -1,0 +1,16 @@
+// Recuentos sobre el estado que pueden pedir los logros (`{ "count": "<nombre>" }`).
+// Un recuento nuevo es una entrada más en esta tabla.
+import { isAliveStar } from './bodies';
+import { elementCount, type World } from './state';
+
+export const COUNTS: Record<string, (world: World) => number> = {
+  stars_alive: (w) => w.bodies.filter(isAliveStar).length,
+  elements: (w) => elementCount(w),
+  planets: (w) => w.planets.length,
+  planets_with_life: (w) => w.planets.filter((p) => p.life !== null).length,
+  civs: (w) => w.civs.length,
+};
+
+export function countOf(world: World, name: string): number {
+  return COUNTS[name]?.(world) ?? 0;
+}

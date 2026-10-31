@@ -85,6 +85,28 @@
     "cometWater": 0.15, "heatStepK": 40, "asteroidAmount": 0.05,
     "ejectAU": 100, "collisionGap": 0.08, "orbitSpeed": 1
   },
-  "life": { "stableMy": 500, "supernovaDangerCells": 3, "collapseChance": 0.05, "collapseEveryMy": 100, "atomSelfDestruct": 0.10 },
+  "life": {
+    "stableMy": 500, "supernovaDangerCells": 3, "collapseChance": 0.05, "collapseEveryMy": 100, "atomSelfDestruct": 0.10,
+    "checkYears": 10000,
+    "types": ["rocky", "ocean"],
+    "minWater": 0.05,
+    "chnops": [1, 6, 7, 8, 15, 16],
+    "minStarLifeLeftMy": 1000,
+    "flareStarTypes": ["red_dwarf"],
+    "dangerEvents": ["supernova", "supernova_ia", "kilonova"],
+    "lab": { "everyMyMin": 10, "everyMyMax": 50 },
+    "civFrom": "tribes",
+    "stages": [
+      { "id": "microbes",     "label": "Microbios",           "durationMy": 1500 },
+      { "id": "complex",      "label": "Vida compleja",       "durationMy": 1000, "requires": 8 },
+      { "id": "tribes",       "label": "Tribus",              "durationMy": 200 },
+      { "id": "metals",       "label": "Edad de los metales", "durationMy": 50,   "requires": { "any": [{ "all": [29, 50] }, 26] } },
+      { "id": "industrial",   "label": "Industrial",          "durationMy": 20,   "requires": { "all": [26, 6] } },
+      { "id": "electronic",   "label": "Electrónica",         "durationMy": 5,    "requires": { "all": [14, 29, { "any": [79, 47] }, { "any": [57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71] }] } },
+      { "id": "atom",         "label": "Átomo",               "durationMy": 5,    "requires": 92, "lab": "lab_atom", "selfDestruct": true },
+      { "id": "space",        "label": "Espacial",            "durationMy": 20,   "requires": { "all": [13, 22, 78] }, "lab": "lab_space" },
+      { "id": "interstellar", "label": "Interestelar",        "durationMy": null, "stableMy": 500, "lab": "lab_interstellar" }
+    ]
+  },
   "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false }
 }

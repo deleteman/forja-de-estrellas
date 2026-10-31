@@ -1,0 +1,167 @@
+// Reglas puras de la vida (sección 7 del GDD): las cinco condiciones, el contador de estabilidad,
+// los elementos que pide cada etapa y qué elemento sintético toca fabricar. Nada aquí guarda estado.
+import type { Requirement, Rules, StageRules } from './config';
+import { ELEMENTS } from './elements';
+
+/** Lo que hace falta saber de un planeta y su estrella para decidir si puede tener vida. */
+export interface LifeFacts {
+  planetType: string;
+  /** Está en la zona templada (con su temperatura actual). */
+  temperate: boolean;
+  /** Barra de agua (fracción). */
+  water: number;
+  /** Elementos presentes en el planeta. */
+  elements: readonly number[];
+  /** La estrella sigue viva (no es un cadáver). */
+  starAlive: boolean;
+  starType: string;
+  /** Años de vida que le quedan a la estrella (Infinity si no muere en una partida). */
+  starLifeLeftYears: number;
+  distanceAU: number;
+  /** Hubo una catástrofe (supernova cercana, rayos gamma...) desde la última comprobación. */
+  catastrophe: boolean;
+}
+
+export const CONDITIONS = ['habitable', 'water', 'chnops', 'quietStar', 'noCatastrophe'] as const;
+export type ConditionId = (typeof CONDITIONS)[number];
+
+/** Las cinco condiciones, una a una. */
+export function lifeConditions(f: LifeFacts, rules: Rules): Record<ConditionId, boolean> {
+  const l = rules.life;
+  const flares =
+    l.flareStarTypes.includes(f.starType) && f.distanceAU <= rules.stars.flare.radiusAU;
+  return {
+    habitable: l.types.includes(f.planetType) && f.temperate,
+    water: f.water >= l.minWater,
+    chnops: l.chnops.every((z) => f.elements.includes(z)),
+    quietStar: f.starAlive && f.starLifeLeftYears >= l.minStarLifeLeftMy * 1e6 && !flares,
+    noCatastrophe: !f.catastrophe,
+  };
+}
+
+export function meetsAll(f: LifeFacts, rules: Rules): boolean {
+  const c = lifeConditions(f, rules);
+  return CONDITIONS.every((id) => c[id]);
+}
+
+/**
+ * Años de juego que duran `my` millones de años de vida, con la ley «Facilidad de la vida»:
+ * a 2 todo va el doble de rápido; a 0 no llega nunca (Infinity).
+ */
+export function lifeYears(my: number, rules: Rules): number {
+  const ease = rules.laws.lifeEase;
+  return ease > 0 ? (my * 1e6) / ease : Infinity;
+}
+
+/** Contador de estabilidad: suma si se cumplen las condiciones; si no, vuelve a cero. */
+export function stabilityAfter(previous: number, ok: boolean, years: number): number {
+  return ok ? previous + years : 0;
+}
+
+/** ¿Ha estado el planeta estable el tiempo suficiente para que aparezca la vida? */
+export function lifeIsDue(stableYears: number, rules: Rules): boolean {
+  return stableYears >= lifeYears(rules.life.stableMy, rules);
+}
+
+// ——— Elementos que pide una etapa ———
+
+export function requirementMet(req: Requirement | undefined, elements: readonly number[]): boolean {
+  if (req === undefined) return true;
+  if (typeof req === 'number') return elements.includes(req);
+  if ('all' in req) return req.all.every((r) => requirementMet(r, elements));
+  return req.any.length === 0 || req.any.some((r) => requirementMet(r, elements));
+}
+
+/**
+ * Lo mínimo que falta para cumplir el requisito: en «alguno», la opción a la que le faltan menos
+ * elementos (la primera si empatan). Vacío si ya se cumple.
+ */
+export function missingElements(
+  req: Requirement | undefined,
+  elements: readonly number[],
+): number[] {
+  if (req === undefined) return [];
+  if (typeof req === 'number') return elements.includes(req) ? [] : [req];
+  if ('all' in req) return [...new Set(req.all.flatMap((r) => missingElements(r, elements)))];
+  let best: number[] | null = null;
+  for (const r of req.any) {
+    const m = missingElements(r, elements);
+    if (best === null || m.length < best.length) best = m;
+    if (m.length === 0) break;
+  }
+  return best ?? [];
+}
+
+export function stageIndex(id: string, rules: Rules): number {
+  return rules.life.stages.findIndex((s) => s.id === id);
+}
+
+export function stageAt(index: number, rules: Rules): StageRules | undefined {
+  return rules.life.stages[index];
+}
+
+/** Etapa más alta posible: con el interruptor de civilizaciones apagado, la vida no pasa de animales. */
+export function maxStageIndex(rules: Rules): number {
+  const last = rules.life.stages.length - 1;
+  if (rules.laws.civilizations) return last;
+  return Math.min(last, Math.max(0, stageIndex(rules.life.civFrom, rules) - 1));
+}
+
+/** Por qué no puede pasar de etapa todavía. */
+export interface Advance {
+  /** Ya ha pasado el tiempo de la etapa actual. */
+  ready: boolean;
+  /** Puede entrar en la siguiente ahora mismo. */
+  ok: boolean;
+  /** Elementos que le faltan para la siguiente (para «atascada: falta uranio»). */
+  missing: number[];
+  /** Le falta tiempo de estabilidad (la etapa siguiente pide stableMy). */
+  needsStability: boolean;
+}
+
+/**
+ * ¿Puede pasar de la etapa `index` a la siguiente? Hace falta haber cumplido la duración de la
+ * actual, tener los elementos de la siguiente y, si la pide, la estabilidad.
+ */
+export function checkAdvance(
+  index: number,
+  stageYears: number,
+  stableYears: number,
+  elements: readonly number[],
+  rules: Rules,
+): Advance {
+  const current = stageAt(index, rules);
+  const next = index < maxStageIndex(rules) ? stageAt(index + 1, rules) : undefined;
+  if (!current || !next || current.durationMy === null) {
+    return { ready: false, ok: false, missing: [], needsStability: false };
+  }
+  const ready = stageYears >= lifeYears(current.durationMy, rules);
+  const missing = missingElements(next.requires, elements);
+  const needsStability =
+    next.stableMy !== undefined && stableYears < lifeYears(next.stableMy, rules);
+  return { ready, ok: ready && missing.length === 0 && !needsStability, missing, needsStability };
+}
+
+/** Elementos que fabrica cada laboratorio (por su `source` en elements.json), en orden. */
+export function labElements(lab: string): number[] {
+  return ELEMENTS.filter((e) => e.source === lab).map((e) => e.z);
+}
+
+/**
+ * Siguiente elemento sintético para una civilización en la etapa `index`: el más bajo que aún no
+ * exista entre los laboratorios de su etapa y las anteriores. Null si no tiene laboratorio o ya
+ * los tiene todos.
+ */
+export function nextLabElement(
+  index: number,
+  discovered: (z: number) => boolean,
+  rules: Rules,
+): number | null {
+  if (!stageAt(index, rules)?.lab) return null;
+  for (const stage of rules.life.stages.slice(0, index + 1)) {
+    if (!stage.lab) continue;
+    const z = labElements(stage.lab).find((e) => !discovered(e));
+    if (z !== undefined) return z;
+  }
+  return null;
+}

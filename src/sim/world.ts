@@ -5,6 +5,7 @@ import { diffuse, totalGas } from './gas';
 import { applyGravity, driftGas, moveBodies } from './gravity';
 import { applyAttractions, handleCannibals, handleCollisions } from './interactions';
 import { updateLate } from './lateElements';
+import { updateLife } from './life';
 import { updateDisks, updatePlanets } from './planets';
 import { updateStars } from './star';
 import { emit, findBody, type World } from './state';
@@ -66,4 +67,5 @@ export function step(
   updateDisks(world, rules, seconds);
   updatePlanets(world, rules);
   updateLate(world, rules);
+  updateLife(world, rules, years);
 }

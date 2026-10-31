@@ -5,6 +5,7 @@ import { ELEMENTS } from '../rules/elements';
 import { createStar, type Body, type StarSpec } from './bodies';
 import { JOURNAL_LIMIT, type SimEvent } from './events';
 import { createGas, type GasGrid } from './gas';
+import type { Civ } from './civ';
 import type { Disk, Planet } from './planets';
 import type { RngState } from './rng';
 
@@ -40,6 +41,16 @@ export interface World {
   disks: Disk[];
   /** Sucesos con fecha: rayos cósmicos que llegarán tras una supernova. */
   late: LateEvent[];
+  civs: Civ[];
+  nextCivId: number;
+  /** Años acumulados desde la última comprobación de la vida. */
+  lifeClock: number;
+  /** Año de la última comprobación de la vida. */
+  lifeCheckedYear: number;
+  /** Número de orden del próximo evento (cada evento lleva el suyo en `seq`). */
+  nextSeq: number;
+  /** Último evento que ya ha mirado la vida (para enterarse de las catástrofes). */
+  lifeSeq: number;
 }
 
 /** Algo que pasará en un año concreto (p. ej. rayos cósmicos 100 millones de años después). */
@@ -67,6 +78,12 @@ export function createWorld(rules: Rules, seed = 1): World {
     nextPlanetId: 1,
     disks: [],
     late: [],
+    civs: [],
+    nextCivId: 1,
+    lifeClock: 0,
+    lifeCheckedYear: 0,
+    nextSeq: 1,
+    lifeSeq: 0,
   };
   // Hidrógeno y helio están desde el principio (sin evento: no es un descubrimiento).
   for (const e of ELEMENTS) {
@@ -78,6 +95,7 @@ export function createWorld(rules: Rules, seed = 1): World {
 /** Añade un evento al diario y a la cola de pendientes. */
 export function emit(world: World, event: Omit<SimEvent, 'year'> & { year?: number }): SimEvent {
   const e: SimEvent = { ...event, year: event.year ?? world.year } as SimEvent;
+  e.seq = world.nextSeq++;
   world.journal.push(e);
   if (world.journal.length > JOURNAL_LIMIT) {
     world.journal.splice(0, world.journal.length - JOURNAL_LIMIT);

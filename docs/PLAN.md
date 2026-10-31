@@ -286,9 +286,9 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 
 **Tareas de programación**
 
-- [ ] M · Comprobación de condiciones en `src/rules/life.ts` cada 10 pasos (10.000 años): tipo y zona, agua, CHNOPS presentes, estrella tranquila (sin fogonazos en su radio y con más de 1.000 millones de años por delante), sin catástrofe reciente. Contador de estabilidad; al llegar a `stableMy` (500 millones), evento `life_started`.
-- [ ] M · Máquina de etapas de la civilización en `src/sim/civ.ts` con la tabla de la sección 7 del GDD: requisitos de elementos por etapa, duraciones, estado «atascada: falta X» visible en la ficha, colapso con probabilidad `collapseChance` cada `collapseEveryMy`, autodestrucción del 10 % una sola vez al entrar en Átomo.
-- [ ] M · Elementos sintéticos: en Átomo, Espacial e Interestelar, un evento `lab_element` cada 10 a 50 millones de años descubre el siguiente elemento del rango de esa etapa.
+- [x] M · Comprobación de condiciones en `src/rules/life.ts` cada 10 pasos (10.000 años): tipo y zona, agua, CHNOPS presentes, estrella tranquila (sin fogonazos en su radio y con más de 1.000 millones de años por delante), sin catástrofe reciente. Contador de estabilidad; al llegar a `stableMy` (500 millones), evento `life_started`.
+- [x] M · Máquina de etapas de la civilización en `src/sim/civ.ts` con la tabla de la sección 7 del GDD: requisitos de elementos por etapa, duraciones, estado «atascada: falta X» visible en la ficha, colapso con probabilidad `collapseChance` cada `collapseEveryMy`, autodestrucción del 10 % una sola vez al entrar en Átomo.
+- [x] M · Elementos sintéticos: en Átomo, Espacial e Interestelar, un evento `lab_element` cada 10 a 50 millones de años descubre el siguiente elemento del rango de esa etapa.
 - [ ] M · Catástrofes: supernova a ≤ `supernovaDangerCells` celdas extingue la vida salvo si la civilización es Espacial o superior (logro Supervivientes); fogonazo de enana roja a ≤ 0,3 UA mata microbios y vida compleja; estallido de rayos gamma esteriliza en línea recta; planeta destruido elimina la civilización.
 - [ ] M · Expansión: Espacial coloniza los rocosos de su sistema; Interestelar reclama sistemas con planeta habitable a ≤ 10 celdas, uno cada 50 millones de años. Mapa de reclamaciones por civilización; anillo de color alrededor de cada estrella reclamada y rutas de luz entre ellas.
 - [ ] M · Conflicto: cuando dos civilizaciones reclaman el mismo sistema, evento `war` resuelto con etapa y número de sistemas más un 20 % de azar con semilla; la perdedora pierde el sistema, o desaparece si era el único. Vecinos en el mismo sistema se detectan en Electrónica y se alian o pelean (50 %).
@@ -296,7 +296,7 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 - [ ] M · Diario del dios: pestaña con los eventos y su año, filtros por tipo (estrellas, elementos, vida, guerras), y el año de cada entrada tocándola centra la cámara donde ocurrió.
 - [ ] M · Nombres y banderas: generador de nombres a partir de sílabas de `data/names.json` (del diseñador), bandera procedimental de 8 × 8 con dos colores de la paleta; el jugador puede renombrar.
 - [ ] M · Render: tinte verde en océanos con microbios, continentes verdes con vida compleja, luces en la cara nocturna desde Tribus, humo en Industrial, satélites en Electrónica, naves en Espacial, rutas en Interestelar.
-- [ ] M · Logros E (17), F (8) y C sintéticos (Hecho por manos, Oganesón).
+- [ ] M · Logros E (17), F (8) y C sintéticos (Hecho por manos, Oganesón). Ya están los C sintéticos y 11 de los E; F lleva los 7 del GDD más «Por fin en el pasto» (acabar con la vida de un planeta en Vida compleja).
 - [ ] M · Pruebas: las cinco condiciones una a una (quitar cada una impide la vida), progresión de etapas con y sin el elemento requerido, resolución de guerra determinista con semilla fija, extinción por supernova dentro y fuera del radio, Supervivientes.
 - [ ] E · Panspermia: un cometa que pasa por un planeta con vida y acaba en otro habitable lleva microbios (`life_started` con origen).
 - [ ] E · Personalidad de civilización (pacífica, expansiva, científica) que sesga la probabilidad de alianza, el ritmo de expansión y la frecuencia de `lab_element`.

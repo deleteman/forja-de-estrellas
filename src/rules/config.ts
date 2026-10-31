@@ -84,6 +84,60 @@ export interface LateElementRules {
   ephemeral: { elements: number[]; delaySeconds: number; seconds: number };
 }
 
+/**
+ * Elementos que pide una etapa: un número atómico, o «todos» / «alguno» de una lista (que a su
+ * vez puede llevar más listas). Así se escribe «cobre y estaño, o hierro».
+ */
+export type Requirement = number | { all: Requirement[] } | { any: Requirement[] };
+
+/** Una etapa de la vida (tabla de la sección 7 del GDD). */
+export interface StageRules {
+  id: string;
+  label: string;
+  /** Millones de años en esta etapa antes de intentar la siguiente (null: para siempre). */
+  durationMy: number | null;
+  /** Elementos que hacen falta en el planeta para entrar en ella. */
+  requires?: Requirement;
+  /** Millones de años sin colapsos ni catástrofes que hacen falta para entrar en ella. */
+  stableMy?: number;
+  /** Fábrica de elementos sintéticos que trabaja en esta etapa (lab_atom...). */
+  lab?: string;
+  /** Al entrar, riesgo único de autodestrucción (atomSelfDestruct). */
+  selfDestruct?: boolean;
+}
+
+/** Números de la vida y las civilizaciones (sección 7 del GDD). */
+export interface LifeRules {
+  /** Millones de años seguidos cumpliendo las cinco condiciones para que aparezca la vida. */
+  stableMy: number;
+  /** Una supernova a esta distancia (celdas) o menos es una catástrofe. */
+  supernovaDangerCells: number;
+  /** Cada collapseEveryMy, probabilidad de colapso interno (baja una etapa). */
+  collapseChance: number;
+  collapseEveryMy: number;
+  /** Probabilidad de autodestruirse al entrar en una etapa con selfDestruct. */
+  atomSelfDestruct: number;
+  /** Cada cuántos años se miran las condiciones y las etapas. */
+  checkYears: number;
+  /** Tipos de planeta donde puede haber vida (si están en la zona templada). */
+  types: string[];
+  /** Fracción mínima de la barra de agua. */
+  minWater: number;
+  /** Elementos que tienen que estar en el planeta (carbono, hidrógeno, nitrógeno...). */
+  chnops: number[];
+  /** La estrella tiene que tener al menos esta vida por delante (millones de años). */
+  minStarLifeLeftMy: number;
+  /** Tipos de estrella con fogonazos (alcanzan stars.flare.radiusAU). */
+  flareStarTypes: string[];
+  /** Eventos que cuentan como supernova cercana. */
+  dangerEvents: string[];
+  /** Cada cuánto fabrica un elemento sintético una civilización con laboratorio. */
+  lab: { everyMyMin: number; everyMyMax: number };
+  /** Etapa en la que la vida pasa a ser una civilización con nombre y bandera. */
+  civFrom: string;
+  stages: StageRules[];
+}
+
 export interface Rules {
   version: number;
   sim: { stepYears: number; stepsPerSecond: number; speeds: number[]; maxStepsPerFrame: number };
@@ -170,13 +224,7 @@ export interface Rules {
   };
   lateElements: LateElementRules;
   planets: PlanetRules;
-  life: {
-    stableMy: number;
-    supernovaDangerCells: number;
-    collapseChance: number;
-    collapseEveryMy: number;
-    atomSelfDestruct: number;
-  };
+  life: LifeRules;
   laws: {
     gravity: number;
     fusion: number;

@@ -3,11 +3,12 @@
 import type { Rules } from '../rules/config';
 import type { TrackerState } from '../achievements/tracker';
 import type { Body } from '../sim/bodies';
+import type { Civ } from '../sim/civ';
 import { createGas, markActive } from '../sim/gas';
 import type { Disk, Planet } from '../sim/planets';
 import type { LateEvent, World } from '../sim/state';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface SaveData {
   version: number;
@@ -34,6 +35,12 @@ interface SavedWorld {
   nextPlanetId: number;
   disks: Disk[];
   late: LateEvent[];
+  civs: Civ[];
+  nextCivId: number;
+  lifeClock: number;
+  lifeCheckedYear: number;
+  nextSeq: number;
+  lifeSeq: number;
 }
 
 type RawSave = Record<string, unknown>;
@@ -48,6 +55,24 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
     world.disks = [];
     world.late = [];
     return { ...old, version: 2, world };
+  },
+  // 2 → 3 (fase 4): llegan la vida y las civilizaciones.
+  2: (old) => {
+    const world = { ...(old.world as RawSave) };
+    const planets = (world.planets as RawSave[] | undefined) ?? [];
+    world.planets = planets.map((p) => ({
+      ...p,
+      life: null,
+      stableYears: 0,
+      lastCatastrophe: null,
+    }));
+    world.civs = [];
+    world.nextCivId = 1;
+    world.lifeClock = 0;
+    world.lifeCheckedYear = world.year ?? 0;
+    world.nextSeq = 1;
+    world.lifeSeq = 0;
+    return { ...old, version: 3, world };
   },
 };
 
@@ -99,6 +124,12 @@ export function serialize(
       nextPlanetId: world.nextPlanetId,
       disks: world.disks,
       late: world.late,
+      civs: world.civs,
+      nextCivId: world.nextCivId,
+      lifeClock: world.lifeClock,
+      lifeCheckedYear: world.lifeCheckedYear,
+      nextSeq: world.nextSeq,
+      lifeSeq: world.lifeSeq,
     },
     tracker,
     speedIndex,
@@ -152,6 +183,12 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       nextPlanetId: w.nextPlanetId ?? 1,
       disks: w.disks ?? [],
       late: w.late ?? [],
+      civs: w.civs ?? [],
+      nextCivId: w.nextCivId ?? 1,
+      lifeClock: w.lifeClock ?? 0,
+      lifeCheckedYear: w.lifeCheckedYear ?? w.year,
+      nextSeq: w.nextSeq ?? 1,
+      lifeSeq: w.lifeSeq ?? 0,
     };
     if (!Array.isArray(world.bodies) || typeof world.year !== 'number') return null;
     return {

@@ -3,20 +3,14 @@
 import achievementsJson from '../data/achievements.json';
 import type { Rules } from './rules/config';
 import { AchievementTracker, type AchievementDef, type Unlock } from './achievements/tracker';
-import { currentRadius, isAliveStar, type Body } from './sim/bodies';
+import { currentRadius, type Body } from './sim/bodies';
+import { countOf } from './sim/counts';
 import { EventBus, type SimEvent } from './sim/events';
+import { lifeStatus } from './sim/life';
 import { findPlanet, namePlanet, type Planet } from './sim/planets';
 import { touchBody } from './sim/star';
 import { RealSpeedMeter, TimeControl } from './sim/time';
-import {
-  createWorld,
-  drainEvents,
-  elementCount,
-  findBody,
-  nameBody,
-  step,
-  type World,
-} from './sim/world';
+import { createWorld, drainEvents, findBody, nameBody, step, type World } from './sim/world';
 import { CATEGORIES, POWERS, powerById, powersIn } from './input/powers/registry';
 import type { Power, PowerCategory, PowerEnv } from './input/powers/types';
 import { PointerInput } from './input/pointer';
@@ -213,10 +207,7 @@ export class Game {
   }
 
   private count(name: string): number {
-    if (name === 'stars_alive') return this.world.bodies.filter(isAliveStar).length;
-    if (name === 'elements') return elementCount(this.world);
-    if (name === 'planets') return this.world.planets.length;
-    return 0;
+    return countOf(this.world, name);
   }
 
   /** Sonido, vibración y avisos que dependen de los eventos. */
@@ -460,7 +451,7 @@ export class Game {
       const planet = findPlanet(world, this.sheet.id);
       const host = planet ? findBody(world, planet.hostId) : undefined;
       if (planet && host) {
-        drawPlanetSheet(ctx, this.ui, planet, host, rules, {
+        drawPlanetSheet(ctx, this.ui, planet, host, rules, lifeStatus(this.world, rules, planet), {
           onClose: () => {
             this.sheet = null;
             this.system.selectedPlanet = null;

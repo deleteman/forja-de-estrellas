@@ -4,6 +4,7 @@ import type { Rules } from '../../rules/config';
 import { elementByZ } from '../../rules/elements';
 import { BAR_KEYS } from '../../rules/planets';
 import type { Body } from '../../sim/bodies';
+import type { LifeStatus } from '../../sim/life';
 import { planetClimate, planetName, type Planet, type PlanetHistory } from '../../sim/planets';
 import { drawText, wrapText } from '../font';
 import { formatAU, formatTemp, formatYear } from '../format';
@@ -35,7 +36,23 @@ export function historyText(h: PlanetHistory): string {
       return `nueva órbita: ${formatAU(Number(h.value))}`;
     case 'heat':
       return `temperatura ${Number(h.value) > 0 ? '+' : ''}${h.value}`;
+    case 'life':
+      return h.value === 'natural' ? 'aparece la vida' : 'le siembran vida';
+    case 'extinct':
+      return 'se extingue la vida';
   }
+}
+
+/** Las líneas de vida de la ficha: etapa (y civilización) y, si está atascada, qué le falta. */
+export function lifeLines(status: LifeStatus | null): { value: string; stuck: string | null } {
+  if (!status) return { value: 'no', stuck: null };
+  const value = status.civName ? `${status.label} (${status.civName})` : status.label;
+  if (!status.stuck) return { value, stuck: null };
+  if (status.missing.length > 0) {
+    const names = status.missing.map((z) => elementByZ(z)?.name.toLowerCase() ?? String(z));
+    return { value, stuck: `atascada: falta ${names.join(', ')}` };
+  }
+  return { value, stuck: status.needsStability ? 'atascada: necesita calma' : null };
 }
 
 function shortYear(year: number): string {
@@ -48,9 +65,12 @@ export function drawPlanetSheet(
   planet: Planet,
   host: Body,
   rules: Rules,
+  life: LifeStatus | null,
   actions: { onClose(): void; onName(): void },
 ): void {
   const textW = SHEET.w - 12;
+  const lifeText = lifeLines(life);
+  const stuckLines = lifeText.stuck ? wrapText(lifeText.stuck, textW).slice(0, 2) : [];
   const symbols = planet.elements.map((z) => elementByZ(z)?.symbol ?? String(z)).join(' ');
   const elementLines = wrapText(symbols || '-', textW).slice(0, 3);
   const history = planet.history.slice(-3).reverse();
@@ -59,7 +79,8 @@ export function drawPlanetSheet(
   );
   const h =
     20 +
-    4 * 9 +
+    5 * 9 +
+    stuckLines.length * LINE +
     BAR_KEYS.length * LINE +
     4 +
     (elementLines.length + 1) * LINE +
@@ -80,8 +101,13 @@ export function drawPlanetSheet(
   drawText(ctx, temperate ? 'templado' : '', tx + 24 + 44, y + 18, '#7aff9a');
   row(ctx, tx, y + 27, 'Lunas', String(planet.moons));
   if (planet.radioactive) drawIcon(ctx, 'radiation', SHEET.x + SHEET.w - 14, y + 26, '#ffe04a');
+  row(ctx, tx, y + 36, 'Vida', lifeText.value);
 
-  let cy = y + 4 * 9;
+  let cy = y + 5 * 9;
+  for (const line of stuckLines) {
+    drawText(ctx, line, x, cy, '#ffb04a');
+    cy += LINE;
+  }
   for (const key of BAR_KEYS) {
     const bar = barLook(key);
     drawText(ctx, bar.label, x, cy, THEME.dim);
