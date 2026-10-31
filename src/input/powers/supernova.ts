@@ -1,0 +1,19 @@
+// Provocar supernova: toca una estrella de más de 8 soles y explota ya.
+import { provokeSupernova } from '../../sim/godPowers';
+import type { Power } from './types';
+
+export const supernova: Power = {
+  id: 'supernova',
+  label: 'Supernova',
+  icon: 'boom',
+  category: 'destroy',
+  requires: 'power:supernova',
+  tapBody(env, body) {
+    if (!provokeSupernova(env.world, env.rules, body)) {
+      env.notify('Solo estrellas vivas de más de 8 soles');
+    }
+  },
+  tapEmpty(env) {
+    env.notify('Toca una estrella muy grande');
+  },
+};

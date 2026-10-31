@@ -16,7 +16,35 @@
     "driftRadius": 6
   },
   "physics": { "gravity": 0.02, "softening": 1.5, "maxSpeed": 0.4, "friction": 0.002, "edgeBounce": 0.5 },
-  "powers": { "pushStrength": 0.01 },
+  "powers": { "pushStrength": 0.01, "blackHoleMass": 10, "attractStrength": 0.004, "seedRate": 2, "igniteCost": 2 },
+  "remnants": {
+    "whiteDwarf": { "base": 0.5, "perSolar": 0.08, "max": 1.3 },
+    "neutronStarMass": 1.4,
+    "neutronToBlackHole": 3,
+    "blackHoleFraction": 0.5,
+    "directCollapseFraction": 0.9,
+    "whiteDwarfFadeMy": 5000,
+    "whiteDwarfPx": 1.5,
+    "neutronStarPx": 1.5,
+    "blackHolePx": 1.5,
+    "blackHoleAccretion": 0.01
+  },
+  "collisions": {
+    "minRadiusCells": 0.4,
+    "tidalCells": 2.5,
+    "blackHoleMergeLoss": 0.05,
+    "kilonovaEjecta": 0.05,
+    "cannibal": { "massRatio": 3, "rangeFactor": 2.5, "ratePerMy": 0.002 }
+  },
+  "nucleosynthesis": {
+    "planetary_nebula": { "sources": ["red_giant", "s_process"], "elements": [], "yields": { "cno": 0.03, "heavy": 0.0003 }, "radius": { "base": 2, "perSolar": 0.6, "max": 8 } },
+    "supernova":        { "sources": ["massive_core", "supernova"], "elements": [], "yields": { "cno": 0.02, "ne_fe": 0.06, "co_sn": 0.004 }, "radius": { "base": 4, "perSolar": 0.25, "max": 14 } },
+    "supernova_ia":     { "sources": ["supernova_ia"], "elements": [22, 23, 24, 25, 26, 28], "yields": { "ne_fe": 0.6, "co_sn": 0.03 }, "radius": { "base": 6, "perSolar": 0, "max": 6 } },
+    "kilonova":         { "sources": ["kilonova"], "elements": [], "yields": { "heavy": 0.3, "co_sn": 0.05 }, "radius": { "base": 5, "perSolar": 0, "max": 5 } },
+    "kilonova_weak":    { "sources": ["kilonova"], "elements": [], "yields": { "heavy": 0.1, "co_sn": 0.02 }, "radius": { "base": 4, "perSolar": 0, "max": 4 } },
+    "tidal_disruption": { "sources": [], "elements": [], "yields": {}, "radius": { "base": 3, "perSolar": 0.1, "max": 6 } },
+    "direct_collapse":  { "sources": [], "elements": [], "yields": {}, "radius": { "base": 2, "perSolar": 0.05, "max": 4 } }
+  },
   "stars": {
     "ignitionMass": 0.08,
     "brownDwarfMinMass": 0.01,
@@ -33,7 +61,8 @@
       { "max": 999,  "type": "hypergiant" }
     ],
     "lifetimeBase": 10000, "lifetimeExponent": -2.5,
-    "phases": { "mainSequence": 0.90, "redGiant": 0.09, "nebula": 0.01, "ironFlashSeconds": 2 },
+    "phases": { "mainSequence": 0.90, "redGiant": 0.09, "nebula": 0.01, "ironFlashSeconds": 2, "nebulaSeconds": 3 },
+    "redGiantGrowth": 6,
     "chandrasekhar": 1.4, "directCollapse": 40,
     "flare": { "everyMyMin": 50, "everyMyMax": 200, "radiusAU": 0.3 }
   },

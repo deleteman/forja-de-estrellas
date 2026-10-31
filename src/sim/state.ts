@@ -1,0 +1,94 @@
+// Estado del mundo y operaciones básicas sobre él (eventos, cuerpos, descubrimientos).
+// El paso de simulación está en world.ts.
+import type { Rules } from '../rules/config';
+import { ELEMENTS } from '../rules/elements';
+import { createStar, type Body, type StarSpec } from './bodies';
+import { JOURNAL_LIMIT, type SimEvent } from './events';
+import { createGas, type GasGrid } from './gas';
+import type { RngState } from './rng';
+
+/** Cuándo y cómo se forjó por primera vez un elemento. */
+export interface Discovery {
+  year: number;
+  /** Fábrica que lo hizo («supernova», «kilonova»...). */
+  factory: string;
+  /** Nombres de las estrellas que lo forjaron. */
+  names: string[];
+}
+
+export interface World {
+  /** Año del universo. */
+  year: number;
+  gas: GasGrid;
+  bodies: Body[];
+  nextId: number;
+  /** Últimos eventos (recortado a JOURNAL_LIMIT). */
+  journal: SimEvent[];
+  /** Eventos todavía no repartidos al resto del juego. */
+  pending: SimEvent[];
+  rng: RngState;
+  /** Elementos que ya existen en este universo, por número atómico. */
+  discovered: Record<number, Discovery>;
+  /** Parejas que el poder Atraer está juntando. */
+  attractions: Array<[number, number]>;
+  /** Parejas caníbales ya anunciadas (para no repetir el evento). */
+  cannibals: string[];
+}
+
+export function createWorld(rules: Rules, seed = 1): World {
+  const world: World = {
+    year: 0,
+    gas: createGas(rules.map.cols, rules.map.rows),
+    bodies: [],
+    nextId: 1,
+    journal: [],
+    pending: [],
+    rng: { seed },
+    discovered: {},
+    attractions: [],
+    cannibals: [],
+  };
+  // Hidrógeno y helio están desde el principio (sin evento: no es un descubrimiento).
+  for (const e of ELEMENTS) {
+    if (e.source === 'bigbang') world.discovered[e.z] = { year: 0, factory: 'bigbang', names: [] };
+  }
+  return world;
+}
+
+/** Añade un evento al diario y a la cola de pendientes. */
+export function emit(world: World, event: Omit<SimEvent, 'year'> & { year?: number }): SimEvent {
+  const e: SimEvent = { ...event, year: event.year ?? world.year } as SimEvent;
+  world.journal.push(e);
+  if (world.journal.length > JOURNAL_LIMIT) {
+    world.journal.splice(0, world.journal.length - JOURNAL_LIMIT);
+  }
+  world.pending.push(e);
+  return e;
+}
+
+/** Saca los eventos pendientes (para publicarlos en el bus). */
+export function drainEvents(world: World): SimEvent[] {
+  const out = world.pending;
+  world.pending = [];
+  return out;
+}
+
+/** Crea una estrella con un id nuevo y la añade al mundo (sin emitir eventos). */
+export function addStar(world: World, spec: StarSpec, rules: Rules): Body {
+  const star = createStar(world.nextId++, spec, rules);
+  world.bodies.push(star);
+  return star;
+}
+
+export function findBody(world: World, id: number): Body | undefined {
+  return world.bodies.find((b) => b.id === id);
+}
+
+export function removeBody(world: World, id: number): void {
+  world.bodies = world.bodies.filter((b) => b.id !== id);
+  world.attractions = world.attractions.filter(([a, b]) => a !== id && b !== id);
+}
+
+export function elementCount(world: World): number {
+  return Object.keys(world.discovered).length;
+}

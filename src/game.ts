@@ -1,28 +1,54 @@
-// Une simulación, entrada, logros y dibujo. La simulación no sabe nada de lo demás:
+// Une simulación, entrada, logros, guardado y dibujo. La simulación no sabe nada de lo demás:
 // aquí se le piden pasos y se reparten sus eventos por el bus.
 import achievementsJson from '../data/achievements.json';
 import type { Rules } from './rules/config';
-import { AchievementTracker, type AchievementDef } from './achievements/tracker';
-import { isAliveStar, displayName, type Body } from './sim/bodies';
-import { EventBus } from './sim/events';
+import { AchievementTracker, type AchievementDef, type Unlock } from './achievements/tracker';
+import { currentRadius, isAliveStar, type Body } from './sim/bodies';
+import { EventBus, type SimEvent } from './sim/events';
+import { touchBody } from './sim/star';
 import { RealSpeedMeter, TimeControl } from './sim/time';
-import { createWorld, drainEvents, findBody, nameBody, step, type World } from './sim/world';
-import { POWERS, powerById } from './input/powers/registry';
-import type { Power, PowerEnv } from './input/powers/types';
+import {
+  createWorld,
+  drainEvents,
+  elementCount,
+  findBody,
+  nameBody,
+  step,
+  type World,
+} from './sim/world';
+import { CATEGORIES, POWERS, powerById, powersIn } from './input/powers/registry';
+import type { Power, PowerCategory, PowerEnv } from './input/powers/types';
 import { PointerInput } from './input/pointer';
 import { Background } from './render/background';
 import { Camera } from './render/camera';
+import { Effects } from './render/effects';
 import { RateMeter } from './render/fps';
 import { GasLayer } from './render/gasLayer';
+import { Sound, vibrate } from './render/sound';
 import { drawRing, drawStars } from './render/starLayer';
-import { starRadius } from './rules/stars';
-import { drawDebug, drawGasSheet, drawPowerBar, drawStarSheet, drawTimeBar } from './render/ui/hud';
+import { AchievementsScreen } from './render/screens/achievementsScreen';
+import { ElementPicker } from './render/screens/elementPicker';
+import { PeriodicTableScreen } from './render/screens/periodicTable';
+import { DiscoveryBanner } from './render/ui/discoveries';
+import {
+  drawDebug,
+  drawGasSheet,
+  drawPowerBar,
+  drawSideButtons,
+  drawStarSheet,
+  drawTimeBar,
+} from './render/ui/hud';
 import { NameDialog } from './render/ui/nameDialog';
 import { Notices } from './render/ui/notices';
 import { UiFrame } from './render/ui/widgets';
+import { deserialize, serialize } from './save/serialize';
+import { clearSave, readSave, startAutosave, writeSave } from './save/storage';
 import { VERSION } from './version';
 
 type Sheet = { kind: 'star'; id: number } | { kind: 'gas'; cx: number; cy: number } | null;
+
+/** Medio segundo de pausa al forjar un elemento nuevo (sección 5 del GDD). */
+const DISCOVERY_FREEZE_MS = 500;
 
 export class Game {
   readonly world: World;
@@ -32,6 +58,12 @@ export class Game {
   readonly tracker: AchievementTracker;
   private readonly ui = new UiFrame();
   private readonly notices = new Notices();
+  private readonly banner = new DiscoveryBanner();
+  private readonly effects: Effects;
+  private readonly sound = new Sound();
+  private readonly table = new PeriodicTableScreen();
+  private readonly achievements = new AchievementsScreen();
+  private readonly picker = new ElementPicker();
   private readonly gasLayer: GasLayer;
   private readonly background = new Background();
   private readonly input: PointerInput;
@@ -40,26 +72,36 @@ export class Game {
   private readonly realSpeed = new RealSpeedMeter();
   private readonly env: PowerEnv;
   private powerId = 'brush';
+  private category: PowerCategory = 'create';
   private brushSize = 1;
   private sheet: Sheet = null;
   private clock = 0;
+  /** Si el tiempo estaba en pausa antes de abrir una pantalla. */
+  private pausedBeforeModal: boolean | null = null;
 
   constructor(
     canvas: HTMLCanvasElement,
     private readonly ctx: CanvasRenderingContext2D,
     private readonly rules: Rules,
   ) {
-    this.world = createWorld(rules, Date.now() & 0x7fffffff);
+    const saved = readSave();
+    const loaded = saved ? deserialize(saved, rules) : null;
+    this.world = loaded?.world ?? createWorld(rules, Date.now() & 0x7fffffff);
     this.time = new TimeControl(rules.sim);
+    if (loaded) this.time.setSpeed(loaded.speedIndex);
     this.camera = new Camera(rules.map.cols, rules.map.rows);
     this.gasLayer = new GasLayer(this.world.gas);
+    this.effects = new Effects(rules);
     this.nameDialog = new NameDialog(document.body);
 
     this.tracker = new AchievementTracker(achievementsJson as AchievementDef[], {
       count: (name) => this.count(name),
       state: (name) => (name === 'year' ? this.world.year : 0),
     });
+    if (loaded?.tracker) this.tracker.restore(loaded.tracker);
     this.bus.subscribe((e) => this.announce(this.tracker.onEvent(e)));
+    this.bus.subscribe((e) => this.effects.onEvent(e));
+    this.bus.subscribe((e) => this.react(e));
 
     this.env = {
       world: this.world,
@@ -74,6 +116,9 @@ export class Game {
         }
       },
       askName: (body) => this.askName(body),
+      notify: (text) => this.notices.say(text),
+      seedZ: () => this.picker.selected,
+      openElementPicker: () => this.openModal(() => (this.picker.open = true)),
     };
 
     this.input = new PointerInput(canvas, {
@@ -82,9 +127,39 @@ export class Game {
       env: this.env,
       power: () => powerById(this.powerId) ?? POWERS[0]!,
       canUse: (p) => !this.isLocked(p),
-      onUiPress: () => {},
+      onPointerDown: () => this.sound.unlock(),
+      onBodyTap: (body) => touchBody(this.world, body),
+      modal: () => this.isModal(),
     });
     window.addEventListener('keydown', (e) => this.key(e));
+    this.stopAutosave = startAutosave(() => this.save());
+  }
+
+  private stopAutosave: () => void = () => {};
+  /** Mientras se reinicia el universo no se guarda nada (si no, el viejo pisaría al nuevo). */
+  private resetting = false;
+
+  /** Guarda la partida y los logros en el navegador. */
+  save(): void {
+    if (this.resetting) return;
+    writeSave(serialize(this.world, this.tracker.toState(), this.time.speedIndex));
+  }
+
+  /** Empieza un universo vacío conservando los logros conseguidos. */
+  newGame(): void {
+    if (
+      !window.confirm('¿Empezar un universo nuevo? El actual se borrará (los logros se quedan).')
+    ) {
+      return;
+    }
+    // Primero se apaga el guardado automático: al recargar, el guardado «al salir» volvería a
+    // escribir el universo viejo encima del nuevo.
+    this.resetting = true;
+    this.stopAutosave();
+    const fresh = createWorld(this.rules, Date.now() & 0x7fffffff);
+    clearSave();
+    writeSave(serialize(fresh, this.tracker.toState(), 0));
+    window.location.reload();
   }
 
   /** Un fotograma: entrada, pasos de simulación, eventos, logros y dibujo. */
@@ -92,14 +167,22 @@ export class Game {
     const dtSec = Math.min(dtMs, 250) / 1000;
     this.clock += dtSec;
 
-    this.input.update(dtSec);
+    if (!this.isModal()) this.input.update(dtSec);
     const plan = this.time.advance(dtMs);
-    for (let i = 0; i < plan.steps; i++) step(this.world, this.rules, plan.yearsPerStep);
-    this.realSpeed.tick(dtMs, plan.steps * plan.yearsPerStep);
+    const seconds = plan.steps > 0 ? dtSec / plan.steps : 0;
+    for (let i = 0; i < plan.steps; i++) step(this.world, this.rules, plan.yearsPerStep, seconds);
+    if (!plan.stopped) this.realSpeed.tick(dtMs, plan.steps * plan.yearsPerStep);
 
     for (const e of drainEvents(this.world)) this.bus.publish(e);
+    if (this.banner.flush()) {
+      this.time.freeze(DISCOVERY_FREEZE_MS);
+      this.sound.play('element');
+    }
     this.announce(this.tracker.check(this.world.year));
+    this.notices.holdMedals = this.isModal();
     this.notices.update(dtSec);
+    this.banner.update(dtSec);
+    this.effects.update(dtSec);
     this.fps.tick(dtMs);
 
     this.draw();
@@ -107,12 +190,39 @@ export class Game {
 
   private count(name: string): number {
     if (name === 'stars_alive') return this.world.bodies.filter(isAliveStar).length;
+    if (name === 'elements') return elementCount(this.world);
     return 0;
   }
 
-  private announce(unlocks: ReturnType<AchievementTracker['check']>): void {
+  /** Sonido, vibración y avisos que dependen de los eventos. */
+  private react(e: SimEvent): void {
+    switch (e.type) {
+      case 'element_discovered':
+        this.banner.add(Number(e.z));
+        this.table.markFresh(Number(e.z), this.clock);
+        break;
+      case 'star_born':
+        this.sound.play('ignite');
+        break;
+      case 'supernova':
+      case 'supernova_ia':
+        this.sound.play('supernova');
+        vibrate([80, 40, 160]);
+        break;
+      case 'kilonova':
+        this.sound.play('kilonova');
+        vibrate([60, 30, 60, 30, 200]);
+        break;
+      case 'black_hole_merge':
+        vibrate(400);
+        break;
+    }
+  }
+
+  private announce(unlocks: Unlock[]): void {
     for (const u of unlocks) {
       this.notices.medal(u.def.name, u.def.lesson);
+      this.sound.play('medal');
       for (const reward of u.def.unlocks) {
         const power = POWERS.find((p) => p.requires === reward);
         if (power) this.notices.say(`Nuevo poder: ${power.label}`);
@@ -130,15 +240,40 @@ export class Game {
       this.notices.say(source ? `Se desbloquea con «${source.name}»` : 'Todavía no disponible');
       return;
     }
-    // Tocar otra vez Pincel o Borrar cambia el tamaño.
-    if (p.id === this.powerId && (p.id === 'brush' || p.id === 'eraser')) {
-      this.brushSize = (this.brushSize + 1) % this.rules.gas.brushRadii.length;
+    if (p.id === this.powerId) {
+      // Tocar otra vez Pincel, Borrar o Sembrar cambia el tamaño del pincel.
+      if (p.id === 'brush' || p.id === 'eraser') {
+        this.brushSize = (this.brushSize + 1) % this.rules.gas.brushRadii.length;
+      }
+      p.onReselect?.(this.env);
+    } else if (p.id === 'seed' && this.picker.selected === null) {
+      this.env.openElementPicker();
     }
     this.powerId = p.id;
   }
 
   private askName(body: Body): void {
     this.nameDialog.ask(body.name, (name) => nameBody(this.world, body.id, name));
+  }
+
+  private isModal(): boolean {
+    return this.table.open || this.achievements.open || this.picker.open;
+  }
+
+  /** Abre una pantalla encima del mapa: el tiempo se para mientras tanto. */
+  private openModal(open: () => void): void {
+    if (!this.isModal()) this.pausedBeforeModal = this.time.paused;
+    open();
+    if (!this.time.paused) this.time.togglePause();
+  }
+
+  private closeModals(): void {
+    this.table.open = false;
+    this.achievements.open = false;
+    this.achievements.selected = null;
+    this.picker.open = false;
+    if (this.pausedBeforeModal === false && this.time.paused) this.time.togglePause();
+    this.pausedBeforeModal = null;
   }
 
   private key(e: KeyboardEvent): void {
@@ -149,34 +284,65 @@ export class Game {
     } else if (e.key >= '1' && e.key <= '9') {
       this.time.setSpeed(Number(e.key) - 1);
     } else if (e.key === 'Escape') {
-      this.sheet = null;
+      if (this.isModal()) this.closeModals();
+      else this.sheet = null;
+    } else if (e.key === 't') {
+      this.openModal(() => (this.table.open = true));
+    } else if (e.key === 'm') {
+      this.sound.muted = !this.sound.muted;
     }
   }
 
   private draw(): void {
     const { ctx, camera, world, rules } = this;
     this.ui.reset();
+    const [shx, shy] = this.effects.shakeOffset(this.clock);
+    ctx.save();
+    ctx.translate(shx, shy);
     this.background.draw(ctx, camera, this.clock);
     this.gasLayer.draw(ctx, camera);
-    drawStars(ctx, camera, world.bodies, rules);
+    drawStars(ctx, camera, world.bodies, rules, this.clock);
+    this.effects.draw(ctx, camera);
+    ctx.restore();
 
     const selected = this.sheet?.kind === 'star' ? findBody(world, this.sheet.id) : undefined;
     if (selected) {
       const [sx, sy] = camera.toScreen(selected.x, selected.y);
-      drawRing(ctx, sx, sy, starRadius(selected.mass, rules) * camera.cellPx + 4, '#ffd65a');
+      drawRing(ctx, sx, sy, currentRadius(selected, rules) * camera.cellPx + 4, '#ffd65a');
     }
-
     const power = this.input.activePower ?? powerById(this.powerId);
     power?.draw?.({ ctx, camera, env: this.env, timeSec: this.clock }, this.input.activeGesture);
 
+    this.drawHud(selected);
+
+    if (this.table.open) {
+      this.table.draw(ctx, this.ui, world, this.clock, () => this.closeModals());
+    } else if (this.achievements.open) {
+      this.achievements.draw(ctx, this.ui, this.tracker, () => this.closeModals());
+    } else if (this.picker.open) {
+      this.picker.draw(ctx, this.ui, world, () => this.closeModals());
+    }
+    this.notices.draw(ctx);
+  }
+
+  private drawHud(selected: Body | undefined): void {
+    const { ctx, world, rules } = this;
     drawTimeBar(ctx, this.ui, this.time, world.year, this.realSpeed.yearsPerSecond);
+    drawSideButtons(ctx, this.ui, {
+      table: () => this.openModal(() => (this.table.open = true)),
+      achievements: () => this.openModal(() => (this.achievements.open = true)),
+      newGame: () => this.newGame(),
+    });
     drawPowerBar(ctx, this.ui, {
-      powers: POWERS,
+      categories: CATEGORIES,
+      activeCategory: this.category,
+      powers: powersIn(this.category),
       activeId: this.powerId,
       brushSize: this.brushSize,
       brushSizes: rules.gas.brushRadii.length,
       isLocked: (p) => this.isLocked(p),
       onSelect: (p) => this.selectPower(p),
+      onCategory: (id) => (this.category = id as PowerCategory),
     });
 
     if (this.sheet?.kind === 'star') {
@@ -193,15 +359,14 @@ export class Game {
         this.sheet = null;
       });
     }
-
-    this.notices.draw(ctx);
+    this.banner.draw(ctx, this.ui, () => this.openModal(() => (this.table.open = true)));
     drawDebug(ctx, VERSION, this.fps.rate);
   }
 
   /** Para depurar desde la consola del navegador. */
   describe(): string {
     return this.world.bodies
-      .map((b) => `${displayName(b)} ${b.type} ${b.mass.toFixed(3)}`)
+      .map((b) => `${b.id} ${b.name} ${b.type} ${b.phase} ${b.mass.toFixed(3)}`)
       .join('\n');
   }
 }

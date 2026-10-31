@@ -70,6 +70,7 @@ export const GLYPHS: Readonly<Record<string, string>> = {
   _: '.../.../.../.../###',
   '|': '.#./.#./.#./.#./.#.',
   '*': '.../#.#/.#./#.#/...',
+  '·': '.../.../.#./.../...',
 };
 
 /** Normaliza un carácter al glifo disponible ('?' si no existe). */

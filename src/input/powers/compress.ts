@@ -23,6 +23,7 @@ export const compress: Power = {
   id: 'compress',
   label: 'Comprimir',
   icon: 'compress',
+  category: 'create',
   start(_env, g) {
     if (g.body) {
       fed = { star: g.body, fromMass: g.body.mass, fromType: g.body.type };

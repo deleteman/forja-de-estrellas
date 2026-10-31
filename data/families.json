@@ -1,0 +1,12 @@
+{
+  "alkali":         { "label": "Metales alcalinos",     "color": "#ff6b6b" },
+  "alkaline_earth": { "label": "Alcalinotérreos",       "color": "#ffa94d" },
+  "transition":     { "label": "Metales de transición", "color": "#f0c040" },
+  "post_transition":{ "label": "Otros metales",         "color": "#a9e34b" },
+  "metalloid":      { "label": "Metaloides",            "color": "#38d9a9" },
+  "nonmetal":       { "label": "No metales",            "color": "#4dabf7" },
+  "halogen":        { "label": "Halógenos",             "color": "#9775fa" },
+  "noble_gas":      { "label": "Gases nobles",          "color": "#f783ac" },
+  "lanthanide":     { "label": "Lantánidos",            "color": "#e599f7" },
+  "actinide":       { "label": "Actínidos",             "color": "#ff922b" }
+}

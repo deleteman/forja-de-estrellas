@@ -1,0 +1,25 @@
+{
+  "sources": {
+    "bigbang":          { "label": "El principio",                         "hint": "Estaba aquí desde el principio" },
+    "cosmic_rays":      { "label": "Rayos cósmicos",                       "hint": "Nace solo en el espacio vacío, si esperas después de una gran explosión" },
+    "red_giant":        { "label": "Gigante roja",                         "hint": "Lo fabrica una estrella mediana cuando se hace vieja" },
+    "s_process":        { "label": "Gigante roja (proceso lento)",         "hint": "Lo fabrica muy despacio una estrella vieja que se hincha" },
+    "massive_core":     { "label": "Interior de una estrella masiva",      "hint": "Se cocina dentro de una estrella enorme antes de morir" },
+    "supernova":        { "label": "Supernova",                            "hint": "Sale de la explosión de una estrella enorme" },
+    "supernova_ia":     { "label": "Supernova de tipo Ia",                 "hint": "Sale cuando una estrella muerta y pequeña come demasiado" },
+    "kilonova":         { "label": "Kilonova (choque de estrellas de neutrones)", "hint": "Se fabrica en un choque muy violento" },
+    "decay":            { "label": "Desintegración radiactiva",            "hint": "Aparece solo, poco a poco, dentro de un planeta" },
+    "lab_atom":         { "label": "Laboratorio (etapa Átomo)",            "hint": "Solo lo fabrica una civilización con laboratorios" },
+    "lab_space":        { "label": "Laboratorio (etapa Espacial)",         "hint": "Solo lo fabrica una civilización que ya viaja al espacio" },
+    "lab_interstellar": { "label": "Laboratorio (etapa Interestelar)",     "hint": "Solo lo fabrica una civilización entre las estrellas" },
+    "ephemeral":        { "label": "Gigante roja (un instante)",           "hint": "Aparece un instante en una estrella vieja: hay que estar atento" }
+  },
+  "forged": {
+    "bigbang": "el principio",
+    "planetary_nebula": "la nebulosa de {names}",
+    "supernova": "la supernova de {names}",
+    "supernova_ia": "la supernova Ia de {names}",
+    "kilonova": "la colisión de {names}",
+    "kilonova_weak": "la colisión de {names}"
+  }
+}

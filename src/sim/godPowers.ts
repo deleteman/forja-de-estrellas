@@ -1,0 +1,98 @@
+// Lo que hacen en la simulación los poderes que cambian el universo de golpe. La parte de
+// gestos está en src/input/powers; aquí solo las reglas, sin dibujar nada.
+import type { Rules } from '../rules/config';
+import { groupForZ } from '../rules/elements';
+import { ignitionMass } from '../rules/stars';
+import { displayName, type Body } from './bodies';
+import { forceSupernova } from './fates/massive';
+import { addGasAt, forEachInCircle, takeFraction, GROUP_COUNT } from './gas';
+import { retype } from './star';
+import { addStar, emit, findBody, type World } from './state';
+
+export type IgniteResult = 'ok' | 'not_brown_dwarf' | 'no_gas';
+
+/**
+ * Encender a la fuerza: una enana marrón se convierte en enana roja tragando el doble del gas
+ * que le falta (igniteCost) del gas de alrededor. Si no hay bastante gas, no pasa nada.
+ */
+export function forceIgnite(world: World, rules: Rules, star: Body): IgniteResult {
+  if (star.phase !== 'brown_dwarf') return 'not_brown_dwarf';
+  const deficit = Math.max(0, ignitionMass(rules) - star.mass);
+  const need = (deficit * rules.powers.igniteCost) / rules.gas.gasToSolar;
+  const radius = rules.gas.compressRadius * 2;
+  let available = 0;
+  forEachInCircle(world.gas, star.x, star.y, radius, (i) => (available += world.gas.density[i]!));
+  if (available < need || available <= 0) return 'no_gas';
+  const fraction = need / available;
+  let taken = 0;
+  forEachInCircle(world.gas, star.x, star.y, radius, (i) => {
+    taken += takeFraction(world.gas, i, fraction, star.composition);
+  });
+  const fromMass = star.mass;
+  star.mass += taken * rules.gas.gasToSolar;
+  retype(star, rules);
+  emit(world, {
+    type: 'star_grew',
+    id: star.id,
+    mass: star.mass,
+    starType: star.type,
+    fromMass,
+    fromType: 'brown_dwarf',
+    forced: true,
+    x: star.x,
+    y: star.y,
+  });
+  return 'ok';
+}
+
+/** Provocar supernova: devuelve false si la estrella no es masiva o ya está muerta. */
+export function provokeSupernova(world: World, rules: Rules, star: Body): boolean {
+  return forceSupernova(star, { world, rules, years: 0, seconds: 0 });
+}
+
+/** Suelta un agujero negro de blackHoleMass soles donde se toque. */
+export function placeBlackHole(world: World, rules: Rules, x: number, y: number): Body {
+  const bh = addStar(world, { mass: rules.powers.blackHoleMass, x, y, phase: 'black_hole' }, rules);
+  emit(world, { type: 'black_hole_placed', id: bh.id, mass: bh.mass, x, y });
+  return bh;
+}
+
+/** Atraer: marca una pareja para que se junte hasta chocar. */
+export function attract(world: World, a: Body, b: Body): boolean {
+  if (a.id === b.id || !findBody(world, a.id) || !findBody(world, b.id)) return false;
+  const exists = world.attractions.some(
+    ([x, y]) => (x === a.id && y === b.id) || (x === b.id && y === a.id),
+  );
+  if (!exists) world.attractions.push([a.id, b.id]);
+  emit(world, { type: 'attract', ids: [a.id, b.id], names: [displayName(a), displayName(b)] });
+  return true;
+}
+
+/**
+ * Sembrar elemento: añade al gas el grupo de un elemento que ya existe en este universo.
+ * Devuelve la densidad añadida (0 si el elemento aún no se ha forjado).
+ */
+export function seedElement(
+  world: World,
+  rules: Rules,
+  z: number,
+  x: number,
+  y: number,
+  radius: number,
+  dtSec: number,
+): number {
+  if (!world.discovered[z]) return 0;
+  const fractions = new Array<number>(GROUP_COUNT).fill(0);
+  fractions[groupForZ(z)] = 1;
+  let added = 0;
+  forEachInCircle(world.gas, x, y, radius, (i, w) => {
+    added += addGasAt(
+      world.gas,
+      i,
+      rules.powers.seedRate * w * dtSec,
+      fractions,
+      rules.gas.maxDensity,
+    );
+  });
+  return added;
+}

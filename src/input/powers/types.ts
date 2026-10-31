@@ -14,7 +14,15 @@ export interface PowerEnv {
   openSheet(body: Body): void;
   openGasSheet(x: number, y: number): void;
   askName(body: Body): void;
+  /** Mensaje corto encima de la barra de poderes. */
+  notify(text: string): void;
+  /** Elemento elegido para Sembrar (número atómico) o null. */
+  seedZ(): number | null;
+  openElementPicker(): void;
 }
+
+/** Pestañas de la barra de poderes (como en WorldBox). */
+export type PowerCategory = 'create' | 'move' | 'energy' | 'destroy' | 'info';
 
 /** Un gesto de un dedo sobre el mapa, en coordenadas de celda. */
 export interface Gesture {
@@ -37,6 +45,9 @@ export interface Power {
   id: string;
   label: string;
   icon: string;
+  category: PowerCategory;
+  /** Al tocar su botón estando ya elegido (p. ej. cambiar el tamaño del pincel). */
+  onReselect?(env: PowerEnv): void;
   /** Recompensa necesaria para usarlo ("power:push"); sin ella sale bloqueado. */
   requires?: string;
   /** El gesto solo empieza sobre un cuerpo (p. ej. Empujar). */

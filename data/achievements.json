@@ -1,70 +1,282 @@
 [
   {
     "id": "hagase_la_luz", "category": "A", "name": "Hágase la luz",
+    "how": "Enciende tu primera estrella",
     "hint": "Junta gas hasta que se encienda",
     "lesson": "Hace falta una masa mínima para que empiece la fusión",
-    "points": 1, "hidden": false, "unlocks": ["power:push"],
-    "when": { "any": [
-      { "event": "star_born", "where": { "mass": { "gte": 0.08 } } },
-      { "event": "star_grew", "where": { "fromType": "brown_dwarf", "mass": { "gte": 0.08 } } }
-    ] }
+    "points": 1,
+    "hidden": false,
+    "unlocks": ["power:push"],
+    "when": {"any": [{"event": "star_born", "where": {"mass": {"gte": 0.08}}}, {"event": "star_grew", "where": {"fromType": "brown_dwarf", "mass": {"gte": 0.08}}}]}
   },
   {
     "id": "casi_casi", "category": "A", "name": "Casi, casi",
+    "how": "Crea una enana marrón",
     "hint": "Una bola de gas que se quedó corta",
     "lesson": "Con menos de 0,08 soles hay calor, pero no fusión",
-    "points": 1, "hidden": false, "unlocks": ["power:ignite"],
-    "when": { "event": "star_born", "where": { "starType": "brown_dwarf" } }
+    "points": 1,
+    "hidden": false,
+    "unlocks": ["power:ignite"],
+    "when": {"event": "star_born", "where": {"starType": "brown_dwarf"}}
   },
   {
     "id": "pequena_pero_matona", "category": "A", "name": "Pequeña pero matona",
+    "how": "Crea una enana roja",
     "hint": "Una estrella con poquito gas",
     "lesson": "Las estrellas pequeñas gastan despacio y viven muchísimo",
-    "points": 1, "hidden": false, "unlocks": [],
-    "when": { "any": [
-      { "event": "star_born", "where": { "starType": "red_dwarf" } },
-      { "event": "star_grew", "where": { "starType": "red_dwarf" } }
-    ] }
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "star_born", "where": {"starType": "red_dwarf"}}, {"event": "star_grew", "where": {"starType": "red_dwarf"}}]}
   },
   {
     "id": "como_en_casa", "category": "A", "name": "Como en casa",
+    "how": "Una estrella de entre 0,9 y 1,1 soles",
     "hint": "Una estrella como la nuestra",
     "lesson": "Nuestro Sol es una estrella mediana y tranquila",
-    "points": 1, "hidden": false, "unlocks": [],
-    "when": { "any": [
-      { "event": "star_born", "where": { "mass": { "gte": 0.9, "lte": 1.1 } } },
-      { "event": "star_grew", "where": { "mass": { "gte": 0.9, "lte": 1.1 } } }
-    ] }
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "star_born", "where": {"mass": {"gte": 0.9, "lte": 1.1}}}, {"event": "star_grew", "where": {"mass": {"gte": 0.9, "lte": 1.1}}}]}
   },
   {
     "id": "gigante_azul", "category": "A", "name": "Gigante azul",
+    "how": "Una estrella de más de 8 soles",
     "hint": "Muchísimo gas en una sola bola",
     "lesson": "Más masa, más calor (azul) y menos vida",
-    "points": 1, "hidden": false, "unlocks": [],
-    "when": { "any": [
-      { "event": "star_born", "where": { "mass": { "gt": 8 } } },
-      { "event": "star_grew", "where": { "mass": { "gt": 8 } } }
-    ] }
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "star_born", "where": {"mass": {"gt": 8}}}, {"event": "star_grew", "where": {"mass": {"gt": 8}}}]}
   },
   {
     "id": "paciencia_cosmica", "category": "A", "name": "Paciencia cósmica",
+    "how": "Deja pasar 1.000 millones de años",
     "hint": "Deja correr el tiempo",
     "lesson": "El universo trabaja a escalas que no vemos",
-    "points": 1, "hidden": false, "unlocks": [],
-    "when": { "state": "year", "gte": 1000000000 }
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"state": "year", "gte": 1000000000}
   },
   {
     "id": "bautizo", "category": "A", "name": "Bautizo",
+    "how": "Pon nombre a una estrella",
     "hint": "Las estrellas también tienen nombre",
     "lesson": "Las estrellas con nombre se recuerdan",
-    "points": 1, "hidden": false, "unlocks": ["name:planets", "name:civs"],
-    "when": { "event": "star_named" }
+    "points": 1,
+    "hidden": false,
+    "unlocks": ["name:planets", "name:civs"],
+    "when": {"event": "star_named"}
   },
   {
     "id": "familia_numerosa", "category": "A", "name": "Familia numerosa",
+    "how": "Diez estrellas vivas a la vez",
     "hint": "Muchas estrellas encendidas a la vez",
     "lesson": "Las estrellas nacen en grupos (cúmulos)",
-    "points": 1, "hidden": false, "unlocks": [],
-    "when": { "count": "stars_alive", "gte": 10 }
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"count": "stars_alive", "gte": 10}
+  },
+  {
+    "id": "cenizas", "category": "B", "name": "Cenizas",
+    "how": "Tu primera estrella muere",
+    "hint": "Espera a que una estrella se haga vieja",
+    "lesson": "Las estrellas mueren cuando se les acaba el combustible",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "star_died"}
+  },
+  {
+    "id": "flor_cosmica", "category": "B", "name": "Flor cósmica",
+    "how": "Una nebulosa planetaria",
+    "hint": "Una estrella mediana al final de su vida",
+    "lesson": "Las estrellas medianas sueltan sus capas en una nube de colores",
+    "points": 1,
+    "hidden": false,
+    "unlocks": ["palette:nebula"],
+    "when": {"event": "nebula"}
+  },
+  {
+    "id": "diamante_en_bruto", "category": "B", "name": "Diamante en bruto",
+    "how": "Una enana blanca",
+    "hint": "Lo que queda en el centro de la nube",
+    "lesson": "Un núcleo de carbono y oxígeno del tamaño de la Tierra",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "star_phase", "where": {"phase": "white_dwarf"}}
+  },
+  {
+    "id": "corazon_de_hierro", "category": "B", "name": "Corazón de hierro",
+    "how": "Toca una estrella masiva mientras parpadea en blanco",
+    "hint": "Toca una estrella enorme cuando parpadee",
+    "lesson": "Fusionar hierro no da energía: es el principio del fin",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "iron_touched"}
+  },
+  {
+    "id": "bum", "category": "B", "name": "Bum",
+    "how": "Tu primera supernova",
+    "hint": "Una estrella enorme no vive mucho",
+    "lesson": "La explosión fabrica y esparce elementos",
+    "points": 2,
+    "hidden": false,
+    "unlocks": ["power:supernova"],
+    "when": {"event": "supernova"}
+  },
+  {
+    "id": "faro", "category": "B", "name": "Faro",
+    "how": "Una estrella de neutrones",
+    "hint": "Lo que deja una estrella enorme al explotar",
+    "lesson": "Una cucharadita de su materia pesa como una montaña",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "star_phase", "where": {"phase": "neutron_star"}}
+  },
+  {
+    "id": "oscuridad", "category": "B", "name": "Oscuridad",
+    "how": "Un agujero negro por colapso",
+    "hint": "Una estrella muchísimo más grande que una gigante azul",
+    "lesson": "Por encima de unos 25 soles nada escapa, ni la luz",
+    "points": 2,
+    "hidden": false,
+    "unlocks": ["power:black_hole"],
+    "when": {"event": "star_phase", "where": {"phase": "black_hole", "cause": "collapse"}}
+  },
+  {
+    "id": "glotona", "category": "B", "name": "Glotona",
+    "how": "Alimenta una enana blanca hasta que explote",
+    "hint": "Dale de comer a una enana blanca",
+    "lesson": "Límite de Chandrasekhar: 1,4 soles",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "supernova_ia", "where": {"cause": "accretion"}}
+  },
+  {
+    "id": "choque_de_titanes", "category": "B", "name": "Choque de titanes",
+    "how": "Dos estrellas de neutrones chocan",
+    "hint": "Dos cadáveres muy densos, muy cerca",
+    "lesson": "Así se fabricó casi todo el oro del universo",
+    "points": 3,
+    "hidden": false,
+    "unlocks": ["scenario:cementerio"],
+    "when": {"event": "kilonova", "where": {"pair": "ns_ns"}}
+  },
+  {
+    "id": "dos_en_uno", "category": "B", "name": "Dos en uno",
+    "how": "Fusiona dos estrellas vivas y cambia su destino",
+    "hint": "Junta dos estrellas y cambia su final",
+    "lesson": "La masa decide el final",
+    "points": 2,
+    "hidden": false,
+    "unlocks": ["power:attract"],
+    "when": {"event": "merge", "where": {"kind": "stars", "fateChanged": true}}
+  },
+  {
+    "id": "tercera_generacion", "category": "B", "name": "Tercera generación",
+    "how": "Una estrella nacida de gas enriquecido por dos generaciones",
+    "hint": "Una estrella hecha con restos de restos",
+    "lesson": "Nuestro Sol es de tercera generación",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "star_born", "where": {"generation": {"gte": 3}}}
+  },
+  {
+    "id": "ondas", "category": "B", "name": "Ondas",
+    "how": "Dos agujeros negros se fusionan",
+    "hint": "",
+    "lesson": "Las fusiones producen ondas gravitatorias",
+    "points": 2,
+    "hidden": true,
+    "unlocks": [],
+    "when": {"event": "black_hole_merge"}
+  },
+  {
+    "id": "espagueti", "category": "B", "name": "Espagueti",
+    "how": "Lanza una estrella a un agujero negro",
+    "hint": "",
+    "lesson": "Las mareas del agujero la estiran y la desgarran",
+    "points": 1,
+    "hidden": true,
+    "unlocks": [],
+    "when": {"event": "tidal_disruption"}
+  },
+  {
+    "id": "canibal", "category": "B", "name": "Caníbal",
+    "how": "Una estrella le roba gas a su compañera",
+    "hint": "Una estrella grande con una vecina pequeña muy cerca",
+    "lesson": "En los sistemas dobles la materia cambia de dueño",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "cannibal"}
+  },
+  {
+    "id": "chon", "category": "C", "name": "CHON",
+    "how": "Consigue carbono, nitrógeno y oxígeno",
+    "hint": "Lo suelta una estrella mediana al morir",
+    "lesson": "Los ladrillos de la vida los hacen estrellas como el Sol",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"all": [{"event": "element_discovered", "where": {"z": 6}}, {"event": "element_discovered", "where": {"z": 7}}, {"event": "element_discovered", "where": {"z": 8}}]}
+  },
+  {
+    "id": "edad_del_bronce", "category": "C", "name": "Edad del Bronce",
+    "how": "Consigue cobre y estaño",
+    "hint": "Sale de la explosión de una estrella enorme",
+    "lesson": "Juntos hacen bronce, la primera aleación de la humanidad",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"all": [{"event": "element_discovered", "where": {"z": 29}}, {"event": "element_discovered", "where": {"z": 50}}]}
+  },
+  {
+    "id": "edad_del_hierro", "category": "C", "name": "Edad del Hierro",
+    "how": "Consigue hierro",
+    "hint": "Lo último que cocina una estrella enorme antes de morir",
+    "lesson": "El último elemento que una estrella fabrica en vida",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "element_discovered", "where": {"z": 26}}
+  },
+  {
+    "id": "fiebre_del_oro", "category": "C", "name": "Fiebre del oro",
+    "how": "Consigue oro",
+    "hint": "Se fabrica en un choque muy violento",
+    "lesson": "Solo sale de una kilonova",
+    "points": 3,
+    "hidden": false,
+    "unlocks": ["cursor:gold"],
+    "when": {"event": "element_discovered", "where": {"z": 79}}
+  },
+  {
+    "id": "hasta_el_hierro", "category": "C", "name": "Hasta el hierro",
+    "how": "Consigue 26 elementos",
+    "hint": "Haz que muera una estrella enorme",
+    "lesson": "Todo lo que una estrella hace viva",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"count": "elements", "gte": 26}
+  },
+  {
+    "id": "mitad_de_la_tabla", "category": "C", "name": "Mitad de la tabla",
+    "how": "Consigue 59 elementos",
+    "hint": "Hacen falta explosiones y algún choque de cadáveres",
+    "lesson": "",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"count": "elements", "gte": 59}
   }
 ]

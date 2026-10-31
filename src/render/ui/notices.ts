@@ -28,7 +28,7 @@ export class Notices {
 
   update(dtSec: number): void {
     const m = this.medals[0];
-    if (m) {
+    if (m && !this.holdMedals) {
       m.t += dtSec;
       if (m.t > MEDAL_SECONDS + SLIDE * 2) this.medals.shift();
     }
@@ -38,8 +38,11 @@ export class Notices {
     }
   }
 
+  /** Mientras hay una pantalla abierta las medallas esperan (no taparían su botón de cerrar). */
+  holdMedals = false;
+
   draw(ctx: CanvasRenderingContext2D): void {
-    const m = this.medals[0];
+    const m = this.holdMedals ? undefined : this.medals[0];
     if (m) {
       const w = 200;
       const lines = wrapText(m.lesson, w - 12);

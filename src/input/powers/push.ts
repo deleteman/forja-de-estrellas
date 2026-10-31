@@ -14,6 +14,7 @@ export const push: Power = {
   id: 'push',
   label: 'Empujar',
   icon: 'push',
+  category: 'move',
   requires: 'power:push',
   needsBody: true,
   end(env, g) {

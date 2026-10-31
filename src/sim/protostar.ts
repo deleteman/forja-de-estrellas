@@ -2,7 +2,7 @@
 // suficiente se enciende (o se queda en enana marrón); si no, el gas vuelve a su celda.
 // Comprimir encima de una estrella ya existente la alimenta en vez de crear otra.
 import type { Rules } from '../rules/config';
-import { ignitionMass, starTypeForMass } from '../rules/stars';
+import { ignitionMass } from '../rules/stars';
 import type { Body } from './bodies';
 import {
   addComposition,
@@ -11,7 +11,8 @@ import {
   takeFraction,
   type Composition,
 } from './gas';
-import { addStar, emit, type World } from './world';
+import { retype } from './star';
+import { addStar, emit, type World } from './state';
 
 export interface Protostar {
   x: number;
@@ -72,7 +73,7 @@ export function feedStar(
   });
   const solar = taken * rules.gas.gasToSolar;
   star.mass += solar;
-  star.type = starTypeForMass(star.mass, rules.stars.bands);
+  retype(star, rules);
   return solar;
 }
 
@@ -125,6 +126,7 @@ export function releaseProtostar(world: World, rules: Rules, proto: Protostar): 
     mass: star.mass,
     // `type` ya es el tipo de evento, así que el tipo de estrella va en `starType`.
     starType: star.type,
+    generation: star.generation,
     x: star.x,
     y: star.y,
   });

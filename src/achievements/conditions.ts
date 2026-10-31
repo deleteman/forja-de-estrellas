@@ -35,12 +35,20 @@ export interface AnyCondition {
   any: Condition[];
 }
 
+/** Varios eventos en poco tiempo: `times` eventos dentro de `within_my` millones de años. */
+export interface WithinCondition extends EventCondition {
+  within_my: number;
+  times: number;
+}
+
 export type Condition =
-  EventCondition | CountCondition | StateCondition | AllCondition | AnyCondition;
+  EventCondition | WithinCondition | CountCondition | StateCondition | AllCondition | AnyCondition;
 
 export interface ConditionContext {
   /** ¿Se ha visto ya algún evento que cumpla esta condición? */
   seen(cond: EventCondition): boolean;
+  /** Años en que ocurrieron los eventos que cumplen la condición (de más antiguo a más nuevo). */
+  years(cond: EventCondition): readonly number[];
   count(name: string): number;
   state(name: string): number;
 }
@@ -85,9 +93,19 @@ export function matchesEvent(cond: EventCondition, event: SimEvent): boolean {
 export function evaluate(cond: Condition, ctx: ConditionContext): boolean {
   if ('all' in cond) return cond.all.every((c) => evaluate(c, ctx));
   if ('any' in cond) return cond.any.some((c) => evaluate(c, ctx));
+  if ('within_my' in cond) return happenedWithin(ctx.years(cond), cond.times, cond.within_my);
   if ('event' in cond) return ctx.seen(cond);
   if ('count' in cond) return compare(ctx.count(cond.count), cond);
   if ('state' in cond) return compare(ctx.state(cond.state), cond);
+  return false;
+}
+
+/** ¿Hay `times` años de la lista que quepan en una ventana de `withinMy` millones de años? */
+export function happenedWithin(years: readonly number[], times: number, withinMy: number): boolean {
+  if (times <= 0) return true;
+  for (let i = times - 1; i < years.length; i++) {
+    if (years[i]! - years[i - times + 1]! <= withinMy * 1e6) return true;
+  }
   return false;
 }
 

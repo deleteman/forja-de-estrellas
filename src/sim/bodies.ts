@@ -1,12 +1,35 @@
-// Cuerpos del mapa (por ahora solo estrellas) y la fábrica que los crea.
+// Cuerpos del mapa (estrellas y sus cadáveres) y la fábrica que los crea.
 import type { Rules } from '../rules/config';
-import { starRadius, starTypeForMass, type StarType } from '../rules/stars';
-import type { Composition } from './gas';
+import { generationFromComposition } from '../rules/nucleosynthesis';
+import { CELL_PX, lifetimeMy, starRadius, starTypeForMass, type StarType } from '../rules/stars';
+import { emptyComposition, type Composition } from './gas';
+
+/**
+ * Fases de la máquina de estados de una estrella (la protoestrella vive en el poder Comprimir
+ * hasta que se enciende). Las tres últimas son cadáveres.
+ */
+export type Phase =
+  | 'main_sequence'
+  | 'brown_dwarf'
+  | 'red_giant'
+  | 'nebula'
+  | 'iron_flash'
+  | 'white_dwarf'
+  | 'neutron_star'
+  | 'black_hole';
+
+export const LIVING_PHASES: readonly Phase[] = ['main_sequence', 'red_giant', 'iron_flash'];
+export const REMNANT_PHASES: readonly Phase[] = ['white_dwarf', 'neutron_star', 'black_hole'];
 
 export interface Body {
   id: number;
   kind: 'star';
+  /** Tipo por masa (banda) con el que vive; los cadáveres conservan el último. */
   type: StarType;
+  phase: Phase;
+  /** Años y segundos reales que lleva en la fase actual. */
+  phaseYears: number;
+  phaseSeconds: number;
   /** Masa en soles. */
   mass: number;
   /** Posición en celdas (con decimales). */
@@ -18,7 +41,9 @@ export interface Body {
   /** Edad en años. */
   age: number;
   name: string;
-  /** Gas del que nació (8 grupos, en densidad). Decide su metalicidad y sus planetas. */
+  /** 1 = nacida de gas primordial; 3 = como nuestro Sol. */
+  generation: number;
+  /** Gas del que nació (8 grupos + linaje, en densidad). Decide su metalicidad y sus planetas. */
   composition: Composition;
 }
 
@@ -30,22 +55,30 @@ export interface StarSpec {
   vy?: number;
   name?: string;
   composition?: Composition;
+  phase?: Phase;
+  age?: number;
 }
 
-/** Fábrica de estrellas: el tipo sale siempre de la masa y de las bandas de rules.json. */
+/** Fábrica de cuerpos: el tipo sale siempre de la masa y de las bandas de rules.json. */
 export function createStar(id: number, spec: StarSpec, rules: Rules): Body {
+  const type = starTypeForMass(spec.mass, rules.stars.bands);
+  const composition = spec.composition ? [...spec.composition] : emptyComposition();
   return {
     id,
     kind: 'star',
-    type: starTypeForMass(spec.mass, rules.stars.bands),
+    type,
+    phase: spec.phase ?? (type === 'brown_dwarf' ? 'brown_dwarf' : 'main_sequence'),
+    phaseYears: 0,
+    phaseSeconds: 0,
     mass: spec.mass,
     x: spec.x,
     y: spec.y,
     vx: spec.vx ?? 0,
     vy: spec.vy ?? 0,
-    age: 0,
+    age: spec.age ?? 0,
     name: spec.name ?? '',
-    composition: spec.composition ? [...spec.composition] : [],
+    generation: generationFromComposition(composition),
+    composition,
   };
 }
 
@@ -54,23 +87,75 @@ export function displayName(body: Body): string {
   return body.name || `Estrella ${body.id}`;
 }
 
+export function isRemnant(body: Body): boolean {
+  return REMNANT_PHASES.includes(body.phase);
+}
+
+/** ¿Brilla por fusión? Las enanas marrones y los cadáveres no cuentan como estrellas vivas. */
+export function isAliveStar(body: Body): boolean {
+  return LIVING_PHASES.includes(body.phase);
+}
+
+/** Estrella «viva» a efectos de choques: brilla o es una enana marrón. */
+export function isLiving(body: Body): boolean {
+  return isAliveStar(body) || body.phase === 'brown_dwarf';
+}
+
 /** Metalicidad (0..1) del gas del que nació: lo que no es hidrógeno ni helio. */
 export function bodyMetallicity(body: Body): number {
-  const total = body.composition.reduce((a, b) => a + b, 0);
+  let total = 0;
+  for (let g = 0; g < 8; g++) total += body.composition[g] ?? 0;
   if (total <= 0) return 0;
   return Math.max(0, 1 - ((body.composition[0] ?? 0) + (body.composition[1] ?? 0)) / total);
 }
 
-/** ¿Brilla por fusión? Las enanas marrones no cuentan como estrellas vivas. */
-export function isAliveStar(body: Body): boolean {
-  return body.kind === 'star' && body.type !== 'brown_dwarf';
+/** Brillo relativo (0..1). Las enanas marrones y las blancas se van apagando. */
+export function brightness(body: Body, rules: Rules): number {
+  if (body.phase === 'brown_dwarf') {
+    return Math.max(0, 1 - body.age / (rules.stars.brownDwarfFadeMy * 1e6));
+  }
+  if (body.phase === 'white_dwarf') {
+    return Math.max(0.15, 1 - body.phaseYears / (rules.remnants.whiteDwarfFadeMy * 1e6));
+  }
+  return 1;
 }
 
-/** Brillo relativo (0..1). La enana marrón se va apagando hasta brownDwarfFadeMy. */
-export function brightness(body: Body, rules: Rules): number {
-  if (body.type !== 'brown_dwarf') return 1;
-  const fade = rules.stars.brownDwarfFadeMy * 1e6;
-  return Math.max(0, 1 - body.age / fade);
+/** Progreso (0..1) dentro de la fase de gigante roja, que dura el resto de la vida. */
+export function redGiantProgress(body: Body, lifetimeYears: number, rules: Rules): number {
+  const duration = lifetimeYears * (1 - rules.stars.phases.mainSequence);
+  return duration > 0 ? Math.min(1, body.phaseYears / duration) : 1;
+}
+
+/** Radio actual en celdas: la gigante roja se hincha y los cadáveres son puntos. */
+export function bodyRadius(body: Body, rules: Rules, giantProgress = 0): number {
+  const r = rules.remnants;
+  switch (body.phase) {
+    case 'white_dwarf':
+      return r.whiteDwarfPx / CELL_PX;
+    case 'neutron_star':
+      return r.neutronStarPx / CELL_PX;
+    case 'black_hole':
+      return (r.blackHolePx * Math.sqrt(body.mass)) / CELL_PX;
+    case 'red_giant':
+    case 'nebula': {
+      const base = starRadius(body.mass, rules);
+      const grow = 1 + (rules.stars.redGiantGrowth - 1) * giantProgress;
+      return Math.min(base * grow, (rules.stars.radiusMax * 2) / CELL_PX);
+    }
+    default:
+      return starRadius(body.mass, rules);
+  }
+}
+
+/** Radio actual en celdas de cualquier cuerpo, teniendo en cuenta su fase. */
+export function currentRadius(body: Body, rules: Rules): number {
+  let progress = 0;
+  if (body.phase === 'red_giant') {
+    progress = redGiantProgress(body, lifetimeMy(body.mass, rules) * 1e6, rules);
+  } else if (body.phase === 'nebula') {
+    progress = 1;
+  }
+  return bodyRadius(body, rules, progress);
 }
 
 /** El cuerpo más cercano a (x, y) dentro de su radio más una tolerancia (en celdas). */
@@ -79,13 +164,13 @@ export function bodyAt(
   x: number,
   y: number,
   tolerance: number,
-  rules: Rules,
+  radiusOf: (b: Body) => number,
 ): Body | null {
   let best: Body | null = null;
   let bestD = Infinity;
   for (const b of bodies) {
     const d = Math.hypot(b.x - x, b.y - y);
-    if (d <= starRadius(b.mass, rules) + tolerance && d < bestD) {
+    if (d <= radiusOf(b) + tolerance && d < bestD) {
       best = b;
       bestD = d;
     }

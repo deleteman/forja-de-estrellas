@@ -1,8 +1,10 @@
-// Estrellas pixeladas con halo. Los sprites se generan una vez por (color, radio, brillo).
+// Estrellas pixeladas con halo, y el aspecto de cada fase: la gigante roja se hincha y enrojece,
+// la que funde hierro parpadea en blanco, la estrella de neutrones lanza haces como un faro y el
+// agujero negro es un disco negro con un anillo brillante.
 import starsJson from '../../data/stars.json';
 import type { Rules } from '../rules/config';
-import { starRadius } from '../rules/stars';
-import { brightness, type Body } from '../sim/bodies';
+import { lifetimeMy } from '../rules/stars';
+import { brightness, currentRadius, redGiantProgress, type Body } from '../sim/bodies';
 import type { Camera } from './camera';
 
 export interface StarLook {
@@ -10,28 +12,53 @@ export interface StarLook {
   color: string;
 }
 
-const LOOKS = starsJson as Record<string, StarLook>;
+const TYPES = starsJson.types as Record<string, StarLook>;
+const PHASES = starsJson.phases as Record<string, { label: string; color?: string }>;
+export const NEBULA_PALETTE: readonly string[] = starsJson.nebulaPalette;
 
 export function starLook(type: string): StarLook {
-  return LOOKS[type] ?? { label: type, color: '#ffffff' };
+  return TYPES[type] ?? { label: type, color: '#ffffff' };
 }
 
-function hexToRgb(hex: string): [number, number, number] {
+export function phaseLabel(phase: string): string {
+  return PHASES[phase]?.label ?? phase;
+}
+
+function phaseColor(phase: string, fallback: string): string {
+  return PHASES[phase]?.color ?? fallback;
+}
+
+export function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.replace('#', ''), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function mixHex(a: string, b: string, t: number): string {
+  const [ar, ag, ab] = hexToRgb(a);
+  const [br, bg, bb] = hexToRgb(b);
+  const c = (x: number, y: number) =>
+    Math.round(x + (y - x) * t)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${c(ar, br)}${c(ag, bg)}${c(ab, bb)}`;
 }
 
 const cache = new Map<string, HTMLCanvasElement>();
 
 /** Sprite de una estrella: disco del color, centro más claro y halo que se desvanece. */
-export function starSprite(color: string, radiusPx: number, light = 1): HTMLCanvasElement {
+export function starSprite(
+  color: string,
+  radiusPx: number,
+  light = 1,
+  haloScale = 1.2,
+): HTMLCanvasElement {
   const r = Math.max(1, Math.round(radiusPx));
   const lightQ = Math.round(light * 10) / 10;
-  const key = `${color}|${r}|${lightQ}`;
+  const key = `${color}|${r}|${lightQ}|${haloScale}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
-  const halo = Math.round(r * 1.2 + 2);
+  const halo = Math.round(r * haloScale + 2);
   const size = (r + halo) * 2 + 1;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -61,9 +88,57 @@ export function starSprite(color: string, radiusPx: number, light = 1): HTMLCanv
     }
   }
   ctx.putImageData(img, 0, 0);
-  if (cache.size > 300) cache.clear();
+  if (cache.size > 400) cache.clear();
   cache.set(key, canvas);
   return canvas;
+}
+
+function blit(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement, sx: number, sy: number) {
+  ctx.drawImage(sprite, Math.round(sx - sprite.width / 2), Math.round(sy - sprite.height / 2));
+}
+
+function drawBlackHole(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  rpx: number,
+  t: number,
+) {
+  const r = Math.max(2, Math.round(rpx));
+  const ring = phaseColor('black_hole', '#ffb060');
+  blit(ctx, starSprite(ring, r + 1, 0.6, 1.6), sx, sy);
+  ctx.fillStyle = '#000';
+  for (let y = -r; y <= r; y++) {
+    const w = Math.floor(Math.sqrt(r * r - y * y));
+    ctx.fillRect(Math.round(sx) - w, Math.round(sy) + y, w * 2 + 1, 1);
+  }
+  // Anillo brillante que gira despacio.
+  ctx.fillStyle = '#fff1d0';
+  const n = Math.max(8, r * 4);
+  for (let i = 0; i < n; i += 2) {
+    const a = (i / n) * Math.PI * 2 + t * 0.8;
+    ctx.fillRect(
+      Math.round(sx + Math.cos(a) * (r + 1)),
+      Math.round(sy + Math.sin(a) * (r + 1)),
+      1,
+      1,
+    );
+  }
+}
+
+function drawNeutronStar(ctx: CanvasRenderingContext2D, sx: number, sy: number, t: number) {
+  const color = phaseColor('neutron_star', '#a8dcff');
+  blit(ctx, starSprite(color, 1, 1, 2), sx, sy);
+  // Dos haces opuestos que giran: el «faro».
+  const a = t * 4;
+  ctx.fillStyle = color;
+  for (let d = 2; d < 8; d++) {
+    const k = d < 5 ? 1 : 0.5;
+    ctx.globalAlpha = k;
+    ctx.fillRect(Math.round(sx + Math.cos(a) * d), Math.round(sy + Math.sin(a) * d), 1, 1);
+    ctx.fillRect(Math.round(sx - Math.cos(a) * d), Math.round(sy - Math.sin(a) * d), 1, 1);
+  }
+  ctx.globalAlpha = 1;
 }
 
 export function drawStar(
@@ -71,12 +146,45 @@ export function drawStar(
   camera: Camera,
   body: Body,
   rules: Rules,
+  timeSec: number,
 ): void {
   const [sx, sy] = camera.toScreen(body.x, body.y);
-  const rpx = starRadius(body.mass, rules) * camera.cellPx;
-  const light = 0.25 + 0.75 * brightness(body, rules);
-  const sprite = starSprite(starLook(body.type).color, rpx, light);
-  ctx.drawImage(sprite, Math.round(sx - sprite.width / 2), Math.round(sy - sprite.height / 2));
+  const rpx = currentRadius(body, rules) * camera.cellPx;
+  const base = starLook(body.type).color;
+  switch (body.phase) {
+    case 'black_hole':
+      drawBlackHole(ctx, sx, sy, rpx, timeSec);
+      return;
+    case 'neutron_star':
+      drawNeutronStar(ctx, sx, sy, timeSec);
+      return;
+    case 'white_dwarf':
+      blit(
+        ctx,
+        starSprite(phaseColor('white_dwarf', '#fff'), 1, brightness(body, rules), 1.5),
+        sx,
+        sy,
+      );
+      return;
+    case 'nebula':
+      blit(ctx, starSprite('#ffffff', 1, 1, 2), sx, sy);
+      return;
+    case 'red_giant': {
+      const p = redGiantProgress(body, lifetimeMy(body.mass, rules) * 1e6, rules);
+      const color = mixHex(base, phaseColor('red_giant', '#ff5a3a'), Math.min(1, p * 2));
+      blit(ctx, starSprite(color, rpx, 0.9, 0.8), sx, sy);
+      return;
+    }
+    case 'iron_flash': {
+      const on = Math.floor(timeSec * 8) % 2 === 0;
+      blit(ctx, starSprite(on ? '#ffffff' : base, rpx * (on ? 1.15 : 1), 1, on ? 2 : 1.2), sx, sy);
+      return;
+    }
+    default: {
+      const light = 0.25 + 0.75 * brightness(body, rules);
+      blit(ctx, starSprite(base, rpx, light), sx, sy);
+    }
+  }
 }
 
 export function drawStars(
@@ -84,8 +192,9 @@ export function drawStars(
   camera: Camera,
   bodies: Body[],
   rules: Rules,
+  timeSec: number,
 ): void {
-  for (const b of bodies) drawStar(ctx, camera, b, rules);
+  for (const b of bodies) drawStar(ctx, camera, b, rules, timeSec);
 }
 
 /** Anillo punteado (para pinceles, selección...). Coordenadas de pantalla. */

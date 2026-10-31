@@ -17,12 +17,15 @@ export interface TimeOptions {
 export interface TimePlan {
   steps: number;
   yearsPerStep: number;
+  /** El tiempo está quieto a propósito (pausa o congelado): no cuenta para medir la velocidad. */
+  stopped?: boolean;
 }
 
 export class TimeControl {
   paused = false;
   speedIndex = 0;
   private yearsOwed = 0;
+  private frozenMs = 0;
   private readonly maxFrameMs: number;
 
   constructor(private readonly opts: TimeOptions) {
@@ -55,9 +58,18 @@ export class TimeControl {
     this.yearsOwed = 0;
   }
 
+  /** Congela el tiempo unos milisegundos (p. ej. al forjar un elemento nuevo). */
+  freeze(ms: number): void {
+    this.frozenMs = Math.max(this.frozenMs, ms);
+  }
+
   /** Pasos y años por paso para un fotograma de dtMs milisegundos reales. */
   advance(dtMs: number): TimePlan {
-    if (this.paused) return { steps: 0, yearsPerStep: this.opts.stepYears };
+    if (this.frozenMs > 0) {
+      this.frozenMs -= Math.max(0, dtMs);
+      return { steps: 0, yearsPerStep: this.opts.stepYears, stopped: true };
+    }
+    if (this.paused) return { steps: 0, yearsPerStep: this.opts.stepYears, stopped: true };
     const dt = Math.min(Math.max(dtMs, 0), this.maxFrameMs) / 1000;
     this.yearsOwed += dt * this.speed * this.baseYearsPerSecond;
     const stepYears = this.opts.stepYears;

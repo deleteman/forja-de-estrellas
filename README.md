@@ -17,17 +17,24 @@ La terminal muestra la dirección de red (`http://192.168.x.x:5173/`) y un **có
 escanéalo con la cámara del móvil (tiene que estar en la misma Wi-Fi que el ordenador).
 Cada vez que guardas un archivo, el móvil se actualiza solo.
 
-## Cómo se juega (fase 1)
+## Cómo se juega (fase 2)
+
+Los poderes están en pestañas abajo a la izquierda (Crear, Mover, Energía, Destruir, Info).
 
 - **Pincel**: arrastra para pintar hidrógeno. Tócalo otra vez para cambiar el tamaño (3 tamaños,
-  compartidos con Borrar).
+  compartidos con Borrar y Sembrar).
 - **Comprimir**: mantén el dedo sobre el gas; se forma una bola que crece. Al soltar se enciende si
   tiene masa suficiente. Encima de una estrella que ya existe, la alimenta y crece.
-- **Empujar** (se gana con «Hágase la luz»): arrastra desde una estrella y suelta.
-- **Ficha**: toca el gas para ver su masa; tocar una estrella con cualquier poder abre su ficha.
-- **Nombrar**: toca una estrella para ponerle nombre.
+- **Sembrar**: pinta un elemento que ya existe en tu universo (tócalo otra vez para elegir cuál).
+- **Empujar** («Hágase la luz») y **Atraer** («Dos en uno»: toca un cuerpo y luego otro).
+- **Encender** («Casi, casi»): toca una enana marrón para encenderla.
+- **Supernova** («Bum») y **Agujero negro** («Oscuridad»).
+- **Ficha** y **Nombrar**. Tocar una estrella con cualquier poder abre su ficha; si está
+  parpadeando en blanco, cuenta para «Corazón de hierro».
+- Botones de la derecha: tabla periódica, logros y universo nuevo (los logros se conservan).
+- La partida se guarda sola cada 30 segundos y al salir.
 - Dos dedos: mover y hacer zoom. En ordenador: rueda para zoom, botón derecho para mover,
-  espacio para pausar y teclas 1–4 para las velocidades.
+  espacio para pausar, teclas 1–4 para las velocidades, T para la tabla y M para silenciar.
 
 ## Comandos
 
@@ -45,7 +52,11 @@ Cada vez que guardas un archivo, el móvil se actualiza solo.
 - `data/rules.json`: todos los números del juego (masas, duraciones, probabilidades). Lo más útil
   para ajustar «cómo se siente»: `gas.gasToSolar` (cuánto gas hace falta por sol),
   `gas.paintRate`, `gas.compressRate`, `stars.radiusBase` y `sim.stepYears` (velocidad del tiempo).
-- `data/stars.json`: nombre y color de cada tipo de estrella.
+- `data/stars.json`: nombre y color de cada tipo de estrella y de cada fase, y la paleta de la
+  nebulosa planetaria.
+- `data/families.json`: nombre y color de cada familia de la tabla periódica.
+- `data/sources.json`: pista de cada fábrica de elementos («se fabrica en un choque muy
+  violento») y el texto de «forjado por primera vez en...».
 - `data/elements.json`: las 118 fichas de la tabla periódica.
 - `data/achievements.json` y `data/scenarios.json`: logros y escenarios.
 - `art/`: sprites (8 × 8), medallas (16 × 16) y el icono (`art/icon.png`, 32 × 32).

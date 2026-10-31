@@ -13,6 +13,7 @@ function ctx(opts: {
 }) {
   return {
     seen: (c: { event: string }) => (opts.seen ?? []).includes(c.event),
+    years: () => [],
     count: (n: string) => opts.counts?.[n] ?? 0,
     state: (n: string) => opts.state?.[n] ?? 0,
   };

@@ -1,33 +1,25 @@
 // Rejilla de gas: densidad por celda y 8 grupos de elementos. La densidad es siempre la suma
 // de los grupos. Las unidades son «densidad»; rules.gas.gasToSolar las pasa a soles.
+// Hay una novena capa, el linaje (ver rules/groups.ts), que viaja con el gas pero no es masa.
+import { COMPOSITION_LENGTH, GROUP_COUNT, LINEAGE } from '../rules/groups';
 
-/** Los 8 grupos de elementos que sigue la simulación (sección 4 del GDD). */
-export const GROUPS = [
-  'hydrogen',
-  'helium',
-  'light',
-  'cno',
-  'ne_fe',
-  'co_sn',
-  'heavy',
-  'synthetic',
-] as const;
-export const GROUP_COUNT = GROUPS.length;
+export { GROUPS, GROUP_COUNT, LINEAGE, COMPOSITION_LENGTH } from '../rules/groups';
 
 export interface GasGrid {
   cols: number;
   rows: number;
   density: Float32Array;
+  /** 8 grupos de elementos más el linaje (índice LINEAGE). */
   groups: Float32Array[];
-  /** Índices de los grupos que alguna vez han tenido gas (los demás se saltan por rendimiento). */
+  /** Capas que alguna vez han tenido algo (las demás se saltan por rendimiento). */
   active: number[];
 }
 
-/** Composición: cantidad (en densidad) de cada uno de los 8 grupos. */
+/** Composición: cantidad (en densidad) de cada grupo, más el linaje en la última posición. */
 export type Composition = number[];
 
 export function emptyComposition(): Composition {
-  return new Array<number>(GROUP_COUNT).fill(0);
+  return new Array<number>(COMPOSITION_LENGTH).fill(0);
 }
 
 export function createGas(cols: number, rows: number): GasGrid {
@@ -36,12 +28,12 @@ export function createGas(cols: number, rows: number): GasGrid {
     cols,
     rows,
     density: new Float32Array(n),
-    groups: Array.from({ length: GROUP_COUNT }, () => new Float32Array(n)),
+    groups: Array.from({ length: COMPOSITION_LENGTH }, () => new Float32Array(n)),
     active: [],
   };
 }
 
-function markActive(gas: GasGrid, g: number): void {
+export function markActive(gas: GasGrid, g: number): void {
   if (!gas.active.includes(g)) {
     gas.active.push(g);
     gas.active.sort((a, b) => a - b);
@@ -125,7 +117,7 @@ export function takeFraction(
     const arr = gas.groups[g]!;
     const part = arr[i]! * f;
     arr[i] = arr[i]! - part;
-    taken += part;
+    if (g !== LINEAGE) taken += part;
     if (into) into[g] = (into[g] ?? 0) + part;
   }
   gas.density[i] = Math.max(0, gas.density[i]! - taken);
@@ -136,12 +128,12 @@ export function takeFraction(
 /** Añade una composición absoluta a una celda (sin tope). */
 export function addComposition(gas: GasGrid, i: number, comp: Composition): void {
   let total = 0;
-  for (let g = 0; g < GROUP_COUNT; g++) {
+  for (let g = 0; g < COMPOSITION_LENGTH; g++) {
     const part = comp[g] ?? 0;
     if (part <= 0) continue;
     markActive(gas, g);
     gas.groups[g]![i]! += part;
-    total += part;
+    if (g !== LINEAGE) total += part;
   }
   gas.density[i]! += total;
 }
@@ -162,7 +154,7 @@ export function moveFraction(gas: GasGrid, from: number, to: number, fraction: n
     if (part === 0) continue;
     arr[from] = arr[from]! - part;
     arr[to] = arr[to]! + part;
-    moved += part;
+    if (g !== LINEAGE) moved += part;
   }
   gas.density[from] = gas.density[from]! - moved;
   gas.density[to] = gas.density[to]! + moved;
@@ -172,7 +164,7 @@ const scratch = { buf: new Float32Array(0) };
 
 /**
  * Difusión: cada celda reparte `rate` de su contenido a cada vecina (4 vecinas). Los bordes son
- * cerrados, así que la masa total se conserva. Solo se procesan los grupos que tienen gas.
+ * cerrados, así que la masa total se conserva. Solo se procesan las capas que tienen algo.
  */
 export function diffuse(gas: GasGrid, rate: number): void {
   if (rate <= 0) return;
@@ -211,6 +203,7 @@ export function diffuse(gas: GasGrid, rate: number): void {
       }
     }
     src.set(next);
+    if (g === LINEAGE) continue;
     for (let i = 0; i < n; i++) gas.density[i]! += src[i]!;
   }
 }

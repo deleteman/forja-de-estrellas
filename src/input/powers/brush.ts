@@ -20,6 +20,7 @@ export const brush: Power = {
   id: 'brush',
   label: 'Pincel',
   icon: 'brush',
+  category: 'create',
   start() {
     painted = 0;
   },

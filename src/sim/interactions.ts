@@ -1,0 +1,100 @@
+// Interacciones entre cuerpos en cada paso: choques, desgarros junto a agujeros negros,
+// estrellas caníbales y el tirón del poder Atraer.
+import type { Rules } from '../rules/config';
+import { currentRadius, displayName, isAliveStar, isLiving, type Body } from './bodies';
+import { resolveCollision, tidalDisruption, tidalRange, type Resolution } from './collisions';
+import { eject } from './ejecta';
+import { retype } from './star';
+import { emit, findBody, removeBody, type World } from './state';
+
+/** Aplica el resultado de un choque al mundo. */
+export function applyResolution(world: World, rules: Rules, a: Body, b: Body, r: Resolution): void {
+  removeBody(world, a.id);
+  removeBody(world, b.id);
+  for (const s of r.survivors) world.bodies.push(s);
+  for (const e of r.events) emit(world, e);
+  for (const e of r.ejecta) eject(world, rules, e);
+}
+
+/** Busca parejas que se tocan (o estrellas al alcance de un agujero negro) y las resuelve. */
+export function handleCollisions(world: World, rules: Rules): void {
+  const minR = rules.collisions.minRadiusCells;
+  let found = true;
+  // Cada choque cambia la lista, así que se repite hasta que no quede ninguno (con tope).
+  for (let guard = 0; found && guard < 20; guard++) {
+    found = false;
+    const bodies = world.bodies;
+    outer: for (let i = 0; i < bodies.length; i++) {
+      const a = bodies[i]!;
+      for (let j = i + 1; j < bodies.length; j++) {
+        const b = bodies[j]!;
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        const touch =
+          Math.max(minR, currentRadius(a, rules)) + Math.max(minR, currentRadius(b, rules));
+        const bh = a.phase === 'black_hole' ? a : b.phase === 'black_hole' ? b : null;
+        const other = bh === a ? b : a;
+        if (bh && isLiving(other) && d < touch + tidalRange(bh, rules)) {
+          applyResolution(world, rules, a, b, tidalDisruption(other, bh));
+          found = true;
+          break outer;
+        }
+        if (d < touch) {
+          applyResolution(world, rules, a, b, resolveCollision(a, b, rules));
+          found = true;
+          break outer;
+        }
+      }
+    }
+  }
+}
+
+/** La estrella grande le roba gas poco a poco a una compañera pequeña muy cercana. */
+export function handleCannibals(world: World, rules: Rules, years: number): void {
+  const c = rules.collisions.cannibal;
+  const stars = world.bodies.filter(isAliveStar);
+  for (let i = 0; i < stars.length; i++) {
+    for (let j = i + 1; j < stars.length; j++) {
+      const [big, small] =
+        stars[i]!.mass >= stars[j]!.mass ? [stars[i]!, stars[j]!] : [stars[j]!, stars[i]!];
+      if (big.mass < small.mass * c.massRatio) continue;
+      const range = c.rangeFactor * (currentRadius(big, rules) + currentRadius(small, rules));
+      if (Math.hypot(big.x - small.x, big.y - small.y) > range) continue;
+      const stolen = Math.min(small.mass * 0.5, c.ratePerMy * (years / 1e6));
+      if (stolen <= 0) continue;
+      small.mass -= stolen;
+      big.mass += stolen;
+      retype(small, rules);
+      retype(big, rules);
+      const key = `${big.id}-${small.id}`;
+      if (!world.cannibals.includes(key)) {
+        world.cannibals.push(key);
+        emit(world, {
+          type: 'cannibal',
+          id: big.id,
+          victim: small.id,
+          names: [displayName(big), displayName(small)],
+          x: big.x,
+          y: big.y,
+        });
+      }
+    }
+  }
+}
+
+/** Atraer: las parejas marcadas se aceleran la una hacia la otra hasta chocar. */
+export function applyAttractions(world: World, rules: Rules): void {
+  const k = rules.powers.attractStrength;
+  world.attractions = world.attractions.filter(([ia, ib]) => {
+    const a = findBody(world, ia);
+    const b = findBody(world, ib);
+    if (!a || !b) return false;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const d = Math.hypot(dx, dy) || 1;
+    a.vx += (dx / d) * k;
+    a.vy += (dy / d) * k;
+    b.vx -= (dx / d) * k;
+    b.vy -= (dy / d) * k;
+    return true;
+  });
+}

@@ -5,6 +5,7 @@ export const name: Power = {
   id: 'name',
   label: 'Nombrar',
   icon: 'name',
+  category: 'info',
   tapBody(env, body) {
     env.askName(body);
   },

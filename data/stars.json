@@ -1,8 +1,21 @@
 {
-  "brown_dwarf": { "label": "Enana marrón", "color": "#8a2b3a" },
-  "red_dwarf":   { "label": "Enana roja",   "color": "#ff4a32" },
-  "sunlike":     { "label": "Tipo Sol",     "color": "#ffc23a" },
-  "white":       { "label": "Estrella blanca", "color": "#f2f0ff" },
-  "blue_giant":  { "label": "Gigante azul", "color": "#6aa6ff" },
-  "hypergiant":  { "label": "Hipergigante", "color": "#9fdcff" }
+  "types": {
+    "brown_dwarf": { "label": "Enana marrón",    "color": "#8a2b3a" },
+    "red_dwarf":   { "label": "Enana roja",      "color": "#ff4a32" },
+    "sunlike":     { "label": "Tipo Sol",        "color": "#ffc23a" },
+    "white":       { "label": "Estrella blanca", "color": "#f2f0ff" },
+    "blue_giant":  { "label": "Gigante azul",    "color": "#6aa6ff" },
+    "hypergiant":  { "label": "Hipergigante",    "color": "#9fdcff" }
+  },
+  "phases": {
+    "main_sequence": { "label": "Secuencia principal" },
+    "brown_dwarf":   { "label": "Enana marrón" },
+    "red_giant":     { "label": "Gigante roja",          "color": "#ff5a3a" },
+    "nebula":        { "label": "Nebulosa planetaria",   "color": "#ffffff" },
+    "iron_flash":    { "label": "¡Fundiendo hierro!",    "color": "#ffffff" },
+    "white_dwarf":   { "label": "Enana blanca",          "color": "#f4f6ff" },
+    "neutron_star":  { "label": "Estrella de neutrones", "color": "#a8dcff" },
+    "black_hole":    { "label": "Agujero negro",         "color": "#ffb060" }
+  },
+  "nebulaPalette": ["#ff7ad9", "#7af0ff", "#b07aff", "#7affb0", "#ffd27a"]
 }

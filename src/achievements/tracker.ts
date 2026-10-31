@@ -13,6 +13,8 @@ export interface AchievementDef {
   id: string;
   category: string;
   name: string;
+  /** Cómo se consigue, explicado (se ve al tocar el logro). */
+  how?: string;
   hint: string;
   lesson: string;
   points: number;
@@ -30,10 +32,23 @@ export interface StateProvider {
 export interface Unlock {
   def: AchievementDef;
   year: number;
+  /** Conseguido con alguna ley del universo alterada (el asterisco llega en la fase 5). */
+  altered: boolean;
 }
 
+/** Lo que hay que guardar para recuperar el progreso de logros. */
+export interface TrackerState {
+  unlocked: Array<{ id: string; year: number; altered: boolean }>;
+  seen: string[];
+  years: Record<string, number[]>;
+}
+
+/** Cuántos años se recuerdan por condición (para la forma within_my). */
+const YEARS_KEPT = 50;
+
 export class AchievementTracker {
-  private readonly seenKeys = new Set<string>();
+  private seenKeys = new Set<string>();
+  private yearsByKey = new Map<string, number[]>();
   private readonly leaves: EventCondition[];
   private readonly unlocked = new Map<string, Unlock>();
   private readonly rewards = new Set<string>();
@@ -52,7 +67,13 @@ export class AchievementTracker {
   onEvent(event: SimEvent): Unlock[] {
     this.lastYear = event.year;
     for (const leaf of this.leaves) {
-      if (matchesEvent(leaf, event)) this.seenKeys.add(leafKey(leaf));
+      if (!matchesEvent(leaf, event)) continue;
+      const key = leafKey(leaf);
+      this.seenKeys.add(key);
+      const list = this.yearsByKey.get(key) ?? [];
+      list.push(event.year);
+      if (list.length > YEARS_KEPT) list.shift();
+      this.yearsByKey.set(key, list);
     }
     return this.check(event.year);
   }
@@ -62,6 +83,7 @@ export class AchievementTracker {
     this.lastYear = year;
     const ctx = {
       seen: (c: EventCondition) => this.seenKeys.has(leafKey(c)),
+      years: (c: EventCondition) => this.yearsByKey.get(leafKey(c)) ?? [],
       count: (n: string) => this.provider.count(n),
       state: (n: string) => this.provider.state(n),
     };
@@ -69,7 +91,7 @@ export class AchievementTracker {
     for (const def of this.defs) {
       if (this.unlocked.has(def.id)) continue;
       if (!evaluate(def.when, ctx)) continue;
-      const unlock = { def, year };
+      const unlock = { def, year, altered: false };
       this.unlocked.set(def.id, unlock);
       for (const r of def.unlocks) this.rewards.add(r);
       fresh.push(unlock);
@@ -79,6 +101,10 @@ export class AchievementTracker {
 
   isUnlocked(id: string): boolean {
     return this.unlocked.has(id);
+  }
+
+  unlockOf(id: string): Unlock | undefined {
+    return this.unlocked.get(id);
   }
 
   /** ¿Se ha ganado esta recompensa ("power:push"...)? */
@@ -99,5 +125,25 @@ export class AchievementTracker {
 
   get unlockedList(): Unlock[] {
     return [...this.unlocked.values()];
+  }
+
+  toState(): TrackerState {
+    return {
+      unlocked: this.unlockedList.map((u) => ({ id: u.def.id, year: u.year, altered: u.altered })),
+      seen: [...this.seenKeys],
+      years: Object.fromEntries(this.yearsByKey),
+    };
+  }
+
+  /** Recupera el progreso guardado (los logros que ya no existan se ignoran). */
+  restore(state: TrackerState): void {
+    this.seenKeys = new Set(state.seen);
+    this.yearsByKey = new Map(Object.entries(state.years ?? {}));
+    for (const u of state.unlocked) {
+      const def = this.defs.find((d) => d.id === u.id);
+      if (!def) continue;
+      this.unlocked.set(def.id, { def, year: u.year, altered: u.altered });
+      for (const r of def.unlocks) this.rewards.add(r);
+    }
   }
 }

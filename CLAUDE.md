@@ -35,14 +35,28 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   de src/render/font.ts.
 - Tiempo (src/sim/time.ts): a ×1, stepsPerSecond pasos de stepYears años. Más velocidad = más
   pasos por fotograma hasta maxStepsPerFrame; por encima, cada paso cubre más años.
-  `step(world, rules, years)` mueve cuerpos y gas un paso y envejece `years`.
+  `step(world, rules, years, seconds)` mueve cuerpos y gas un paso y envejece `years`;
+  `seconds` (tiempo real) lo usan el parpadeo de hierro y la nebulosa, que duran segundos de verdad.
+- Estado del mundo en src/sim/state.ts; el paso en world.ts (que re-exporta state).
+- Máquina de estados de la estrella: src/sim/star.ts + un módulo de destino por tipo en
+  src/sim/fates/ (registry.ts). Choques: `resolveCollision` pura en src/sim/collisions.ts con una
+  tabla de combos; interactions.ts los aplica (más desgarros, caníbales y Atraer).
+- Nucleosíntesis: fábricas en rules.json (`nucleosynthesis`), funciones puras en
+  src/rules/nucleosynthesis.ts; src/sim/ejecta.ts reparte el gas y descubre elementos.
+- Las composiciones tienen 9 posiciones: 8 grupos + el linaje (rules/groups.ts), que sirve para
+  saber la generación de una estrella. El linaje no cuenta como masa.
 - Los poderes (src/input/powers/) se aplican en tiempo real, también en pausa. Cada poder es un
-  módulo registrado en registry.ts; los bloqueados llevan `requires: "power:..."`, que da un logro.
+  módulo registrado en registry.ts con su categoría (pestaña); los bloqueados llevan
+  `requires: "power:..."`, que da un logro. Sus reglas están en src/sim/godPowers.ts.
 - Comprimir sobre el vacío crea una protoestrella que se enciende al soltar; sobre una estrella
   existente la alimenta (evento `star_grew`).
-- Eventos actuales: `star_born` (con `starType`, porque `type` es el tipo de evento),
-  `star_grew`, `star_named`, `gas_painted`. Se publican en el EventBus desde game.ts.
-- Colores y nombres de los tipos de estrella en data/stars.json.
+- Eventos: `star_born` (con `starType`, porque `type` es el tipo de evento), `star_grew`,
+  `star_named`, `gas_painted`, `star_phase`, `star_died`, `nebula`, `supernova`, `supernova_ia`,
+  `kilonova`, `black_hole_merge`, `merge`, `tidal_disruption`, `cannibal`, `iron_touched`,
+  `element_discovered`, `black_hole_placed`, `attract`. Se publican en el EventBus desde game.ts.
+- Guardado: src/save/ (formato versionado, SAVE_VERSION; si cambia, añadir una migración).
+- Datos del diseñador: stars.json (tipos y fases), families.json, sources.json (pistas y textos
+  de «forjado por primera vez»).
 - En el navegador, `window.game` da acceso al juego para depurar.
 - La versión que se ve en pantalla sale de package.json.
 - GitHub Pages: el workflow pasa BASE_PATH=/<repo>/ a Vite; en local la base es /.

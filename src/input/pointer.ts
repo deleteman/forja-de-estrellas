@@ -1,6 +1,6 @@
 // Gestos con Pointer Events: un dedo aplica el poder, dos dedos mueven y hacen zoom, toque corto
 // sobre un cuerpo abre su ficha. En ordenador: rueda para zoom y botón derecho para mover.
-import { bodyAt, type Body } from '../sim/bodies';
+import { bodyAt, currentRadius, type Body } from '../sim/bodies';
 import type { Camera } from '../render/camera';
 import { VIEW_H, VIEW_W } from '../render/screen';
 import type { UiFrame } from '../render/ui/widgets';
@@ -20,7 +20,12 @@ export interface InputHost {
   power(): Power;
   /** ¿Puede usarse el poder activo ahora? (si no, se avisa). */
   canUse(power: Power): boolean;
-  onUiPress(): void;
+  /** Primer contacto de cualquier dedo (arranca el audio en los móviles). */
+  onPointerDown(): void;
+  /** Toque corto sobre un cuerpo, antes de que actúe el poder. */
+  onBodyTap(body: Body): void;
+  /** ¿Hay una pantalla encima del mapa? Entonces el mapa no recibe gestos. */
+  modal(): boolean;
 }
 
 type Mode = 'idle' | 'button' | 'swallow' | 'pending' | 'gesture' | 'pinch' | 'pan' | 'ignore';
@@ -89,8 +94,9 @@ export class PointerInput {
     const [sx, sy] = this.toCanvas(e);
     const ptr: Ptr = { sx, sy, startSx: sx, startSy: sy, t0: performance.now() };
     this.ptrs.set(e.pointerId, ptr);
+    this.host.onPointerDown();
 
-    if (this.ptrs.size === 2) {
+    if (this.ptrs.size === 2 && !this.host.modal()) {
       this.startPinch();
       return;
     }
@@ -115,7 +121,7 @@ export class PointerInput {
     const [wx, wy] = this.host.camera.toWorld(sx, sy);
     const env = this.host.env;
     const tol = HIT_PX / this.host.camera.cellPx;
-    const body = bodyAt(env.world.bodies, wx, wy, tol, env.rules);
+    const body = bodyAt(env.world.bodies, wx, wy, tol, (b) => currentRadius(b, env.rules));
     if (body) {
       this.mode = 'pending';
       this.pendingBody = body;
@@ -193,13 +199,11 @@ export class PointerInput {
     if (!cancelled) {
       if (this.mode === 'button') {
         const b = this.host.ui.buttonAt(sx, sy);
-        if (b && b.id === this.buttonId) {
-          b.onPress();
-          this.host.onUiPress();
-        }
+        if (b && b.id === this.buttonId) b.onPress();
       } else if (this.mode === 'pending') {
         const power = this.host.power();
         if (this.pendingBody) {
+          this.host.onBodyTap(this.pendingBody);
           if (power.tapBody && this.host.canUse(power)) power.tapBody(env, this.pendingBody);
           else env.openSheet(this.pendingBody);
         } else if (power.tapEmpty && this.host.canUse(power)) {

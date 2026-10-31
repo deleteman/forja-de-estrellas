@@ -67,6 +67,14 @@ export class UiFrame {
   }
 }
 
+/** Fondo opaco de una pantalla completa (tabla, logros...), que tapa el mapa. */
+export function drawScreen(ctx: CanvasRenderingContext2D, ui: UiFrame, w: number, h: number): void {
+  ctx.fillStyle = '#070814';
+  ctx.fillRect(0, 0, w, h);
+  drawPanel(ctx, { x: 0, y: 0, w, h });
+  ui.panel({ x: 0, y: 0, w, h });
+}
+
 export function drawPanel(ctx: CanvasRenderingContext2D, r: Rect): void {
   ctx.fillStyle = THEME.panel;
   ctx.fillRect(r.x, r.y, r.w, r.h);

@@ -1,14 +1,15 @@
-// Interfaz fija: tiempo arriba a la izquierda, barra de poderes abajo, ficha a la derecha,
-// FPS y versión en la esquina inferior derecha.
+// Interfaz fija: tiempo arriba a la izquierda, barra de poderes abajo, botones laterales y
+// ficha a la derecha, FPS y versión bajo los botones laterales.
 import type { Rules } from '../../rules/config';
-import { bodyMetallicity, displayName, type Body } from '../../sim/bodies';
+import { bodyMetallicity, displayName, isRemnant, type Body } from '../../sim/bodies';
 import { metallicity, type GasGrid } from '../../sim/gas';
 import type { TimeControl } from '../../sim/time';
 import type { Power } from '../../input/powers/types';
+import type { CategoryInfo } from '../../input/powers/registry';
 import { drawText } from '../font';
 import { formatAge, formatMass, formatPercent, formatSpeed, formatYear } from '../format';
 import { VIEW_H, VIEW_W } from '../screen';
-import { starLook } from '../starLayer';
+import { phaseLabel, starLook } from '../starLayer';
 import { drawIcon } from './icons';
 import { MIN_BUTTON, THEME, drawButton, drawPanel, type UiFrame } from './widgets';
 
@@ -53,22 +54,32 @@ export function drawTimeBar(
 }
 
 export interface PowerBarState {
+  categories: readonly CategoryInfo[];
+  activeCategory: string;
   powers: readonly Power[];
   activeId: string;
   brushSize: number;
   brushSizes: number;
   isLocked(p: Power): boolean;
   onSelect(p: Power): void;
+  onCategory(id: string): void;
 }
 
 export const POWER_BUTTON_W = 40;
 
+/** Barra inferior: pestañas por categoría a la izquierda y los poderes de la pestaña elegida. */
 export function drawPowerBar(ctx: CanvasRenderingContext2D, ui: UiFrame, s: PowerBarState): void {
   const h = MIN_BUTTON;
   const w = POWER_BUTTON_W;
-  const total = s.powers.length * (w + GAP) - GAP;
-  let x = Math.round((VIEW_W - total) / 2);
   const y = VIEW_H - h - 2;
+  let x = 2;
+  for (const cat of s.categories) {
+    const r = { x, y, w: MIN_BUTTON, h };
+    drawButton(ctx, r, { icon: cat.icon, active: cat.id === s.activeCategory });
+    ui.button({ ...r, id: `cat:${cat.id}`, onPress: () => s.onCategory(cat.id) });
+    x += MIN_BUTTON + GAP;
+  }
+  x += 4;
   for (const p of s.powers) {
     const r = { x, y, w, h };
     const locked = s.isLocked(p);
@@ -91,7 +102,26 @@ export function drawPowerBar(ctx: CanvasRenderingContext2D, ui: UiFrame, s: Powe
   }
 }
 
-export const SHEET = { x: VIEW_W - 144, y: 46, w: 142 };
+/** Botones del lateral derecho: tabla periódica y logros (las leyes llegan en la fase 5). */
+export function drawSideButtons(
+  ctx: CanvasRenderingContext2D,
+  ui: UiFrame,
+  actions: { table(): void; achievements(): void; newGame(): void },
+): void {
+  const x = VIEW_W - MIN_BUTTON - 2;
+  const buttons: Array<[string, string, () => void]> = [
+    ['table', 'side:table', actions.table],
+    ['medal', 'side:achievements', actions.achievements],
+    ['new', 'side:new', actions.newGame],
+  ];
+  buttons.forEach(([icon, id, onPress], i) => {
+    const r = { x, y: 46 + i * (MIN_BUTTON + 2), w: MIN_BUTTON, h: MIN_BUTTON };
+    drawButton(ctx, r, { icon });
+    ui.button({ ...r, id, onPress });
+  });
+}
+
+export const SHEET = { x: VIEW_W - MIN_BUTTON - 4 - 144, y: 46, w: 142 };
 
 function sheetFrame(
   ctx: CanvasRenderingContext2D,
@@ -121,18 +151,22 @@ export function drawStarSheet(
   body: Body,
   actions: { onClose(): void; onName(): void },
 ): void {
-  const h = 20 + 4 * 9 + MIN_BUTTON + 6;
+  const rows = 6;
+  const h = 20 + rows * 9 + MIN_BUTTON + 6;
   const look = starLook(body.type);
   const { x, y } = sheetFrame(ctx, ui, displayName(body), h, actions.onClose);
   ctx.fillStyle = look.color;
-  ctx.fillRect(x, y, 3, 3 * 9 + 5);
+  ctx.fillRect(x, y, 3, (rows - 1) * 9 + 5);
   const tx = x + 6;
-  row(ctx, tx, y, 'Tipo', look.label);
-  row(ctx, tx, y + 9, 'Masa', formatMass(body.mass));
-  row(ctx, tx, y + 18, 'Edad', formatAge(body.age));
-  row(ctx, tx, y + 27, 'Metal', formatPercent(bodyMetallicity(body)));
+  const remnant = isRemnant(body) || body.phase === 'nebula';
+  row(ctx, tx, y, 'Tipo', remnant ? phaseLabel(body.phase) : look.label);
+  row(ctx, tx, y + 9, 'Fase', remnant ? '-' : phaseLabel(body.phase));
+  row(ctx, tx, y + 18, 'Masa', formatMass(body.mass));
+  row(ctx, tx, y + 27, 'Edad', formatAge(body.age));
+  row(ctx, tx, y + 36, 'Metal', formatPercent(bodyMetallicity(body)));
+  row(ctx, tx, y + 45, 'Gen.', String(body.generation));
 
-  const btn = { x: SHEET.x + 6, y: y + 4 * 9 + 2, w: 64, h: MIN_BUTTON };
+  const btn = { x: SHEET.x + 6, y: y + rows * 9 + 2, w: 64, h: MIN_BUTTON };
   drawButton(ctx, btn, { icon: 'name', label: 'Nombrar' });
   ui.button({ ...btn, id: 'sheet:name', onPress: actions.onName });
 }
@@ -156,6 +190,7 @@ export function drawGasSheet(
 }
 
 export function drawDebug(ctx: CanvasRenderingContext2D, version: string, fps: number): void {
-  drawText(ctx, `${Math.round(fps)} FPS`, VIEW_W - 3, VIEW_H - 16, THEME.dim, 1, 'right');
-  drawText(ctx, `v${version}`, VIEW_W - 3, VIEW_H - 8, THEME.dim, 1, 'right');
+  const y = 46 + 3 * (MIN_BUTTON + 2) + 2;
+  drawText(ctx, `${Math.round(fps)} FPS`, VIEW_W - 3, y, THEME.dim, 1, 'right');
+  drawText(ctx, `v${version}`, VIEW_W - 3, y + 8, THEME.dim, 1, 'right');
 }

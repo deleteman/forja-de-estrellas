@@ -5,6 +5,7 @@ export const info: Power = {
   id: 'info',
   label: 'Ficha',
   icon: 'info',
+  category: 'info',
   tapEmpty(env, x, y) {
     env.openGasSheet(x, y);
   },

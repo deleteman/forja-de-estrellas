@@ -1,0 +1,141 @@
+// Partida guardada ↔ texto JSON. Lleva número de versión desde el primer día: si el formato
+// cambia, se añade una migración en MIGRATIONS y las partidas viejas siguen cargando.
+import type { Rules } from '../rules/config';
+import type { TrackerState } from '../achievements/tracker';
+import type { Body } from '../sim/bodies';
+import { createGas, markActive } from '../sim/gas';
+import type { World } from '../sim/state';
+
+export const SAVE_VERSION = 1;
+
+export interface SaveData {
+  version: number;
+  savedAt: number;
+  world: SavedWorld;
+  tracker: TrackerState;
+  speedIndex: number;
+}
+
+interface SavedWorld {
+  year: number;
+  cols: number;
+  rows: number;
+  /** Capas de gas con contenido, codificadas en base64. */
+  layers: Record<string, string>;
+  bodies: Body[];
+  nextId: number;
+  journal: World['journal'];
+  seed: number;
+  discovered: World['discovered'];
+  attractions: World['attractions'];
+  cannibals: string[];
+}
+
+/** Migraciones: de la versión N a la N+1. Vacío mientras solo exista la versión 1. */
+const MIGRATIONS: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {};
+
+/** Cuántos eventos del diario se guardan (el diario completo puede ser grande). */
+const JOURNAL_SAVED = 300;
+
+function floatsToBase64(arr: Float32Array): string {
+  const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+function base64ToFloats(text: string, length: number): Float32Array {
+  const bin = atob(text);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const out = new Float32Array(length);
+  out.set(new Float32Array(bytes.buffer, 0, Math.min(length, bytes.length >> 2)));
+  return out;
+}
+
+export function serialize(
+  world: World,
+  tracker: TrackerState,
+  speedIndex: number,
+  now = Date.now(),
+): string {
+  const layers: Record<string, string> = {};
+  for (const g of world.gas.active) layers[g] = floatsToBase64(world.gas.groups[g]!);
+  const data: SaveData = {
+    version: SAVE_VERSION,
+    savedAt: now,
+    world: {
+      year: world.year,
+      cols: world.gas.cols,
+      rows: world.gas.rows,
+      layers,
+      bodies: world.bodies,
+      nextId: world.nextId,
+      journal: world.journal.slice(-JOURNAL_SAVED),
+      seed: world.rng.seed,
+      discovered: world.discovered,
+      attractions: world.attractions,
+      cannibals: world.cannibals,
+    },
+    tracker,
+    speedIndex,
+  };
+  return JSON.stringify(data);
+}
+
+export interface Loaded {
+  world: World;
+  tracker: TrackerState;
+  speedIndex: number;
+  savedAt: number;
+}
+
+/** Lee una partida. Devuelve null si el texto está roto o es de una versión desconocida. */
+export function deserialize(text: string, rules: Rules): Loaded | null {
+  try {
+    let raw = JSON.parse(text) as Record<string, unknown>;
+    let version = Number(raw.version);
+    if (!Number.isInteger(version) || version < 1 || version > SAVE_VERSION) return null;
+    while (version < SAVE_VERSION) {
+      const migrate = MIGRATIONS[version];
+      if (!migrate) return null;
+      raw = migrate(raw);
+      version++;
+    }
+    const data = raw as unknown as SaveData;
+    const w = data.world;
+    if (w.cols !== rules.map.cols || w.rows !== rules.map.rows) return null;
+    const gas = createGas(w.cols, w.rows);
+    const n = w.cols * w.rows;
+    for (const [key, text] of Object.entries(w.layers)) {
+      const g = Number(key);
+      if (!gas.groups[g]) continue;
+      gas.groups[g] = base64ToFloats(text, n);
+      markActive(gas, g);
+      if (g < 8) for (let i = 0; i < n; i++) gas.density[i]! += gas.groups[g]![i]!;
+    }
+    const world: World = {
+      year: w.year,
+      gas,
+      bodies: w.bodies,
+      nextId: w.nextId,
+      journal: w.journal ?? [],
+      pending: [],
+      rng: { seed: w.seed },
+      discovered: w.discovered ?? {},
+      attractions: w.attractions ?? [],
+      cannibals: w.cannibals ?? [],
+    };
+    if (!Array.isArray(world.bodies) || typeof world.year !== 'number') return null;
+    return {
+      world,
+      tracker: data.tracker,
+      speedIndex: data.speedIndex ?? 0,
+      savedAt: data.savedAt,
+    };
+  } catch {
+    return null;
+  }
+}

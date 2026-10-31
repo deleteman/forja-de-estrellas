@@ -6,6 +6,18 @@ export interface StarBand {
   type: string;
 }
 
+/** Una fábrica de elementos (sección 4 del GDD): qué ilumina y qué echa al gas. */
+export interface Factory {
+  /** Elementos cuyo `source` en elements.json coincide se descubren. */
+  sources: string[];
+  /** Elementos extra que se descubren por número atómico. */
+  elements: number[];
+  /** Fracción de la masa expulsada que se convierte en cada grupo (por nombre de grupo). */
+  yields: Record<string, number>;
+  /** Radio del gas expulsado, en celdas: base + perSolar × masa, hasta max. */
+  radius: { base: number; perSolar: number; max: number };
+}
+
 export interface Rules {
   version: number;
   sim: { stepYears: number; stepsPerSecond: number; speeds: number[]; maxStepsPerFrame: number };
@@ -36,7 +48,38 @@ export interface Rules {
     friction: number;
     edgeBounce: number;
   };
-  powers: { pushStrength: number };
+  powers: {
+    pushStrength: number;
+    blackHoleMass: number;
+    attractStrength: number;
+    /** Densidad por segundo que añade Sembrar elemento. */
+    seedRate: number;
+    /** Encender a la fuerza gasta este múltiplo del gas que le falta a la enana marrón. */
+    igniteCost: number;
+  };
+  remnants: {
+    whiteDwarf: { base: number; perSolar: number; max: number };
+    neutronStarMass: number;
+    /** Una estrella de neutrones que pasa de esta masa colapsa en agujero negro. */
+    neutronToBlackHole: number;
+    blackHoleFraction: number;
+    directCollapseFraction: number;
+    whiteDwarfFadeMy: number;
+    whiteDwarfPx: number;
+    neutronStarPx: number;
+    /** Píxeles por raíz cuadrada de la masa del agujero negro. */
+    blackHolePx: number;
+    /** Fracción del gas de su celda que traga un agujero negro en cada paso. */
+    blackHoleAccretion: number;
+  };
+  collisions: {
+    minRadiusCells: number;
+    tidalCells: number;
+    blackHoleMergeLoss: number;
+    kilonovaEjecta: number;
+    cannibal: { massRatio: number; rangeFactor: number; ratePerMy: number };
+  };
+  nucleosynthesis: Record<string, Factory>;
   stars: {
     ignitionMass: number;
     brownDwarfMinMass: number;
@@ -47,7 +90,14 @@ export interface Rules {
     bands: StarBand[];
     lifetimeBase: number;
     lifetimeExponent: number;
-    phases: { mainSequence: number; redGiant: number; nebula: number; ironFlashSeconds: number };
+    phases: {
+      mainSequence: number;
+      redGiant: number;
+      nebula: number;
+      ironFlashSeconds: number;
+      nebulaSeconds: number;
+    };
+    redGiantGrowth: number;
     chandrasekhar: number;
     directCollapse: number;
     flare: { everyMyMin: number; everyMyMax: number; radiusAU: number };

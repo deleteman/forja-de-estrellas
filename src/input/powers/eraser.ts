@@ -7,6 +7,7 @@ export const eraser: Power = {
   id: 'eraser',
   label: 'Borrar',
   icon: 'eraser',
+  category: 'create',
   hold(env, g, dt) {
     const { gas } = env.world;
     const f = 1 - Math.exp(-env.rules.gas.eraseRate * dt);
