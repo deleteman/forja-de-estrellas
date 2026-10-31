@@ -48,6 +48,19 @@ interface DiskFx {
 
 const DISK_COLORS = ['#d8b070', '#a08060', '#fff0c0'];
 
+/** Rayo gamma: una línea violeta que se apaga. */
+interface Beam {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  length: number;
+  t: number;
+  duration: number;
+}
+
+const BEAM_SECONDS = 1;
+
 /** Radio mínimo (celdas) con que se dibuja una nebulosa planetaria. */
 const NEBULA_MIN_CELLS = 8;
 
@@ -55,6 +68,7 @@ export class Effects {
   private rings: Ring[] = [];
   private particles: Particle[] = [];
   private disks: DiskFx[] = [];
+  private beams: Beam[] = [];
   private flash = { color: '#ffffff', t: 1, duration: 0.25, strength: 0 };
   private shake = { t: 0, amount: 0 };
   private seed = 1;
@@ -124,6 +138,18 @@ export class Effects {
       case 'disk_formed':
         this.disks.push({ x, y, t: 0, duration: this.rules.planets.diskSeconds });
         break;
+      case 'grb_fired':
+        this.beams.push({
+          x,
+          y,
+          dx: Number(e.dx) || 0,
+          dy: Number(e.dy) || 0,
+          length: Number(e.length) || 0,
+          t: 0,
+          duration: BEAM_SECONDS,
+        });
+        this.flash = { color: '#d0a0ff', t: 0, duration: 0.2, strength: 0.4 };
+        break;
       case 'star_born':
         this.rings.push({ x, y, radius: 2.5, colors: ['#ffffff'], t: 0, duration: 0.4, thick: 1 });
         break;
@@ -155,6 +181,8 @@ export class Effects {
   }
 
   update(dt: number): void {
+    for (const b of this.beams) b.t += dt;
+    this.beams = this.beams.filter((b) => b.t < b.duration);
     for (const d of this.disks) d.t += dt;
     this.disks = this.disks.filter((d) => d.t < d.duration);
     for (const r of this.rings) r.t += dt;
@@ -191,6 +219,23 @@ export class Effects {
     ctx.globalAlpha = 1;
   }
 
+  private drawBeam(ctx: CanvasRenderingContext2D, camera: Camera, b: Beam): void {
+    const [x0, y0] = camera.toScreen(b.x, b.y);
+    const [x1, y1] = camera.toScreen(b.x + b.dx * b.length, b.y + b.dy * b.length);
+    const steps = Math.hypot(x1 - x0, y1 - y0);
+    ctx.globalAlpha = Math.max(0, 1 - b.t / b.duration);
+    for (let t = 0; t < steps; t++) {
+      ctx.fillStyle = t % 3 ? '#b07aff' : '#ffffff';
+      ctx.fillRect(
+        Math.round(x0 + ((x1 - x0) * t) / steps),
+        Math.round(y0 + ((y1 - y0) * t) / steps),
+        1,
+        1,
+      );
+    }
+    ctx.globalAlpha = 1;
+  }
+
   /** Desplazamiento de pantalla para la sacudida (en píxeles). */
   shakeOffset(time: number): [number, number] {
     if (this.shake.t <= 0) return [0, 0];
@@ -200,6 +245,7 @@ export class Effects {
 
   draw(ctx: CanvasRenderingContext2D, camera: Camera): void {
     for (const d of this.disks) this.drawDisk(ctx, camera, d);
+    for (const b of this.beams) this.drawBeam(ctx, camera, b);
     for (const r of this.rings) {
       const k = r.t / r.duration;
       const [sx, sy] = camera.toScreen(r.x, r.y);

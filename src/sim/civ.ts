@@ -48,6 +48,16 @@ export interface Civ {
   /** Ya pasó la tirada de autodestrucción. */
   selfDestructDone: boolean;
   bornYear: number;
+  /** Estrellas de los sistemas que tiene (la natal primero). */
+  systems: number[];
+  /** Color de su bandera, anillos y rutas (índice en la paleta del dibujo). */
+  color: number;
+  /** Civilizaciones vecinas que ya ha detectado, y con cuáles está aliada. */
+  met: number[];
+  allies: number[];
+  /** Años acumulados para la próxima colonia y el próximo sistema reclamado. */
+  colonyYears: number;
+  claimYears: number;
 }
 
 export function findCiv(world: World, id: number | null | undefined): Civ | undefined {
@@ -67,7 +77,7 @@ export function civElements(world: World, civ: Civ): number[] {
 }
 
 /** Planeta natal (o el primero que le quede) y su estrella, para situar sus eventos. */
-function civPlace(world: World, civ: Civ): { planet?: Planet; host?: Body } {
+export function civPlace(world: World, civ: Civ): { planet?: Planet; host?: Body } {
   const planet = findPlanet(world, civ.homeId) ?? civPlanets(world, civ)[0];
   return { planet, host: planet ? findBody(world, planet.hostId) : undefined };
 }
@@ -94,18 +104,30 @@ export function createCiv(world: World, rules: Rules, planet: Planet, host: Body
     labDue: 0,
     selfDestructDone: false,
     bornYear: world.year,
+    systems: [host.id],
+    color: 0,
+    met: [],
+    allies: [],
+    colonyYears: 0,
+    claimYears: 0,
   };
+  civ.color = civ.id - 1;
   civ.name = `Civilización ${civ.id}`;
   world.civs.push(civ);
   planet.life.civId = civ.id;
   planet.life.stage = civ.stage;
   planet.life.stageYears = 0;
+  // Vecinos: otra civilización ya vive en este mismo sistema.
+  const neighbors = world.civs.some(
+    (c) => c.id !== civ.id && civPlanets(world, c).some((p) => p.hostId === host.id),
+  );
   emit(world, {
     type: 'civ_born',
     id: civ.id,
     planetId: planet.id,
     hostId: host.id,
     name: civ.name,
+    neighbors,
     x: host.x,
     y: host.y,
   });
@@ -169,11 +191,21 @@ export function killCiv(world: World, rules: Rules, civ: Civ, cause: string): vo
   const { host } = civPlace(world, civ);
   const fallback = Math.max(0, stageIndex(rules.life.civFrom, rules) - 1);
   for (const p of civPlanets(world, civ)) {
+    // Las colonias no tenían vida propia: se quedan vacías.
+    if (p.life!.origin === 'colony') {
+      p.life = null;
+      p.stableYears = 0;
+      continue;
+    }
     p.life!.civId = null;
     p.life!.stage = fallback;
     p.life!.stageYears = 0;
   }
   world.civs = world.civs.filter((c) => c.id !== civ.id);
+  for (const other of world.civs) {
+    other.met = other.met.filter((id) => id !== civ.id);
+    other.allies = other.allies.filter((id) => id !== civ.id);
+  }
   emit(world, {
     type: 'civ_died',
     id: civ.id,
@@ -181,6 +213,7 @@ export function killCiv(world: World, rules: Rules, civ: Civ, cause: string): vo
     cause,
     stage: stageAt(civ.stage, rules)?.id,
     stageIndex: civ.stage,
+    systems: civ.systems.length,
     x: host?.x,
     y: host?.y,
   });

@@ -1,0 +1,245 @@
+// Expansión y conflicto de las civilizaciones (sección 7 del GDD):
+// - Espacial: coloniza los planetas de sus sistemas, uno cada colonyEveryMy (`civ_claimed`).
+// - Interestelar: reclama un sistema con planeta habitable a reachCells o menos cada claimEveryMy.
+//   Si ya es de otra (no aliada), hay guerra (`war`).
+// - Electrónica: detecta a las vecinas de su mismo sistema; se alían (`alliance`) o pelean.
+// La perdedora de una guerra pierde ese sistema (sus planetas pasan a la ganadora) o desaparece si
+// no le queda ninguno. Todo el azar sale del generador del mundo. Nada aquí dibuja.
+import { hasAbility, resolveWar } from '../rules/civs';
+import type { Rules } from '../rules/config';
+import { isAliveStar, type Body } from './bodies';
+import { civPlanets, killCiv, type Civ } from './civ';
+import { endLife } from './lifeState';
+import { planetClimate, rememberPlanet, type Planet } from './planets';
+import { nextRandom } from './rng';
+import { emit, findBody, type World } from './state';
+
+/** Planetas de la civilización alrededor de una estrella. */
+function planetsAt(world: World, civ: Civ, starId: number): Planet[] {
+  return civPlanets(world, civ).filter((p) => p.hostId === starId);
+}
+
+/** ¿Podría vivir alguien ahí? (tipo de vida y zona templada). */
+export function isHabitable(p: Planet, host: Body, rules: Rules): boolean {
+  return rules.life.types.includes(p.type) && planetClimate(p, host, rules).temperate;
+}
+
+/** La civilización que tiene ese sistema (si alguna). */
+export function ownerOf(world: World, starId: number): Civ | undefined {
+  return world.civs.find((c) => c.systems.includes(starId));
+}
+
+/** Pone una colonia de la civilización en un planeta vacío. */
+export function colonize(world: World, civ: Civ, p: Planet, host: Body, kind: string): void {
+  p.life = {
+    stage: civ.stage,
+    stageYears: 0,
+    origin: 'colony',
+    civId: civ.id,
+    since: world.year,
+  };
+  rememberPlanet(p, { year: world.year, kind: 'life', value: 'colony' });
+  if (!civ.systems.includes(host.id)) civ.systems.push(host.id);
+  emit(world, {
+    type: 'civ_claimed',
+    civId: civ.id,
+    kind,
+    starId: host.id,
+    planetId: p.id,
+    name: civ.name,
+    systems: civ.systems.length,
+    x: host.x,
+    y: host.y,
+  });
+}
+
+/**
+ * La civilización pierde un sistema. Con `winner`, sus planetas de ahí pasan a la ganadora; sin
+ * ella (Plaga), mueren. Si no le queda ningún sistema o planeta, desaparece.
+ */
+export function loseSystem(
+  world: World,
+  rules: Rules,
+  civ: Civ,
+  starId: number,
+  cause: string,
+  winner?: Civ,
+): void {
+  civ.systems = civ.systems.filter((id) => id !== starId);
+  for (const p of planetsAt(world, civ, starId)) {
+    if (winner) {
+      p.life!.civId = winner.id;
+      p.life!.stage = winner.stage;
+      p.life!.stageYears = 0;
+    } else {
+      endLife(world, rules, p, cause);
+    }
+  }
+  if (winner && !winner.systems.includes(starId)) winner.systems.push(starId);
+  if (
+    world.civs.includes(civ) &&
+    (civ.systems.length === 0 || civPlanets(world, civ).length === 0)
+  ) {
+    killCiv(world, rules, civ, cause);
+  }
+}
+
+/**
+ * Guerra por un sistema. Gana la favorita (etapa, luego sistemas) salvo sorpresa. Si gana la
+ * atacante, se queda el sistema; si pierde y era una guerra entre vecinas, lo pierde ella.
+ */
+export function war(
+  world: World,
+  rules: Rules,
+  attacker: Civ,
+  defender: Civ,
+  starId: number,
+  kind: 'interstellar' | 'neighbors',
+): Civ {
+  const a = { stage: attacker.stage, systems: attacker.systems.length };
+  const b = { stage: defender.stage, systems: defender.systems.length };
+  const won = resolveWar(a, b, nextRandom(world.rng), rules);
+  const [winner, loser] = won === 'a' ? [attacker, defender] : [defender, attacker];
+  const host = findBody(world, starId);
+  const loserHadSystem = loser.systems.includes(starId);
+  emit(world, {
+    type: 'war',
+    kind,
+    attackerId: attacker.id,
+    defenderId: defender.id,
+    winnerId: winner.id,
+    loserId: loser.id,
+    starId,
+    names: [attacker.name, defender.name],
+    x: host?.x,
+    y: host?.y,
+  });
+  if (loserHadSystem) loseSystem(world, rules, loser, starId, 'war', winner);
+  winner.stableYears = 0;
+  return winner;
+}
+
+/** Vecinas en el mismo sistema: al detectarse, se alían o pelean (allianceChance). */
+function meetNeighbors(world: World, rules: Rules, civ: Civ): void {
+  if (!hasAbility(civ.stage, 'detect', rules)) return;
+  const mine = new Set(civPlanets(world, civ).map((p) => p.hostId));
+  for (const other of [...world.civs]) {
+    if (other === civ || civ.met.includes(other.id) || !world.civs.includes(civ)) continue;
+    const shared = civPlanets(world, other).find((p) => mine.has(p.hostId))?.hostId;
+    if (shared === undefined) continue;
+    civ.met.push(other.id);
+    other.met.push(civ.id);
+    if (nextRandom(world.rng) < rules.life.war.allianceChance) {
+      civ.allies.push(other.id);
+      other.allies.push(civ.id);
+      const host = findBody(world, shared);
+      emit(world, {
+        type: 'alliance',
+        ids: [civ.id, other.id],
+        names: [civ.name, other.name],
+        starId: shared,
+        x: host?.x,
+        y: host?.y,
+      });
+    } else {
+      war(world, rules, civ, other, shared, 'neighbors');
+    }
+  }
+}
+
+/** Espacial: un planeta vacío de sus sistemas cada colonyEveryMy. */
+function updateColonies(world: World, rules: Rules, civ: Civ, years: number): void {
+  if (!hasAbility(civ.stage, 'colonize', rules)) return;
+  const e = rules.life.expansion;
+  civ.colonyYears += years;
+  if (civ.colonyYears < e.colonyEveryMy * 1e6) return;
+  civ.colonyYears = 0;
+  for (const starId of civ.systems) {
+    const host = findBody(world, starId);
+    if (!host || !isAliveStar(host)) continue;
+    const target = world.planets
+      .filter((p) => p.hostId === starId && !p.life && e.colonyTypes.includes(p.type))
+      .sort((a, b) => a.distance - b.distance)[0];
+    if (target) {
+      colonize(world, civ, target, host, 'planet');
+      return;
+    }
+  }
+}
+
+/** Distancia (celdas) de una estrella al sistema más cercano de la civilización. */
+function reachTo(world: World, civ: Civ, star: Body): number {
+  let best = Infinity;
+  for (const id of civ.systems) {
+    const s = findBody(world, id);
+    if (s) best = Math.min(best, Math.hypot(s.x - star.x, s.y - star.y));
+  }
+  return best;
+}
+
+/** Interestelar: el sistema habitable más cercano a su alcance, cada claimEveryMy. */
+function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void {
+  if (!hasAbility(civ.stage, 'claim', rules)) return;
+  const e = rules.life.expansion;
+  civ.claimYears += years;
+  if (civ.claimYears < e.claimEveryMy * 1e6) return;
+  civ.claimYears = 0;
+  let best: { star: Body; planet: Planet; d: number } | null = null;
+  for (const star of world.bodies) {
+    if (!isAliveStar(star) || civ.systems.includes(star.id)) continue;
+    const owner = ownerOf(world, star.id);
+    if (owner && civ.allies.includes(owner.id)) continue;
+    const d = reachTo(world, civ, star);
+    if (d > e.reachCells || (best && d >= best.d)) continue;
+    const planet = world.planets.find((p) => p.hostId === star.id && isHabitable(p, star, rules));
+    if (planet) best = { star, planet, d };
+  }
+  if (!best) return;
+  const owner = ownerOf(world, best.star.id);
+  if (owner) {
+    war(world, rules, civ, owner, best.star.id, 'interstellar');
+    return;
+  }
+  if (best.planet.life) {
+    // Ya hay vida propia (microbios, animales): reclama el sistema sin tocarla.
+    civ.systems.push(best.star.id);
+    emit(world, {
+      type: 'civ_claimed',
+      civId: civ.id,
+      kind: 'system',
+      starId: best.star.id,
+      planetId: null,
+      name: civ.name,
+      systems: civ.systems.length,
+      x: best.star.x,
+      y: best.star.y,
+    });
+  } else {
+    colonize(world, civ, best.planet, best.star, 'system');
+  }
+}
+
+/** Sus sistemas: fuera los de estrellas que ya no existen, dentro los de todos sus planetas. */
+function tidySystems(world: World, civ: Civ): void {
+  civ.systems = civ.systems.filter((id) => findBody(world, id));
+  for (const p of civPlanets(world, civ)) {
+    if (!civ.systems.includes(p.hostId)) civ.systems.push(p.hostId);
+  }
+}
+
+/** Cada comprobación de la vida: vecinas, colonias y reclamaciones de cada civilización. */
+export function updateExpansion(world: World, rules: Rules, years: number): void {
+  for (const civ of [...world.civs]) {
+    if (!world.civs.includes(civ)) continue;
+    tidySystems(world, civ);
+    meetNeighbors(world, rules, civ);
+    if (!world.civs.includes(civ)) continue;
+    updateColonies(world, rules, civ, years);
+    updateClaims(world, rules, civ, years);
+  }
+}
+
+/** Sistemas de la civilización más grande (para el logro Imperio). */
+export function biggestCivSystems(world: World): number {
+  return world.civs.reduce((m, c) => Math.max(m, c.systems.length), 0);
+}

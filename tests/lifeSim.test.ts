@@ -340,7 +340,7 @@ describe('el final de la vida', () => {
     world.planets = [];
     emit(world, { type: 'planet_destroyed', id: p.id, civId: civ.id, hasLife: true });
     const events = pass(world, r, 10);
-    expect(events.find((e) => e.type === 'civ_died')).toMatchObject({ cause: 'no_planets' });
+    expect(events.find((e) => e.type === 'civ_died')).toMatchObject({ cause: 'planet_destroyed' });
   });
 });
 

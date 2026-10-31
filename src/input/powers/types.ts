@@ -26,6 +26,8 @@ export interface PowerEnv {
   askPlanetName(planet: Planet): void;
   /** ¿Se ha ganado esta recompensa ("name:planets"...)? */
   hasReward(reward: string): boolean;
+  /** Pregunta sí o no al jugador. */
+  confirm(text: string): boolean;
 }
 
 /** Pestañas de la barra de poderes (como en WorldBox). */

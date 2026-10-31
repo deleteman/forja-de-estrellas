@@ -3,6 +3,7 @@
 // civilización (civ.ts), las catástrofes que la reinician y su final (`life_ended`).
 // Las reglas son puras y están en rules/life.ts; nada aquí dibuja.
 import type { Rules } from '../rules/config';
+import { flareChance } from '../rules/civs';
 import {
   checkAdvance,
   lifeConditions,
@@ -11,84 +12,25 @@ import {
   stabilityAfter,
   stageAt,
   stageIndex,
-  type LifeFacts,
 } from '../rules/life';
-import { isAliveStar, lifeInfo, type Body } from './bodies';
+import { isAliveStar, type Body } from './bodies';
 import { catastropheFor } from './catastrophes';
 import { civPlanets, createCiv, findCiv, killCiv, updateCivs } from './civ';
 import type { SimEvent } from './events';
-import { planetClimate, planetName, rememberPlanet, type Planet } from './planets';
+import { updateExpansion } from './expansion';
+import { endLife, lifeFacts, startLife } from './lifeState';
+import { planetName, type Planet } from './planets';
+import { nextRandom } from './rng';
 import { emit, findBody, type World } from './state';
 
-/** Vida de un planeta. Desde civFrom, la etapa la lleva su civilización. */
-export interface PlanetLife {
-  /** Índice en rules.life.stages. */
-  stage: number;
-  stageYears: number;
-  /** Cómo llegó: «natural», «seeded» (Sembrar vida), «panspermia»... */
-  origin: string;
-  civId: number | null;
-  since: number;
-}
-
-/** Lo que decide si un planeta puede tener vida, con su estrella tal como está ahora. */
-export function lifeFacts(world: World, rules: Rules, p: Planet, host: Body): LifeFacts {
-  const alive = isAliveStar(host);
-  const info = alive ? lifeInfo(host, rules) : null;
-  const left = info?.lifeYears == null ? (alive ? Infinity : 0) : info.lifeYears - host.age;
-  return {
-    planetType: p.type,
-    temperate: planetClimate(p, host, rules).temperate,
-    water: p.bars.water,
-    elements: p.elements,
-    starAlive: alive,
-    starType: host.type,
-    starLifeLeftYears: Math.max(0, left),
-    distanceAU: p.distance,
-    catastrophe: p.lastCatastrophe !== null && p.lastCatastrophe >= world.lifeCheckedYear,
-  };
-}
-
-/** Aparece la vida (microbios) en un planeta. */
-export function startLife(world: World, p: Planet, host: Body, origin = 'natural'): void {
-  p.life = { stage: 0, stageYears: 0, origin, civId: null, since: world.year };
-  rememberPlanet(p, { year: world.year, kind: 'life', value: origin });
-  emit(world, {
-    type: 'life_started',
-    id: p.id,
-    hostId: host.id,
-    hostType: host.type,
-    hostMass: host.mass,
-    planetType: p.type,
-    origin,
-    name: planetName(p),
-    x: host.x,
-    y: host.y,
-  });
-}
-
-/** Se acaba la vida del planeta; si era el último planeta de su civilización, ella también. */
-export function endLife(world: World, rules: Rules, p: Planet, cause: string): void {
-  if (!p.life) return;
-  const host = findBody(world, p.hostId);
-  const civ = findCiv(world, p.life.civId);
-  const stage = stageAt(p.life.stage, rules)?.id;
-  p.life = null;
-  p.stableYears = 0;
-  rememberPlanet(p, { year: world.year, kind: 'extinct', value: cause });
-  emit(world, {
-    type: 'life_ended',
-    id: p.id,
-    hostId: p.hostId,
-    cause,
-    stage,
-    civId: civ?.id ?? null,
-    name: planetName(p),
-    x: host?.x,
-    y: host?.y,
-  });
-  if (civ && civPlanets(world, civ).length === 0) killCiv(world, rules, civ, cause);
-}
+export {
+  endLife,
+  lifeFacts,
+  lifeStatus,
+  startLife,
+  type LifeStatus,
+  type PlanetLife,
+} from './lifeState';
 
 /** Microbios → vida compleja → (civFrom) nace la civilización. */
 function advanceEarlyLife(world: World, rules: Rules, p: Planet, host: Body, years: number): void {
@@ -139,13 +81,88 @@ function checkPlanet(world: World, rules: Rules, p: Planet, years: number): void
     endLife(world, rules, p, 'climate');
     return;
   }
-  if (p.life.civId === null && rules.laws.lifeEase > 0) {
+  rollFlare(world, rules, p, host, years);
+  if (p.life?.civId === null && rules.laws.lifeEase > 0) {
     advanceEarlyLife(world, rules, p, host, years);
   }
 }
 
-/** Mira los eventos nuevos del diario y apunta en cada planeta las catástrofes que le alcanzan. */
-function scanCatastrophes(world: World, rules: Rules): void {
+/**
+ * Fogonazos: solo se tiran los dados cuando hay vida al alcance de una estrella que los tiene
+ * (así el diario no se llena de fogonazos que no hacen nada). El daño lo hace la catástrofe.
+ */
+function rollFlare(world: World, rules: Rules, p: Planet, host: Body, years: number): void {
+  if (!rules.life.flareStarTypes.includes(host.type) || !isAliveStar(host)) return;
+  if (p.distance > rules.stars.flare.radiusAU) return;
+  if (nextRandom(world.rng) >= flareChance(years, rules)) return;
+  emit(world, {
+    type: 'flare',
+    id: host.id,
+    radiusAU: rules.stars.flare.radiusAU,
+    name: planetName(p),
+    x: host.x,
+    y: host.y,
+  });
+}
+
+/** Eventos de planetas que desaparecen, y la causa con la que se acaba su vida. */
+const LOST_PLANET: Record<string, string> = {
+  planet_destroyed: 'planet_destroyed',
+  planet_ejected: 'planet_ejected',
+};
+
+/**
+ * Un planeta con vida ha desaparecido (destruido o expulsado): su vida se acaba con él, y su
+ * civilización si era su último planeta.
+ */
+function planetLost(world: World, rules: Rules, e: SimEvent, cause: string): void {
+  const index = typeof e.lifeStageIndex === 'number' ? e.lifeStageIndex : 0;
+  const civ = findCiv(world, typeof e.civId === 'number' ? e.civId : null);
+  emit(world, {
+    type: 'life_ended',
+    id: e.id,
+    hostId: e.hostId,
+    cause,
+    stage: stageAt(index, rules)?.id,
+    civId: civ?.id ?? null,
+    hostType: findBody(world, Number(e.hostId))?.type,
+    name: e.name,
+    x: e.x,
+    y: e.y,
+  });
+  if (civ && civPlanets(world, civ).length === 0) killCiv(world, rules, civ, cause);
+}
+
+/** Una catástrofe alcanza a un planeta: reinicia su estabilidad y quizá acaba con su vida. */
+function strike(world: World, rules: Rules, e: SimEvent, p: Planet, cause: string): void {
+  p.lastCatastrophe = e.year;
+  if (!p.life) return;
+  const civ = findCiv(world, p.life.civId);
+  if (civ) civ.stableYears = 0;
+  const kind = catastropheFor(e, rules)!;
+  const outcome = kind.outcome(p.life.stage, civ?.stage ?? null, rules);
+  if (outcome === 'kill') {
+    endLife(world, rules, p, cause);
+  } else if (outcome === 'survive') {
+    const host = findBody(world, p.hostId);
+    emit(world, {
+      type: 'life_survived',
+      id: p.id,
+      civId: civ?.id ?? null,
+      cause,
+      stage: stageAt(p.life.stage, rules)?.id,
+      name: civ?.name ?? planetName(p),
+      x: host?.x,
+      y: host?.y,
+    });
+  }
+}
+
+/**
+ * Mira los eventos nuevos del diario y aplica las catástrofes a los planetas que alcanzan.
+ * Lo llama cada paso y también los poderes (para que hagan efecto aunque el tiempo esté parado).
+ */
+export function applyCatastrophes(world: World, rules: Rules): void {
   const fresh: SimEvent[] = [];
   for (let i = world.journal.length - 1; i >= 0; i--) {
     const e = world.journal[i]!;
@@ -155,11 +172,12 @@ function scanCatastrophes(world: World, rules: Rules): void {
   if (fresh.length === 0) return;
   world.lifeSeq = fresh[0]!.seq as number;
   for (const e of fresh.reverse()) {
+    if (LOST_PLANET[e.type] && e.hasLife) planetLost(world, rules, e, LOST_PLANET[e.type]!);
     const kind = catastropheFor(e, rules);
     if (!kind) continue;
     for (const p of world.planets) {
       const host = findBody(world, p.hostId);
-      if (host && kind.reaches(e, p, host, rules)) p.lastCatastrophe = e.year;
+      if (host && kind.reaches(e, p, host, rules)) strike(world, rules, e, p, kind.id);
     }
   }
 }
@@ -169,50 +187,14 @@ function scanCatastrophes(world: World, rules: Rules): void {
  * y civilizaciones.
  */
 export function updateLife(world: World, rules: Rules, years: number): void {
-  scanCatastrophes(world, rules);
+  applyCatastrophes(world, rules);
   world.lifeClock += years;
   if (world.lifeClock < rules.life.checkYears) return;
   const dt = world.lifeClock;
   world.lifeClock = 0;
   for (const p of [...world.planets]) checkPlanet(world, rules, p, dt);
   updateCivs(world, rules, dt);
+  updateExpansion(world, rules, dt);
+  applyCatastrophes(world, rules);
   world.lifeCheckedYear = world.year;
-}
-
-/** Lo que la ficha cuenta de la vida de un planeta (null: sin vida). */
-export interface LifeStatus {
-  stage: string;
-  label: string;
-  civName: string | null;
-  /** Ya debería avanzar pero no puede. */
-  stuck: boolean;
-  /** Elementos que le faltan para la siguiente etapa. */
-  missing: number[];
-  needsStability: boolean;
-}
-
-export function lifeStatus(world: World, rules: Rules, p: Planet): LifeStatus | null {
-  if (!p.life) return null;
-  const civ = findCiv(world, p.life.civId);
-  const index = civ?.stage ?? p.life.stage;
-  const stage = stageAt(index, rules);
-  if (civ) {
-    return {
-      stage: stage?.id ?? '',
-      label: stage?.label ?? '',
-      civName: civ.name,
-      stuck: civ.stuck,
-      missing: civ.missing,
-      needsStability: civ.needsStability,
-    };
-  }
-  const adv = checkAdvance(index, p.life.stageYears, p.stableYears, p.elements, rules);
-  return {
-    stage: stage?.id ?? '',
-    label: stage?.label ?? '',
-    civName: null,
-    stuck: adv.ready && !adv.ok,
-    missing: adv.ready ? adv.missing : [],
-    needsStability: adv.ready && adv.needsStability,
-  };
 }

@@ -73,9 +73,17 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   (`world.civs`). Las etapas están en rules.json `life.stages`; desde `civFrom` la etapa la lleva la
   civilización. Catástrofes como estrategias en src/sim/catastrophes.ts: la vida lee el diario por
   `seq` (cada evento lleva su número de orden). Recuentos de logros en src/sim/counts.ts.
+- Estado de la vida (startLife/endLife/lifeStatus) en src/sim/lifeState.ts; expansión, guerras y
+  vecinas en src/sim/expansion.ts (`civ.systems`, aliadas); poderes de vida en
+  src/sim/lifePowers.ts; reglas puras de guerra/rayo/Plaga en src/rules/civs.ts. Las etapas desde
+  las que se detecta, coloniza, reclama o sobrevive están en `life.abilities`. Un planeta destruido
+  o expulsado lleva `lifeStageIndex` y la vida lo convierte en `life_ended` al leer el diario.
+  Antes de borrar una interestelar se pregunta una vez por partida (input/powers/confirm.ts).
 - Eventos de la fase 4 (hasta ahora): `life_started` (con `hostType`, `origin`), `life_ended`
-  (`cause`), `civ_stage` (`stage`, `unstuck`; también microbios → vida compleja, con `civId` null),
-  `civ_born`, `civ_died`, `collapse`, `lab_element`.
+  (`cause`, `stage`, `hostType`), `life_survived`, `civ_stage` (`stage`, `unstuck`; también
+  microbios → vida compleja, con `civId` null), `civ_born` (`neighbors`), `civ_died`, `collapse`,
+  `lab_element`, `civ_claimed` (`kind`: planet/system), `war` (`kind`: interstellar/neighbors),
+  `alliance`, `plague`, `flare`, `grb_fired`, `system_swallowed`.
 - Guardado: src/save/ (formato versionado, SAVE_VERSION; si cambia, añadir una migración).
 - Datos del diseñador: stars.json (tipos y fases), families.json, sources.json (pistas y textos
   de «forjado por primera vez»).

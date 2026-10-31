@@ -135,6 +135,33 @@ export interface LifeRules {
   lab: { everyMyMin: number; everyMyMax: number };
   /** Etapa en la que la vida pasa a ser una civilización con nombre y bandera. */
   civFrom: string;
+  /** Etapa desde la que una civilización sabe hacer cada cosa. */
+  abilities: {
+    /** Detecta a las civilizaciones de su mismo sistema (y se alía o pelea con ellas). */
+    detect: string;
+    /** Coloniza los planetas de sus sistemas. */
+    colonize: string;
+    /** Reclama sistemas con planetas habitables a reachCells o menos. */
+    claim: string;
+    /** Sobrevive a una supernova cercana. */
+    surviveSupernova: string;
+  };
+  expansion: {
+    /** Cada cuánto coloniza un planeta de sus sistemas. */
+    colonyEveryMy: number;
+    /** Tipos de planeta que puede colonizar. */
+    colonyTypes: string[];
+    /** Cada cuánto reclama un sistema nuevo. */
+    claimEveryMy: number;
+    /** Distancia máxima (celdas) desde uno de sus sistemas. */
+    reachCells: number;
+  };
+  /** Guerras: probabilidad de que gane la menos favorita y de aliarse con un vecino. */
+  war: { surprise: number; allianceChance: number };
+  /** La Plaga quita esta fracción de sus sistemas (redondeando hacia abajo). */
+  plague: { systemsLost: number };
+  /** Estallido de rayos gamma: ancho y largo del rayo en celdas. */
+  grb: { widthCells: number; lengthCells: number };
   stages: StageRules[];
 }
 

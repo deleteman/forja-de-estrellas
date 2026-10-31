@@ -598,5 +598,135 @@
     "hidden": false,
     "unlocks": [],
     "when": {"count": "planets_with_life", "gte": 5}
+  },
+  {
+    "id": "icaro", "category": "E", "name": "Ícaro",
+    "how": "Intenta vida junto a una estrella de más de 8 soles y mira cómo muere antes",
+    "hint": "Siembra vida junto a una estrella muy grande",
+    "lesson": "Las estrellas grandes no dan tiempo",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "life_ended", "where": {"hostType": "blue_giant"}}, {"event": "life_ended", "where": {"hostType": "hypergiant"}}]}
+  },
+  {
+    "id": "vecinos", "category": "E", "name": "Vecinos",
+    "how": "Dos civilizaciones independientes en el mismo sistema",
+    "hint": "Dos planetas con vida alrededor de la misma estrella",
+    "lesson": "Si nacen cerca, acabarán encontrándose",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_born", "where": {"neighbors": true}}
+  },
+  {
+    "id": "imperio", "category": "E", "name": "Imperio",
+    "how": "Una civilización con 10 sistemas",
+    "hint": "Deja crecer a una civilización entre las estrellas",
+    "lesson": "Cuantos más sistemas, más difícil de borrar",
+    "points": 2,
+    "hidden": false,
+    "unlocks": ["power:plague"],
+    "when": {"count": "systems_of_biggest_civ", "gte": 10}
+  },
+  {
+    "id": "guerra_de_las_galaxias", "category": "E", "name": "Guerra de las galaxias",
+    "how": "Primera guerra interestelar",
+    "hint": "Dos civilizaciones entre las estrellas quieren el mismo sistema",
+    "lesson": "Gana la más avanzada... casi siempre",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "war", "where": {"kind": "interstellar"}}
+  },
+  {
+    "id": "supervivientes", "category": "E", "name": "Supervivientes",
+    "how": "Una civilización sobrevive a una supernova cercana por estar ya en el espacio",
+    "hint": "Una civilización espacial cerca de una estrella que va a explotar",
+    "lesson": "Vivir en un solo planeta es arriesgado",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "life_survived", "where": {"cause": "supernova"}}
+  },
+  {
+    "id": "fin_del_mundo", "category": "F", "name": "Fin del mundo",
+    "how": "Destruye un planeta con civilización",
+    "hint": "Un agujero negro, un choque...",
+    "lesson": "",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "planet_destroyed", "where": {"civId": {"ne": null}}}
+  },
+  {
+    "id": "esterilizador", "category": "F", "name": "Esterilizador",
+    "how": "Un estallido de rayos gamma acaba con la vida de un planeta",
+    "hint": "Apunta el rayo a una estrella con planetas vivos",
+    "lesson": "Los estallidos son el fenómeno más energético del universo",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "life_ended", "where": {"cause": "grb"}}
+  },
+  {
+    "id": "agujero_errante", "category": "F", "name": "Agujero errante",
+    "how": "Un agujero negro se traga un sistema entero",
+    "hint": "Lanza una estrella con planetas contra un agujero negro",
+    "lesson": "",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "system_swallowed"}
+  },
+  {
+    "id": "billar_cosmico", "category": "F", "name": "Billar cósmico",
+    "how": "Un choque en cadena de tres cuerpos",
+    "hint": "Dos choques casi seguidos",
+    "lesson": "",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"within_my": 1, "event": "merge", "times": 2}
+  },
+  {
+    "id": "extincion", "category": "F", "name": "Extinción",
+    "how": "Una supernova cercana acaba con la vida de un planeta",
+    "hint": "Una estrella muy grande junto a un planeta con vida",
+    "lesson": "La vida depende de su barrio",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "life_ended", "where": {"cause": "supernova"}}
+  },
+  {
+    "id": "apocalipsis", "category": "F", "name": "Apocalipsis",
+    "how": "Borra una civilización interestelar",
+    "hint": "La más avanzada de todas",
+    "lesson": "",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_died", "where": {"stage": "interstellar"}}
+  },
+  {
+    "id": "silencio", "category": "F", "name": "Silencio",
+    "how": "Universo sin ninguna estrella viva tras haber tenido 20",
+    "hint": "Espera... mucho",
+    "lesson": "Todo acaba apagándose",
+    "points": 2,
+    "hidden": true,
+    "unlocks": [],
+    "when": {"all": [{"within_my": 1000000, "event": "star_born", "times": 20}, {"count": "stars_alive", "lte": 0}]}
+  },
+  {
+    "id": "por_fin_en_el_pasto", "category": "F", "name": "Por fin en el pasto",
+    "how": "Elimina a todos los insectos de un planeta, por los medios que sean",
+    "hint": "Acaba con la vida de un planeta cuando solo hay animales",
+    "lesson": "Sin bichos se está más tranquilo... pero el planeta queda vacío",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "life_ended", "where": {"stage": "complex"}}
   }
 ]

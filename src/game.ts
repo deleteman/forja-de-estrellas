@@ -20,6 +20,7 @@ import { Effects } from './render/effects';
 import { RateMeter } from './render/fps';
 import { GasLayer } from './render/gasLayer';
 import { Sound, vibrate } from './render/sound';
+import { drawCivs } from './render/civLayer';
 import { drawEphemerals, drawRegionPlanets } from './render/planetLayer';
 import { drawRing, drawStars } from './render/starLayer';
 import { AchievementsScreen } from './render/screens/achievementsScreen';
@@ -130,6 +131,7 @@ export class Game {
       openPlanetSheet: (planet) => this.openPlanetSheet(planet),
       askPlanetName: (planet) => this.askPlanetName(planet),
       hasReward: (reward) => this.tracker.hasReward(reward),
+      confirm: (text) => window.confirm(text),
     };
 
     this.input = new PointerInput(canvas, {
@@ -373,6 +375,7 @@ export class Game {
       ctx.translate(shx, shy);
       this.background.draw(ctx, camera, this.clock);
       this.gasLayer.draw(ctx, camera);
+      drawCivs(ctx, camera, world, rules, this.clock);
       drawStars(ctx, camera, world.bodies, rules, this.clock);
       drawRegionPlanets(ctx, camera, world, rules, this.orbitClock);
       drawEphemerals(ctx, camera, world, rules, this.clock);

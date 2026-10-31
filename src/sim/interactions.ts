@@ -9,11 +9,31 @@ import { emit, findBody, removeBody, type World } from './state';
 
 /** Aplica el resultado de un choque al mundo. */
 export function applyResolution(world: World, rules: Rules, a: Body, b: Body, r: Resolution): void {
+  announceSwallowedSystems(world, a, b, r);
   removeBody(world, a.id);
   removeBody(world, b.id);
   for (const s of r.survivors) world.bodies.push(s);
   for (const e of r.events) emit(world, e);
   for (const e of r.ejecta) eject(world, rules, e);
+}
+
+/** Si un agujero negro se traga una estrella con planetas, se va el sistema entero. */
+function announceSwallowedSystems(world: World, a: Body, b: Body, r: Resolution): void {
+  const hole = a.phase === 'black_hole' ? a : b.phase === 'black_hole' ? b : null;
+  if (!hole) return;
+  const victim = hole === a ? b : a;
+  if (r.survivors.some((s) => s.id === victim.id)) return;
+  const planets = world.planets.filter((p) => p.hostId === victim.id).length;
+  if (planets === 0) return;
+  emit(world, {
+    type: 'system_swallowed',
+    id: victim.id,
+    holeId: hole.id,
+    planets,
+    name: displayName(victim),
+    x: victim.x,
+    y: victim.y,
+  });
 }
 
 /** Busca parejas que se tocan (o estrellas al alcance de un agujero negro) y las resuelve. */

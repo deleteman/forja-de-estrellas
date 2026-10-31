@@ -96,6 +96,16 @@
     "dangerEvents": ["supernova", "supernova_ia", "kilonova"],
     "lab": { "everyMyMin": 10, "everyMyMax": 50 },
     "civFrom": "tribes",
+    "abilities": { "detect": "electronic", "colonize": "space", "claim": "interstellar", "surviveSupernova": "space" },
+    "expansion": {
+      "colonyEveryMy": 10,
+      "colonyTypes": ["rocky", "ocean", "snowball", "lava", "iron", "carbon"],
+      "claimEveryMy": 50,
+      "reachCells": 10
+    },
+    "war": { "surprise": 0.2, "allianceChance": 0.5 },
+    "plague": { "systemsLost": 0.5 },
+    "grb": { "widthCells": 1.5, "lengthCells": 200 },
     "stages": [
       { "id": "microbes",     "label": "Microbios",           "durationMy": 1500 },
       { "id": "complex",      "label": "Vida compleja",       "durationMy": 1000, "requires": 8 },

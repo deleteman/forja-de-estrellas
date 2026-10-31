@@ -1,0 +1,67 @@
+// Reglas puras de las civilizaciones (sección 7 del GDD): qué sabe hacer cada etapa, quién gana
+// una guerra, cuánto quita la Plaga y a qué alcanzan un rayo gamma o un fogonazo.
+import type { LifeRules, Rules } from './config';
+import { stageIndex } from './life';
+
+export type Ability = keyof LifeRules['abilities'];
+
+/** ¿Sabe hacer esto una civilización en la etapa `index`? */
+export function hasAbility(index: number, ability: Ability, rules: Rules): boolean {
+  const from = stageIndex(rules.life.abilities[ability], rules);
+  return from >= 0 && index >= from;
+}
+
+/** Un bando de una guerra. */
+export interface WarSide {
+  stage: number;
+  systems: number;
+}
+
+/** Favorita: la de etapa más alta; si empatan, la de más sistemas; si no, la que defiende (b). */
+export function favorite(a: WarSide, b: WarSide): 'a' | 'b' {
+  if (a.stage !== b.stage) return a.stage > b.stage ? 'a' : 'b';
+  if (a.systems !== b.systems) return a.systems > b.systems ? 'a' : 'b';
+  return 'b';
+}
+
+/** Quién gana: la favorita, salvo sorpresa (`roll` < war.surprise, con el azar del mundo). */
+export function resolveWar(a: WarSide, b: WarSide, roll: number, rules: Rules): 'a' | 'b' {
+  const fav = favorite(a, b);
+  if (roll >= rules.life.war.surprise) return fav;
+  return fav === 'a' ? 'b' : 'a';
+}
+
+/** Sistemas que pierde con la Plaga (la mitad, hacia abajo). */
+export function plagueLoss(systems: number, rules: Rules): number {
+  return Math.floor(systems * rules.life.plague.systemsLost);
+}
+
+/**
+ * ¿Pasa el rayo gamma (de (x, y) en la dirección (dx, dy), lengthCells de largo y widthCells de
+ * ancho a cada lado) por el punto (px, py)?
+ */
+export function rayReaches(
+  x: number,
+  y: number,
+  dx: number,
+  dy: number,
+  px: number,
+  py: number,
+  rules: Rules,
+): boolean {
+  const len = Math.hypot(dx, dy);
+  if (len === 0) return false;
+  const ux = dx / len;
+  const uy = dy / len;
+  const t = (px - x) * ux + (py - y) * uy;
+  if (t < 0 || t > rules.life.grb.lengthCells) return false;
+  const off = Math.abs((px - x) * uy - (py - y) * ux);
+  return off <= rules.life.grb.widthCells;
+}
+
+/** Probabilidad de un fogonazo en `years` años (uno de media cada stars.flare.everyMy). */
+export function flareChance(years: number, rules: Rules): number {
+  const f = rules.stars.flare;
+  const mean = ((f.everyMyMin + f.everyMyMax) / 2) * 1e6;
+  return mean > 0 ? Math.min(1, years / mean) : 0;
+}

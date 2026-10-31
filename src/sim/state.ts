@@ -51,6 +51,8 @@ export interface World {
   nextSeq: number;
   /** Último evento que ya ha mirado la vida (para enterarse de las catástrofes). */
   lifeSeq: number;
+  /** Ya se confirmó una vez borrar una civilización interestelar (solo se pregunta una vez). */
+  apocalypseAsked: boolean;
 }
 
 /** Algo que pasará en un año concreto (p. ej. rayos cósmicos 100 millones de años después). */
@@ -84,6 +86,7 @@ export function createWorld(rules: Rules, seed = 1): World {
     lifeCheckedYear: 0,
     nextSeq: 1,
     lifeSeq: 0,
+    apocalypseAsked: false,
   };
   // Hidrógeno y helio están desde el principio (sin evento: no es un descubrimiento).
   for (const e of ELEMENTS) {

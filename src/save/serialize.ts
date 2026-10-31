@@ -8,7 +8,7 @@ import { createGas, markActive } from '../sim/gas';
 import type { Disk, Planet } from '../sim/planets';
 import type { LateEvent, World } from '../sim/state';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface SaveData {
   version: number;
@@ -41,6 +41,7 @@ interface SavedWorld {
   lifeCheckedYear: number;
   nextSeq: number;
   lifeSeq: number;
+  apocalypseAsked: boolean;
 }
 
 type RawSave = Record<string, unknown>;
@@ -73,6 +74,26 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
     world.nextSeq = 1;
     world.lifeSeq = 0;
     return { ...old, version: 3, world };
+  },
+  // 3 → 4 (fase 4, sesión 2): las civilizaciones tienen sistemas, color, vecinas y aliadas.
+  3: (old) => {
+    const world = { ...(old.world as RawSave) };
+    const planets = (world.planets as RawSave[] | undefined) ?? [];
+    const civs = (world.civs as RawSave[] | undefined) ?? [];
+    world.civs = civs.map((c) => {
+      const home = planets.find((p) => p.id === c.homeId);
+      return {
+        ...c,
+        systems: home ? [home.hostId] : [],
+        color: Number(c.id) - 1,
+        met: [],
+        allies: [],
+        colonyYears: 0,
+        claimYears: 0,
+      };
+    });
+    world.apocalypseAsked = false;
+    return { ...old, version: 4, world };
   },
 };
 
@@ -130,6 +151,7 @@ export function serialize(
       lifeCheckedYear: world.lifeCheckedYear,
       nextSeq: world.nextSeq,
       lifeSeq: world.lifeSeq,
+      apocalypseAsked: world.apocalypseAsked,
     },
     tracker,
     speedIndex,
@@ -189,6 +211,7 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       lifeCheckedYear: w.lifeCheckedYear ?? w.year,
       nextSeq: w.nextSeq ?? 1,
       lifeSeq: w.lifeSeq ?? 0,
+      apocalypseAsked: w.apocalypseAsked ?? false,
     };
     if (!Array.isArray(world.bodies) || typeof world.year !== 'number') return null;
     return {

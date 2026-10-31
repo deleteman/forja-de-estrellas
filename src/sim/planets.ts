@@ -285,6 +285,7 @@ export function destroyPlanet(
     cause,
     hasLife: p.life !== null,
     civId: p.life?.civId ?? null,
+    lifeStageIndex: p.life?.stage ?? null,
     x,
     y,
   });
@@ -394,6 +395,7 @@ export function movePlanet(world: World, rules: Rules, p: Planet, distance: numb
       name: planetName(p),
       hasLife: p.life !== null,
       civId: p.life?.civId ?? null,
+      lifeStageIndex: p.life?.stage ?? null,
       x: host?.x,
       y: host?.y,
     });

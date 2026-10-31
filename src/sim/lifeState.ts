@@ -1,0 +1,118 @@
+// Estado de la vida de un planeta: qué es, cómo empieza (`life_started`) y cómo acaba
+// (`life_ended`), y lo que cuenta la ficha. Lo usan el bucle de la vida (life.ts), la expansión
+// y los poderes. Nada aquí dibuja.
+import type { Rules } from '../rules/config';
+import { checkAdvance, stageAt, type LifeFacts } from '../rules/life';
+import { isAliveStar, lifeInfo, type Body } from './bodies';
+import { civPlanets, findCiv, killCiv } from './civ';
+import { planetClimate, planetName, rememberPlanet, type Planet } from './planets';
+import { emit, findBody, type World } from './state';
+
+/** Vida de un planeta. Desde civFrom, la etapa la lleva su civilización. */
+export interface PlanetLife {
+  /** Índice en rules.life.stages. */
+  stage: number;
+  stageYears: number;
+  /** Cómo llegó: «natural», «seeded» (Sembrar vida), «panspermia»... */
+  origin: string;
+  civId: number | null;
+  since: number;
+}
+
+/** Lo que decide si un planeta puede tener vida, con su estrella tal como está ahora. */
+export function lifeFacts(world: World, rules: Rules, p: Planet, host: Body): LifeFacts {
+  const alive = isAliveStar(host);
+  const info = alive ? lifeInfo(host, rules) : null;
+  const left = info?.lifeYears == null ? (alive ? Infinity : 0) : info.lifeYears - host.age;
+  return {
+    planetType: p.type,
+    temperate: planetClimate(p, host, rules).temperate,
+    water: p.bars.water,
+    elements: p.elements,
+    starAlive: alive,
+    starType: host.type,
+    starLifeLeftYears: Math.max(0, left),
+    distanceAU: p.distance,
+    catastrophe: p.lastCatastrophe !== null && p.lastCatastrophe >= world.lifeCheckedYear,
+  };
+}
+
+/** Aparece la vida (microbios) en un planeta. */
+export function startLife(world: World, p: Planet, host: Body, origin = 'natural'): void {
+  p.life = { stage: 0, stageYears: 0, origin, civId: null, since: world.year };
+  rememberPlanet(p, { year: world.year, kind: 'life', value: origin });
+  emit(world, {
+    type: 'life_started',
+    id: p.id,
+    hostId: host.id,
+    hostType: host.type,
+    hostMass: host.mass,
+    planetType: p.type,
+    origin,
+    name: planetName(p),
+    x: host.x,
+    y: host.y,
+  });
+}
+
+/** Se acaba la vida del planeta; si era el último planeta de su civilización, ella también. */
+export function endLife(world: World, rules: Rules, p: Planet, cause: string): void {
+  if (!p.life) return;
+  const host = findBody(world, p.hostId);
+  const civ = findCiv(world, p.life.civId);
+  const stage = stageAt(p.life.stage, rules)?.id;
+  p.life = null;
+  p.stableYears = 0;
+  rememberPlanet(p, { year: world.year, kind: 'extinct', value: cause });
+  emit(world, {
+    type: 'life_ended',
+    id: p.id,
+    hostId: p.hostId,
+    cause,
+    stage,
+    civId: civ?.id ?? null,
+    hostType: host?.type,
+    name: planetName(p),
+    x: host?.x,
+    y: host?.y,
+  });
+  if (civ && civPlanets(world, civ).length === 0) killCiv(world, rules, civ, cause);
+}
+
+/** Lo que la ficha cuenta de la vida de un planeta (null: sin vida). */
+export interface LifeStatus {
+  stage: string;
+  label: string;
+  civName: string | null;
+  /** Ya debería avanzar pero no puede. */
+  stuck: boolean;
+  /** Elementos que le faltan para la siguiente etapa. */
+  missing: number[];
+  needsStability: boolean;
+}
+
+export function lifeStatus(world: World, rules: Rules, p: Planet): LifeStatus | null {
+  if (!p.life) return null;
+  const civ = findCiv(world, p.life.civId);
+  const index = civ?.stage ?? p.life.stage;
+  const stage = stageAt(index, rules);
+  if (civ) {
+    return {
+      stage: stage?.id ?? '',
+      label: stage?.label ?? '',
+      civName: civ.name,
+      stuck: civ.stuck,
+      missing: civ.missing,
+      needsStability: civ.needsStability,
+    };
+  }
+  const adv = checkAdvance(index, p.life.stageYears, p.stableYears, p.elements, rules);
+  return {
+    stage: stage?.id ?? '',
+    label: stage?.label ?? '',
+    civName: null,
+    stuck: adv.ready && !adv.ok,
+    missing: adv.ready ? adv.missing : [],
+    needsStability: adv.ready && adv.needsStability,
+  };
+}
