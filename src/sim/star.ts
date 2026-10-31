@@ -10,6 +10,7 @@ import type { Rules } from '../rules/config';
 import { lifetimeMy, remnantMass, starTypeForMass } from '../rules/stars';
 import { displayName, isLiving, type Body, type Phase } from './bodies';
 import { eject } from './ejecta';
+import { blastSystem } from './planets';
 import { FATES, REMNANT_FATES } from './fates/registry';
 import { touchEphemeral } from './lateElements';
 import type { FateContext } from './fates/types';
@@ -84,6 +85,8 @@ export function die(
     names: [displayName(star)],
   });
   star.mass = core;
+  // La explosión arrasa su propio sistema (el colapso directo y la nebulosa, no).
+  if (eventType === 'supernova') blastSystem(world, rules, star);
   if (eventType !== 'direct_collapse') {
     emit(world, {
       type: eventType,

@@ -79,6 +79,9 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   las que se detecta, coloniza, reclama o sobrevive están en `life.abilities`. Un planeta destruido
   o expulsado lleva `lifeStageIndex` y la vida lo convierte en `life_ended` al leer el diario.
   Antes de borrar una interestelar se pregunta una vez por partida (input/powers/confirm.ts).
+- Supernova de la propia estrella (`die` con `supernova`): `blastSystem` evapora los planetas a
+  menos de `planets.supernovaVaporizeAU` × √L y expulsa al resto, todos con causa `supernova`.
+  La vida de un planeta perdido acaba con la causa del evento del planeta.
 - Eventos de la fase 4 (hasta ahora): `life_started` (con `hostType`, `origin`), `life_ended`
   (`cause`, `stage`, `hostType`), `life_survived`, `civ_stage` (`stage`, `unstuck`; también
   microbios → vida compleja, con `civId` null), `civ_born` (`neighbors`), `civ_died`, `collapse`,

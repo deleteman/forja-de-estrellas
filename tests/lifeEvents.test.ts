@@ -193,10 +193,10 @@ describe('planetas que desaparecen', () => {
     const events = [...drainEvents(world), ...pass(world, calm(), 10)];
     expect(find(events, 'planet_destroyed')).toMatchObject({ civId: civ.id, hasLife: true });
     expect(find(events, 'life_ended')).toMatchObject({
-      cause: 'planet_destroyed',
+      cause: 'black_hole',
       stage: 'industrial',
     });
-    expect(find(events, 'civ_died')).toMatchObject({ cause: 'planet_destroyed' });
+    expect(find(events, 'civ_died')).toMatchObject({ cause: 'black_hole' });
   });
 
   it('un agujero negro que se traga una estrella con planetas avisa (`system_swallowed`)', () => {

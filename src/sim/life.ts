@@ -172,7 +172,10 @@ export function applyCatastrophes(world: World, rules: Rules): void {
   if (fresh.length === 0) return;
   world.lifeSeq = fresh[0]!.seq as number;
   for (const e of fresh.reverse()) {
-    if (LOST_PLANET[e.type] && e.hasLife) planetLost(world, rules, e, LOST_PLANET[e.type]!);
+    if (LOST_PLANET[e.type] && e.hasLife) {
+      // La causa del final es la del planeta si la trae (supernova, agujero negro...).
+      planetLost(world, rules, e, typeof e.cause === 'string' ? e.cause : LOST_PLANET[e.type]!);
+    }
     const kind = catastropheFor(e, rules);
     if (!kind) continue;
     for (const p of world.planets) {

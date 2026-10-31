@@ -291,6 +291,48 @@ export function destroyPlanet(
   });
 }
 
+/** Un planeta sale despedido de su sistema (`planet_ejected`) y deja de estar en el mapa. */
+export function ejectPlanet(world: World, p: Planet, cause: string, x?: number, y?: number): void {
+  world.planets = world.planets.filter((q) => q.id !== p.id);
+  emit(world, {
+    type: 'planet_ejected',
+    id: p.id,
+    hostId: p.hostId,
+    planetType: p.type,
+    name: planetName(p),
+    cause,
+    hasLife: p.life !== null,
+    civId: p.life?.civId ?? null,
+    lifeStageIndex: p.life?.stage ?? null,
+    x,
+    y,
+  });
+}
+
+/**
+ * Supernova de su estrella: los planetas cercanos se evaporan (`planet_destroyed`) y los lejanos
+ * salen despedidos (`planet_ejected`), porque la estrella pierde de golpe casi toda su masa.
+ * Ambos con causa `supernova`.
+ */
+export function blastSystem(
+  world: World,
+  rules: Rules,
+  star: Body,
+): { destroyed: number; ejected: number } {
+  const out = { destroyed: 0, ejected: 0 };
+  for (const p of planetsOf(world, star.id)) {
+    const limit = rules.planets.supernovaVaporizeAU * Math.sqrt(Math.max(p.baseLuminosity, 0));
+    if (p.distance < limit) {
+      destroyPlanet(world, p, 'supernova', star.x, star.y);
+      out.destroyed++;
+    } else {
+      ejectPlanet(world, p, 'supernova', star.x, star.y);
+      out.ejected++;
+    }
+  }
+  return out;
+}
+
 /** Desintegración: un rocoso con uranio y torio fabrica polonio, radón... tras delayMy. */
 function updateDecay(world: World, rules: Rules, p: Planet, host: Body): void {
   const d = rules.lateElements.decay;
@@ -386,19 +428,7 @@ export function movePlanet(world: World, rules: Rules, p: Planet, distance: numb
   const host = hostOf(world, p);
   const scale = Math.sqrt(Math.max(p.baseLuminosity, 1e-9));
   if (distance > rules.planets.ejectAU * scale) {
-    world.planets = world.planets.filter((q) => q.id !== p.id);
-    emit(world, {
-      type: 'planet_ejected',
-      id: p.id,
-      hostId: p.hostId,
-      planetType: p.type,
-      name: planetName(p),
-      hasLife: p.life !== null,
-      civId: p.life?.civId ?? null,
-      lifeStageIndex: p.life?.stage ?? null,
-      x: host?.x,
-      y: host?.y,
-    });
+    ejectPlanet(world, p, 'push', host?.x, host?.y);
     return 'ejected';
   }
   const target = world.planets.find(

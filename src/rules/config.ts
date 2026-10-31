@@ -73,6 +73,11 @@ export interface PlanetRules {
   ejectAU: number;
   /** Dos órbitas más cerca que este margen (en logaritmo de la distancia) chocan. */
   collisionGap: number;
+  /**
+   * Cuando su estrella hace supernova, los planetas a menos de supernovaVaporizeAU × √L (L: brillo
+   * con que nació la estrella) se evaporan; los de más lejos salen despedidos.
+   */
+  supernovaVaporizeAU: number;
   /** Vueltas por segundo de la órbita más interior en la vista de sistema. */
   orbitSpeed: number;
 }

@@ -83,7 +83,8 @@
     "equilibriumK": 278, "lavaK": 400, "snowK": 200,
     "oceanWater": 0.1, "ironRatio": 1.5, "rockyGasRetention": 0.002, "elementPresence": 0.005,
     "cometWater": 0.15, "heatStepK": 40, "asteroidAmount": 0.05,
-    "ejectAU": 100, "collisionGap": 0.08, "orbitSpeed": 1
+    "ejectAU": 100, "collisionGap": 0.08, "orbitSpeed": 1,
+    "supernovaVaporizeAU": 3
   },
   "life": {
     "stableMy": 500, "supernovaDangerCells": 3, "collapseChance": 0.05, "collapseEveryMy": 100, "atomSelfDestruct": 0.10,

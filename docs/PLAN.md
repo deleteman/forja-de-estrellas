@@ -302,7 +302,7 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 - [ ] E · Panspermia: un cometa que pasa por un planeta con vida y acaba en otro habitable lleva microbios (`life_started` con origen).
 - [ ] E · Personalidad de civilización (pacífica, expansiva, científica) que sesga la probabilidad de alianza, el ritmo de expansión y la frecuencia de `lab_element`.
 - [ ] M · Mini mapa pixel del planeta en la ficha (ruido simple coloreado por tipo), con el tinte verde, las luces, el humo y los satélites de la tarea de render. Viene de la fase 3 y pasa a M aquí porque esa tarea de render lo necesita.
-- [ ] E · Planetas errantes que cruzan la región y pueden ser capturados por otra estrella (viene de la fase 3; hoy un planeta expulsado desaparece).
+- [ ] E · Planetas errantes que cruzan la región y pueden ser capturados por otra estrella (viene de la fase 3; hoy un planeta expulsado desaparece, también los que lanza la supernova de su estrella).
 
 **Tareas del diseñador**
 
