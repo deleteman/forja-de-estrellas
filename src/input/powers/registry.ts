@@ -6,6 +6,7 @@ import { blackHole } from './blackHole';
 import { brush } from './brush';
 import { comet } from './comet';
 import { compress } from './compress';
+import { eraseBody } from './eraseBody';
 import { eraser } from './eraser';
 import { grb } from './grb';
 import { cool, heat } from './heat';
@@ -38,6 +39,7 @@ export const POWERS: readonly Power[] = [
   blackHole,
   swallow,
   grb,
+  eraseBody,
   asteroid,
   seedLife,
   bless,

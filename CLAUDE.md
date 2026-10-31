@@ -82,6 +82,10 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 - Supernova de la propia estrella (`die` con `supernova`): `blastSystem` evapora los planetas a
   menos de `planets.supernovaVaporizeAU` × √L y expulsa al resto, todos con causa `supernova`.
   La vida de un planeta perdido acaba con la causa del evento del planeta.
+- Borrar cuerpo (src/sim/erase.ts, poder `erase_body`): la estrella se deshace en gas con su
+  composición en `powers.eraseRadius` celdas (`star_erased`), el agujero se evapora sin dejar gas
+  (`black_hole_evaporated`), sus planetas salen despedidos (causa `host_erased`) y un planeta
+  borrado es `planet_destroyed` con causa `erased`.
 - Eventos de la fase 4 (hasta ahora): `life_started` (con `hostType`, `origin`), `life_ended`
   (`cause`, `stage`, `hostType`), `life_survived`, `civ_stage` (`stage`, `unstuck`; también
   microbios → vida compleja, con `civId` null), `civ_born` (`neighbors`), `civ_died`, `collapse`,

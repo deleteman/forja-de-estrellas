@@ -7,6 +7,7 @@ import type { Power } from './types';
 export const supernova: Power = {
   id: 'supernova',
   label: 'Supernova',
+  short: 'Estalla',
   icon: 'boom',
   category: 'destroy',
   requires: 'power:supernova',

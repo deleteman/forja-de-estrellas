@@ -208,6 +208,8 @@ export interface Rules {
     seedRate: number;
     /** Encender a la fuerza gasta este múltiplo del gas que le falta a la enana marrón. */
     igniteCost: number;
+    /** Radio (celdas) en que se reparte como gas una estrella borrada. */
+    eraseRadius: number;
   };
   remnants: {
     whiteDwarf: { base: number; perSolar: number; max: number };

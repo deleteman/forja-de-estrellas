@@ -36,6 +36,7 @@ const PARTICLES: Record<string, readonly string[]> = {
   supernova_ia: ['#ffffff', '#fff0a0', '#c0c4cc', '#a0a4b0'],
   kilonova: ['#ffd700', '#ffec80', '#fff6c0', '#e6b422'],
   tidal_disruption: ['#ffb060', '#ff7a4a', '#ffe0b0'],
+  erased: ['#c8d0f0', '#7aa0ff', '#ffffff'],
 };
 
 /** Disco protoplanetario: anillo aplanado que gira y se va apretando. */
@@ -137,6 +138,25 @@ export class Effects {
         break;
       case 'disk_formed':
         this.disks.push({ x, y, t: 0, duration: this.rules.planets.diskSeconds });
+        break;
+      case 'star_erased':
+        // Se deshace: un anillo suave que se abre hasta el radio del gas.
+        this.rings.push({
+          x,
+          y,
+          radius: this.rules.powers.eraseRadius,
+          colors: ['#c8d0f0', '#7aa0ff'],
+          t: 0,
+          duration: 0.8,
+          thick: 2,
+        });
+        this.burst(x, y, 20, 'erased', 0.06);
+        break;
+      case 'black_hole_evaporated':
+        // Radiación de Hawking de golpe: destello blanco, onda gravitatoria y sacudida.
+        this.flash = { color: '#ffffff', t: 0, duration: 0.35, strength: 0.6 };
+        this.shake = { t: 0.8, amount: 3 };
+        this.rings.push({ x, y, radius: 20, colors: ['#8090c0'], t: 0, duration: 1.2, thick: 1 });
         break;
       case 'grb_fired':
         this.beams.push({
