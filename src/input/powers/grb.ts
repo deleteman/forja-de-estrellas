@@ -10,6 +10,7 @@ const MIN_DRAG = 1;
 export const grb: Power = {
   id: 'grb',
   label: 'Rayos gamma',
+  short: 'Gamma',
   icon: 'ray',
   category: 'destroy',
   // Lo da el rango Dios de las estrellas, que llega en la fase 5: de momento está libre.

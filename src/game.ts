@@ -77,6 +77,8 @@ export class Game {
   private readonly env: PowerEnv;
   private powerId = 'brush';
   private category: PowerCategory = 'create';
+  /** Página de la barra de poderes (si la pestaña tiene más poderes de los que caben). */
+  private powerPage = 0;
   private brushSize = 1;
   private sheet: Sheet = null;
   private clock = 0;
@@ -437,7 +439,12 @@ export class Game {
       brushSizes: rules.gas.brushRadii.length,
       isLocked: (p) => this.isLocked(p),
       onSelect: (p) => this.selectPower(p),
-      onCategory: (id) => (this.category = id as PowerCategory),
+      onCategory: (id) => {
+        this.category = id as PowerCategory;
+        this.powerPage = 0;
+      },
+      page: this.powerPage,
+      onPage: (page) => (this.powerPage = page),
     });
 
     if (this.sheet?.kind === 'star') {

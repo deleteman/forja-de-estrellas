@@ -53,6 +53,8 @@ export interface OverlayContext {
 export interface Power {
   id: string;
   label: string;
+  /** Nombre corto para la barra si el largo no cabe en el botón (7 letras como mucho). */
+  short?: string;
   icon: string;
   category: PowerCategory;
   /** Al tocar su botón estando ya elegido (p. ej. cambiar el tamaño del pincel). */

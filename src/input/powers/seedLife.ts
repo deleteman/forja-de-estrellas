@@ -13,6 +13,7 @@ const MESSAGES = {
 export const seedLife: Power = {
   id: 'seed_life',
   label: 'Sembrar vida',
+  short: 'Semilla',
   icon: 'leaf',
   category: 'life',
   requires: 'power:seed_life',

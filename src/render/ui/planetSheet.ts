@@ -10,8 +10,8 @@ import { drawText, wrapText } from '../font';
 import { formatAU, formatTemp, formatYear } from '../format';
 import { barLook, planetLook } from '../planetLook';
 import { drawIcon } from './icons';
-import { row, sheetFrame, SHEET } from './hud';
-import { MIN_BUTTON, THEME, drawButton, type UiFrame } from './widgets';
+import { row, sheetFrame, SHEET, SHEET_MAX_H } from './hud';
+import { THEME, fitLabel, type UiFrame } from './widgets';
 
 const LINE = 7;
 const BAR_W = 70;
@@ -43,16 +43,52 @@ export function historyText(h: PlanetHistory): string {
   }
 }
 
-/** Las líneas de vida de la ficha: etapa (y civilización) y, si está atascada, qué le falta. */
-export function lifeLines(status: LifeStatus | null): { value: string; stuck: string | null } {
-  if (!status) return { value: 'no', stuck: null };
-  const value = status.civName ? `${status.label} (${status.civName})` : status.label;
-  if (!status.stuck) return { value, stuck: null };
+/** Las líneas de vida de la ficha: etapa, civilización y, si está atascada, qué le falta. */
+export function lifeLines(status: LifeStatus | null): {
+  value: string;
+  civ: string | null;
+  stuck: string | null;
+} {
+  if (!status) return { value: 'no', civ: null, stuck: null };
+  const base = { value: status.label, civ: status.civName };
+  if (!status.stuck) return { ...base, stuck: null };
   if (status.missing.length > 0) {
     const names = status.missing.map((z) => elementByZ(z)?.name.toLowerCase() ?? String(z));
-    return { value, stuck: `atascada: falta ${names.join(', ')}` };
+    return { ...base, stuck: `atascada: falta ${names.join(', ')}` };
   }
-  return { value, stuck: status.needsStability ? 'atascada: necesita calma' : null };
+  return { ...base, stuck: status.needsStability ? 'atascada: necesita calma' : null };
+}
+
+/** Cuántas líneas de elementos y de historia caben, y la altura que queda. */
+export interface PlanetSheetFit {
+  elements: number;
+  history: number;
+  h: number;
+}
+
+const SECTION_GAP = 3;
+
+/**
+ * Reparte el alto de la ficha (hasta maxH): primero lo fijo (datos, aviso de atasco, barras);
+ * luego elementos e historia, quitando historia antes que elementos si no cabe todo.
+ */
+export function planetSheetFit(
+  rows: number,
+  stuckLines: number,
+  elementLines: number,
+  historyLines: number,
+  maxH: number,
+): PlanetSheetFit {
+  const fixed = 20 + rows * 9 + stuckLines * LINE + BAR_KEYS.length * LINE + 4;
+  const section = (n: number) => (n > 0 ? SECTION_GAP + (n + 1) * LINE : 0);
+  let e = Math.min(elementLines, 3);
+  let hi = historyLines;
+  const total = () => fixed + section(e) + section(hi);
+  while (total() > maxH && hi > 1) hi--;
+  while (total() > maxH && e > 1) e--;
+  if (total() > maxH) hi = 0;
+  if (total() > maxH) e = 0;
+  return { elements: e, history: hi, h: total() };
 }
 
 function shortYear(year: number): string {
@@ -70,25 +106,34 @@ export function drawPlanetSheet(
 ): void {
   const textW = SHEET.w - 12;
   const lifeText = lifeLines(life);
+  const rows = lifeText.civ ? 6 : 5;
   const stuckLines = lifeText.stuck ? wrapText(lifeText.stuck, textW).slice(0, 2) : [];
   const symbols = planet.elements.map((z) => elementByZ(z)?.symbol ?? String(z)).join(' ');
-  const elementLines = wrapText(symbols || '-', textW).slice(0, 3);
+  const allElementLines = wrapText(symbols || '-', textW);
   const history = planet.history.slice(-3).reverse();
-  const historyLines = history.flatMap((h) =>
+  const allHistoryLines = history.flatMap((h) =>
     wrapText(`${shortYear(h.year)}: ${historyText(h)}`, textW),
   );
-  const h =
-    20 +
-    5 * 9 +
-    stuckLines.length * LINE +
-    BAR_KEYS.length * LINE +
-    4 +
-    (elementLines.length + 1) * LINE +
-    2 +
-    (historyLines.length + 1) * LINE +
-    MIN_BUTTON +
-    6;
-  const { x, y } = sheetFrame(ctx, ui, planetName(planet), h, actions.onClose);
+  const fit = planetSheetFit(
+    rows,
+    stuckLines.length,
+    allElementLines.length,
+    allHistoryLines.length,
+    SHEET_MAX_H,
+  );
+  const elementLines = allElementLines.slice(0, fit.elements);
+  if (allElementLines.length > fit.elements && elementLines.length > 0) {
+    elementLines[elementLines.length - 1] = fitLabel(
+      [`${elementLines[elementLines.length - 1]} ...`],
+      textW,
+    );
+  }
+  const historyLines = allHistoryLines.slice(0, fit.history);
+  const { x, y } = sheetFrame(ctx, ui, planetName(planet), fit.h, actions.onClose, {
+    icon: 'name',
+    id: 'sheet:planet-name',
+    onPress: actions.onName,
+  });
   const look = planetLook(planet.type);
   const { tempK, temperate } = planetClimate(planet, host, rules);
 
@@ -102,8 +147,9 @@ export function drawPlanetSheet(
   row(ctx, tx, y + 27, 'Lunas', String(planet.moons));
   if (planet.radioactive) drawIcon(ctx, 'radiation', SHEET.x + SHEET.w - 14, y + 26, '#ffe04a');
   row(ctx, tx, y + 36, 'Vida', lifeText.value);
+  if (lifeText.civ) row(ctx, tx, y + 45, 'Civ.', lifeText.civ);
 
-  let cy = y + 5 * 9;
+  let cy = y + rows * 9;
   for (const line of stuckLines) {
     drawText(ctx, line, x, cy, '#ffb04a');
     cy += LINE;
@@ -117,22 +163,17 @@ export function drawPlanetSheet(
     ctx.fillRect(x + 40, cy, Math.round(BAR_W * planet.bars[key]), 5);
     cy += LINE;
   }
-  cy += 4;
-  drawText(ctx, 'Elementos', x, cy, THEME.dim);
-  cy += LINE;
-  for (const line of elementLines) {
-    drawText(ctx, line, x, cy, THEME.text);
+  for (const [title, lines] of [
+    ['Elementos', elementLines],
+    ['Historia', historyLines],
+  ] as const) {
+    if (lines.length === 0) continue;
+    cy += SECTION_GAP;
+    drawText(ctx, title, x, cy, THEME.dim);
     cy += LINE;
+    for (const line of lines) {
+      drawText(ctx, line, x, cy, THEME.text);
+      cy += LINE;
+    }
   }
-  cy += 2;
-  drawText(ctx, 'Historia', x, cy, THEME.dim);
-  cy += LINE;
-  for (const line of historyLines) {
-    drawText(ctx, line, x, cy, THEME.text);
-    cy += LINE;
-  }
-
-  const btn = { x: SHEET.x + 6, y: cy + 2, w: 64, h: MIN_BUTTON };
-  drawButton(ctx, btn, { icon: 'name', label: 'Nombrar' });
-  ui.button({ ...btn, id: 'sheet:planet-name', onPress: actions.onName });
 }

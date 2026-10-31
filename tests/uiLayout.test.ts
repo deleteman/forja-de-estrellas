@@ -1,0 +1,116 @@
+// Que nada de la interfaz se salga de la pantalla, se solape o corte su texto.
+import { describe, expect, it } from 'vitest';
+import { CATEGORIES, POWERS, powersIn } from '../src/input/powers/registry';
+import { measureText } from '../src/render/font';
+import { VIEW_H, VIEW_W } from '../src/render/screen';
+import { PICKER_PER_PAGE, pickerPages, pickerTile } from '../src/render/screens/elementPicker';
+import { SHEET, SHEET_MAX_H, powerBarLayout } from '../src/render/ui/hud';
+import { planetSheetFit } from '../src/render/ui/planetSheet';
+import { LABEL_PAD, MIN_BUTTON, fitLabel, type Rect } from '../src/render/ui/widgets';
+
+const inside = (r: Rect) => r.x >= 0 && r.y >= 0 && r.x + r.w <= VIEW_W && r.y + r.h <= VIEW_H;
+const overlap = (a: Rect, b: Rect) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** Pestañas de la barra (a la izquierda de los poderes). */
+const tabs: Rect[] = CATEGORIES.map((_, i) => ({
+  x: 2 + i * (MIN_BUTTON + 1),
+  y: VIEW_H - MIN_BUTTON - 2,
+  w: MIN_BUTTON,
+  h: MIN_BUTTON,
+}));
+
+describe('barra de poderes', () => {
+  it.each(CATEGORIES.map((c) => [c.id]))(
+    'pestaña %s: todo dentro de la pantalla y sin solaparse',
+    (id) => {
+      const powers = powersIn(id as never);
+      const layout = powerBarLayout(powers.length, CATEGORIES.length, 0);
+      const rects = [...layout.slots.map((s) => s.rect), ...(layout.pager ? [layout.pager] : [])];
+      for (const r of rects) {
+        expect(inside(r), JSON.stringify(r)).toBe(true);
+        expect(r.w).toBeGreaterThanOrEqual(MIN_BUTTON);
+        for (const t of tabs) expect(overlap(r, t)).toBe(false);
+      }
+      for (let i = 0; i < rects.length; i++) {
+        for (let j = i + 1; j < rects.length; j++)
+          expect(overlap(rects[i]!, rects[j]!)).toBe(false);
+      }
+    },
+  );
+
+  it('las pestañas de hoy caben sin páginas', () => {
+    for (const c of CATEGORIES) {
+      const n = powersIn(c.id).length;
+      expect(powerBarLayout(n, CATEGORIES.length, 0).pager, c.id).toBeNull();
+    }
+  });
+
+  it('el nombre de cada poder cabe entero en su botón (el largo o el corto)', () => {
+    for (const c of CATEGORIES) {
+      const powers = powersIn(c.id);
+      const { slots } = powerBarLayout(powers.length, CATEGORIES.length, 0);
+      for (const { index, rect } of slots) {
+        const p = powers[index]!;
+        const shown = fitLabel([p.label, ...(p.short ? [p.short] : [])], rect.w - 2 * LABEL_PAD);
+        expect([p.label, p.short], `${p.id} en ${rect.w}px`).toContain(shown);
+      }
+    }
+  });
+
+  it('los nombres cortos tienen 7 letras como mucho (caben en un botón de 32 a 36 px)', () => {
+    for (const p of POWERS) if (p.short) expect([...p.short].length, p.id).toBeLessThanOrEqual(7);
+  });
+
+  it('con muchos poderes van por páginas y se llega a todos', () => {
+    const n = 11;
+    const first = powerBarLayout(n, CATEGORIES.length, 0);
+    expect(first.pager).not.toBeNull();
+    expect(inside(first.pager!)).toBe(true);
+    const seen = new Set<number>();
+    for (let page = 0; page < first.pages; page++) {
+      for (const s of powerBarLayout(n, CATEGORIES.length, page).slots) {
+        expect(inside(s.rect)).toBe(true);
+        seen.add(s.index);
+      }
+    }
+    expect(seen.size).toBe(n);
+  });
+});
+
+describe('textos de botón', () => {
+  it('usa el largo si cabe, si no el corto, y si no recorta', () => {
+    expect(fitLabel(['Asteroide', 'Regalo'], 40)).toBe('Asteroide');
+    expect(fitLabel(['Asteroide', 'Regalo'], 30)).toBe('Regalo');
+    const cut = fitLabel(['Rayos gamma'], 20);
+    expect(measureText(cut)).toBeLessThanOrEqual(20);
+    expect('Rayos gamma'.startsWith(cut)).toBe(true);
+  });
+});
+
+describe('fichas', () => {
+  it('no bajan hasta la barra de poderes', () => {
+    expect(SHEET.y + SHEET_MAX_H).toBeLessThanOrEqual(VIEW_H - MIN_BUTTON - 2);
+    expect(SHEET.x + SHEET.w).toBeLessThanOrEqual(VIEW_W - MIN_BUTTON - 2);
+  });
+
+  it('la ficha de planeta más cargada cabe (recortando historia antes que elementos)', () => {
+    const fit = planetSheetFit(6, 2, 5, 6, SHEET_MAX_H);
+    expect(fit.h).toBeLessThanOrEqual(SHEET_MAX_H);
+    expect(fit.elements).toBeGreaterThanOrEqual(1);
+    const roomy = planetSheetFit(5, 0, 1, 2, 999);
+    expect(roomy).toMatchObject({ elements: 1, history: 2 });
+  });
+});
+
+describe('selector de elementos', () => {
+  it('todas las casillas de una página están dentro de la pantalla', () => {
+    for (let i = 0; i < PICKER_PER_PAGE; i++) expect(inside(pickerTile(i)), String(i)).toBe(true);
+  });
+
+  it('con los 118 elementos hay páginas suficientes para llegar a todos', () => {
+    expect(pickerPages(118) * PICKER_PER_PAGE).toBeGreaterThanOrEqual(118);
+    expect(pickerPages(66)).toBe(Math.ceil(66 / PICKER_PER_PAGE));
+    expect(pickerPages(0)).toBe(1);
+  });
+});

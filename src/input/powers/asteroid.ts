@@ -7,6 +7,7 @@ import type { Power } from './types';
 export const asteroid: Power = {
   id: 'asteroid',
   label: 'Asteroide',
+  short: 'Regalo',
   icon: 'rock',
   category: 'life',
   requires: 'power:asteroid',

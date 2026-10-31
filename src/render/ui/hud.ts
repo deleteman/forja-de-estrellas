@@ -18,7 +18,15 @@ import { formatAge, formatMass, formatPercent, formatSpeed, formatYear } from '.
 import { VIEW_H, VIEW_W } from '../screen';
 import { phaseLabel, starLook } from '../starLayer';
 import { drawIcon } from './icons';
-import { MIN_BUTTON, THEME, drawButton, drawPanel, type UiFrame } from './widgets';
+import {
+  MIN_BUTTON,
+  THEME,
+  drawButton,
+  drawPanel,
+  fitLabel,
+  type Rect,
+  type UiFrame,
+} from './widgets';
 
 const GAP = 1;
 
@@ -70,14 +78,50 @@ export interface PowerBarState {
   isLocked(p: Power): boolean;
   onSelect(p: Power): void;
   onCategory(id: string): void;
+  /** Página de poderes de la pestaña (si no caben todos). */
+  page: number;
+  onPage(page: number): void;
 }
 
 export const POWER_BUTTON_W = 40;
 
+/** Dónde va cada botón de poder de la barra (y la flecha de página, si hace falta). */
+export interface PowerBarLayout {
+  /** Índices (en la lista de la pestaña) de los poderes visibles y su rectángulo. */
+  slots: Array<{ index: number; rect: Rect }>;
+  /** Flecha para pasar de página (null si caben todos). */
+  pager: Rect | null;
+  pages: number;
+}
+
+/**
+ * Reparte `count` poderes en el hueco que queda a la derecha de las pestañas: botones de 32 a 40
+ * píxeles; si ni a 32 caben, se enseñan por páginas con una flecha al final.
+ */
+export function powerBarLayout(count: number, categories: number, page: number): PowerBarLayout {
+  const h = MIN_BUTTON;
+  const y = VIEW_H - h - 2;
+  const start = 2 + categories * (MIN_BUTTON + GAP) + 4;
+  const avail = VIEW_W - 2 - start + GAP;
+  const fitAtMin = Math.max(1, Math.floor(avail / (MIN_BUTTON + GAP)));
+  const paged = count > fitAtMin;
+  const perPage = paged ? Math.max(1, fitAtMin - 1) : Math.max(count, 1);
+  const room = paged ? avail - (MIN_BUTTON + GAP) : avail;
+  const w = Math.max(MIN_BUTTON, Math.min(POWER_BUTTON_W, Math.floor(room / perPage) - GAP));
+  const pages = Math.max(1, Math.ceil(count / perPage));
+  const current = ((page % pages) + pages) % pages;
+  const slots: PowerBarLayout['slots'] = [];
+  for (let i = current * perPage; i < Math.min(count, (current + 1) * perPage); i++) {
+    const k = i - current * perPage;
+    slots.push({ index: i, rect: { x: start + k * (w + GAP), y, w, h } });
+  }
+  const pager = paged ? { x: start + perPage * (w + GAP), y, w: MIN_BUTTON, h } : null;
+  return { slots, pager, pages };
+}
+
 /** Barra inferior: pestañas por categoría a la izquierda y los poderes de la pestaña elegida. */
 export function drawPowerBar(ctx: CanvasRenderingContext2D, ui: UiFrame, s: PowerBarState): void {
   const h = MIN_BUTTON;
-  const w = POWER_BUTTON_W;
   const y = VIEW_H - h - 2;
   let x = 2;
   for (const cat of s.categories) {
@@ -86,14 +130,20 @@ export function drawPowerBar(ctx: CanvasRenderingContext2D, ui: UiFrame, s: Powe
     ui.button({ ...r, id: `cat:${cat.id}`, onPress: () => s.onCategory(cat.id) });
     x += MIN_BUTTON + GAP;
   }
-  x += 4;
-  for (const p of s.powers) {
-    const r = { x, y, w, h };
+  const layout = powerBarLayout(s.powers.length, s.categories.length, s.page);
+  if (layout.pager) {
+    const r = layout.pager;
+    drawButton(ctx, r, { label: `${(s.page % layout.pages) + 1}/${layout.pages}`, icon: 'next' });
+    ui.button({ ...r, id: 'power:page', onPress: () => s.onPage((s.page + 1) % layout.pages) });
+  }
+  for (const { index, rect: r } of layout.slots) {
+    const p = s.powers[index]!;
     const locked = s.isLocked(p);
     const active = p.id === s.activeId;
     drawButton(ctx, r, {
       icon: locked ? 'lock' : p.icon,
       label: p.label,
+      short: p.short,
       active,
       disabled: locked,
     });
@@ -105,7 +155,6 @@ export function drawPowerBar(ctx: CanvasRenderingContext2D, ui: UiFrame, s: Powe
       }
     }
     ui.button({ ...r, id: `power:${p.id}`, onPress: () => s.onSelect(p) });
-    x += w + GAP;
   }
 }
 
@@ -130,18 +179,38 @@ export function drawSideButtons(
 
 export const SHEET = { x: VIEW_W - MIN_BUTTON - 4 - 144, y: 46, w: 142 };
 
+/** Las fichas no bajan de aquí: debajo está la barra de poderes. */
+export const SHEET_MAX_H = VIEW_H - MIN_BUTTON - 4 - SHEET.y - 2;
+
+/** Botón de icono en la cabecera de una ficha (junto a la X). */
+export interface SheetAction {
+  icon: string;
+  id: string;
+  onPress(): void;
+}
+
+const HEADER_ICON_W = 26;
+
 export function sheetFrame(
   ctx: CanvasRenderingContext2D,
   ui: UiFrame,
   title: string,
   h: number,
   onClose: () => void,
+  extra?: SheetAction,
 ): { x: number; y: number } {
-  const r = { ...SHEET, h };
+  const r = { ...SHEET, h: Math.min(h, SHEET_MAX_H) };
   drawPanel(ctx, r);
   ui.panel(r);
-  drawText(ctx, title, r.x + 6, r.y + 6, THEME.gold);
   const close = { x: r.x + r.w - MIN_BUTTON, y: r.y, w: MIN_BUTTON, h: 20 };
+  let titleEnd = close.x;
+  if (extra) {
+    const b = { x: close.x - HEADER_ICON_W, y: r.y, w: HEADER_ICON_W, h: MIN_BUTTON };
+    drawIcon(ctx, extra.icon, b.x + 9, b.y + 6, THEME.text);
+    ui.button({ ...b, id: extra.id, onPress: extra.onPress });
+    titleEnd = b.x;
+  }
+  drawText(ctx, fitLabel([title], titleEnd - r.x - 8), r.x + 6, r.y + 6, THEME.gold);
   drawIcon(ctx, 'close', close.x + 12, close.y + 6, THEME.text);
   ui.button({ ...close, h: MIN_BUTTON, id: 'sheet:close', onPress: onClose });
   return { x: r.x + 6, y: r.y + 20 };
@@ -155,7 +224,9 @@ export function row(
   value: string,
 ) {
   drawText(ctx, label, x, y, THEME.dim);
-  drawText(ctx, value, x + 24, y, THEME.text);
+  // El valor no pasa del borde derecho de la ficha.
+  const maxW = SHEET.x + SHEET.w - 6 - (x + 24);
+  drawText(ctx, fitLabel([value], maxW), x + 24, y, THEME.text);
 }
 
 /** Qué le pasa después a la estrella, en palabras: «Se hace vieja en 900 millones de años». */

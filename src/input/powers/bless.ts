@@ -6,6 +6,7 @@ import type { Power } from './types';
 export const bless: Power = {
   id: 'bless',
   label: 'Bendecir',
+  short: 'Bendice',
   icon: 'up',
   category: 'life',
   requires: 'power:bless',
@@ -21,6 +22,7 @@ export const bless: Power = {
 export const curse: Power = {
   id: 'curse',
   label: 'Maldecir',
+  short: 'Maldice',
   icon: 'down',
   category: 'life',
   ...entersSystem,

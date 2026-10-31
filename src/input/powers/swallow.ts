@@ -7,6 +7,7 @@ import type { Power } from './types';
 export const swallow: Power = {
   id: 'swallow',
   label: 'Al agujero',
+  short: 'Tirar',
   icon: 'hole',
   category: 'destroy',
   ...entersSystem,

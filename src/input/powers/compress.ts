@@ -22,6 +22,7 @@ let fed: { star: Body; fromMass: number; fromType: string } | null = null;
 export const compress: Power = {
   id: 'compress',
   label: 'Comprimir',
+  short: 'Juntar',
   icon: 'compress',
   category: 'create',
   start(_env, g) {

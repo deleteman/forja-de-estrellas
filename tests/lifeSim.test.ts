@@ -188,7 +188,8 @@ describe('etapas', () => {
     expect(civ.stuck).toBe(true);
     expect(civ.missing).toEqual([92]);
     const lines = lifeLines(lifeStatus(world, r, p));
-    expect(lines.value).toBe(`Electrónica (${civ.name})`);
+    expect(lines.value).toBe('Electrónica');
+    expect(lines.civ).toBe(civ.name);
     expect(lines.stuck).toBe('atascada: falta uranio');
   });
 

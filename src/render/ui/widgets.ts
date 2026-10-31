@@ -1,6 +1,6 @@
 // Botones y paneles dibujados en el canvas. Cada fotograma se reconstruye la lista de botones
 // (modo inmediato) y la entrada consulta esa lista para saber qué se ha tocado.
-import { drawText } from '../font';
+import { drawText, measureText } from '../font';
 import { drawIcon } from './icons';
 
 export const THEME = {
@@ -118,9 +118,25 @@ export function drawPanel(ctx: CanvasRenderingContext2D, r: Rect): void {
 
 export interface ButtonLook {
   label?: string;
+  /** Nombre corto por si el largo no cabe. */
+  short?: string;
   icon?: string;
   active?: boolean;
   disabled?: boolean;
+}
+
+/** Margen que se deja a cada lado del texto dentro de un botón. */
+export const LABEL_PAD = 2;
+
+/**
+ * El texto que cabe en `maxW` píxeles: el primero de los candidatos que quepa (p. ej. nombre
+ * largo y nombre corto) y, si ninguno cabe, el último recortado.
+ */
+export function fitLabel(candidates: readonly string[], maxW: number): string {
+  for (const c of candidates) if (measureText(c) <= maxW) return c;
+  const last = [...(candidates.at(-1) ?? '')];
+  while (last.length > 0 && measureText(last.join('')) > maxW) last.pop();
+  return last.join('');
 }
 
 export function drawButton(ctx: CanvasRenderingContext2D, r: Rect, look: ButtonLook): void {
@@ -134,12 +150,16 @@ export function drawButton(ctx: CanvasRenderingContext2D, r: Rect, look: ButtonL
 
   const color = look.disabled ? THEME.dim : look.active ? THEME.gold : THEME.text;
   const cx = r.x + r.w / 2;
-  if (look.icon && look.label) {
+  // El texto nunca se sale del botón: el nombre corto si el largo no cabe, o recortado.
+  const label = look.label
+    ? fitLabel([look.label, ...(look.short ? [look.short] : [])], r.w - 2 * LABEL_PAD)
+    : undefined;
+  if (look.icon && label) {
     drawIcon(ctx, look.icon, Math.round(cx - 8), r.y + 4, color, 2);
-    drawText(ctx, look.label, cx, r.y + r.h - 8, color, 1, 'center');
+    drawText(ctx, label, cx, r.y + r.h - 8, color, 1, 'center');
   } else if (look.icon) {
     drawIcon(ctx, look.icon, Math.round(cx - 8), Math.round(r.y + r.h / 2 - 8), color, 2);
-  } else if (look.label) {
-    drawText(ctx, look.label, cx, Math.round(r.y + r.h / 2 - 2), color, 1, 'center');
+  } else if (label) {
+    drawText(ctx, label, cx, Math.round(r.y + r.h / 2 - 2), color, 1, 'center');
   }
 }
