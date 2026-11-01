@@ -490,6 +490,46 @@
     "when": {"event": "moon_formed"}
   },
   {
+    "id": "cinturon", "category": "D", "name": "Cinturón",
+    "how": "Rompe dos planetas rocosos en un choque brutal",
+    "hint": "Lanza un rocoso desde muy lejos contra otro",
+    "lesson": "Los cinturones de asteroides son restos de planetas que chocaron o no llegaron a formarse",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "belt_formed"}
+  },
+  {
+    "id": "saturno", "category": "D", "name": "Saturno",
+    "how": "Un gigante gana anillos",
+    "hint": "Lanza un rocoso con mucha fuerza contra un gigante",
+    "lesson": "Los anillos de Saturno son restos de lunas rotas",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "rings_formed"}
+  },
+  {
+    "id": "agua_del_cielo", "category": "D", "name": "Agua del cielo",
+    "how": "Una bola de nieve choca con un planeta rocoso",
+    "hint": "Empuja un planeta helado contra uno rocoso",
+    "lesson": "Parte del agua de la Tierra pudo llegar con impactos de hielo",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "planet_impact", "where": {"outcome": "water"}}
+  },
+  {
+    "id": "gran_fusion", "category": "D", "name": "Gran fusión",
+    "how": "Dos rocosos se juntan en un planeta más grande",
+    "hint": "Un golpe suave, casi una caricia",
+    "lesson": "Así crecen los planetas mientras se forman",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "planet_impact", "where": {"outcome": "merge"}}
+  },
+  {
     "id": "caldo_primordial", "category": "E", "name": "Caldo primordial",
     "how": "Aparece la primera vida",
     "hint": "Un planeta con agua junto a una estrella como el Sol, y paciencia",

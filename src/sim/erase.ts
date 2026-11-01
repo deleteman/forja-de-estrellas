@@ -10,7 +10,7 @@ import type { Rules } from '../rules/config';
 import { GROUP_COUNT } from '../rules/groups';
 import { displayName, type Body } from './bodies';
 import { addComposition, forEachInCircle } from './gas';
-import { destroyPlanet, ejectPlanet, planetsOf, type Planet } from './planets';
+import { destroyPlanet, ejectPlanet, planetsOf, removeBeltsOf, type Planet } from './planets';
 import { emit, findBody, removeBody, type World } from './state';
 
 /**
@@ -31,6 +31,7 @@ export function dissolvedComposition(body: Body, rules: Rules): number[] {
 function freePlanets(world: World, star: Body): number {
   const planets = planetsOf(world, star.id);
   for (const p of planets) ejectPlanet(world, p, 'host_erased', star.x, star.y);
+  removeBeltsOf(world, star.id);
   return planets.length;
 }
 

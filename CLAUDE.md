@@ -94,6 +94,11 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   microbios → vida compleja, con `civId` null), `civ_born` (`neighbors`), `civ_died`, `collapse`,
   `lab_element`, `civ_claimed` (`kind`: planet/system), `war` (`kind`: interstellar/neighbors),
   `alliance`, `plague`, `flare`, `grb_fired`, `system_swallowed`.
+- Choques de planetas: Empujar sobre la órbita de otro crea un `Impact` (world.impacts) que avanza
+  en segundos reales con `advanceImpacts` (llamado desde game.ts, también en pausa). Tabla pura
+  en src/rules/planetImpacts.ts (fuerza = |ln(distancia nueva / vieja)|), efectos en
+  src/sim/impacts.ts, dibujo en src/render/impactLayer.ts. Eventos `planet_launched`,
+  `planet_impact` (`outcome`, `molten`), `belt_formed`, `rings_formed`. Cinturones en world.belts.
 - Guardado: src/save/ (formato versionado, SAVE_VERSION; si cambia, añadir una migración).
 - Datos del diseñador: stars.json (tipos y fases), families.json, sources.json (pistas y textos
   de «forjado por primera vez»).

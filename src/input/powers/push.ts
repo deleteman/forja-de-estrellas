@@ -22,8 +22,8 @@ export const push: Power = {
   dropPlanet(env, planet, distanceAU) {
     const outcome = movePlanet(env.world, env.rules, planet, distanceAU);
     if (outcome === 'ejected') env.notify('¡Fuera del sistema!');
-    else if (outcome === 'merged') env.notify('¡Choque!');
-    else if (outcome === 'moon') env.notify('¡Choque! Queda una luna');
+    else if (outcome === 'busy') env.notify('Espera a que acabe el choque');
+    // Un choque no se anuncia: se ve (sim/impacts.ts y la vista de sistema).
   },
   end(env, g) {
     if (!g.body) return;

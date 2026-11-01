@@ -22,6 +22,7 @@ import {
 import { enterPhase, lifetimeYears, touchBody } from '../src/sim/star';
 import { addStar, createWorld, drainEvents, removeBody, step, type World } from '../src/sim/world';
 import { eject } from '../src/sim/ejecta';
+import { advanceImpacts } from '../src/sim/impacts';
 import { deserialize, serialize } from '../src/save/serialize';
 
 /** Gas de segunda generación, como el que deja una supernova cerca. */
@@ -255,10 +256,15 @@ describe('poderes de sistema', () => {
     const { star } = sunWithPlanets(world, 0);
     const a = rocky(world, star, 1);
     const b = rocky(world, star, 0.6);
-    expect(movePlanet(world, rules, b, 1.01)).toBe('moon');
+    // El choque ya no es instantáneo: se pone en marcha y se resuelve al llegar (golpe medio).
+    expect(movePlanet(world, rules, b, 1.01)).toBe('impact');
+    expect(a.moons).toBe(0);
+    advanceImpacts(world, rules, rules.planets.impacts.travelSeconds);
     expect(a.moons).toBe(1);
     expect(planetsOf(world, star.id).map((p) => p.id)).toEqual([a.id]);
-    expect(types(drainEvents(world))).toEqual(['planet_destroyed', 'moon_formed']);
+    expect(types(drainEvents(world))).toEqual(
+      expect.arrayContaining(['planet_launched', 'planet_destroyed', 'moon_formed']),
+    );
   });
 
   it('un rocoso contra un gigante: el gigante se lo traga y no hay luna', () => {
@@ -266,7 +272,9 @@ describe('poderes de sistema', () => {
     const { star, planets } = sunWithPlanets(world, 8);
     const giant = planets.find((p) => p.cls === 'giant')!;
     const small = planets.find((p) => p.cls === 'rocky')!;
-    expect(movePlanet(world, rules, small, giant.distance)).toBe('merged');
+    small.distance = giant.distance * 0.8; // golpe suave: el gigante se lo traga
+    expect(movePlanet(world, rules, small, giant.distance)).toBe('impact');
+    advanceImpacts(world, rules, rules.planets.impacts.travelSeconds);
     expect(world.planets.find((p) => p.id === giant.id)).toBeDefined();
     expect(world.planets.find((p) => p.id === small.id)).toBeUndefined();
     expect(types(drainEvents(world))).not.toContain('moon_formed');

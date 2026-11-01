@@ -158,6 +158,10 @@ export class Effects {
         this.shake = { t: 0.8, amount: 3 };
         this.rings.push({ x, y, radius: 20, colors: ['#8090c0'], t: 0, duration: 1.2, thick: 1 });
         break;
+      case 'planet_impact':
+        // Desde la región, un chispazo junto a la estrella.
+        this.rings.push({ x, y, radius: 2, colors: ['#ffd65a'], t: 0, duration: 0.5, thick: 1 });
+        break;
       case 'grb_fired':
         this.beams.push({
           x,

@@ -9,6 +9,7 @@ import { findBody, type World } from '../../sim/state';
 import type { Camera } from '../camera';
 import { drawText } from '../font';
 import { formatAU } from '../format';
+import { drawBelts, drawImpact, drawRings, isTravelling } from '../impactLayer';
 import { drawPlanet, planetRadiusPx } from '../planetLook';
 import { VIEW_H, VIEW_W } from '../screen';
 import { drawRing, drawStar, phaseLabel, starLook } from '../starLayer';
@@ -97,11 +98,21 @@ export class SystemView {
     }
     this.drawHost(ctx, host, rules, f, clock);
     this.drawDisk(ctx, world, host, rules, f, clock);
+    drawBelts(
+      ctx,
+      world.belts.filter((b) => b.hostId === host.id),
+      orbitClock,
+      f,
+      rules,
+    );
 
     for (const p of planets) {
+      // El que va de camino a chocar se dibuja en su viaje (abajo), no en su órbita.
+      if (isTravelling(world, p)) continue;
       const [sx, sy] = planetPosition(p, orbitClock, f, rules);
       const r = planetRadiusPx(p);
       drawPlanet(ctx, p, sx, sy, r, clock);
+      if (p.rings) drawRings(ctx, sx, sy, r);
       for (let m = 0; m < p.moons; m++) {
         const a = clock * 2 + m * 2.1;
         ctx.fillStyle = '#d0d0d0';
@@ -131,6 +142,9 @@ export class SystemView {
           actions.dropPlanet(p, distanceForRadius(Math.hypot(dx - f.cx, dy - f.cy), f, rules));
         },
       });
+    }
+    for (const impact of world.impacts) {
+      if (impact.hostId === host.id) drawImpact(ctx, world, impact, orbitClock, clock, f, rules);
     }
     this.drawDrag(ctx, rules, f);
     this.drawTitle(ctx, host, planets.length, sheetOpen);

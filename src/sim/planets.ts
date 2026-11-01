@@ -22,6 +22,7 @@ import {
   type PlanetClass,
   type PlanetFacts,
 } from '../rules/planets';
+import { impactForce, magmaHeat } from '../rules/planetImpacts';
 import { classifyPlanet } from '../rules/planetTypes/registry';
 import { bodyMetallicity, displayName, isAliveStar, type Body } from './bodies';
 import { discoverFromFactory } from './ejecta';
@@ -42,7 +43,8 @@ export interface PlanetHistory {
     | 'orbit'
     | 'heat'
     | 'life'
-    | 'extinct';
+    | 'extinct'
+    | 'impact';
   /** Tipo nuevo, elemento regalado, escalones de calor... según `kind`. */
   value?: string | number;
   from?: string;
@@ -80,6 +82,42 @@ export interface Planet {
   stableYears: number;
   /** Año de la última catástrofe que le alcanzó (supernova cercana...). */
   lastCatastrophe: number | null;
+  /** Tiene anillos (restos de un planeta roto contra él). */
+  rings: boolean;
+  /** Año del choque que lo dejó fundido (océano de magma) y kelvin que le quedan de más. */
+  moltenSince: number | null;
+  impactHeatK: number;
+}
+
+/** Cinturón de asteroides: lo que queda de dos planetas rotos en un choque. */
+export interface Belt {
+  id: number;
+  hostId: number;
+  distance: number;
+  /** Ángulo donde chocaron (para dibujar cómo se reparte). */
+  angle: number;
+  bars: Bars;
+  elements: number[];
+  bornYear: number;
+}
+
+/**
+ * Choque entre planetas en curso: el lanzado viaja `travelSeconds` hasta el otro, se resuelve
+ * (`outcome` deja de ser null) y el desenlace se ve `aftermathSeconds` más. Dura segundos reales.
+ */
+export interface Impact {
+  id: number;
+  hostId: number;
+  strikerId: number;
+  targetId: number;
+  /** Distancia de la que sale el lanzado y a la que llega (la del otro). */
+  fromDistance: number;
+  toDistance: number;
+  /** Ángulo de órbita del que recibe (para situar el desenlace aunque se rompa). */
+  targetAngle: number;
+  force: number;
+  seconds: number;
+  outcome: string | null;
 }
 
 /** Disco que gira unos segundos antes de condensarse en planetas. */
@@ -116,6 +154,7 @@ export function planetFacts(p: Planet, host: Body, rules: Rules): PlanetFacts {
     luminosity: luminosityForPhase(host.phase, host.mass, rules),
     baseLuminosity: p.baseLuminosity,
     heat: p.heat,
+    impactHeatK: p.impactHeatK,
     bars: p.bars,
   };
 }
@@ -201,6 +240,9 @@ export function formPlanets(world: World, rules: Rules, star: Body, count: numbe
       life: null,
       stableYears: 0,
       lastCatastrophe: null,
+      rings: false,
+      moltenSince: null,
+      impactHeatK: 0,
     };
     p.type = classifyPlanet(planetFacts(p, star, rules), rules);
     rememberPlanet(p, { year: world.year, kind: 'born', value: p.type });
@@ -330,6 +372,7 @@ export function blastSystem(
       out.ejected++;
     }
   }
+  removeBeltsOf(world, star.id);
   return out;
 }
 
@@ -357,14 +400,28 @@ function updateDecay(world: World, rules: Rules, p: Planet, host: Body): void {
   for (const z of fresh) if (!p.elements.includes(z)) p.elements.push(z);
 }
 
+/** Los cinturones de una estrella desaparecen con ella. */
+export function removeBeltsOf(world: World, hostId: number): void {
+  world.belts = world.belts.filter((b) => b.hostId !== hostId);
+}
+
+/** El océano de magma se va enfriando hasta desaparecer. */
+function coolMagma(world: World, rules: Rules, p: Planet): void {
+  if (p.moltenSince === null) return;
+  p.impactHeatK = magmaHeat(world.year - p.moltenSince, rules);
+  if (p.impactHeatK <= 0) p.moltenSince = null;
+}
+
 /** Cada paso: planetas sin estrella se pierden, los demás miran su tipo y su uranio. */
 export function updatePlanets(world: World, rules: Rules): void {
+  for (const b of world.belts) if (!findBody(world, b.hostId)) removeBeltsOf(world, b.hostId);
   for (const p of [...world.planets]) {
     const host = findBody(world, p.hostId);
     if (!host) {
       destroyPlanet(world, p, 'host_lost');
       continue;
     }
+    coolMagma(world, rules, p);
     reclassify(world, rules, p, host);
     updateDecay(world, rules, p, host);
   }
@@ -417,14 +474,22 @@ export function heatPlanet(world: World, rules: Rules, p: Planet, dir: 1 | -1): 
   if (host) reclassify(world, rules, p, host, dir > 0 ? 'heat' : 'cool');
 }
 
-export type MoveOutcome = 'moved' | 'ejected' | 'moon' | 'merged';
+export type MoveOutcome = 'moved' | 'ejected' | 'impact' | 'busy';
+
+/** ¿Está este planeta en medio de un choque (antes del impacto)? */
+export function inImpact(world: World, p: Planet): boolean {
+  return world.impacts.some(
+    (i) => i.outcome === null && (i.strikerId === p.id || i.targetId === p.id),
+  );
+}
 
 /**
  * Empujar un planeta a otra órbita. Más allá de ejectAU × √L sale despedido (`planet_ejected`).
- * Si su nueva órbita cae sobre la de otro planeta, chocan: dos rocosos dejan una luna
- * (`moon_formed`) en el que recibe el golpe; si no, el mayor se traga al otro.
+ * Si su nueva órbita cae sobre la de otro planeta, empieza un choque (`planet_launched`) que se
+ * ve y se resuelve en sim/impacts.ts según los dos planetas y la fuerza del golpe.
  */
 export function movePlanet(world: World, rules: Rules, p: Planet, distance: number): MoveOutcome {
+  if (inImpact(world, p)) return 'busy';
   const host = hostOf(world, p);
   const scale = Math.sqrt(Math.max(p.baseLuminosity, 1e-9));
   if (distance > rules.planets.ejectAU * scale) {
@@ -438,24 +503,30 @@ export function movePlanet(world: World, rules: Rules, p: Planet, distance: numb
       Math.abs(Math.log(distance / q.distance)) < rules.planets.collisionGap,
   );
   if (target) {
-    if (p.cls === 'rocky' && target.cls === 'rocky') {
-      target.moons++;
-      rememberPlanet(target, { year: world.year, kind: 'moon' });
-      destroyPlanet(world, p, 'collision', host?.x, host?.y);
-      emit(world, {
-        type: 'moon_formed',
-        id: target.id,
-        hostId: target.hostId,
-        moons: target.moons,
-        x: host?.x,
-        y: host?.y,
-      });
-      return 'moon';
-    }
-    const [big, small] = target.cls === 'giant' || p.cls !== 'giant' ? [target, p] : [p, target];
-    if (big === p) p.distance = target.distance;
-    destroyPlanet(world, small, 'collision', host?.x, host?.y);
-    return 'merged';
+    if (inImpact(world, target)) return 'busy';
+    const impact: Impact = {
+      id: world.nextImpactId++,
+      hostId: p.hostId,
+      strikerId: p.id,
+      targetId: target.id,
+      fromDistance: p.distance,
+      toDistance: target.distance,
+      targetAngle: target.angle,
+      force: impactForce(p.distance, target.distance),
+      seconds: 0,
+      outcome: null,
+    };
+    world.impacts.push(impact);
+    emit(world, {
+      type: 'planet_launched',
+      id: p.id,
+      targetId: target.id,
+      hostId: p.hostId,
+      force: impact.force,
+      x: host?.x,
+      y: host?.y,
+    });
+    return 'impact';
   }
   p.distance = Math.max(distance, 1e-3);
   rememberPlanet(p, { year: world.year, kind: 'orbit', value: p.distance });

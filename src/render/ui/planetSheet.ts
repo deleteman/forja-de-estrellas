@@ -16,6 +16,15 @@ import { THEME, fitLabel, type UiFrame } from './widgets';
 const LINE = 7;
 const BAR_W = 70;
 
+/** Lo que cuenta el historial de cada resultado de choque. */
+const IMPACT_TEXT: Record<string, string> = {
+  moon: 'choque: gana una luna',
+  merge: 'se une con otro planeta',
+  water: 'le cae una bola de nieve',
+  rings: 'gana anillos',
+  swallow: 'se traga un planeta',
+};
+
 /** Una línea del historial en palabras. */
 export function historyText(h: PlanetHistory): string {
   const label = (t: unknown) => planetLook(String(t)).label.toLowerCase();
@@ -40,6 +49,8 @@ export function historyText(h: PlanetHistory): string {
       return h.value === 'natural' ? 'aparece la vida' : 'le siembran vida';
     case 'extinct':
       return 'se extingue la vida';
+    case 'impact':
+      return IMPACT_TEXT[String(h.value)] ?? 'sufre un choque';
   }
 }
 
@@ -144,7 +155,7 @@ export function drawPlanetSheet(
   row(ctx, tx, y + 9, 'Dist.', formatAU(planet.distance));
   row(ctx, tx, y + 18, 'Temp.', formatTemp(tempK));
   drawText(ctx, temperate ? 'templado' : '', tx + 24 + 44, y + 18, '#7aff9a');
-  row(ctx, tx, y + 27, 'Lunas', String(planet.moons));
+  row(ctx, tx, y + 27, 'Lunas', `${planet.moons}${planet.rings ? ' + anillos' : ''}`);
   if (planet.radioactive) drawIcon(ctx, 'radiation', SHEET.x + SHEET.w - 14, y + 26, '#ffe04a');
   row(ctx, tx, y + 36, 'Vida', lifeText.value);
   if (lifeText.civ) row(ctx, tx, y + 45, 'Civ.', lifeText.civ);

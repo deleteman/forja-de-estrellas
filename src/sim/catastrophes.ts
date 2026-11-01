@@ -55,7 +55,15 @@ const gammaRayBurst: Catastrophe = {
   outcome: () => 'kill',
 };
 
-export const CATASTROPHES: Catastrophe[] = [nearbySupernova, flare, gammaRayBurst];
+/** Choque de planetas que deja fundido al que recibe (océano de magma): no queda nada vivo. */
+const planetImpact: Catastrophe = {
+  id: 'impact',
+  matches: (e) => e.type === 'planet_impact' && e.molten === true,
+  reaches: (e, planet) => planet.id === e.targetId,
+  outcome: () => 'kill',
+};
+
+export const CATASTROPHES: Catastrophe[] = [nearbySupernova, flare, gammaRayBurst, planetImpact];
 
 /** La catástrofe de ese evento, si es una. */
 export function catastropheFor(event: SimEvent, rules: Rules): Catastrophe | undefined {

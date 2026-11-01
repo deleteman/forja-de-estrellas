@@ -6,7 +6,7 @@ import { createStar, type Body, type StarSpec } from './bodies';
 import { JOURNAL_LIMIT, type SimEvent } from './events';
 import { createGas, type GasGrid } from './gas';
 import type { Civ } from './civ';
-import type { Disk, Planet } from './planets';
+import type { Belt, Disk, Impact, Planet } from './planets';
 import type { RngState } from './rng';
 
 /** Cuándo y cómo se forjó por primera vez un elemento. */
@@ -53,6 +53,11 @@ export interface World {
   lifeSeq: number;
   /** Ya se confirmó una vez borrar una civilización interestelar (solo se pregunta una vez). */
   apocalypseAsked: boolean;
+  /** Choques entre planetas en curso y cinturones de asteroides que dejaron. */
+  impacts: Impact[];
+  nextImpactId: number;
+  belts: Belt[];
+  nextBeltId: number;
 }
 
 /** Algo que pasará en un año concreto (p. ej. rayos cósmicos 100 millones de años después). */
@@ -87,6 +92,10 @@ export function createWorld(rules: Rules, seed = 1): World {
     nextSeq: 1,
     lifeSeq: 0,
     apocalypseAsked: false,
+    impacts: [],
+    nextImpactId: 1,
+    belts: [],
+    nextBeltId: 1,
   };
   // Hidrógeno y helio están desde el principio (sin evento: no es un descubrimiento).
   for (const e of ELEMENTS) {

@@ -171,11 +171,16 @@ export interface PlanetFacts {
   baseLuminosity: number;
   /** Escalones de Calentar (+) y enfriar (−). */
   heat: number;
+  /** Kelvin de más por un océano de magma tras un choque (0 si no lo hay). */
+  impactHeatK?: number;
   bars: Bars;
 }
 
 /** Temperatura media del planeta en kelvin, con los escalones de calor. */
 export function planetTemp(f: PlanetFacts, rules: Rules): number {
-  const t = equilibriumTemp(f.luminosity, f.distanceAU, rules) + f.heat * rules.planets.heatStepK;
+  const t =
+    equilibriumTemp(f.luminosity, f.distanceAU, rules) +
+    f.heat * rules.planets.heatStepK +
+    (f.impactHeatK ?? 0);
   return Math.max(0, t);
 }

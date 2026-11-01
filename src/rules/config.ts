@@ -78,8 +78,30 @@ export interface PlanetRules {
    * con que nació la estrella) se evaporan; los de más lejos salen despedidos.
    */
   supernovaVaporizeAU: number;
+  /** Choques entre planetas (se ven: viaje, impacto y desenlace). */
+  impacts: ImpactRules;
   /** Vueltas por segundo de la órbita más interior en la vista de sistema. */
   orbitSpeed: number;
+}
+
+/**
+ * Choques entre planetas. La fuerza del golpe es |ln(distancia nueva / distancia vieja)|: cuanto
+ * más lejos se lanza un planeta, más fuerte llega.
+ */
+export interface ImpactRules {
+  /** Segundos reales del viaje hasta el impacto y del desenlace que se ve después. */
+  travelSeconds: number;
+  aftermathSeconds: number;
+  /** Fuerza hasta la que el golpe es suave, y desde la que es brutal (entre medias, medio). */
+  softMax: number;
+  brutalMin: number;
+  /** Una bola de nieve que choca con un rocoso le da el agua de tantos cometas. */
+  waterComets: number;
+  /** Kelvin que suma un océano de magma y millones de años que tarda en enfriarse del todo. */
+  magmaK: number;
+  magmaMy: number;
+  /** Parte de las barras del planeta tragado que se suma al gigante. */
+  swallowShare: number;
 }
 
 /** Elementos que aparecen tarde: rayos cósmicos, desintegración y efímeros. */

@@ -162,7 +162,18 @@ Una estrella tiene planetas solo si nació de gas con metalicidad de al menos el
 
 **Ficha del planeta.** Nombre (editable), tipo, distancia a la estrella, temperatura media, composición en cinco barras (hierro, roca, agua, gases, carbono), lista de elementos presentes, si tiene vida y en qué etapa, e historial («deshelado en el año 4.100 millones»).
 
-**Lo que el dios puede hacerle a un planeta.** Empujarlo a otra órbita o expulsarlo del sistema (planeta errante), chocarlo con otro (si ambos son rocosos y el choque es lateral, queda una luna), lanzarle un cometa de agua (sube la barra de agua) o un asteroide de un elemento concreto, y tirarlo al agujero negro más cercano. Las órbitas son circulares y estables por diseño: los planetas no se calculan con gravedad real, giran alrededor de su estrella a velocidad fija, lo que mantiene la simulación barata y evita que el sistema se desmonte solo.
+**Lo que el dios puede hacerle a un planeta.** Empujarlo a otra órbita o expulsarlo del sistema (planeta errante), chocarlo con otro (si ambos son rocosos y el choque es lateral, queda una luna), lanzarle un cometa de agua (sube la barra de agua) o un asteroide de un elemento concreto, y tirarlo al agujero negro más cercano. Los choques se ven: el planeta lanzado viaja hasta el otro, hay un destello y luego el desenlace, y lo que sale depende de los dos planetas y de la fuerza del golpe (cuanto más lejos se lanza, más fuerte llega):
+
+| Choque | Golpe | Resultado |
+| --- | --- | --- |
+| Rocoso con rocoso | Suave | Se juntan en un planeta más grande |
+| Rocoso con rocoso | Medio | Sale una luna y el planeta queda fundido (océano de magma) unos millones de años: nada sobrevive |
+| Rocoso con rocoso | Brutal | Se rompen los dos y queda un cinturón de asteroides |
+| Bola de nieve con rocoso | Suave o medio | El rocoso gana el agua de varios cometas |
+| Rocoso contra gigante | Brutal | El rocoso se rompe y el gigante gana anillos |
+| Cualquier otro con un gigante | — | El gigante se lo traga y gana sus metales |
+
+Las órbitas son circulares y estables por diseño: los planetas no se calculan con gravedad real, giran alrededor de su estrella a velocidad fija, lo que mantiene la simulación barata y evita que el sistema se desmonte solo.
 
 ## 7. Vida y civilizaciones
 

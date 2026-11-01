@@ -5,6 +5,7 @@ import type { Rules } from './rules/config';
 import { AchievementTracker, type AchievementDef, type Unlock } from './achievements/tracker';
 import { currentRadius, type Body } from './sim/bodies';
 import { countOf } from './sim/counts';
+import { advanceImpacts } from './sim/impacts';
 import { EventBus, type SimEvent } from './sim/events';
 import { lifeStatus } from './sim/life';
 import { findPlanet, namePlanet, type Planet } from './sim/planets';
@@ -196,6 +197,8 @@ export class Game {
     if (!this.time.paused) this.orbitClock += dtSec;
     const seconds = plan.steps > 0 ? dtSec / plan.steps : 0;
     for (let i = 0; i < plan.steps; i++) step(this.world, this.rules, plan.yearsPerStep, seconds);
+    // Los choques de planetas se ven en tiempo real, también en pausa.
+    advanceImpacts(this.world, this.rules, dtSec);
     if (!plan.stopped) this.realSpeed.tick(dtMs, plan.steps * plan.yearsPerStep);
 
     for (const e of drainEvents(this.world)) this.bus.publish(e);

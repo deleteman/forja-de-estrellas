@@ -5,10 +5,10 @@ import type { TrackerState } from '../achievements/tracker';
 import type { Body } from '../sim/bodies';
 import type { Civ } from '../sim/civ';
 import { createGas, markActive } from '../sim/gas';
-import type { Disk, Planet } from '../sim/planets';
+import type { Belt, Disk, Impact, Planet } from '../sim/planets';
 import type { LateEvent, World } from '../sim/state';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface SaveData {
   version: number;
@@ -42,6 +42,10 @@ interface SavedWorld {
   nextSeq: number;
   lifeSeq: number;
   apocalypseAsked: boolean;
+  impacts: Impact[];
+  nextImpactId: number;
+  belts: Belt[];
+  nextBeltId: number;
 }
 
 type RawSave = Record<string, unknown>;
@@ -94,6 +98,17 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
     });
     world.apocalypseAsked = false;
     return { ...old, version: 4, world };
+  },
+  // 4 → 5: choques de planetas que se ven, cinturones de asteroides, anillos y océanos de magma.
+  4: (old) => {
+    const world = { ...(old.world as RawSave) };
+    const planets = (world.planets as RawSave[] | undefined) ?? [];
+    world.planets = planets.map((p) => ({ ...p, rings: false, moltenSince: null, impactHeatK: 0 }));
+    world.impacts = [];
+    world.nextImpactId = 1;
+    world.belts = [];
+    world.nextBeltId = 1;
+    return { ...old, version: 5, world };
   },
 };
 
@@ -152,6 +167,10 @@ export function serialize(
       nextSeq: world.nextSeq,
       lifeSeq: world.lifeSeq,
       apocalypseAsked: world.apocalypseAsked,
+      impacts: world.impacts,
+      nextImpactId: world.nextImpactId,
+      belts: world.belts,
+      nextBeltId: world.nextBeltId,
     },
     tracker,
     speedIndex,
@@ -212,6 +231,10 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       nextSeq: w.nextSeq ?? 1,
       lifeSeq: w.lifeSeq ?? 0,
       apocalypseAsked: w.apocalypseAsked ?? false,
+      impacts: w.impacts ?? [],
+      nextImpactId: w.nextImpactId ?? 1,
+      belts: w.belts ?? [],
+      nextBeltId: w.nextBeltId ?? 1,
     };
     if (!Array.isArray(world.bodies) || typeof world.year !== 'number') return null;
     return {

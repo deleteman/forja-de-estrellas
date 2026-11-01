@@ -1,0 +1,177 @@
+// Lo que se ve de los choques entre planetas en la vista de sistema: el viaje del planeta lanzado,
+// el destello del impacto y el desenlace de cada resultado; y lo que queda para siempre: los
+// cinturones de asteroides y los anillos. Solo dibuja: la simulación está en sim/impacts.ts.
+import type { Rules } from '../rules/config';
+import { impactProgress } from '../sim/impacts';
+import { findPlanet, type Belt, type Impact, type Planet } from '../sim/planets';
+import type { World } from '../sim/state';
+import { drawPlanet, planetRadiusPx } from './planetLook';
+import { planetAngle, planetPosition, radiusForDistance, type SystemFrame } from './systemGeometry';
+
+const BELT_DOTS = 90;
+const RING_DOTS = 28;
+
+/** Lo mínimo para situar algo en una órbita (un planeta o lo que queda de él). */
+function orbitPoint(distance: number, angle: number): Planet {
+  return { distance, angle } as Planet;
+}
+
+/** Ángulo intermedio por el camino corto. */
+function lerpAngle(a: number, b: number, k: number): number {
+  const d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  return a + d * k;
+}
+
+function dot(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+}
+
+/** ¿Este planeta va de camino a chocar? (se dibuja en su viaje, no en su órbita). */
+export function isTravelling(world: World, p: Planet): boolean {
+  return world.impacts.some((i) => i.outcome === null && i.strikerId === p.id);
+}
+
+/** Cinturón de asteroides: puntitos repartidos por su órbita, que giran despacio. */
+export function drawBelts(
+  ctx: CanvasRenderingContext2D,
+  belts: Belt[],
+  orbitClock: number,
+  f: SystemFrame,
+  rules: Rules,
+): void {
+  for (const b of belts) {
+    const r = radiusForDistance(b.distance, f, rules);
+    const spin = planetAngle(orbitPoint(b.distance, 0), orbitClock, f, rules);
+    const metal = b.bars.iron > b.bars.rock;
+    for (let i = 0; i < BELT_DOTS; i++) {
+      const a = (i / BELT_DOTS) * Math.PI * 2 + spin + ((i * 13) % 7) * 0.01;
+      const rr = r + (((i * 37) % 5) - 2) * 0.8;
+      dot(
+        ctx,
+        f.cx + Math.cos(a) * rr,
+        f.cy + Math.sin(a) * rr,
+        i % 3 ? (metal ? '#a8acb8' : '#8a7458') : '#c8b090',
+      );
+    }
+  }
+}
+
+/** Anillos de un gigante: una elipse de puntos (la mitad de detrás no tapa al planeta). */
+export function drawRings(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  r: number,
+  grow = 1,
+): void {
+  const rx = (r + 4) * grow;
+  const ry = rx * 0.35;
+  for (let i = 0; i < RING_DOTS; i++) {
+    const a = (i / RING_DOTS) * Math.PI * 2;
+    const x = sx + Math.cos(a) * rx;
+    const y = sy + Math.sin(a) * ry;
+    if (Math.sin(a) < 0 && Math.abs(x - sx) < r) continue;
+    dot(ctx, x, y, i % 2 ? '#d8c8a0' : '#a89878');
+  }
+}
+
+/** Partículas en círculo alrededor de un punto. */
+function swirl(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  n: number,
+  spin: number,
+  colors: readonly string[],
+): void {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + spin;
+    dot(ctx, x + Math.cos(a) * radius, y + Math.sin(a) * radius, colors[i % colors.length]!);
+  }
+}
+
+/** Un choque: viaje, destello y desenlace según el resultado. */
+export function drawImpact(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  impact: Impact,
+  orbitClock: number,
+  clock: number,
+  f: SystemFrame,
+  rules: Rules,
+): void {
+  const { travel, aftermath } = impactProgress(impact, rules);
+  const target = findPlanet(world, impact.targetId);
+  const targetPoint = target ?? orbitPoint(impact.toDistance, impact.targetAngle);
+  const [tx, ty] = planetPosition(targetPoint, orbitClock, f, rules);
+  const tr = target ? planetRadiusPx(target) : 2;
+
+  if (aftermath === null) {
+    // El viaje: acelera hacia el otro planeta, dejando una estela.
+    const striker = findPlanet(world, impact.strikerId);
+    if (!striker) return;
+    const a0 = planetAngle(orbitPoint(impact.fromDistance, striker.angle), orbitClock, f, rules);
+    const a1 = Math.atan2(ty - f.cy, tx - f.cx);
+    const r0 = radiusForDistance(impact.fromDistance, f, rules);
+    const r1 = Math.hypot(tx - f.cx, ty - f.cy);
+    const at = (k: number): [number, number] => {
+      const a = lerpAngle(a0, a1, k);
+      const r = r0 + (r1 - r0) * k;
+      return [f.cx + Math.cos(a) * r, f.cy + Math.sin(a) * r];
+    };
+    const k = travel * travel;
+    for (let i = 1; i <= 6; i++) {
+      const [x, y] = at(Math.max(0, k - i * 0.04));
+      ctx.globalAlpha = 0.6 - i * 0.08;
+      dot(ctx, x, y, '#ffd65a');
+    }
+    ctx.globalAlpha = 1;
+    const [sx, sy] = at(k);
+    drawPlanet(ctx, striker, sx, sy, planetRadiusPx(striker), clock);
+    return;
+  }
+
+  // El destello del impacto, común a todos.
+  if (aftermath < 0.25) {
+    const k = aftermath / 0.25;
+    ctx.globalAlpha = 1 - k;
+    swirl(ctx, tx, ty, tr + 2 + k * 12, 24, 0, ['#ffffff', '#ffd65a']);
+    ctx.globalAlpha = 1;
+  }
+  const fade = 1 - aftermath;
+  ctx.globalAlpha = Math.max(0, fade);
+  switch (impact.outcome) {
+    case 'moon':
+      // Los escombros giran y se van juntando en la luna.
+      swirl(ctx, tx, ty, tr + 2 + 10 * fade, 14, clock * 4, ['#d0d0d0', '#8a7458', '#ff7a4a']);
+      break;
+    case 'merge':
+      swirl(ctx, tx, ty, tr + 1 + 3 * fade, 18, clock * 2, ['#ffffff', '#ffb060']);
+      break;
+    case 'belt': {
+      // Los pedazos salen disparados a lo largo de la órbita.
+      const a = Math.atan2(ty - f.cy, tx - f.cx);
+      const r = Math.hypot(tx - f.cx, ty - f.cy);
+      for (let i = 0; i < 30; i++) {
+        const spread = (i / 30 - 0.5) * aftermath * Math.PI * 1.6;
+        const rr = r + (((i * 7) % 5) - 2) * 1.5 * aftermath;
+        dot(ctx, f.cx + Math.cos(a + spread) * rr, f.cy + Math.sin(a + spread) * rr, '#c8b090');
+      }
+      break;
+    }
+    case 'water':
+      // El hielo cae sobre el planeta.
+      swirl(ctx, tx, ty, tr + 12 * fade, 12, -clock * 3, ['#7ab8ff', '#cfe8ff']);
+      break;
+    case 'rings':
+      ctx.globalAlpha = 1;
+      if (target) drawRings(ctx, tx, ty, tr, 0.4 + 0.6 * aftermath);
+      break;
+    case 'swallow':
+      swirl(ctx, tx, ty, tr + 2 + 4 * aftermath, 20, 0, ['#ffd65a', '#ff8a4a']);
+      break;
+  }
+  ctx.globalAlpha = 1;
+}

@@ -305,6 +305,8 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 - [ ] E · Personalidad de civilización (pacífica, expansiva, científica) que sesga la probabilidad de alianza, el ritmo de expansión y la frecuencia de `lab_element`.
 - [ ] M · Mini mapa pixel del planeta en la ficha (ruido simple coloreado por tipo), con el tinte verde, las luces, el humo y los satélites de la tarea de render. Viene de la fase 3 y pasa a M aquí porque esa tarea de render lo necesita.
 - [ ] E · Planetas errantes que cruzan la región y pueden ser capturados por otra estrella (viene de la fase 3; hoy un planeta expulsado desaparece, también los que lanza la supernova de su estrella).
+- [x] M · Choques de planetas que se ven (pedido del diseñador): viaje, impacto y desenlace en segundos reales, también en pausa. Resultado según los dos tipos y la fuerza del golpe (cuánto se lanza): luna con océano de magma, fusión, cinturón de asteroides, agua por impacto, anillos y el gigante que se traga al otro. Tabla de combos en src/rules/planetImpacts.ts, efectos en src/sim/impacts.ts, logros Cinturón, Saturno, Agua del cielo y Gran fusión.
+- [ ] E · Más resultados de choques de planetas, para el futuro: despojo de hierro (un golpe fuerte arranca la roca y deja un planeta de hierro, como se cree que le pasó a Mercurio); fusión de gigantes (un gigante mayor y, si pasa de cierto tamaño, una enana marrón compañera, con logro oculto); expulsión (un golpe rasante muy fuerte lanza fuera al pequeño; espera a los planetas errantes); escombros con vida (los restos de un planeta con vida llevan microbios a otro habitable del sistema; espera a la panspermia). Cada uno es una entrada en IMPACT_COMBOS y un efecto en IMPACT_OUTCOMES.
 
 **Tareas del diseñador**
 
