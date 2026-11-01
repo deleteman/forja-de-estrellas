@@ -2,7 +2,7 @@ import './style.css';
 import { rules } from './rules/config';
 import { Game } from './game';
 import { createScreen } from './render/screen';
-import { tryLockLandscape } from './input/orientation';
+import { tryFullscreen, tryLockLandscape } from './input/orientation';
 
 const app = document.getElementById('app');
 if (!app) throw new Error('Falta el elemento #app');
@@ -28,7 +28,14 @@ document.addEventListener('visibilitychange', () => {
 });
 
 tryLockLandscape();
-window.addEventListener('pointerdown', tryLockLandscape, { once: true });
+window.addEventListener(
+  'pointerdown',
+  () => {
+    tryFullscreen();
+    tryLockLandscape();
+  },
+  { once: true },
+);
 
 // Acceso desde la consola del navegador para depurar.
 (window as unknown as { game: Game }).game = game;

@@ -1,7 +1,44 @@
-// Canvas de baja resolución (384 × 256) escalado para llenar la pantalla sin deformarse.
+// Canvas de baja resolución escalado para llenar la pantalla sin deformarse. La altura lógica es
+// 256 y el ancho se estira con la pantalla (de 384 a MAX_W): en un móvil apaisado alargado el
+// juego ocupa todo el ancho en vez de dejar bandas negras. Si la pantalla es más cuadrada que 3:2,
+// crece la altura. VIEW_W y VIEW_H cambian al girar o redimensionar (los importadores ven siempre
+// el valor actual), así que la interfaz se coloca respecto a ellos en cada fotograma.
 
-export const VIEW_W = 384;
-export const VIEW_H = 256;
+export const BASE_W = 384;
+export const BASE_H = 256;
+export const MAX_W = 640;
+export const MAX_H = 384;
+
+export let VIEW_W = BASE_W;
+export let VIEW_H = BASE_H;
+
+/** Resolución lógica para una pantalla de viewW × viewH píxeles CSS. */
+export function logicalSize(viewW: number, viewH: number): { w: number; h: number } {
+  if (!(viewW > 0) || !(viewH > 0)) return { w: BASE_W, h: BASE_H };
+  const aspect = viewW / viewH;
+  if (aspect >= BASE_W / BASE_H) {
+    return { w: Math.min(MAX_W, Math.round(BASE_H * aspect)), h: BASE_H };
+  }
+  return { w: BASE_W, h: Math.min(MAX_H, Math.round(BASE_W / aspect)) };
+}
+
+type ResizeListener = (w: number, h: number) => void;
+const listeners = new Set<ResizeListener>();
+
+/** Avisa cuando cambia la resolución lógica (la cámara se reencuadra). */
+export function onViewResize(fn: ResizeListener): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+/** Cambia la resolución lógica. Devuelve si ha cambiado. */
+export function setViewSize(w: number, h: number): boolean {
+  if (w === VIEW_W && h === VIEW_H) return false;
+  VIEW_W = w;
+  VIEW_H = h;
+  for (const fn of listeners) fn(w, h);
+  return true;
+}
 
 export interface Fit {
   width: number;
@@ -14,8 +51,8 @@ export interface Fit {
 /** Tamaño y posición CSS del canvas para que quepa entero en la ventana, centrado. */
 export function fitToViewport(viewW: number, viewH: number, w = VIEW_W, h = VIEW_H): Fit {
   const scale = Math.max(0, Math.min(viewW / w, viewH / h));
-  const width = Math.floor(w * scale);
-  const height = Math.floor(h * scale);
+  const width = Math.round(w * scale);
+  const height = Math.round(h * scale);
   return {
     width,
     height,
@@ -40,7 +77,17 @@ export function createScreen(parent: HTMLElement): {
   ctx.imageSmoothingEnabled = false;
 
   const resize = () => {
-    const fit = fitToViewport(window.innerWidth, window.innerHeight);
+    // El contenedor ya descuenta la muesca y las esquinas redondeadas (safe-area en el CSS).
+    const availW = parent.clientWidth || window.innerWidth;
+    const availH = parent.clientHeight || window.innerHeight;
+    const size = logicalSize(availW, availH);
+    setViewSize(size.w, size.h);
+    if (canvas.width !== VIEW_W || canvas.height !== VIEW_H) {
+      canvas.width = VIEW_W;
+      canvas.height = VIEW_H;
+      ctx.imageSmoothingEnabled = false;
+    }
+    const fit = fitToViewport(availW, availH);
     canvas.style.width = `${fit.width}px`;
     canvas.style.height = `${fit.height}px`;
     canvas.style.left = `${fit.left}px`;
@@ -48,6 +95,7 @@ export function createScreen(parent: HTMLElement): {
   };
   resize();
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 100));
   window.visualViewport?.addEventListener('resize', resize);
 
   return { canvas, ctx };

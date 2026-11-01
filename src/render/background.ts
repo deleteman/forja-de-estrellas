@@ -10,8 +10,11 @@ interface FarStar {
   base: number;
 }
 
-const COUNT = 140;
 const PARALLAX = 0.3;
+/** Las estrellas se reparten en un campo fijo que se repite, más grande que cualquier pantalla. */
+const FIELD_W = 1024;
+const FIELD_H = 768;
+const COUNT = 360;
 
 export class Background {
   private readonly stars: FarStar[] = [];
@@ -24,8 +27,8 @@ export class Background {
     };
     for (let i = 0; i < COUNT; i++) {
       this.stars.push({
-        x: rnd() * VIEW_W * 2,
-        y: rnd() * VIEW_H * 2,
+        x: rnd() * FIELD_W,
+        y: rnd() * FIELD_H,
         phase: rnd() * Math.PI * 2,
         speed: 0.5 + rnd() * 1.5,
         base: 40 + rnd() * 70,
@@ -39,8 +42,8 @@ export class Background {
     const ox = camera.x * camera.cellPx * PARALLAX;
     const oy = camera.y * camera.cellPx * PARALLAX;
     for (const st of this.stars) {
-      const x = Math.round((((st.x - ox) % (VIEW_W * 2)) + VIEW_W * 2) % (VIEW_W * 2));
-      const y = Math.round((((st.y - oy) % (VIEW_H * 2)) + VIEW_H * 2) % (VIEW_H * 2));
+      const x = Math.round((((st.x - ox) % FIELD_W) + FIELD_W) % FIELD_W);
+      const y = Math.round((((st.y - oy) % FIELD_H) + FIELD_H) % FIELD_H);
       if (x >= VIEW_W || y >= VIEW_H) continue;
       const v = Math.round(st.base * (0.75 + 0.25 * Math.sin(timeSec * st.speed + st.phase)));
       ctx.fillStyle = `rgb(${v},${v},${Math.min(255, v + 30)})`;

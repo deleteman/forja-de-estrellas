@@ -18,6 +18,15 @@ export class Camera {
     this.clamp();
   }
 
+  /**
+   * Zoom mínimo: el que hace que el mapa cubra toda la pantalla (nunca menos de MIN_ZOOM). En una
+   * pantalla más alargada que el mapa, el mapa llena el ancho y lo que sobra arriba o abajo se ve
+   * arrastrando.
+   */
+  get minZoom(): number {
+    return Math.max(MIN_ZOOM, VIEW_W / (this.cols * CELL_PX), VIEW_H / (this.rows * CELL_PX));
+  }
+
   /** Píxeles de pantalla por celda. */
   get cellPx(): number {
     return CELL_PX * this.zoom;
@@ -41,7 +50,7 @@ export class Camera {
   /** Cambia el zoom dejando quieto el punto de pantalla (sx, sy). */
   zoomAt(sx: number, sy: number, zoom: number): void {
     const [wx, wy] = this.toWorld(sx, sy);
-    this.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+    this.zoom = Math.min(Math.max(MAX_ZOOM, this.minZoom), Math.max(this.minZoom, zoom));
     this.x = wx - sx / this.cellPx;
     this.y = wy - sy / this.cellPx;
     this.clamp();
@@ -49,6 +58,14 @@ export class Camera {
 
   /** Mantiene el mapa cubriendo toda la pantalla (o centrado si cabe entero). */
   clamp(): void {
+    if (this.zoom < this.minZoom) {
+      // La pantalla ha crecido: se acerca lo justo para seguir cubriéndola, sin mover el centro.
+      const cx = this.x + VIEW_W / this.cellPx / 2;
+      const cy = this.y + VIEW_H / this.cellPx / 2;
+      this.zoom = this.minZoom;
+      this.x = cx - VIEW_W / this.cellPx / 2;
+      this.y = cy - VIEW_H / this.cellPx / 2;
+    }
     const viewW = VIEW_W / this.cellPx;
     const viewH = VIEW_H / this.cellPx;
     this.x = viewW >= this.cols ? (this.cols - viewW) / 2 : clamp(this.x, 0, this.cols - viewW);

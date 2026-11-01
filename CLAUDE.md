@@ -31,8 +31,11 @@ y el plan por fases en docs/PLAN.md. Lee la sección del GDD que toque antes de 
 npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   npm run build
 
 ## Notas del proyecto
-- Resolución lógica 384 × 256 (src/render/screen.ts); el texto se dibuja con la fuente pixel 3×5
-  de src/render/font.ts.
+- Resolución lógica: altura 256 y ancho que sigue a la pantalla, de 384 a 640 (src/render/screen.ts;
+  más alta si la pantalla es más cuadrada que 3:2). `VIEW_W`/`VIEW_H` cambian en caliente: la
+  interfaz se coloca respecto a ellos en cada fotograma, nunca en constantes calculadas al cargar.
+  La cámara nunca deja ver fuera del mapa (`minZoom`). El texto usa la fuente pixel 3×5 de
+  src/render/font.ts.
 - Tiempo (src/sim/time.ts): a ×1, stepsPerSecond pasos de stepYears años. Más velocidad = más
   pasos por fotograma hasta maxStepsPerFrame; por encima, cada paso cubre más años.
   `step(world, rules, years, seconds)` mueve cuerpos y gas un paso y envejece `years`;

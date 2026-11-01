@@ -30,7 +30,8 @@ export default defineConfig({
         description:
           'Eres el dios de un rincón vacío de la galaxia. El oro lo tienes que fabricar tú.',
         lang: 'es',
-        display: 'standalone',
+        // Sin barras del sistema; donde no exista (iPhone), se comporta como standalone.
+        display: 'fullscreen',
         orientation: 'landscape',
         background_color: '#000000',
         theme_color: '#000000',

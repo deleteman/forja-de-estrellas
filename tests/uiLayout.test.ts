@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORIES, POWERS, powersIn } from '../src/input/powers/registry';
 import { measureText } from '../src/render/font';
 import { VIEW_H, VIEW_W } from '../src/render/screen';
-import { PICKER_PER_PAGE, pickerPages, pickerTile } from '../src/render/screens/elementPicker';
-import { SHEET, SHEET_MAX_H, powerBarLayout } from '../src/render/ui/hud';
+import { pickerPages, pickerPerPage, pickerTile } from '../src/render/screens/elementPicker';
+import { SHEET, powerBarLayout, sheetMaxH } from '../src/render/ui/hud';
 import { planetSheetFit } from '../src/render/ui/planetSheet';
 import { LABEL_PAD, MIN_BUTTON, fitLabel, type Rect } from '../src/render/ui/widgets';
 
@@ -90,13 +90,13 @@ describe('textos de botón', () => {
 
 describe('fichas', () => {
   it('no bajan hasta la barra de poderes', () => {
-    expect(SHEET.y + SHEET_MAX_H).toBeLessThanOrEqual(VIEW_H - MIN_BUTTON - 2);
+    expect(SHEET.y + sheetMaxH()).toBeLessThanOrEqual(VIEW_H - MIN_BUTTON - 2);
     expect(SHEET.x + SHEET.w).toBeLessThanOrEqual(VIEW_W - MIN_BUTTON - 2);
   });
 
   it('la ficha de planeta más cargada cabe (recortando historia antes que elementos)', () => {
-    const fit = planetSheetFit(6, 2, 5, 6, SHEET_MAX_H);
-    expect(fit.h).toBeLessThanOrEqual(SHEET_MAX_H);
+    const fit = planetSheetFit(6, 2, 5, 6, sheetMaxH());
+    expect(fit.h).toBeLessThanOrEqual(sheetMaxH());
     expect(fit.elements).toBeGreaterThanOrEqual(1);
     const roomy = planetSheetFit(5, 0, 1, 2, 999);
     expect(roomy).toMatchObject({ elements: 1, history: 2 });
@@ -105,12 +105,12 @@ describe('fichas', () => {
 
 describe('selector de elementos', () => {
   it('todas las casillas de una página están dentro de la pantalla', () => {
-    for (let i = 0; i < PICKER_PER_PAGE; i++) expect(inside(pickerTile(i)), String(i)).toBe(true);
+    for (let i = 0; i < pickerPerPage(); i++) expect(inside(pickerTile(i)), String(i)).toBe(true);
   });
 
   it('con los 118 elementos hay páginas suficientes para llegar a todos', () => {
-    expect(pickerPages(118) * PICKER_PER_PAGE).toBeGreaterThanOrEqual(118);
-    expect(pickerPages(66)).toBe(Math.ceil(66 / PICKER_PER_PAGE));
+    expect(pickerPages(118) * pickerPerPage()).toBeGreaterThanOrEqual(118);
+    expect(pickerPages(66)).toBe(Math.ceil(66 / pickerPerPage()));
     expect(pickerPages(0)).toBe(1);
   });
 });

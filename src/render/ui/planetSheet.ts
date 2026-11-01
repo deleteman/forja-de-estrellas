@@ -10,7 +10,7 @@ import { drawText, wrapText } from '../font';
 import { formatAU, formatTemp, formatYear } from '../format';
 import { barLook, planetLook } from '../planetLook';
 import { drawIcon } from './icons';
-import { row, sheetFrame, SHEET, SHEET_MAX_H } from './hud';
+import { row, sheetFrame, sheetMaxH, SHEET } from './hud';
 import { THEME, fitLabel, type UiFrame } from './widgets';
 
 const LINE = 7;
@@ -119,7 +119,7 @@ export function drawPlanetSheet(
     stuckLines.length,
     allElementLines.length,
     allHistoryLines.length,
-    SHEET_MAX_H,
+    sheetMaxH(),
   );
   const elementLines = allElementLines.slice(0, fit.elements);
   if (allElementLines.length > fit.elements && elementLines.length > 0) {

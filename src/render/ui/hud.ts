@@ -177,10 +177,19 @@ export function drawSideButtons(
   });
 }
 
-export const SHEET = { x: VIEW_W - MIN_BUTTON - 4 - 144, y: 46, w: 142 };
+/** Dónde va la ficha: pegada a los botones laterales (que siguen el borde derecho). */
+export const SHEET = {
+  get x(): number {
+    return VIEW_W - MIN_BUTTON - 4 - 144;
+  },
+  y: 46,
+  w: 142,
+};
 
 /** Las fichas no bajan de aquí: debajo está la barra de poderes. */
-export const SHEET_MAX_H = VIEW_H - MIN_BUTTON - 4 - SHEET.y - 2;
+export function sheetMaxH(): number {
+  return VIEW_H - MIN_BUTTON - 4 - SHEET.y - 2;
+}
 
 /** Botón de icono en la cabecera de una ficha (junto a la X). */
 export interface SheetAction {
@@ -199,7 +208,7 @@ export function sheetFrame(
   onClose: () => void,
   extra?: SheetAction,
 ): { x: number; y: number } {
-  const r = { ...SHEET, h: Math.min(h, SHEET_MAX_H) };
+  const r = { ...SHEET, h: Math.min(h, sheetMaxH()) };
   drawPanel(ctx, r);
   ui.panel(r);
   const close = { x: r.x + r.w - MIN_BUTTON, y: r.y, w: MIN_BUTTON, h: 20 };

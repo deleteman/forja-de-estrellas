@@ -16,6 +16,7 @@ import type { Power, PowerCategory, PowerEnv } from './input/powers/types';
 import { PointerInput } from './input/pointer';
 import { Background } from './render/background';
 import { Camera } from './render/camera';
+import { onViewResize } from './render/screen';
 import { Effects } from './render/effects';
 import { RateMeter } from './render/fps';
 import { GasLayer } from './render/gasLayer';
@@ -100,6 +101,8 @@ export class Game {
     this.time = new TimeControl(rules.sim);
     if (loaded) this.time.setSpeed(loaded.speedIndex);
     this.camera = new Camera(rules.map.cols, rules.map.rows);
+    // Al girar o cambiar el tamaño de la pantalla, la cámara se reencuadra.
+    onViewResize(() => this.camera.clamp());
     this.gasLayer = new GasLayer(this.world.gas);
     this.effects = new Effects(rules);
     this.nameDialog = new NameDialog(document.body);

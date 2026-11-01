@@ -17,13 +17,14 @@ const FORGED = sourcesJson.forged as Record<string, string>;
 
 const CELL_W = 20;
 const CELL_H = 19;
-const X0 = Math.round((VIEW_W - 18 * CELL_W) / 2);
+/** Borde izquierdo de la tabla, centrada en la pantalla. */
+const x0 = () => Math.round((VIEW_W - 18 * CELL_W) / 2);
 const Y0 = 34;
 
 function cellRect(z: number) {
   const { row, col } = tablePosition(z);
   const extra = row >= 7 ? 4 : 0;
-  return { x: X0 + col * CELL_W, y: Y0 + row * CELL_H + extra, w: CELL_W - 1, h: CELL_H - 1 };
+  return { x: x0() + col * CELL_W, y: Y0 + row * CELL_H + extra, w: CELL_W - 1, h: CELL_H - 1 };
 }
 
 /** Texto de dónde y cuándo se forjó: «la colisión de Zorlak y Pepinus, año 2.300 millones». */
@@ -73,7 +74,7 @@ export class PeriodicTableScreen {
       drawText(
         ctx,
         mark,
-        X0 + 2 * CELL_W + CELL_W / 2,
+        x0() + 2 * CELL_W + CELL_W / 2,
         Y0 + row * CELL_H + 7,
         THEME.dim,
         1,

@@ -12,22 +12,29 @@ const TILE = 32;
 const GRID_TOP = 40;
 
 /** Casillas por fila y filas por página. */
-export const PICKER_COLS = Math.floor((VIEW_W - 8 + 1) / (TILE + 1));
-export const PICKER_ROWS = Math.floor((VIEW_H - GRID_TOP + 1) / (TILE + 1));
-export const PICKER_PER_PAGE = PICKER_COLS * PICKER_ROWS;
+/** Casillas por fila y filas por página (dependen del tamaño de la pantalla). */
+export function pickerCols(): number {
+  return Math.floor((VIEW_W - 8 + 1) / (TILE + 1));
+}
+export function pickerRows(): number {
+  return Math.floor((VIEW_H - GRID_TOP + 1) / (TILE + 1));
+}
+export function pickerPerPage(): number {
+  return pickerCols() * pickerRows();
+}
 
 /** Casilla del elemento número `i` de su página. */
 export function pickerTile(i: number): Rect {
   return {
-    x: 4 + (i % PICKER_COLS) * (TILE + 1),
-    y: GRID_TOP + Math.floor(i / PICKER_COLS) * (TILE + 1),
+    x: 4 + (i % pickerCols()) * (TILE + 1),
+    y: GRID_TOP + Math.floor(i / pickerCols()) * (TILE + 1),
     w: TILE,
     h: TILE,
   };
 }
 
 export function pickerPages(count: number): number {
-  return Math.max(1, Math.ceil(count / PICKER_PER_PAGE));
+  return Math.max(1, Math.ceil(count / pickerPerPage()));
 }
 
 export class ElementPicker {
@@ -59,7 +66,7 @@ export class ElementPicker {
     const pages = pickerPages(zs.length);
     if (this.wantsSelectedPage) {
       const at = this.selected === null ? -1 : zs.indexOf(this.selected);
-      this.page = at >= 0 ? Math.floor(at / PICKER_PER_PAGE) : 0;
+      this.page = at >= 0 ? Math.floor(at / pickerPerPage()) : 0;
       this.wantsSelectedPage = false;
     }
     this.page = Math.min(Math.max(0, this.page), pages - 1);
@@ -90,7 +97,7 @@ export class ElementPicker {
       });
     }
 
-    zs.slice(this.page * PICKER_PER_PAGE, (this.page + 1) * PICKER_PER_PAGE).forEach((z, i) => {
+    zs.slice(this.page * pickerPerPage(), (this.page + 1) * pickerPerPage()).forEach((z, i) => {
       const el = elementByZ(z);
       if (!el) return;
       const r = pickerTile(i);
