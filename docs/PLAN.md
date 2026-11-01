@@ -507,8 +507,8 @@ El riesgo principal de un proyecto así no es técnico, es que una fase se alarg
 | Un archivo crece sin control | Cualquier archivo pasa de 700 líneas | Dividirlo en esa misma sesión por responsabilidad (un destino de estrella por archivo, un poder por archivo), antes del límite de 1.000 |
 | Claude Code toca `data/` o salta pruebas | Un commit cambia `elements.json` sin que el diseñador lo pidiera, o una prueba aparece desactivada | Las normas están en `CLAUDE.md`; revisar el diff antes de cada commit y revertir lo que no se pidió |
 | La ciencia simplificada genera dudas | Alguien pregunta «¿y esto es verdad?» | La sección 16 del GDD tiene la lista de simplificaciones; añadir ahí cada nueva que se tome |
-| El alcance crece con la lista de deseos | La lista de `docs/DESEOS.md` tiene más de 20 entradas | Elegir tres por fase y no más; el resto es material para una versión 2 que se decide al acabar la fase 7 |
+| El alcance crece con la lista de deseos | La lista de `docs/DESEOS.md` tiene más de 20 entradas | Elegir tres por fase y no más; el resto es material para una versión 2 que se decide al acabar la fase 8 |
 
 **Qué no hacer en la versión 1.** Servidores, cuentas, ranking online y multijugador: los códigos `FE1-` cubren el compartir sin nada de eso. 3D o motor externo: el canvas pixelado es parte del encanto y del rendimiento. Tiendas de aplicaciones: la PWA llega al móvil del diseñador y de sus amigos sin pasar por ellas; Google Play solo si al terminar la fase 7 sigue apeteciendo.
 
-**Después de la fase 7.** Si el juego sigue vivo, la lista de deseos decide la versión 2. Candidatos naturales que el GDD ya deja preparados: personalidades de civilización, panspermia, galería de escenarios, modo foto y un modo historia con una secuencia de retos encadenados que recorra la tabla periódica en orden.
+**Después de la fase 8.** Si el juego sigue vivo, la lista de deseos decide la versión 2. Candidatos naturales que el GDD ya deja preparados: personalidades de civilización, panspermia, galería de escenarios, modo foto y un modo historia con una secuencia de retos encadenados que recorra la tabla periódica en orden.
