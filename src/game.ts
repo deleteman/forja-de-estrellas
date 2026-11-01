@@ -1,5 +1,8 @@
 // Une simulación, entrada, logros, guardado y dibujo. La simulación no sabe nada de lo demás:
 // aquí se le piden pasos y se reparten sus eventos por el bus.
+import { systemViewHost } from './render/screens/systemCompanions';
+import { systemText } from './sim/starSystems';
+import { drawSystems } from './render/systemLayer';
 import achievementsJson from '../data/achievements.json';
 import type { Rules } from './rules/config';
 import { AchievementTracker, type AchievementDef, type Unlock } from './achievements/tracker';
@@ -319,7 +322,8 @@ export class Game {
         // Sin historial (p. ej. en un iframe raro): se sale con el botón Atrás de la vista.
       }
     }
-    this.system.enter(body);
+    // En una pareja cerrada se entra por la mayor: los planetas de las dos son suyos.
+    this.system.enter(systemViewHost(this.world, this.rules, body));
     this.sheet = null;
   }
 
@@ -410,6 +414,7 @@ export class Game {
       this.gasLayer.draw(ctx, camera);
       drawCivs(ctx, camera, world, rules, this.clock);
       drawStars(ctx, camera, world.bodies, rules, this.clock);
+      drawSystems(ctx, camera, world, rules, this.clock);
       drawRegionPlanets(ctx, camera, world, rules, this.orbitClock);
       drawRogues(ctx, camera, world, rules);
       drawEphemerals(ctx, camera, world, rules, this.clock);
@@ -460,6 +465,10 @@ export class Game {
           this.sheet = { kind: 'star', id: host.id };
           this.system.selectedPlanet = null;
         },
+        openStar: (body) => {
+          this.system.enter(systemViewHost(this.world, this.rules, body));
+          this.sheet = null;
+        },
         dropPlanet: (p, d) => this.power.dropPlanet?.(this.env, p, d),
         canDrag: () => !!this.power.dropPlanet && !this.isLocked(this.power),
         close: () => this.closeSystem(),
@@ -495,7 +504,7 @@ export class Game {
 
     if (this.sheet?.kind === 'star') {
       if (selected) {
-        drawStarSheet(ctx, this.ui, selected, rules, {
+        drawStarSheet(ctx, this.ui, selected, rules, systemText(world, selected), {
           onClose: () => (this.sheet = null),
           onName: () => this.askName(selected),
           onSystem: this.system.open ? undefined : () => this.openSystem(selected),

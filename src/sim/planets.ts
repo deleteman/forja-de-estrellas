@@ -34,7 +34,9 @@ import { classifyPlanet } from '../rules/planetTypes/registry';
 import { bodyMetallicity, displayName, isAliveStar, type Body } from './bodies';
 import { discoverFromFactory } from './ejecta';
 import type { PlanetLife } from './life';
+import { orbitAllowed } from '../rules/multiples';
 import { nextRandom } from './rng';
+import { companionLight, orbitLimits } from './starSystems';
 import { emit, findBody, type World } from './state';
 
 /** Una línea del historial del planeta («deshelado en el año 4.100 millones»). */
@@ -95,6 +97,8 @@ export interface Planet {
   /** Año del choque que lo dejó fundido (océano de magma) y kelvin que le quedan de más. */
   moltenSince: number | null;
   impactHeatK: number;
+  /** Gira alrededor de las dos estrellas de una pareja cerrada (le dan luz las dos). */
+  circumbinary?: boolean;
 }
 
 /**
@@ -173,7 +177,8 @@ export function planetFacts(p: Planet, host: Body, rules: Rules): PlanetFacts {
   return {
     cls: p.cls,
     distanceAU: p.distance,
-    luminosity: luminosityForPhase(host.phase, host.mass, rules),
+    luminosity:
+      luminosityForPhase(host.phase, host.mass, rules) + (p.circumbinary ? (host.companionL ?? 0) : 0),
     baseLuminosity: p.baseLuminosity,
     heat: p.heat,
     impactHeatK: p.impactHeatK,
@@ -197,6 +202,9 @@ export function planetClimate(
  */
 export function startDisk(world: World, rules: Rules, star: Body): number {
   if (!isAliveStar(star)) return 0;
+  // La pequeña de una pareja cerrada no tiene planetas propios: los de las dos son de la mayor.
+  const limits = orbitLimits(world, rules, star);
+  if (limits.maxAU <= limits.minAU) return 0;
   const count = jitterCount(
     planetCount(bodyMetallicity(star), star.mass, rules),
     nextRandom(world.rng),
@@ -242,9 +250,15 @@ function chooseDistances(world: World, rules: Rules, luminosity: number, count: 
 
 /** Condensa el disco: crea los planetas y emite `planet_born` por cada uno. */
 export function formPlanets(world: World, rules: Rules, star: Body, count: number): Planet[] {
-  const baseL = luminosityForMass(star.mass, rules);
+  // En una estrella múltiple solo quedan las órbitas estables (y en una pareja cerrada los
+  // planetas giran alrededor de las dos, con la luz de ambas).
+  const limits = orbitLimits(world, rules, star);
+  const baseL = luminosityForMass(star.mass, rules) + companionLight(world, rules, star, true);
   const out: Planet[] = [];
-  for (const distance of chooseDistances(world, rules, baseL, count)) {
+  const distances = chooseDistances(world, rules, baseL, count).filter((d) =>
+    orbitAllowed(d, limits),
+  );
+  for (const distance of distances) {
     const roll = () => nextRandom(world.rng);
     const cls = formationClass(
       planetClassAt(distance, baseL, star.mass, rules),
@@ -281,6 +295,7 @@ export function formPlanets(world: World, rules: Rules, star: Body, count: numbe
       rings: initialRings(cls, roll(), rules),
       moltenSince: null,
       impactHeatK: 0,
+      circumbinary: limits.circumbinary,
     };
     p.type = classifyPlanet(planetFacts(p, star, rules), rules);
     rememberPlanet(p, { year: world.year, kind: 'born', value: p.type });
@@ -583,6 +598,11 @@ export function movePlanet(world: World, rules: Rules, p: Planet, distance: numb
       y: host?.y,
     });
     return 'impact';
+  }
+  // En una estrella múltiple, fuera de las órbitas estables sale despedido.
+  if (host && !orbitAllowed(distance, orbitLimits(world, rules, host))) {
+    ejectPlanet(world, p, 'unstable_orbit', host.x, host.y);
+    return 'ejected';
   }
   p.distance = Math.max(distance, 1e-3);
   rememberPlanet(p, { year: world.year, kind: 'orbit', value: p.distance });

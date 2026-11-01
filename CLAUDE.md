@@ -107,6 +107,14 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   partida (`chronicle`). Pantalla en src/render/screens/diaryScreen.ts.
 - Nombres y banderas: sílabas y paleta en data/names.json; generador puro con su propio azar en
   src/rules/names.ts (no mueve el del mundo); banderas en src/render/flags.ts. `civ_named`.
+- Estrellas múltiples: estado y raíles en src/sim/starSystems.ts (`world.systems`, `body.systemId`,
+  `orbitLimits`, `moveSystems` tras moveBodies); nacer/ligar/capturar/deshacer en
+  src/sim/multiples.ts; interacciones de pareja como tabla en src/sim/multipleInteractions.ts (lee
+  el diario por `world.systemSeq`); reglas puras en src/rules/multiples.ts (`rules.multiples`).
+  Las de un mismo sistema no se atraen ni chocan. Planetas con `circumbinary` reciben la luz de la
+  compañera (`body.companionL`). Vista: src/render/screens/systemCompanions.ts; mapa:
+  src/render/systemLayer.ts. Eventos `system_formed`, `system_grew`, `mass_transfer`, `nova`,
+  `inspiral`, `binary_merged`, `runaway_star`.
 - Formación de sistemas con azar (`planets.formation`, funciones puras en rules/planets.ts): escala
   del sistema, ± planetas, júpiter caliente, rocoso helado, barras, lunas y anillos al nacer.
 - Vista de sistema: datos de la estrella siempre a la izquierda (`starInfoLines`, la fase brilla al

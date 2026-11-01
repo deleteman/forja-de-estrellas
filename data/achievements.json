@@ -788,5 +788,85 @@
     "hidden": false,
     "unlocks": [],
     "when": {"event": "life_ended", "where": {"stage": "complex"}}
+  },
+  {
+    "id": "bailando_juntas", "category": "B", "name": "Bailando juntas",
+    "how": "Forma una estrella doble",
+    "hint": "Pon una estrella a girar con otra, o deja que una nube grande se parta",
+    "lesson": "Casi la mitad de las estrellas como el Sol tienen pareja",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "system_formed"}
+  },
+  {
+    "id": "tres_son_multitud", "category": "B", "name": "Tres son multitud",
+    "how": "Un sistema de tres estrellas",
+    "hint": "Suma una tercera estrella por fuera de una pareja",
+    "lesson": "Alfa Centauri, la más cercana, son tres estrellas",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "system_formed", "where": {"stars": {"gte": 3}}}, {"event": "system_grew", "where": {"stars": {"gte": 3}}}]}
+  },
+  {
+    "id": "familia_numerosa", "category": "B", "name": "Familia numerosa",
+    "how": "Un sistema de cinco estrellas",
+    "hint": "Cada estrella nueva gira más lejos que la anterior",
+    "lesson": "Hay sistemas reales de seis y hasta siete estrellas",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "system_formed", "where": {"stars": {"gte": 5}}}, {"event": "system_grew", "where": {"stars": {"gte": 5}}}]}
+  },
+  {
+    "id": "vampira", "category": "B", "name": "Vampira estelar",
+    "how": "Una estrella le roba gas a su pareja",
+    "hint": "Espera a que una de una pareja cerrada se haga gigante roja",
+    "lesson": "Las gigantes sueltan sus capas y la compañera se las queda",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "mass_transfer"}
+  },
+  {
+    "id": "nova_repetida", "category": "B", "name": "Nova repetida",
+    "how": "Tres novas de la misma pareja",
+    "hint": "Una enana blanca junto a una estrella viva y muy cerca",
+    "lesson": "Una nova no destruye la estrella: puede repetirse muchas veces",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "nova", "where": {"count": {"gte": 3}}}
+  },
+  {
+    "id": "estrella_fugitiva", "category": "B", "name": "Estrella fugitiva",
+    "how": "Una supernova lanza lejos a su compañera",
+    "hint": "Haz que explote una estrella masiva que tenga pareja",
+    "lesson": "Las estrellas fugitivas cruzan la galaxia a toda velocidad",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "runaway_star"}
+  },
+  {
+    "id": "cuenta_atras_de_oro", "category": "B", "name": "Cuenta atrás de oro",
+    "how": "Dos estrellas de neutrones en pareja acaban en kilonova",
+    "hint": "Haz una pareja de dos estrellas de neutrones y espera",
+    "lesson": "Se acercan en espiral perdiendo energía en ondas gravitatorias",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "binary_merged", "where": {"combo": "kilonova"}}
+  },
+  {
+    "id": "doble_atardecer", "category": "E", "name": "Doble atardecer",
+    "how": "Aparece la vida en un planeta con dos soles",
+    "hint": "Un planeta templado que gire alrededor de una pareja cerrada",
+    "lesson": "Con dos soles el clima cambia más, y a la vida le cuesta más",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "life_started", "where": {"circumbinary": true}}
   }
 ]

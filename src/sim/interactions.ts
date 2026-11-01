@@ -4,7 +4,9 @@ import type { Rules } from '../rules/config';
 import { currentRadius, displayName, isAliveStar, isLiving, type Body } from './bodies';
 import { resolveCollision, tidalDisruption, tidalRange, type Resolution } from './collisions';
 import { eject } from './ejecta';
+import { leaveSystem } from './multiples';
 import { retype } from './star';
+import { sameSystem } from './starSystems';
 import { emit, findBody, removeBody, type World } from './state';
 
 /** Aplica el resultado de un choque al mundo. */
@@ -48,6 +50,8 @@ export function handleCollisions(world: World, rules: Rules): void {
       const a = bodies[i]!;
       for (let j = i + 1; j < bodies.length; j++) {
         const b = bodies[j]!;
+        // Las de un mismo sistema no chocan: se acercan en espiral (multipleInteractions.ts).
+        if (sameSystem(a, b)) continue;
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         const touch =
           Math.max(minR, currentRadius(a, rules)) + Math.max(minR, currentRadius(b, rules));
@@ -77,6 +81,8 @@ export function handleCannibals(world: World, rules: Rules, years: number): void
       const [big, small] =
         stars[i]!.mass >= stars[j]!.mass ? [stars[i]!, stars[j]!] : [stars[j]!, stars[i]!];
       if (big.mass < small.mass * c.massRatio) continue;
+      // En un sistema múltiple el gas pasa con sus propias reglas (paso de gas).
+      if (sameSystem(big, small)) continue;
       const range = c.rangeFactor * (currentRadius(big, rules) + currentRadius(small, rules));
       if (Math.hypot(big.x - small.x, big.y - small.y) > range) continue;
       const stolen = Math.min(small.mass * 0.5, c.ratePerMy * (years / 1e6));
@@ -108,6 +114,9 @@ export function applyAttractions(world: World, rules: Rules): void {
     const a = findBody(world, ia);
     const b = findBody(world, ib);
     if (!a || !b) return false;
+    // Atraer suelta a las dos de sus sistemas para que puedan chocar de verdad.
+    if (a.systemId !== undefined) leaveSystem(world, rules, a);
+    if (b.systemId !== undefined) leaveSystem(world, rules, b);
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const d = Math.hypot(dx, dy) || 1;

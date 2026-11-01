@@ -22,14 +22,23 @@ import {
   type SystemFrame,
 } from '../systemGeometry';
 import { drawIcon } from '../ui/icons';
+import { orbitAllowed, type OrbitLimits } from '../../rules/multiples';
+import {
+  companionView,
+  drawFarCompanions,
+  drawForbidden,
+  pairOffsets,
+} from './systemCompanions';
 import { milestoneText } from '../ui/hud';
 import { MIN_BUTTON, THEME, drawButton, fitLabel, type UiFrame } from '../ui/widgets';
 
 /** Lo que la vista necesita del juego para reaccionar a los toques. */
 export interface SystemActions {
   tapPlanet(p: Planet): void;
-  /** Tocar la estrella del centro: abre su ficha. */
+  /** Tocar la estrella del centro (o su pareja cerrada): abre su ficha. */
   tapStar(host: Body): void;
+  /** Tocar una compañera lejana: su vista de sistema. */
+  openStar(body: Body): void;
   /** Soltar un planeta arrastrado a `distanceAU` (Infinity = fuera del sistema). */
   dropPlanet(p: Planet, distanceAU: number): void;
   /** ¿Arrastra planetas el poder activo? */
@@ -88,7 +97,8 @@ export class SystemView {
   /** Marco de la vista: se aparta a la izquierda si hay una ficha abierta a la derecha. */
   frame(host: Body, rules: Rules, sheetOpen: boolean, planets: Planet[]): SystemFrame {
     const baseL =
-      planets[0]?.baseLuminosity ?? luminosityForPhase('main_sequence', host.mass, rules);
+      planets[0]?.baseLuminosity ??
+      luminosityForPhase('main_sequence', host.mass, rules) + (host.companionL ?? 0);
     return {
       cx: sheetOpen ? 104 : 186,
       cy: 134,
@@ -120,20 +130,29 @@ export class SystemView {
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     ui.panel({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
 
-    this.drawZones(ctx, host, rules, f);
+    const view = companionView(world, rules, host);
+    this.drawZones(ctx, host, rules, f, view.partner !== null);
+    drawForbidden(ctx, view.limits, f, rules);
     for (const p of planets) {
       drawRing(ctx, f.cx, f.cy, radiusForDistance(p.distance, f, rules), '#1c2244', 40);
     }
-    this.drawHost(ctx, host, rules, f, clock);
-    const hit = HIT + 4;
-    ui.draggable({
-      x: f.cx - hit,
-      y: f.cy - hit,
-      w: hit * 2,
-      h: hit * 2,
-      id: 'system:star',
-      onTap: () => actions.tapStar(host),
-    });
+    // Con pareja cerrada, las dos bailan en el centro; cada una se toca para ver su ficha.
+    const [hx, hy, px, py] = view.partner ? pairOffsets(host, view.partner, clock) : [0, 0, 0, 0];
+    const stars: Array<[Body, number, number, string]> = [[host, hx, hy, 'system:star']];
+    if (view.partner) stars.push([view.partner, px, py, 'system:partner']);
+    for (const [star, ox, oy, id] of stars) {
+      this.drawHost(ctx, star, rules, f, clock, ox, oy);
+      const hit = view.partner ? HIT : HIT + 4;
+      ui.draggable({
+        x: f.cx + ox - hit,
+        y: f.cy + oy - hit,
+        w: hit * 2,
+        h: hit * 2,
+        id,
+        onTap: () => actions.tapStar(star),
+      });
+    }
+    drawFarCompanions(ctx, ui, view, f, clock, (b) => actions.openStar(b));
     this.drawDisk(ctx, world, host, rules, f, clock);
     drawBelts(
       ctx,
@@ -184,12 +203,20 @@ export class SystemView {
     for (const impact of world.impacts) {
       if (impact.hostId === host.id) drawImpact(ctx, world, impact, orbitClock, clock, f, rules);
     }
-    this.drawDrag(ctx, rules, f);
+    this.drawDrag(ctx, rules, f, view.limits);
     if (this.seenPhase !== host.phase) {
       this.seenPhase = host.phase;
       this.phaseChangedAt = clock;
     }
-    this.drawTitle(ctx, host, rules, planets.length, sheetOpen, clock - this.phaseChangedAt);
+    this.drawTitle(
+      ctx,
+      host,
+      rules,
+      planets.length,
+      sheetOpen,
+      clock - this.phaseChangedAt,
+      view.lines,
+    );
 
     // Abajo a la izquierda: arriba a la derecha lo tapan los avisos de medalla.
     const back = { x: 2, y: VIEW_H - 2 * MIN_BUTTON - 6, w: 50, h: MIN_BUTTON };
@@ -197,8 +224,16 @@ export class SystemView {
     ui.button({ ...back, id: 'system:back', onPress: () => actions.close() });
   }
 
-  private drawZones(ctx: CanvasRenderingContext2D, host: Body, rules: Rules, f: SystemFrame) {
-    const L = luminosityForPhase(host.phase, host.mass, rules);
+  private drawZones(
+    ctx: CanvasRenderingContext2D,
+    host: Body,
+    rules: Rules,
+    f: SystemFrame,
+    twoSuns: boolean,
+  ) {
+    // Con pareja cerrada la zona templada sale del brillo de las dos.
+    const L =
+      luminosityForPhase(host.phase, host.mass, rules) + (twoSuns ? (host.companionL ?? 0) : 0);
     if (L <= 0) return;
     const [inner, outer] = habitableZone(L, rules);
     const r0 = radiusForDistance(inner, f, rules);
@@ -224,11 +259,13 @@ export class SystemView {
     rules: Rules,
     f: SystemFrame,
     t: number,
+    ox = 0,
+    oy = 0,
   ) {
     const px = host.phase === 'red_giant' ? STAR_PX * 1.6 : STAR_PX;
     // Una cámara fija que pone la estrella en el centro con el tamaño de la vista.
     const camera = {
-      toScreen: () => [f.cx, f.cy] as [number, number],
+      toScreen: () => [f.cx + ox, f.cy + oy] as [number, number],
       cellPx: px / Math.max(currentRadius(host, rules), 1e-3),
     } as unknown as Camera;
     drawStar(ctx, camera, host, rules, t);
@@ -261,7 +298,12 @@ export class SystemView {
     ctx.globalAlpha = 1;
   }
 
-  private drawDrag(ctx: CanvasRenderingContext2D, rules: Rules, f: SystemFrame) {
+  private drawDrag(
+    ctx: CanvasRenderingContext2D,
+    rules: Rules,
+    f: SystemFrame,
+    limits: OrbitLimits,
+  ) {
     if (!this.drag) return;
     const r = Math.hypot(this.drag.sx - f.cx, this.drag.sy - f.cy);
     const d = distanceForRadius(r, f, rules);
@@ -278,8 +320,12 @@ export class SystemView {
       drawRing(ctx, f.cx, f.cy, f.rMax + EJECT_MARGIN_PX, THEME.warn, 60);
       return;
     }
-    drawRing(ctx, f.cx, f.cy, radiusForDistance(d, f, rules), THEME.gold, 60);
-    drawText(ctx, formatAU(d), this.drag.sx, this.drag.sy - 10, THEME.gold, 1, 'center');
+    // En un sistema múltiple, fuera de las órbitas estables sale despedido.
+    const ok = orbitAllowed(d, limits);
+    const color = ok ? THEME.gold : THEME.warn;
+    drawRing(ctx, f.cx, f.cy, radiusForDistance(d, f, rules), color, 60);
+    const label = ok ? formatAU(d) : `${formatAU(d)}: inestable`;
+    drawText(ctx, label, this.drag.sx, this.drag.sy - 10, color, 1, 'center');
   }
 
   private drawTitle(
@@ -289,6 +335,7 @@ export class SystemView {
     count: number,
     compact: boolean,
     sincePhase: number,
+    systemLines: string[] = [],
   ) {
     const x = 4;
     let y = 50;
@@ -299,6 +346,10 @@ export class SystemView {
       const color = i === 0 ? (flash ? THEME.gold : THEME.text) : THEME.dim;
       drawText(ctx, line, x, y, color);
     });
+    for (const line of systemLines) {
+      y += 8;
+      drawText(ctx, fitLabel([line], INFO_W), x, y, '#9affb0');
+    }
     if (compact) return;
     y += 10;
     drawText(ctx, count === 1 ? '1 planeta' : `${count} planetas`, x, y, THEME.text);

@@ -94,6 +94,19 @@
     "rogues": { "speed": 0.03, "captureCells": 1.2 },
     "impacts": { "travelSeconds": 1.2, "aftermathSeconds": 1.8, "softMax": 0.5, "brutalMin": 1.6, "waterComets": 3, "magmaK": 700, "magmaMy": 50, "swallowShare": 0.15 }
   },
+  "multiples": {
+    "maxStars": 5,
+    "splitChance": 0.4, "minSplitMass": 0.5, "extraChance": 0.3, "massShareMin": 0.2,
+    "sepAU": [0.1, 200], "closeAU": 3, "hierarchyFactor": 5,
+    "bindCells": 10, "tightCells": 2,
+    "captureCells": 2.5, "captureSpeed": 0.03,
+    "mapMinCells": 1.5, "mapLevelCells": 1.5, "turnsPerSecond": 0.4,
+    "pTypeFactor": 3, "sTypeFactor": 0.3,
+    "transferAU": 5, "transferPerMy": 0.02, "minDonorMass": 0.1, "novaEveryMy": 20,
+    "inspiralPerMy": 0.05, "mergeAU": 0.01,
+    "unbindChance": 0.6, "runawaySpeed": 0.15,
+    "circumbinaryLifePace": 1.5
+  },
   "life": {
     "stableMy": 500, "supernovaDangerCells": 3, "collapseChance": 0.05, "collapseEveryMy": 100, "atomSelfDestruct": 0.10,
     "checkYears": 10000,

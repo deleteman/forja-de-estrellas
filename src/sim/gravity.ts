@@ -10,6 +10,8 @@ export function applyGravity(bodies: Body[], rules: Rules): void {
     const a = bodies[i]!;
     for (let j = i + 1; j < bodies.length; j++) {
       const b = bodies[j]!;
+      // Dentro de un sistema múltiple giran sobre raíles: no se atraen entre ellas.
+      if (a.systemId !== undefined && a.systemId === b.systemId) continue;
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const inv = gravityFactor(dx, dy, rules);

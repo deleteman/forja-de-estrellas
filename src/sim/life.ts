@@ -70,7 +70,7 @@ function checkPlanet(world: World, rules: Rules, p: Planet, years: number): void
   const facts = lifeFacts(world, rules, p, host);
   p.stableYears = stabilityAfter(p.stableYears, meetsAll(facts, rules), years);
   if (!p.life) {
-    if (rules.laws.lifeEase > 0 && lifeIsDue(p.stableYears, rules)) startLife(world, p, host);
+    if (rules.laws.lifeEase > 0 && lifeIsDue(p.stableYears, rules, p.circumbinary)) startLife(world, p, host);
     return;
   }
   // La vida que ya existe muere si su estrella muere o el planeta deja de ser habitable.

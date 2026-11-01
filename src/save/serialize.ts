@@ -8,8 +8,9 @@ import type { SimEvent } from '../sim/events';
 import { createGas, markActive } from '../sim/gas';
 import type { Belt, Disk, Impact, Planet, Rogue } from '../sim/planets';
 import type { LateEvent, World } from '../sim/state';
+import type { StarSystem } from '../sim/starSystems';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export interface SaveData {
   version: number;
@@ -50,6 +51,9 @@ interface SavedWorld {
   belts: Belt[];
   nextBeltId: number;
   rogues: Rogue[];
+  systems: StarSystem[];
+  nextSystemId: number;
+  systemSeq: number;
 }
 
 type RawSave = Record<string, unknown>;
@@ -136,6 +140,15 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
   },
   // 7 → 8: planetas errantes.
   7: (old) => ({ ...old, version: 8, world: { ...(old.world as RawSave), rogues: [] } }),
+  // 8 → 9: estrellas múltiples. Las partidas viejas no tienen ninguna; los sistemas miran el
+  // diario desde el último evento guardado.
+  8: (old) => {
+    const world = { ...(old.world as RawSave) };
+    world.systems = [];
+    world.nextSystemId = 1;
+    world.systemSeq = Number(world.nextSeq ?? 1) - 1;
+    return { ...old, version: 9, world };
+  },
 };
 
 /** Cuántos eventos del diario se guardan (el diario completo puede ser grande). */
@@ -199,6 +212,9 @@ export function serialize(
       belts: world.belts,
       nextBeltId: world.nextBeltId,
       rogues: world.rogues,
+      systems: world.systems,
+      nextSystemId: world.nextSystemId,
+      systemSeq: world.systemSeq,
     },
     tracker,
     speedIndex,
@@ -267,6 +283,9 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       belts: w.belts ?? [],
       nextBeltId: w.nextBeltId ?? 1,
       rogues: w.rogues ?? [],
+      systems: w.systems ?? [],
+      nextSystemId: w.nextSystemId ?? 1,
+      systemSeq: w.systemSeq ?? (w.nextSeq ?? 1) - 1,
     };
     if (!Array.isArray(world.bodies) || typeof world.year !== 'number') return null;
     return {

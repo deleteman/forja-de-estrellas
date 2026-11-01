@@ -326,6 +326,27 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 
 **Hecho cuando** en una partida de prueba a ×1.000 aparecen dos civilizaciones sin intervención, una llega a Espacial, hay al menos una guerra en el diario, el diseñador consigue Caldo primordial, Regalo de los dioses y Fin del mundo, y las pruebas de vida y civilizaciones pasan.
 
+## 8b. Fase 4.5 · Estrellas múltiples
+
+**Objetivo:** estrellas dobles, triples y hasta de cinco, con planetas alrededor de una o de las dos, y lo que pasa entre ellas: paso de gas, novas, espiral hasta chocar y estrellas fugitivas (GDD sección 3, «Estrellas múltiples»). Pedida por el diseñador tras la fase 4.
+
+**Jugable cuando:** una nube grande nace como estrella doble, sus planetas giran alrededor de las dos y, al hacerse gigante roja, se ve el puente de gas hacia su compañera.
+
+**Tareas de programación**
+
+- [x] M · Sistemas sobre raíles (`world.systems`, src/sim/starSystems.ts): pareja central y niveles de fuera, el centro se mueve como un cuerpo con la masa de todas; sin gravedad ni choques entre ellas.
+- [x] M · Cómo nacen (src/sim/multiples.ts): la nube se parte al encenderse (`splitChance`, `extraChance`), el poder Órbita las liga (muy cerca, en pareja cerrada) y dos cuerpos lentos y cercanos se capturan. Hasta `maxStars`.
+- [x] M · Planetas: alrededor de las dos (pareja cerrada, luz de ambas) o de una; zona prohibida que expulsa (`unstable_orbit`), también al empujar. La vista de sistema baila la pareja, pinta la zona prohibida y enseña las compañeras lejanas, que se tocan para ir a ellas.
+- [x] M · Interacciones como tabla de reglas (src/sim/multipleInteractions.ts): paso de gas, novas y supernova Ia, espiral de dos cadáveres hasta el choque de siempre, estrella fugitiva tras una supernova.
+- [x] M · Dibujo en el mapa: línea entre la pareja, órbitas de las de fuera, puente de gas; efectos de nova y de sistema nuevo.
+- [x] M · Vida con dos soles más lenta (`circumbinaryLifePace`), logros B (Bailando juntas, Tres son multitud, Familia numerosa, Vampira estelar, Nova repetida, Estrella fugitiva, Cuenta atrás de oro) y E (Doble atardecer), diario y guardado (versión 9).
+- [x] M · Pruebas: reglas puras, nacer partidas, Órbita, captura, raíles, planetas, cada interacción, logros y migración.
+
+**Tareas del diseñador**
+
+- [ ] Ajustar en `rules.json` (`multiples`) cuántas nubes se parten y cuánto tardan la espiral y las novas.
+- [ ] Textos del diario y medallas de los logros nuevos.
+
 ## 9. Fase 5 · Superficie
 
 **Objetivo:** entrar en un planeta y verlo de cerca, al estilo WorldBox: continentes aleatorios (pero siempre los mismos para ese planeta), mares, biomas según su temperatura, la vida extendiéndose casilla a casilla y, desde Tribus, ciudades con fronteras y luces de noche. Y pinceles para cambiar el terreno, poner vida y provocar desastres, con efecto real en la simulación. Unas 10 horas; si no cabe, lo primero que se recorta son los desastres y los sprites animados.

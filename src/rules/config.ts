@@ -235,6 +235,55 @@ export interface LifeRules {
   stages: StageRules[];
 }
 
+/** Estrellas dobles, triples... (sim/multiples.ts, reglas puras en rules/multiples.ts). */
+export interface MultipleRules {
+  /** Estrellas como mucho en un sistema. */
+  maxStars: number;
+  /** Al encenderse una protoestrella de al menos minSplitMass: probabilidad de partirse en dos. */
+  splitChance: number;
+  minSplitMass: number;
+  /** Probabilidad de cada estrella de más después de la pareja (triple, cuádruple...). */
+  extraChance: number;
+  /** Peso mínimo de cada compañera frente a la primera (0..1). */
+  massShareMin: number;
+  /** Separación de la pareja central al nacer, en UA (al azar en escala logarítmica). */
+  sepAU: number[];
+  /** Una pareja central a menos de closeAU es «cerrada»: los planetas giran alrededor de las dos. */
+  closeAU: number;
+  /** Cada estrella de fuera gira a al menos hierarchyFactor × la separación de la de dentro. */
+  hierarchyFactor: number;
+  /** Órbita liga dos cuerpos a menos de bindCells; a menos de tightCells, en pareja cerrada. */
+  bindCells: number;
+  tightCells: number;
+  /** Captura: dos cuerpos a menos de captureCells y más lentos que captureSpeed (celdas/paso). */
+  captureCells: number;
+  captureSpeed: number;
+  /** Radio en el mapa: al menos mapMinCells + nivel × mapLevelCells (las parejas reales son
+   * mucho más pequeñas que una casilla). */
+  mapMinCells: number;
+  mapLevelCells: number;
+  /** Vueltas por segundo real de la pareja central (las de fuera, más despacio). */
+  turnsPerSecond: number;
+  /** Planetas alrededor de las dos: más allá de pTypeFactor × separación. Alrededor de una:
+   * por dentro de sTypeFactor × la distancia a la compañera más cercana. */
+  pTypeFactor: number;
+  sTypeFactor: number;
+  /** Paso de gas en una pareja a menos de transferAU: soles por millón de años. */
+  transferAU: number;
+  transferPerMy: number;
+  minDonorMass: number;
+  /** Una enana blanca que recibe gas hace una nova cada novaEveryMy. */
+  novaEveryMy: number;
+  /** Dos cadáveres en pareja se acercan esta fracción por millón de años hasta mergeAU. */
+  inspiralPerMy: number;
+  mergeAU: number;
+  /** Supernova en el sistema: probabilidad de que la compañera salga disparada, y su velocidad. */
+  unbindChance: number;
+  runawaySpeed: number;
+  /** La vida en un planeta con dos soles necesita este múltiplo de estabilidad. */
+  circumbinaryLifePace: number;
+}
+
 export interface Rules {
   version: number;
   sim: { stepYears: number; stepsPerSecond: number; speeds: number[]; maxStepsPerFrame: number };
@@ -327,6 +376,7 @@ export interface Rules {
   };
   lateElements: LateElementRules;
   planets: PlanetRules;
+  multiples: MultipleRules;
   life: LifeRules;
   laws: {
     gravity: number;

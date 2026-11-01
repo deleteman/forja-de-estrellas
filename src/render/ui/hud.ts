@@ -268,11 +268,13 @@ export function drawStarSheet(
   ui: UiFrame,
   body: Body,
   rules: Rules,
+  system: string | null,
   actions: { onClose(): void; onName(): void; onSystem?: () => void },
 ): void {
   const life = lifeInfo(body, rules);
   const lines = wrapText(milestoneText(life), SHEET.w - 18);
-  const rows = 7 + lines.length;
+  const extra = system ? 1 : 0;
+  const rows = 7 + extra + lines.length;
   const h = 20 + rows * 9 + MIN_BUTTON + 6;
   const look = starLook(body.type);
   const { x, y } = sheetFrame(ctx, ui, displayName(body), h, actions.onClose);
@@ -287,7 +289,9 @@ export function drawStarSheet(
   row(ctx, tx, y + 36, 'Metal', formatPercent(bodyMetallicity(body)));
   row(ctx, tx, y + 45, 'Gen.', String(body.generation));
   row(ctx, tx, y + 54, 'Vida', life.lifeYears === null ? '-' : formatAge(life.lifeYears));
-  lines.forEach((line, i) => drawText(ctx, line, tx, y + 63 + i * 9, THEME.gold));
+  if (system) row(ctx, tx, y + 63, 'Sist.', system);
+  const textY = y + 63 + extra * 9;
+  lines.forEach((line, i) => drawText(ctx, line, tx, textY + i * 9, THEME.gold));
 
   const btn = { x: SHEET.x + 6, y: y + rows * 9 + 2, w: 64, h: MIN_BUTTON };
   drawButton(ctx, btn, { icon: 'name', label: 'Nombrar' });

@@ -54,6 +54,10 @@ export interface Body {
   composition: Composition;
   /** Ya se tocó el elemento efímero de esta gigante roja (solo cuenta una vez). */
   ephemeralSeen?: boolean;
+  /** Sistema múltiple al que pertenece (world.systems), si gira con otras estrellas. */
+  systemId?: number;
+  /** Brillo de la compañera que también ilumina sus planetas (pareja cerrada). */
+  companionL?: number;
 }
 
 export interface StarSpec {

@@ -8,6 +8,7 @@ import { createGas, type GasGrid } from './gas';
 import type { Civ } from './civ';
 import type { Belt, Disk, Impact, Planet, Rogue } from './planets';
 import type { RngState } from './rng';
+import type { StarSystem } from './starSystems';
 
 /** Cuándo y cómo se forjó por primera vez un elemento. */
 export interface Discovery {
@@ -60,6 +61,11 @@ export interface World {
   nextBeltId: number;
   /** Planetas errantes que cruzan el mapa. */
   rogues: Rogue[];
+  /** Estrellas dobles, triples... (sim/starSystems.ts). */
+  systems: StarSystem[];
+  nextSystemId: number;
+  /** Último evento que ya han mirado los sistemas múltiples (supernovas de sus estrellas). */
+  systemSeq: number;
 }
 
 /** Algo que pasará en un año concreto (p. ej. rayos cósmicos 100 millones de años después). */
@@ -99,6 +105,9 @@ export function createWorld(rules: Rules, seed = 1): World {
     belts: [],
     nextBeltId: 1,
     rogues: [],
+    systems: [],
+    nextSystemId: 1,
+    systemSeq: 0,
   };
   // Hidrógeno y helio están desde el principio (sin evento: no es un descubrimiento).
   for (const e of ELEMENTS) {
@@ -139,6 +148,7 @@ export function findBody(world: World, id: number): Body | undefined {
 
 export function removeBody(world: World, id: number): void {
   world.bodies = world.bodies.filter((b) => b.id !== id);
+  // Sus compañeras se enteran en el siguiente paso (sim/multiples.ts limpia los sistemas).
   world.attractions = world.attractions.filter(([a, b]) => a !== id && b !== id);
 }
 

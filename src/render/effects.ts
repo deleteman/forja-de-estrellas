@@ -177,6 +177,17 @@ export class Effects {
       case 'star_born':
         this.rings.push({ x, y, radius: 2.5, colors: ['#ffffff'], t: 0, duration: 0.4, thick: 1 });
         break;
+      case 'nova':
+        // Un fogonazo pequeño: la enana blanca quema de golpe el gas que le robó a su pareja.
+        this.rings.push({ x, y, radius: 2, colors: ['#ffffff', '#a0d0ff'], t: 0, duration: 0.6, thick: 1 });
+        break;
+      case 'system_formed':
+      case 'system_grew':
+        this.rings.push({ x, y, radius: 3.5, colors: ['#9affb0'], t: 0, duration: 0.6, thick: 1 });
+        break;
+      case 'runaway_star':
+        this.rings.push({ x, y, radius: 1.5, colors: ['#ffd65a'], t: 0, duration: 0.5, thick: 1 });
+        break;
     }
   }
 

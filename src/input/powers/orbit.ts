@@ -1,11 +1,20 @@
-// Poner en órbita: toca un cuerpo y después aquel alrededor del que debe girar.
+// Poner en órbita: toca un cuerpo y después aquel alrededor del que debe girar. Los dos quedan
+// ligados en un sistema múltiple (sim/multiples.ts): muy cerca, en pareja cerrada; si el centro
+// ya tiene sistema, el primero entra por fuera.
 import { currentRadius } from '../../sim/bodies';
-import { setCircularOrbit } from '../../sim/godPowers';
+import { bindStars, type BindOutcome } from '../../sim/multiples';
 import { findBody } from '../../sim/world';
 import { drawRing } from '../../render/starLayer';
 import type { Power } from './types';
 
 let firstId: number | null = null;
+
+/** Lo que se avisa según cómo acabe (los éxitos los cuenta el diario). */
+const BIND_TEXT: Partial<Record<BindOutcome, string>> = {
+  too_far: 'Demasiado lejos: su gravedad no llega',
+  full: 'Ese sistema ya no admite más estrellas',
+  same: 'Ya giran juntas',
+};
 
 // Llega con el rango Arquitecto (fase 6); hasta entonces es gratis.
 export const orbit: Power = {
@@ -20,7 +29,8 @@ export const orbit: Power = {
       env.notify('Ahora toca el centro de la órbita');
       return;
     }
-    if (!setCircularOrbit(env.world, env.rules, first, body)) env.notify('Demasiado lejos: su gravedad no llega');
+    const said = BIND_TEXT[bindStars(env.world, env.rules, first, body)];
+    if (said) env.notify(said);
     firstId = null;
   },
   tapEmpty() {

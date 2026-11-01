@@ -58,9 +58,13 @@ export function stabilityAfter(previous: number, ok: boolean, years: number): nu
   return ok ? previous + years : 0;
 }
 
-/** ¿Ha estado el planeta estable el tiempo suficiente para que aparezca la vida? */
-export function lifeIsDue(stableYears: number, rules: Rules): boolean {
-  return stableYears >= lifeYears(rules.life.stableMy, rules);
+/**
+ * ¿Ha estado el planeta estable el tiempo suficiente para que aparezca la vida? Con dos soles
+ * (`circumbinary`) el clima es más inestable y hace falta multiples.circumbinaryLifePace veces más.
+ */
+export function lifeIsDue(stableYears: number, rules: Rules, circumbinary = false): boolean {
+  const pace = circumbinary ? rules.multiples.circumbinaryLifePace : 1;
+  return stableYears >= lifeYears(rules.life.stableMy * pace, rules);
 }
 
 // ——— Elementos que pide una etapa ———

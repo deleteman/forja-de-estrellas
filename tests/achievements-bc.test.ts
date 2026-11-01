@@ -45,9 +45,9 @@ describe('logros B: cada uno salta con su evento y no con otros', () => {
     expect(ids).toContain(id);
   });
 
-  it('hay 14 logros B y dos son ocultos', () => {
+  it('hay 21 logros B (7 de estrellas múltiples) y dos son ocultos', () => {
     const b = defs.filter((d) => d.category === 'B');
-    expect(b).toHaveLength(14);
+    expect(b).toHaveLength(21);
     expect(b.filter((d) => d.hidden).map((d) => d.id)).toEqual(['ondas', 'espagueti']);
   });
 

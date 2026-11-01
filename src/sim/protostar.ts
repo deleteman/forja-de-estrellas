@@ -4,6 +4,7 @@
 import type { Rules } from '../rules/config';
 import { ignitionMass } from '../rules/stars';
 import { displayName, type Body } from './bodies';
+import { formBirthSystem, splitProtostar } from './multiples';
 import { startDisk } from './planets';
 import {
   addComposition,
@@ -121,18 +122,23 @@ export function releaseProtostar(world: World, rules: Rules, proto: Protostar): 
     { mass: proto.mass, x: proto.x, y: proto.y, composition: proto.composition },
     rules,
   );
-  emit(world, {
-    type: 'star_born',
-    id: star.id,
-    mass: star.mass,
-    // `type` ya es el tipo de evento, así que el tipo de estrella va en `starType`.
-    starType: star.type,
-    generation: star.generation,
-    name: displayName(star),
-    x: star.x,
-    y: star.y,
-  });
-  startDisk(world, rules, star);
+  // A veces la nube se parte y nacen dos o más estrellas que giran juntas.
+  const family = splitProtostar(world, rules, star);
+  for (const s of family) {
+    emit(world, {
+      type: 'star_born',
+      id: s.id,
+      mass: s.mass,
+      // `type` ya es el tipo de evento, así que el tipo de estrella va en `starType`.
+      starType: s.type,
+      generation: s.generation,
+      name: displayName(s),
+      x: s.x,
+      y: s.y,
+    });
+  }
+  formBirthSystem(world, rules, family);
+  for (const s of family) startDisk(world, rules, s);
   proto.mass = 0;
   proto.composition = emptyComposition();
   return star;

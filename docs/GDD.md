@@ -92,7 +92,21 @@ Con ella, una estrella de 2 soles vive 1.770 millones de años, una de 8 vive 55
 | Estallido de rayos gamma (poder) | Esteriliza todos los planetas en línea recta | Nada |
 | Estrella gigante junto a una compañera pequeña | La grande le roba gas poco a poco (caníbal) | Cambia las masas de ambas |
 
-La gravedad entre cuerpos es la de Newton simplificada: los cuerpos se atraen según su masa y el cuadrado de la distancia, y el gas cae despacio hacia los cuerpos cercanos. Con menos de 100 cuerpos en pantalla, calcular todas las parejas es barato y basta.
+La gravedad entre cuerpos es la de Newton simplificada: los cuerpos se atraen según su masa y el cuadrado de la distancia, y el gas cae despacio hacia los cuerpos cercanos. Con menos de 100 cuerpos en pantalla, calcular todas las parejas es barato y basta. La atracción tiene un alcance máximo de unas pocas casillas: dos estrellas lejanas no acaban chocando solas.
+
+**Estrellas múltiples.** Como en el cielo de verdad, muchas estrellas tienen pareja. Una nube grande que se enciende puede partirse en dos o más estrellas; el poder Órbita liga una estrella a otra, y dos que se cruzan cerca y despacio se capturan. Las estrellas de un sistema giran sobre raíles alrededor de su centro de masas, como los planetas, y el sistema entero se mueve como un solo cuerpo. Caben hasta 5: la pareja central y, por fuera, una estrella por nivel, cada una a al menos 5 veces la distancia de la anterior (así es estable, como Alfa Centauri).
+
+| Pareja | Qué pasa | Por qué |
+|---|---|---|
+| Pareja cerrada (menos de 3 UA) | Los planetas giran alrededor de las dos, más allá de 3 veces su separación, y reciben la luz de ambas | Así son los planetas con dos soles reales |
+| Pareja abierta | Cada estrella tiene sus planetas, por dentro de un tercio de la distancia a su compañera | Más lejos, la compañera los arranca |
+| Zona prohibida | Un planeta que cae en ella sale despedido | Ninguna órbita es estable ahí |
+| Gigante roja junto a su pareja | Le pasa gas: la compañera engorda y puede cambiar de tipo | Las gigantes sueltan sus capas |
+| Enana blanca junto a una estrella viva | Novas repetidas y, al pasar de 1,4 soles, supernova Ia | Quema de golpe el hidrógeno que roba |
+| Dos cadáveres en pareja | Se acercan en espiral millones de años y chocan: kilonova, Ia o fusión de agujeros | Pierden energía en ondas gravitatorias |
+| Supernova en el sistema | La compañera puede salir disparada como estrella fugitiva | La estrella pierde de golpe casi toda su masa |
+
+La vida en un planeta con dos soles tarda vez y media más en aparecer: el clima cambia más.
 
 ## 4. Nucleosíntesis: de dónde sale cada elemento
 

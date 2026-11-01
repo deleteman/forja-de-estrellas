@@ -6,10 +6,12 @@ import { applyGravity, driftGas, moveBodies } from './gravity';
 import { applyAttractions, handleCannibals, handleCollisions } from './interactions';
 import { updateLate } from './lateElements';
 import { updateLife } from './life';
+import { updateMultiples } from './multipleInteractions';
 import { updateDisks, updatePlanets } from './planets';
 import { updateRogues } from './rogues';
 import { updateStars } from './star';
 import { emit, findBody, type World } from './state';
+import { moveSystems } from './starSystems';
 
 export {
   addStar,
@@ -59,9 +61,12 @@ export function step(
   applyGravity(world.bodies, rules);
   applyAttractions(world, rules);
   moveBodies(world.bodies, rules, world.gas.cols, world.gas.rows);
+  // Las estrellas de un sistema múltiple vuelven a sus raíles alrededor de su centro.
+  moveSystems(world, rules, seconds);
   handleCollisions(world, rules);
   updateRogues(world, rules);
   handleCannibals(world, rules, years);
+  updateMultiples(world, rules, years);
 
   driftGas(world.gas, world.bodies, rules);
   diffuse(world.gas, rules.gas.diffusion);

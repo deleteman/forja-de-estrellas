@@ -54,6 +54,7 @@ export function startLife(
     id: p.id,
     hostId: host.id,
     hostType: host.type,
+    circumbinary: p.circumbinary === true,
     hostMass: host.mass,
     planetType: p.type,
     origin,
