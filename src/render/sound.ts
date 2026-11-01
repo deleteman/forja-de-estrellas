@@ -1,6 +1,6 @@
 // Sonidos sintetizados con Web Audio (sin archivos). Los navegadores móviles no dejan sonar
 // nada hasta el primer toque, así que el audio se arranca con `unlock()` en ese momento.
-// Los sonidos definitivos los elegirá el diseñador en la fase 6.
+// Los sonidos definitivos los elegirá el diseñador en la fase 7.
 
 export type SoundName = 'ignite' | 'supernova' | 'kilonova' | 'element' | 'medal';
 

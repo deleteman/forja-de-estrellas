@@ -13,7 +13,7 @@ export const grb: Power = {
   short: 'Gamma',
   icon: 'ray',
   category: 'destroy',
-  // Lo da el rango Dios de las estrellas, que llega en la fase 5: de momento está libre.
+  // Lo da el rango Dios de las estrellas, que llega en la fase 6: de momento está libre.
   tapEmpty(env) {
     env.notify('Arrastra para apuntar el rayo');
   },

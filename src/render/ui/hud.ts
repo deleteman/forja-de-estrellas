@@ -158,7 +158,7 @@ export function drawPowerBar(ctx: CanvasRenderingContext2D, ui: UiFrame, s: Powe
   }
 }
 
-/** Botones del lateral derecho: tabla periódica y logros (las leyes llegan en la fase 5). */
+/** Botones del lateral derecho: tabla periódica y logros (las leyes llegan en la fase 6). */
 export function drawSideButtons(
   ctx: CanvasRenderingContext2D,
   ui: UiFrame,

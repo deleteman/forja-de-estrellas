@@ -2,7 +2,7 @@
 
 Oct 31, 2026 · @Fernando Doglio
 
-Siete fases de un fin de semana cada una, y cada fase termina con algo jugable en el móvil y con un bloque nuevo de logros. Este plan desarrolla la sección 14 del GDD (Doc) con tareas marcables, criterios de hecho y peticiones listas para Claude Code.
+Ocho fases de un fin de semana cada una, y cada fase termina con algo jugable en el móvil y con un bloque nuevo de logros. Este plan desarrolla la sección 14 del GDD (Doc) con tareas marcables, criterios de hecho y peticiones listas para Claude Code.
 
 ## 1. Cómo usar este plan
 
@@ -25,7 +25,7 @@ Cada fase es un fin de semana, y la regla de oro es que el domingo por la tarde 
 
 &#91;embedded content: mapa de fases · 7 fases, un hito jugable cada una\]
 
-Cada fase depende de la anterior y ninguna se salta: la fase 2 necesita las estrellas de la 1, la 3 el gas enriquecido de la 2, la 4 los planetas de la 3. Las fases 5 y 6 se pueden intercambiar si el diseñador tiene más ganas de compartir que de pulir.
+Cada fase depende de la anterior y ninguna se salta: la fase 2 necesita las estrellas de la 1, la 3 el gas enriquecido de la 2, la 4 los planetas de la 3, la 5 la vida de la 4. Las fases 6 y 7 se pueden intercambiar si el diseñador tiene más ganas de compartir que de pulir. (El mapa de fases de arriba es anterior a la fase de Superficie: Leyes y retos es ahora la 6 y Pulido la 7.)
 
 ## 3. Contratos de datos y eventos
 
@@ -89,7 +89,9 @@ Valores de `source`: `bigbang`, `cosmic_rays`, `red_giant`, `s_process`, `massiv
 
 Formas de `when` que basta implementar: `{ "event": "<tipo>", "where": { "mass": { "gte": 8 } } }` (ha ocurrido un evento, con filtros opcionales sobre sus datos), `{ "count": "elements", "gte": 59 }` (recuento sobre el estado: `elements`, `stars_alive`, `planets`, `civs`, `systems_of_biggest_civ`), `{ "state": "year", "gte": 1000 }` (un valor del estado), `{ "all": […] }` y `{ "any": […] }` para combinar, y `{ "within_my": 1, "event": "planet_destroyed", "times": 3 }` para varios eventos en poco tiempo.
 
-**El diario de eventos** es la única salida de la simulación hacia el resto del juego. Cada evento lleva `type`, `year`, posición y datos propios. Tipos por fase: fase 1 `star_born`, `gas_painted`; fase 2 `star_phase`, `star_died`, `nebula`, `supernova`, `supernova_ia`, `kilonova`, `black_hole_merge`, `merge`, `tidal_disruption`, `element_discovered`; fase 3 `disk_formed`, `planet_born`, `planet_type_changed`, `planet_ejected`, `moon_formed`, `planet_destroyed`, `decay_elements`, `cosmic_rays`, `ephemeral_seen`; fase 4 `life_started`, `life_ended`, `civ_stage`, `civ_born`, `civ_died`, `civ_claimed`, `war`, `collapse`, `extinction`, `grb_fired`, `lab_element`; fase 5 `law_changed`, `scenario_shared`, `scenario_loaded`, `challenge_done`.
+**El diario de eventos** es la única salida de la simulación hacia el resto del juego. Cada evento lleva `type`, `year`, posición y datos propios. Tipos por fase: fase 1 `star_born`, `gas_painted`; fase 2 `star_phase`, `star_died`, `nebula`, `supernova`, `supernova_ia`, `kilonova`, `black_hole_merge`, `merge`, `tidal_disruption`, `element_discovered`; fase 3 `disk_formed`, `planet_born`, `planet_type_changed`, `planet_ejected`, `moon_formed`, `planet_destroyed`, `decay_elements`, `cosmic_rays`, `ephemeral_seen`; fase 4 `life_started`, `life_ended`, `civ_stage`, `civ_born`, `civ_died`, `civ_claimed`, `war`, `collapse`, `extinction`, `grb_fired`, `lab_element`; fase 5 `surface_edited`, `city_founded`, `city_lost`, `meteor_impact`, `drought`; fase 6 `law_changed`, `scenario_shared`, `scenario_loaded`, `challenge_done`.
+
+**`surface.json`** (fase 5, del diseñador): los biomas de la superficie de un planeta, cada uno con su color, el tile que lo dibuja y sus umbrales de altura y temperatura (`{ "id": "forest", "label": "Bosque", "color": "#2f7a3a", "tile": "art/surface/forest.png", "minHeight": 0.02, "tempK": [250, 310] }`). Los números de la simulación de la superficie (tamaño de la rejilla, ritmos, radios de pincel y de meteorito) van en `rules.json`, sección `surface`.
 
 **`scenarios.json`** y el código `FE1-` comparten el mismo contenido: `{ version, name, description, laws, gas (celdas 4 × 4 comprimidas), bodies [{ type, mass, x, y, vx, vy, age, name }], discovered [z…], challenge? { goal: <when>, limits: { maxStars?, noComets?, chaos? }, medalsMy: [oro, plata, bronce] } }`.
 
@@ -217,7 +219,7 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 - [x] M · Nucleosíntesis en `src/rules/nucleosynthesis.ts`: cada evento de muerte añade grupos de elementos al gas en un radio proporcional a la masa, y marca como descubiertos los elementos cuyo `source` coincide (tabla de la sección 4 del GDD). Evento `element_discovered` con el nombre de la estrella y el año.
 - [x] M · Metalicidad por celda y render del gas por color según metalicidad.
 - [x] M · Pantalla de tabla periódica: 118 casillas con color de familia, apagadas o encendidas, porcentaje, filtro «qué me falta y dónde se hace» (muestra la pista del `source`, no la solución), ficha al tocar con los campos de `elements.json` y el registro del primer forjado. Pausa de medio segundo y animación al iluminar una casilla nueva.
-- [x] M · Sistema de logros completo: todas las formas de `when` de la sección 3, pantalla de logros con pestañas por categoría, ocultos como «???», asterisco reservado para la fase 5. Logros B (14) y C hasta el hierro y CHON (10 de los 14).
+- [x] M · Sistema de logros completo: todas las formas de `when` de la sección 3, pantalla de logros con pestañas por categoría, ocultos como «???», asterisco reservado para la fase 6. Logros B (14) y C hasta el hierro y CHON (10 de los 14).
 - [x] M · Poderes que se desbloquean: Encender a la fuerza, Provocar supernova, Agujero negro (10 soles), Atraer (toque largo en dos cuerpos). Sembrar elemento (solo los descubiertos).
 - [x] M · Guardado automático en `localStorage` cada 30 segundos con número de versión del formato desde el primer día, y carga al abrir.
 - [x] M · Pruebas: destino por masa para las seis bandas y los bordes (0,08, 0,5, 2, 8, 25, 40), fórmula de vida en tres masas, cada combo produce el resultado de la tabla, cada `source` ilumina exactamente sus elementos, 24 logros evaluados sobre diarios sintéticos.
@@ -322,7 +324,49 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 
 **Hecho cuando** en una partida de prueba a ×1.000 aparecen dos civilizaciones sin intervención, una llega a Espacial, hay al menos una guerra en el diario, el diseñador consigue Caldo primordial, Regalo de los dioses y Fin del mundo, y las pruebas de vida y civilizaciones pasan.
 
-## 9. Fase 5 · Leyes y retos
+## 9. Fase 5 · Superficie
+
+**Objetivo:** entrar en un planeta y verlo de cerca, al estilo WorldBox: continentes aleatorios (pero siempre los mismos para ese planeta), mares, biomas según su temperatura, la vida extendiéndose casilla a casilla y, desde Tribus, ciudades con fronteras y luces de noche. Y pinceles para cambiar el terreno, poner vida y provocar desastres, con efecto real en la simulación. Unas 10 horas; si no cabe, lo primero que se recorta son los desastres y los sprites animados.
+
+**Jugable cuando:** el diseñador entra en un planeta oceánico, levanta un continente con el pincel, planta bosque, suelta una tribu y, millones de años después, ve sus ciudades con luces en la cara nocturna; un meteorito sobre la capital la hace retroceder una etapa y la ficha lo cuenta.
+
+**Cómo encaja con lo que ya hay.** La superficie no es una simulación aparte: se deriva del planeta (tipo, barras, temperatura, `planet.life` y su civilización) más las ediciones del jugador. Solo se simula casilla a casilla el planeta que se está mirando; al entrar en otro, su superficie se «pone al día» con su etapa actual. Así cien planetas no cuestan nada y la partida guardada solo crece con lo que el jugador pinta. Los pinceles escriben de vuelta en el planeta (barra de agua, vida, etapa) usando las mismas funciones que los poderes de la fase 4, de modo que el resto del juego no necesita saber que existe la superficie.
+
+**Tareas de programación**
+
+- [ ] M · Generación en `src/rules/surface.ts` (puro): rejilla de `surface.cols × surface.rows` casillas (96 × 48 para empezar) con altura por ruido de valor en varias octavas, sembrado con la semilla del mundo y el id del planeta (el mismo planeta da siempre el mismo mapa y no hace falta guardarlo). El nivel del mar sale de la barra de agua: la fracción de casillas bajo el mar sigue a `bars.water`. Biomas leídos de `data/surface.json` por altura, temperatura del planeta y latitud (hielo en los polos si es frío, desierto si es cálido y seco, lava en los mundos de lava). Los gigantes gaseosos y helados se ven como bandas que se mueven, sin pinceles de terreno.
+- [ ] M · Ediciones guardadas como diferencias por planeta (`planet.surface`: casillas cambiadas y su nuevo terreno), con versión de guardado nueva y migración. Una prueba carga una partida de la fase 4.
+- [ ] M · Vista de superficie en `src/render/screens/surfaceView.ts`: se entra con el botón Superficie de la ficha de planeta o con doble toque sobre el planeta en la vista de sistema; mapa plano que da la vuelta en horizontal (arrastrar para girar), zoom ×1 y ×2, terminador día/noche que avanza con el tiempo, Atrás vuelve al sistema. Se dibuja en un canvas aparte que solo se rehace al cambiar casillas.
+- [ ] M · La vida en casillas: microbios = tinte verde en el mar; vida compleja = pastos y bosques que se extienden por la tierra templada; desde Tribus, asentamientos que crecen hasta ciudades (cuántas por etapa en `rules.json`), luces de noche, humo en Industrial, satélites en Electrónica, naves en Espacial. Se extiende cada `life.checkYears` con el azar del mundo, para que sea reproducible. El mini mapa de la ficha de planeta (fase 4) pasa a ser la miniatura de este mapa.
+- [ ] M · Ciudades y fronteras: cada civilización tiene su color (el de su bandera); varias civilizaciones en el mismo planeta (Vecinos) se reparten el mapa con fronteras, y en una guerra entre vecinas las ciudades de la perdedora cambian de color. Nombres de ciudad con las sílabas de `data/names.json`.
+- [ ] M · Pinceles de terreno (pestaña Superficie de la barra de poderes, solo dentro de la vista, con tres tamaños): Subir tierra, Hundir en el mar, Bosque, Desierto, Hielo y Volcán. Efecto real: la fracción de mar recalcula la barra de agua, y con ella el tipo del planeta y la condición de agua de la vida; un volcán añade algo de roca y gases; dejar sin tierra a una civilización la condena (`life_ended` con causa `flood`). Evento `surface_edited` con la herramienta y el número de casillas.
+- [ ] M · Poner vida en una casilla: Microbios (en el mar; es Sembrar vida con sus mismas condiciones y su mismo logro), Animales (necesita microbios y oxígeno; adelanta a vida compleja) y Tribu (necesita vida compleja y tierra; funda la civilización en esa casilla, con `civ_born`). Ninguna se salta los elementos: una tribu sin cobre ni hierro se queda en Tribus igual que en la fase 4.
+- [ ] M · Desastres de superficie: Meteorito (cráter en un radio de `surface.meteorRadius` casillas; destruye bosques y ciudades, y si se lleva la mitad de las ciudades la civilización baja una etapa: `meteor_impact`, `city_lost`), Plaga regional (vacía las ciudades de una zona; la Plaga de sistemas de la fase 4 sigue igual) y Sequía (el bosque de la zona pasa a desierto: `drought`). Las catástrofes de la fase 4 también se ven aquí: una supernova cercana o un rayo gamma dejan el mapa marrón y vacío.
+- [ ] M · Logros de superficie en las categorías D, E y F (unos cinco; los nombres y pistas los decide el diseñador). Propuesta: Pangea (todo el terreno en un solo continente), Archipiélago (diez islas o más), Primera ciudad, Arquitecto de continentes (crear tierra en un planeta sin ella y que acabe teniendo una civilización) y Como los dinosaurios (un meteorito acaba con la vida compleja de un planeta).
+- [ ] M · Pruebas: misma semilla y mismo planeta dan el mismo mapa; la fracción de mar sigue a la barra de agua y, al revés, hundir tierra sube la barra (y cambia rocoso ↔ oceánico); biomas por temperatura (un mundo de lava no tiene bosque, uno helado tiene casquetes); las ediciones sobreviven a guardar y cargar; la expansión de la vida por casillas es determinista con semilla fija; un meteorito sobre la mitad de las ciudades baja una etapa; Microbios en un planeta sin agua mueren igual que con Sembrar vida.
+- [ ] E · Unos pocos sprites animados de adorno: animales en los pastos, barcos en la costa, naves despegando de las ciudades.
+- [ ] E · Nubes que se mueven y estaciones (los casquetes crecen y menguan).
+- [ ] E · Ríos que bajan de las montañas al mar.
+- [ ] E · Vista de globo: el mapa proyectado en un círculo que gira, en vez de plano.
+
+**Tareas del diseñador**
+
+- [ ] Escribir `data/surface.json`: los biomas, sus colores y umbrales.
+- [ ] Dibujar los tiles de 8 × 8 de cada bioma (mar profundo, mar, playa, pasto, bosque, desierto, nieve, roca, lava) y los de ciudad por etapa (choza, pueblo, ciudad, ciudad con luces).
+- [ ] Decidir en `rules.json` el tamaño de la rejilla, los radios de pincel y de meteorito y cuántas ciudades tiene cada etapa, jugando con el planeta abierto.
+- [ ] Nombres de ciudad en `data/names.json` y las medallas de los logros de superficie.
+
+**Peticiones de ejemplo para Claude Code**
+
+> Lee docs/GDD.md sección 7 (La superficie del planeta) y docs/PLAN.md fase 5. Implementa src/rules/surface.ts como funciones puras: altura por ruido con semilla de mundo y planeta, nivel del mar a partir de la barra de agua y biomas leídos de data/surface.json. Pruebas: mismo mapa con la misma semilla y fracción de mar igual a la barra de agua. Todavía sin vista ni pinceles.
+
+> Añade la vista de superficie: botón Superficie en la ficha de planeta, mapa plano que gira al arrastrar, día y noche, y Atrás para volver al sistema. Dibuja el mapa en un canvas aparte que solo se rehace cuando cambian casillas, y mide que va a 60 fotogramas por segundo en el móvil a ×1.000.
+
+> Añade los pinceles de terreno con efecto real: al hundir o subir tierra se recalcula la barra de agua del planeta y su tipo. Guarda solo las casillas editadas, con migración del guardado y una prueba que carga una partida antigua.
+
+**Hecho cuando** el mismo planeta muestra el mismo mapa tras recargar, hundir tierra en un rocoso lo vuelve oceánico en su ficha, una tribu puesta a mano acaba teniendo ciudades con luces, un meteorito le hace bajar una etapa, la vista va fluida en el móvil del diseñador y las pruebas de superficie pasan.
+
+## 10. Fase 6 · Leyes y retos
 
 **Objetivo:** la capa de experimentación y de compartir: las leyes del universo como deslizadores, el editor de escenarios, los códigos `FE1-`, los retos con medallas, los rangos y las misiones en pantalla. Unas 8 horas.
 
@@ -353,13 +397,13 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 
 **Peticiones de ejemplo para Claude Code**
 
-> Lee docs/GDD.md sección 9 y docs/PLAN.md fase 5. Haz que todas las reglas puras lean los multiplicadores de rules.laws, con una prueba por ley que compruebe el efecto descrito en el plan. No cambies los valores por defecto.
+> Lee docs/GDD.md sección 9 y docs/PLAN.md fase 6. Haz que todas las reglas puras lean los multiplicadores de rules.laws, con una prueba por ley que compruebe el efecto descrito en el plan. No cambies los valores por defecto.
 
 > Lee docs/GDD.md sección 12. Implementa src/share con la serialización FE1- (JSON compacto, deflate, base64url) y la lectura tolerante a errores, con una prueba de ida y vuelta y otra de código corrupto. Luego los botones de copiar, compartir y QR.
 
 **Hecho cuando** un código generado en un móvil se abre en otro, los cinco retos se pueden completar, los rangos suben con los puntos, y las pruebas de leyes y serialización pasan.
 
-## 10. Fase 6 · Pulido
+## 11. Fase 7 · Pulido
 
 **Objetivo:** que el juego se sienta terminado: sonido completo, rendimiento estable en móviles modestos, pantalla de inicio, ranuras de guardado y, si apetece, un APK de Android. Unas 6 horas, más lo que el diseñador quiera invertir en arte y sonido.
 
@@ -387,13 +431,13 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 
 **Peticiones de ejemplo para Claude Code**
 
-> Lee docs/PLAN.md fase 6. Mide el coste por paso de la simulación con 100 cuerpos y 20 civilizaciones a ×1.000 y propón las tres optimizaciones con más efecto antes de tocar nada. Después implementa solo la primera y vuelve a medir.
+> Lee docs/PLAN.md fase 7. Mide el coste por paso de la simulación con 100 cuerpos y 20 civilizaciones a ×1.000 y propón las tres optimizaciones con más efecto antes de tocar nada. Después implementa solo la primera y vuelve a medir.
 
 > Añade la pantalla de inicio con tres ranuras de guardado, nueva partida con escenario y leyes, y la pantalla de ajustes de sonido y vibración. Mantén cada archivo por debajo de 1.000 líneas y añade pruebas del guardado y carga en ranuras.
 
 **Hecho cuando** el diseñador juega media hora seguida sin tirones ni errores en su móvil, la instalación desde cero funciona en Android y en iPhone, y la suite completa, incluida la prueba de rendimiento, pasa.
 
-## 11. Riesgos y plan B
+## 12. Riesgos y plan B
 
 El riesgo principal de un proyecto así no es técnico, es que una fase se alargue dos fines de semana sin nada nuevo que jugar y el diseñador pierda el interés. Por eso cada fase tiene tareas M y E, y la regla es cortar extras antes que alargar.
 
@@ -407,8 +451,8 @@ El riesgo principal de un proyecto así no es técnico, es que una fase se alarg
 | Un archivo crece sin control | Cualquier archivo pasa de 700 líneas | Dividirlo en esa misma sesión por responsabilidad (un destino de estrella por archivo, un poder por archivo), antes del límite de 1.000 |
 | Claude Code toca `data/` o salta pruebas | Un commit cambia `elements.json` sin que el diseñador lo pidiera, o una prueba aparece desactivada | Las normas están en `CLAUDE.md`; revisar el diff antes de cada commit y revertir lo que no se pidió |
 | La ciencia simplificada genera dudas | Alguien pregunta «¿y esto es verdad?» | La sección 16 del GDD tiene la lista de simplificaciones; añadir ahí cada nueva que se tome |
-| El alcance crece con la lista de deseos | La lista de `docs/DESEOS.md` tiene más de 20 entradas | Elegir tres por fase y no más; el resto es material para una versión 2 que se decide al acabar la fase 6 |
+| El alcance crece con la lista de deseos | La lista de `docs/DESEOS.md` tiene más de 20 entradas | Elegir tres por fase y no más; el resto es material para una versión 2 que se decide al acabar la fase 7 |
 
-**Qué no hacer en la versión 1.** Servidores, cuentas, ranking online y multijugador: los códigos `FE1-` cubren el compartir sin nada de eso. 3D o motor externo: el canvas pixelado es parte del encanto y del rendimiento. Tiendas de aplicaciones: la PWA llega al móvil del diseñador y de sus amigos sin pasar por ellas; Google Play solo si al terminar la fase 6 sigue apeteciendo.
+**Qué no hacer en la versión 1.** Servidores, cuentas, ranking online y multijugador: los códigos `FE1-` cubren el compartir sin nada de eso. 3D o motor externo: el canvas pixelado es parte del encanto y del rendimiento. Tiendas de aplicaciones: la PWA llega al móvil del diseñador y de sus amigos sin pasar por ellas; Google Play solo si al terminar la fase 7 sigue apeteciendo.
 
-**Después de la fase 6.** Si el juego sigue vivo, la lista de deseos decide la versión 2. Candidatos naturales que el GDD ya deja preparados: personalidades de civilización, panspermia, galería de escenarios, modo foto y un modo historia con una secuencia de retos encadenados que recorra la tabla periódica en orden.
+**Después de la fase 7.** Si el juego sigue vivo, la lista de deseos decide la versión 2. Candidatos naturales que el GDD ya deja preparados: personalidades de civilización, panspermia, galería de escenarios, modo foto y un modo historia con una secuencia de retos encadenados que recorra la tabla periódica en orden.

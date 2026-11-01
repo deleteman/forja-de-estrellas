@@ -7,7 +7,7 @@ import type { Power } from './types';
 
 let firstId: number | null = null;
 
-// Llega con el rango Arquitecto (fase 5); hasta entonces es gratis.
+// Llega con el rango Arquitecto (fase 6); hasta entonces es gratis.
 export const orbit: Power = {
   id: 'orbit',
   label: 'Órbita',

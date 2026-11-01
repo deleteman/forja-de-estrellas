@@ -3,7 +3,7 @@ import { heatPlanet } from '../../sim/planets';
 import { entersSystem } from './planetOnly';
 import type { Power } from './types';
 
-// Llegan con el rango Arquitecto (fase 5); hasta entonces son gratis.
+// Llegan con el rango Arquitecto (fase 6); hasta entonces son gratis.
 export const heat: Power = {
   id: 'heat',
   label: 'Calentar',

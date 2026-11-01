@@ -32,7 +32,7 @@ export interface StateProvider {
 export interface Unlock {
   def: AchievementDef;
   year: number;
-  /** Conseguido con alguna ley del universo alterada (el asterisco llega en la fase 5). */
+  /** Conseguido con alguna ley del universo alterada (el asterisco llega en la fase 6). */
   altered: boolean;
 }
 

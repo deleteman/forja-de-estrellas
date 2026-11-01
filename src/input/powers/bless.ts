@@ -18,7 +18,7 @@ export const bless: Power = {
   },
 };
 
-// Maldecir lo da el rango Jardinero, que llega en la fase 5: de momento está libre.
+// Maldecir lo da el rango Jardinero, que llega en la fase 6: de momento está libre.
 export const curse: Power = {
   id: 'curse',
   label: 'Maldecir',

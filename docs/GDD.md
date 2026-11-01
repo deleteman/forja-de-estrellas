@@ -194,6 +194,20 @@ De aquí salen dos lecciones sin palabras: junto a una gigante azul nunca hay vi
 
 **Expansión y conflicto.** Una civilización interestelar reclama los sistemas con planetas habitables a su alcance y los colorea con su bandera. Cuando dos civilizaciones reclaman el mismo sistema hay guerra: gana la de etapa más alta y más sistemas, con un 20 % de sorpresa, y la perdedora pierde ese sistema o, si solo tenía uno, desaparece. Cada 100 millones de años una civilización tiene un 5 % de probabilidad de un colapso interno (plaga, guerra civil) que la baja una etapa. Dos civilizaciones que nacen en el mismo sistema (logro «Vecinos») se detectan en Electrónica y pueden aliarse o pelear.
 
+**La superficie del planeta.** Desde la ficha de un planeta (o con doble toque en la vista de sistema) se entra en su superficie: un mapa de casillas que da la vuelta, con continentes y mares generados al azar pero siempre iguales para ese planeta. Cuánto mar hay lo decide su barra de agua; qué crece en cada casilla, su temperatura y su latitud. La vida se ve extenderse: un tinte verde en el mar con los microbios, pastos y bosques con la vida compleja, y desde Tribus ciudades que crecen, se iluminan de noche, echan humo en la era industrial y lanzan naves en la espacial. Varias civilizaciones en el mismo planeta se reparten el mapa con fronteras de su color.
+
+Dentro de la superficie la barra de poderes cambia a una pestaña propia, como el lápiz de terreno de WorldBox:
+
+| Herramienta | Qué hace | Efecto en el resto del juego |
+| --- | --- | --- |
+| Subir tierra / Hundir en el mar | Crea o inunda terreno | Cambia la barra de agua y con ella el tipo del planeta (rocoso u oceánico) |
+| Bosque, Desierto, Hielo | Pinta un bioma | El bosque da sitio a la vida compleja; el desierto y el hielo se lo quitan |
+| Volcán | Levanta una montaña humeante | Añade algo de roca y gases al planeta |
+| Microbios, Animales, Tribu | Pone vida en una casilla | Las mismas reglas que Sembrar vida: sin agua, CHNOPS o elementos no hay atajos |
+| Meteorito, Plaga, Sequía | Desastres de zona | Destruyen ciudades y bosques; una civilización que pierde la mitad de sus ciudades baja una etapa |
+
+La superficie es una forma de ver y tocar el planeta, no un mundo aparte: todo lo que se pinta se traduce en los mismos números que usa el resto de la simulación, y un planeta que nadie mira no gasta nada.
+
 **El diario del dios.** Una pestaña lista los acontecimientos con su año: nacimientos y muertes de estrellas, primeros elementos, primera vida, cada cambio de etapa, guerras y extinciones. Es la crónica de la partida y lo que el jugador enseña a los demás.
 
 ## 8. Poderes del dios
@@ -432,7 +446,8 @@ El juego se juega con un dedo en un móvil en horizontal, con la misma disposici
 | Toque largo sobre un cuerpo | Lo selecciona para Atraer, Poner en órbita o chocar |
 | Dos dedos | Mover el mapa y hacer zoom (de región a sistema sin cambiar de pantalla) |
 | Doble toque en una estrella | Entra con la Lupa en su sistema |
-| Botón Atrás del móvil | Sale del sistema o cierra la ficha, nunca cierra el juego sin preguntar |
+| Doble toque en un planeta (en su sistema) | Entra en su superficie |
+| Botón Atrás del móvil | Sale de la superficie o del sistema, o cierra la ficha, nunca cierra el juego sin preguntar |
 
 **Disposición de la pantalla.** Abajo, la barra de poderes con pestañas por categoría y el poder activo resaltado. Arriba a la izquierda, el año del universo y los controles de tiempo. Arriba a la derecha, las tres misiones. En el lateral derecho, tres botones: tabla periódica, logros y leyes. El mapa ocupa todo lo demás y nunca lo tapa un menú mientras el tiempo corre.
 
@@ -442,7 +457,7 @@ El juego se juega con un dedo en un móvil en horizontal, con la misma disposici
 
 ## 14. Plan de desarrollo por fases con Claude Code
 
-Siete fases, cada una pensada para un fin de semana y cada una termina con algo jugable en el móvil. El diseñador (el hijo) tiene trabajo real en todas: nunca espera a que «el juego esté hecho» para participar. Los logros se implementan en la fase en que existen sus mecánicas, así que el objetivo del jugador crece con el juego.
+Ocho fases, cada una pensada para un fin de semana y cada una termina con algo jugable en el móvil. El diseñador (el hijo) tiene trabajo real en todas: nunca espera a que «el juego esté hecho» para participar. Los logros se implementan en la fase en que existen sus mecánicas, así que el objetivo del jugador crece con el juego.
 
 | Fase | Qué incluye | Jugable cuando | Logros que llegan | Tarea del diseñador | Tarea de programación (padre + Claude Code) |
 | --- | --- | --- | --- | --- | --- |
@@ -451,8 +466,9 @@ Siete fases, cada una pensada para un fin de semana y cada una termina con algo 
 | 2. Forja | Ciclo de vida completo, cinco finales, combos, nebulosas, tabla periódica, logros, sonido básico | La primera supernova ilumina el hierro | B (14), C parcial (10) | Escribir las fichas de los primeros 30 elementos y las medallas | Máquina de estados de la estrella, `elements.json`, sistema de logros |
 | 3. Mundos | Disco, planetas, tipos, zonas, Lupa, cometas y asteroides, radiactividad | Un planeta con agua en zona templada | D (13), C resto natural | Fichas de los elementos 31 a 92, diseño de los 8 tipos de planeta en pixel art | Sistema planetario, zonas por brillo, fichas de planeta |
 | 4. Vida | Vida, etapas, civilizaciones, expansión, guerras, poderes de vida, diario, elementos sintéticos | Una civilización llega al espacio | E (17), F (8), C sintéticos | Nombres y banderas de civilizaciones, textos del diario, fichas 93 a 118 | Máquina de estados de civilización, reclamaciones de sistemas, eventos |
-| 5. Leyes y retos | Deslizadores, interruptores, editor, códigos, retos, rangos, misiones | Un amigo abre un escenario con un código | G (6), H (7) | Diseñar los cinco retos y tres escenarios, probarlos con amigos | Formato `FE1-`, compresión, pantalla de retos, rangos |
-| 6. Pulido | Sonido completo, vibración, icono de app, rendimiento, APK opcional con Capacitor | Se instala desde la pantalla de inicio y va fluido con 100 cuerpos | Ninguno nuevo | Grabar o elegir los sonidos, pulir medallas, revisar textos | Optimización, pruebas en móviles distintos, empaquetado |
+| 5. Superficie | Entrar en un planeta: continentes aleatorios, biomas, vida por casillas, ciudades y fronteras, pinceles de terreno, poner vida, desastres | Una tribu puesta a mano llega a tener ciudades con luces | Unos 5 en D, E y F | Biomas en `surface.json`, tiles de terreno y ciudades, nombres de ciudad | Generación con semilla, vista de superficie, pinceles con efecto en la simulación |
+| 6. Leyes y retos | Deslizadores, interruptores, editor, códigos, retos, rangos, misiones | Un amigo abre un escenario con un código | G (6), H (7) | Diseñar los cinco retos y tres escenarios, probarlos con amigos | Formato `FE1-`, compresión, pantalla de retos, rangos |
+| 7. Pulido | Sonido completo, vibración, icono de app, rendimiento, APK opcional con Capacitor | Se instala desde la pantalla de inicio y va fluido con 100 cuerpos | Ninguno nuevo | Grabar o elegir los sonidos, pulir medallas, revisar textos | Optimización, pruebas en móviles distintos, empaquetado |
 
 **Cómo trabajar con Claude Code.** El flujo que funciona es una sesión corta por mecánica: el diseñador describe lo que quiere con sus palabras («cuando dos estrellas de neutrones chocan tiene que salir un destello dorado y aparecer el oro»), el padre lo traduce en una petición a Claude Code apuntando a la sección del GDD, se prueba en el móvil en el momento y se ajusta. Tres hábitos que ahorran tiempo: tener el GDD en `docs/GDD.md` y pedir a Claude Code que lo lea antes de cada mecánica; mantener los datos que escribe el diseñador (elementos, logros, escenarios) en archivos JSON separados del código, para que pueda editarlos sin tocar nada más; y pedir siempre pruebas automáticas de las reglas numéricas (masa a destino, vida de la estrella, zona templada), que son las que más se rompen al ajustar números.
 
@@ -465,7 +481,7 @@ Juego web en TypeScript con Canvas 2D, publicado como aplicación web instalable
 | Pieza | Elección | Por qué |
 | --- | --- | --- |
 | Lenguaje y herramientas | TypeScript con Vite | Recarga instantánea, tipos que evitan errores tontos en las reglas, y es lo que Claude Code maneja mejor |
-| Render | Canvas 2D a baja resolución (384 × 256) escalado con `image-rendering: pixelated` | Pixel art nítido y barato; PixiJS solo si el rendimiento lo pide en la fase 6 |
+| Render | Canvas 2D a baja resolución (384 × 256) escalado con `image-rendering: pixelated` | Pixel art nítido y barato; PixiJS solo si el rendimiento lo pide en la fase 7 |
 | Simulación | Paso de tiempo fijo (60 pasos por segundo de juego), independiente del dibujado | Resultados iguales en cualquier móvil y pruebas reproducibles |
 | Gas | Rejilla de 96 × 64 celdas, cada una con densidad y un vector de 8 grupos de elementos | Barato de simular y suficiente para colorear la metalicidad |
 | Cuerpos | Lista de hasta 150 entidades (estrellas, restos, planetas, cometas) con masa, posición, velocidad, edad y estado | Gravedad entre todas las parejas cabe de sobra en ese tamaño |
@@ -510,6 +526,7 @@ El juego es un modelo de juguete: las reglas son reales, los números están red
 | Cada elemento tiene una sola fábrica | Muchos elementos tienen varias fuentes; por ejemplo, parte del oro y del platino puede venir también de supernovas raras |
 | Los umbrales de masa son números redondos (0,08, 8, 25) | Son aproximados y dependen de la composición de la estrella y de su rotación |
 | Las órbitas de los planetas son círculos fijos | Son elipses y los planetas se perturban entre sí |
+| Los continentes no se mueven y el mar sube o baja con la barra de agua | Las placas tectónicas mueven los continentes y el nivel del mar depende también del clima y del hielo |
 | La supernova es peligrosa a 3 celdas | En la realidad, a menos de unos 30 años luz; la escala del mapa no es a escala |
 | La vida aparece en 500 millones de años si se cumplen cinco condiciones | Nadie sabe cuánto tarda ni cuáles son exactamente las condiciones |
 | Las civilizaciones avanzan por tener ciertos elementos | La tecnología depende de muchísimas más cosas; es una metáfora jugable |
