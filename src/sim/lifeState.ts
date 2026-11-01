@@ -4,6 +4,7 @@
 import type { Rules } from '../rules/config';
 import { checkAdvance, stageAt, type LifeFacts } from '../rules/life';
 import type { Flag } from '../rules/names';
+import { personalityOf } from '../rules/civs';
 import { isAliveStar, lifeInfo, type Body } from './bodies';
 import { civPlanets, findCiv, killCiv } from './civ';
 import { planetClimate, planetName, rememberPlanet, type Planet } from './planets';
@@ -88,6 +89,8 @@ export interface LifeStatus {
   /** Id y bandera de su civilización (para dibujarla y renombrarla). */
   civId: number | null;
   civFlag: Flag | null;
+  /** Etiqueta de su personalidad («pacífica»...), o null. */
+  civPersonality: string | null;
   /** Ya debería avanzar pero no puede. */
   stuck: boolean;
   /** Elementos que le faltan para la siguiente etapa. */
@@ -107,6 +110,7 @@ export function lifeStatus(world: World, rules: Rules, p: Planet): LifeStatus | 
       civName: civ.name,
       civId: civ.id,
       civFlag: civ.flag,
+      civPersonality: personalityOf(civ.personality, rules).label,
       stuck: civ.stuck,
       missing: civ.missing,
       needsStability: civ.needsStability,
@@ -119,6 +123,7 @@ export function lifeStatus(world: World, rules: Rules, p: Planet): LifeStatus | 
     civName: null,
     civId: null,
     civFlag: null,
+    civPersonality: null,
     stuck: adv.ready && !adv.ok,
     missing: adv.ready ? adv.missing : [],
     needsStability: adv.ready && adv.needsStability,

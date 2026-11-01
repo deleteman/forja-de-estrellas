@@ -23,6 +23,8 @@ function fieldText(key: string, value: unknown, rules: Rules): string {
       return lowerFirst(PLANET_LABELS[String(value)]?.label ?? String(value));
     case 'stage':
       return rules.life.stages.find((s) => s.id === value)?.label ?? String(value);
+    case 'personality':
+      return rules.life.personalities.find((p) => p.id === value)?.label ?? String(value);
     case 'names':
       return Array.isArray(value) ? value.join(' y ') : String(value);
     default:

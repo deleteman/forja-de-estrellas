@@ -178,7 +178,8 @@ export function drawPlanetSheet(
   if (planet.radioactive) drawIcon(ctx, 'radiation', SHEET.x + SHEET.w - 14, y + 26, '#ffe04a');
   row(ctx, tx, y + 36, 'Vida', lifeText.value);
   if (lifeText.civ) {
-    row(ctx, tx, y + 45, 'Civ.', lifeText.civ);
+    const kind = life?.civPersonality ? ` (${life.civPersonality})` : '';
+    row(ctx, tx, y + 45, 'Civ.', fitLabel([`${lifeText.civ}${kind}`, lifeText.civ], SHEET.w - 50));
     if (life?.civFlag) drawFlag(ctx, life.civFlag, SHEET.x + SHEET.w - 14, y + 44);
     // Tocar la línea de la civilización la renombra.
     ui.button({

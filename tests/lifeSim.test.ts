@@ -25,6 +25,13 @@ function calm(change: (r: Rules) => void = () => {}): Rules {
   const r = structuredClone(rules);
   r.life.collapseChance = 0;
   r.life.atomSelfDestruct = 0;
+  // Personalidades neutras: estas pruebas miden los ritmos de la tabla, sin sus sesgos.
+  r.life.personalities = r.life.personalities.map((k) => ({
+    ...k,
+    alliance: 0,
+    expansionPace: 1,
+    labPace: 1,
+  }));
   change(r);
   return r;
 }

@@ -133,6 +133,14 @@ export interface StageRules {
   selfDestruct?: boolean;
 }
 
+export interface Personality {
+  id: string;
+  label: string;
+  alliance: number;
+  expansionPace: number;
+  labPace: number;
+}
+
 /** Números de la vida y las civilizaciones (sección 7 del GDD). */
 export interface LifeRules {
   /** Millones de años seguidos cumpliendo las cinco condiciones para que aparezca la vida. */
@@ -183,6 +191,12 @@ export interface LifeRules {
     /** Distancia máxima (celdas) desde uno de sus sistemas. */
     reachCells: number;
   };
+  /**
+   * Personalidades de civilización: `alliance` se suma a la probabilidad de aliarse; los ritmos
+   * multiplican el tiempo entre colonias y reclamaciones (expansionPace) y entre elementos de
+   * laboratorio (labPace): menos de 1 es más deprisa.
+   */
+  personalities: Personality[];
   /** Guerras: probabilidad de que gane la menos favorita y de aliarse con un vecino. */
   war: { surprise: number; allianceChance: number };
   /** La Plaga quita esta fracción de sus sistemas (redondeando hacia abajo). */

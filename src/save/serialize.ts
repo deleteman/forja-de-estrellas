@@ -9,7 +9,7 @@ import { createGas, markActive } from '../sim/gas';
 import type { Belt, Disk, Impact, Planet } from '../sim/planets';
 import type { LateEvent, World } from '../sim/state';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface SaveData {
   version: number;
@@ -125,6 +125,13 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
       },
     }));
     return { ...old, version: 6, world };
+  },
+  // 6 → 7: personalidad de civilización.
+  6: (old) => {
+    const world = { ...(old.world as RawSave) };
+    const civs = (world.civs as RawSave[] | undefined) ?? [];
+    world.civs = civs.map((c) => ({ ...c, personality: 'peaceful' }));
+    return { ...old, version: 7, world };
   },
 };
 

@@ -29,7 +29,7 @@
     { "event": "life_started",           "category": "life",     "text": "Aparece la vida en {name}" },
     { "event": "life_ended",             "category": "life",     "text": "Se acaba la vida en {name}" },
     { "event": "life_survived",          "category": "life",     "text": "{name} sobrevive a una catástrofe" },
-    { "event": "civ_born",               "category": "life",     "text": "Nace la civilización {name}" },
+    { "event": "civ_born",               "category": "life",     "text": "Nace la civilización {name}, {personality}" },
     { "event": "civ_stage",              "category": "life",     "text": "{name} llega a {stage}" },
     { "event": "collapse",               "category": "life",     "text": "{name} se derrumba y vuelve a {stage}" },
     { "event": "civ_named",              "category": "life",     "text": "Una civilización se llama ahora {name}" },

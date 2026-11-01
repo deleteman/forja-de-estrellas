@@ -5,7 +5,7 @@
 // - Electrónica: detecta a las vecinas de su mismo sistema; se alían (`alliance`) o pelean.
 // La perdedora de una guerra pierde ese sistema (sus planetas pasan a la ganadora) o desaparece si
 // no le queda ninguno. Todo el azar sale del generador del mundo. Nada aquí dibuja.
-import { hasAbility, resolveWar } from '../rules/civs';
+import { allianceChance, hasAbility, personalityOf, resolveWar } from '../rules/civs';
 import type { Rules } from '../rules/config';
 import { isAliveStar, type Body } from './bodies';
 import { civPlanets, killCiv, type Civ } from './civ';
@@ -129,7 +129,12 @@ function meetNeighbors(world: World, rules: Rules, civ: Civ): void {
     if (shared === undefined) continue;
     civ.met.push(other.id);
     other.met.push(civ.id);
-    if (nextRandom(world.rng) < rules.life.war.allianceChance) {
+    const chance = allianceChance(
+      personalityOf(civ.personality, rules),
+      personalityOf(other.personality, rules),
+      rules,
+    );
+    if (nextRandom(world.rng) < chance) {
       civ.allies.push(other.id);
       other.allies.push(civ.id);
       const host = findBody(world, shared);
@@ -152,7 +157,8 @@ function updateColonies(world: World, rules: Rules, civ: Civ, years: number): vo
   if (!hasAbility(civ.stage, 'colonize', rules)) return;
   const e = rules.life.expansion;
   civ.colonyYears += years;
-  if (civ.colonyYears < e.colonyEveryMy * 1e6) return;
+  const pace = personalityOf(civ.personality, rules).expansionPace;
+  if (civ.colonyYears < e.colonyEveryMy * 1e6 * pace) return;
   civ.colonyYears = 0;
   for (const starId of civ.systems) {
     const host = findBody(world, starId);
@@ -182,7 +188,8 @@ function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void
   if (!hasAbility(civ.stage, 'claim', rules)) return;
   const e = rules.life.expansion;
   civ.claimYears += years;
-  if (civ.claimYears < e.claimEveryMy * 1e6) return;
+  const pace = personalityOf(civ.personality, rules).expansionPace;
+  if (civ.claimYears < e.claimEveryMy * 1e6 * pace) return;
   civ.claimYears = 0;
   let best: { star: Body; planet: Planet; d: number } | null = null;
   for (const star of world.bodies) {

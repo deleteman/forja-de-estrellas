@@ -1,6 +1,6 @@
 // Reglas puras de las civilizaciones (sección 7 del GDD): qué sabe hacer cada etapa, quién gana
 // una guerra, cuánto quita la Plaga y a qué alcanzan un rayo gamma o un fogonazo.
-import type { LifeRules, Rules } from './config';
+import type { LifeRules, Personality, Rules } from './config';
 import { stageIndex } from './life';
 
 export type Ability = keyof LifeRules['abilities'];
@@ -64,4 +64,15 @@ export function flareChance(years: number, rules: Rules): number {
   const f = rules.stars.flare;
   const mean = ((f.everyMyMin + f.everyMyMax) / 2) * 1e6;
   return mean > 0 ? Math.min(1, years / mean) : 0;
+}
+
+/** La personalidad de una civilización (la primera de la lista si no se encuentra). */
+export function personalityOf(id: string | undefined, rules: Rules): Personality {
+  const list = rules.life.personalities;
+  return list.find((p) => p.id === id) ?? list[0]!;
+}
+
+/** Probabilidad de aliarse entre dos civilizaciones, con lo que suman sus personalidades. */
+export function allianceChance(a: Personality, b: Personality, rules: Rules): number {
+  return Math.min(1, Math.max(0, rules.life.war.allianceChance + a.alliance + b.alliance));
 }

@@ -7,6 +7,7 @@
 //   al entrar en una etapa con selfDestruct ──(atomSelfDestruct, una vez)──▶ desaparece (civ_died)
 //
 // En las etapas con laboratorio fabrica elementos sintéticos (lab_element). Nada aquí dibuja.
+import { personalityOf } from '../rules/civs';
 import type { Rules } from '../rules/config';
 import { elementByZ } from '../rules/elements';
 import { NAMES, hashSeed, makeFlag, makeName, seededRandom, type Flag } from '../rules/names';
@@ -61,6 +62,8 @@ export interface Civ {
   claimYears: number;
   /** Bandera: dibujo y dos colores de la paleta de data/names.json. */
   flag: Flag;
+  /** Personalidad (id de rules.life.personalities): pacífica, expansiva, científica... */
+  personality: string;
 }
 
 export function findCiv(world: World, id: number | null | undefined): Civ | undefined {
@@ -114,6 +117,7 @@ export function createCiv(world: World, rules: Rules, planet: Planet, host: Body
     colonyYears: 0,
     claimYears: 0,
     flag: { pattern: 0, colors: [0, 1] },
+    personality: '',
   };
   civ.color = civ.id - 1;
   // Nombre, bandera y nombre del planeta natal con un azar propio (no mueve el del mundo).
@@ -121,6 +125,8 @@ export function createCiv(world: World, rules: Rules, planet: Planet, host: Body
   civ.name = makeName(NAMES.civ, rnd);
   civ.flag = makeFlag(rnd, NAMES.palette.length, civ.color);
   if (!planet.name) planet.name = makeName(NAMES.planet, rnd);
+  const kinds = rules.life.personalities;
+  civ.personality = kinds[Math.floor(rnd() * kinds.length) % kinds.length]?.id ?? '';
   world.civs.push(civ);
   planet.life.civId = civ.id;
   planet.life.stage = civ.stage;
@@ -136,6 +142,7 @@ export function createCiv(world: World, rules: Rules, planet: Planet, host: Body
     hostId: host.id,
     name: civ.name,
     neighbors,
+    personality: civ.personality,
     x: host.x,
     y: host.y,
   });
@@ -290,7 +297,10 @@ function updateLab(world: World, rules: Rules, civ: Civ, years: number): void {
   const z = nextLabElement(civ.stage, (e) => !!world.discovered[e], rules);
   if (z === null) return;
   const l = rules.life.lab;
-  if (civ.labDue <= 0) civ.labDue = randomRange(world.rng, l.everyMyMin, l.everyMyMax) * 1e6;
+  if (civ.labDue <= 0) {
+    const pace = personalityOf(civ.personality, rules).labPace;
+    civ.labDue = randomRange(world.rng, l.everyMyMin, l.everyMyMax) * 1e6 * pace;
+  }
   civ.labYears += years;
   if (civ.labYears < civ.labDue) return;
   civ.labYears = 0;
