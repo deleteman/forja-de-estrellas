@@ -252,7 +252,7 @@ Las leyes son deslizadores e interruptores que cambian las constantes del univer
 | Ritmo de las estrellas | 0,5 a 3 | Multiplica la velocidad de todas las vidas estelares | A 3 todo el ciclo cabe en una sesión corta, pero la vida no llega a aparecer |
 | Facilidad de la vida | 0 a 2 | Tiempo que tardan en cumplirse las etapas de la vida; a 0 no hay vida | A 2 el universo se llena de civilizaciones y de guerras |
 | Metalicidad inicial | 0 a 1 | Cuánto hay en el gas de partida además de hidrógeno y helio | A 0 es el universo primordial: hay que fabricarlo todo; a 1 el gas ya es como el de nuestro barrio y salen planetas desde la primera estrella |
-| Tamaño del mapa | 64 × 48, 96 × 64 o 128 × 96 celdas | Cuántas estrellas caben | El grande admite más civilizaciones a la vez, a costa de rendimiento en móviles viejos |
+| Tamaño del mapa | 64 × 48, 96 × 64 o 128 × 96 celdas (desde la fase 8, pequeño, mediano, grande o infinito) | Cuántas estrellas caben | El grande admite más civilizaciones a la vez, a costa de rendimiento en móviles viejos |
 
 **Interruptores**
 
@@ -457,7 +457,7 @@ El juego se juega con un dedo en un móvil en horizontal, con la misma disposici
 
 ## 14. Plan de desarrollo por fases con Claude Code
 
-Ocho fases, cada una pensada para un fin de semana y cada una termina con algo jugable en el móvil. El diseñador (el hijo) tiene trabajo real en todas: nunca espera a que «el juego esté hecho» para participar. Los logros se implementan en la fase en que existen sus mecánicas, así que el objetivo del jugador crece con el juego.
+Nueve fases, cada una pensada para un fin de semana y cada una termina con algo jugable en el móvil. El diseñador (el hijo) tiene trabajo real en todas: nunca espera a que «el juego esté hecho» para participar. Los logros se implementan en la fase en que existen sus mecánicas, así que el objetivo del jugador crece con el juego.
 
 | Fase | Qué incluye | Jugable cuando | Logros que llegan | Tarea del diseñador | Tarea de programación (padre + Claude Code) |
 | --- | --- | --- | --- | --- | --- |
@@ -469,6 +469,7 @@ Ocho fases, cada una pensada para un fin de semana y cada una termina con algo j
 | 5. Superficie | Entrar en un planeta: continentes aleatorios, biomas, vida por casillas, ciudades y fronteras, pinceles de terreno, poner vida, desastres | Una tribu puesta a mano llega a tener ciudades con luces | Unos 5 en D, E y F | Biomas en `surface.json`, tiles de terreno y ciudades, nombres de ciudad | Generación con semilla, vista de superficie, pinceles con efecto en la simulación |
 | 6. Leyes y retos | Deslizadores, interruptores, editor, códigos, retos, rangos, misiones | Un amigo abre un escenario con un código | G (6), H (7) | Diseñar los cinco retos y tres escenarios, probarlos con amigos | Formato `FE1-`, compresión, pantalla de retos, rangos |
 | 7. Pulido | Sonido completo, vibración, icono de app, rendimiento, APK opcional con Capacitor | Se instala desde la pantalla de inicio y va fluido con 100 cuerpos | Ninguno nuevo | Grabar o elegir los sonidos, pulir medallas, revisar textos | Optimización, pruebas en móviles distintos, empaquetado |
+| 8. Universo grande | Mundo por trozos, zoom de estrella a galaxia, minimapa, tamaños de mundo hasta el infinito | Dos cúmulos lejanos unidos por las rutas de una civilización | Ninguno nuevo | Tamaños de mundo, minimapa, aspecto de un cúmulo desde lejos | Gas por trozos, trozos dormidos, rejilla espacial, guardado por trozos |
 
 **Cómo trabajar con Claude Code.** El flujo que funciona es una sesión corta por mecánica: el diseñador describe lo que quiere con sus palabras («cuando dos estrellas de neutrones chocan tiene que salir un destello dorado y aparecer el oro»), el padre lo traduce en una petición a Claude Code apuntando a la sección del GDD, se prueba en el móvil en el momento y se ajusta. Tres hábitos que ahorran tiempo: tener el GDD en `docs/GDD.md` y pedir a Claude Code que lo lea antes de cada mecánica; mantener los datos que escribe el diseñador (elementos, logros, escenarios) en archivos JSON separados del código, para que pueda editarlos sin tocar nada más; y pedir siempre pruebas automáticas de las reglas numéricas (masa a destino, vida de la estrella, zona templada), que son las que más se rompen al ajustar números.
 
