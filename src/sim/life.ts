@@ -19,6 +19,7 @@ import { civPlanets, createCiv, findCiv, killCiv, updateCivs } from './civ';
 import type { SimEvent } from './events';
 import { updateExpansion } from './expansion';
 import { endLife, lifeFacts, startLife } from './lifeState';
+import { cometCarries, spreadLife } from './panspermia';
 import { planetName, type Planet } from './planets';
 import { nextRandom } from './rng';
 import { emit, findBody, type World } from './state';
@@ -172,6 +173,7 @@ export function applyCatastrophes(world: World, rules: Rules): void {
   if (fresh.length === 0) return;
   world.lifeSeq = fresh[0]!.seq as number;
   for (const e of fresh.reverse()) {
+    if (e.type === 'comet_hit') cometCarries(world, rules, e);
     if (LOST_PLANET[e.type] && e.hasLife) {
       // La causa del final es la del planeta si la trae (supernova, agujero negro...).
       planetLost(world, rules, e, typeof e.cause === 'string' ? e.cause : LOST_PLANET[e.type]!);
@@ -196,6 +198,7 @@ export function updateLife(world: World, rules: Rules, years: number): void {
   const dt = world.lifeClock;
   world.lifeClock = 0;
   for (const p of [...world.planets]) checkPlanet(world, rules, p, dt);
+  spreadLife(world, rules, dt);
   updateCivs(world, rules, dt);
   updateExpansion(world, rules, dt);
   applyCatastrophes(world, rules);

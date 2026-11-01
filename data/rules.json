@@ -113,6 +113,7 @@
     ],
     "plague": { "systemsLost": 0.5 },
     "grb": { "widthCells": 1.5, "lengthCells": 200 },
+    "panspermia": { "chancePerMy": 0.002, "reachCells": 6, "cometChance": 0.5 },
     "stages": [
       { "id": "microbes",     "label": "Microbios",           "durationMy": 1500 },
       { "id": "complex",      "label": "Vida compleja",       "durationMy": 1000, "requires": 8 },

@@ -40,7 +40,13 @@ export function lifeFacts(world: World, rules: Rules, p: Planet, host: Body): Li
 }
 
 /** Aparece la vida (microbios) en un planeta. */
-export function startLife(world: World, p: Planet, host: Body, origin = 'natural'): void {
+export function startLife(
+  world: World,
+  p: Planet,
+  host: Body,
+  origin = 'natural',
+  fromId: number | null = null,
+): void {
   p.life = { stage: 0, stageYears: 0, origin, civId: null, since: world.year };
   rememberPlanet(p, { year: world.year, kind: 'life', value: origin });
   emit(world, {
@@ -51,6 +57,7 @@ export function startLife(world: World, p: Planet, host: Body, origin = 'natural
     hostMass: host.mass,
     planetType: p.type,
     origin,
+    fromId,
     name: planetName(p),
     x: host.x,
     y: host.y,

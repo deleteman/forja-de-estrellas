@@ -201,6 +201,12 @@ export interface LifeRules {
   war: { surprise: number; allianceChance: number };
   /** La Plaga quita esta fracción de sus sistemas (redondeando hacia abajo). */
   plague: { systemsLost: number };
+  /**
+   * Panspermia: cada millón de años, probabilidad de que un planeta con vida siembre otro
+   * habitable a reachCells o menos; y de que un cometa lanzado a un planeta de un sistema con vida
+   * lleve microbios.
+   */
+  panspermia: { chancePerMy: number; reachCells: number; cometChance: number };
   /** Estallido de rayos gamma: ancho y largo del rayo en celdas. */
   grb: { widthCells: number; lengthCells: number };
   stages: StageRules[];

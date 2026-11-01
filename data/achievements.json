@@ -650,6 +650,16 @@
     "when": {"any": [{"event": "life_ended", "where": {"hostType": "blue_giant"}}, {"event": "life_ended", "where": {"hostType": "hypergiant"}}]}
   },
   {
+    "id": "panspermia", "category": "E", "name": "Panspermia",
+    "how": "Un cometa lleva vida de un planeta a otro",
+    "hint": "Un planeta con vida y otro habitable, muy cerca",
+    "lesson": "Hipótesis real sobre cómo viaja la vida",
+    "points": 2,
+    "hidden": true,
+    "unlocks": [],
+    "when": {"event": "life_started", "where": {"origin": "panspermia"}}
+  },
+  {
     "id": "vecinos", "category": "E", "name": "Vecinos",
     "how": "Dos civilizaciones independientes en el mismo sistema",
     "hint": "Dos planetas con vida alrededor de la misma estrella",

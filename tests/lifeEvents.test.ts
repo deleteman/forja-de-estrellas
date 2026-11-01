@@ -533,8 +533,10 @@ describe('logros de la sesión', () => {
     expect(unlocked(born, { stars_alive: 1 })).not.toContain('silencio');
   });
 
-  it('hay 16 logros E (falta Panspermia, que es un extra) y 8 F, Silencio oculto', () => {
-    expect(defs.filter((d) => d.category === 'E')).toHaveLength(16);
+  it('hay 17 logros E (Panspermia, oculto) y 8 F, Silencio oculto', () => {
+    const e = defs.filter((d) => d.category === 'E');
+    expect(e).toHaveLength(17);
+    expect(e.filter((d) => d.hidden).map((d) => d.id)).toEqual(['panspermia']);
     const f = defs.filter((d) => d.category === 'F');
     expect(f).toHaveLength(8);
     expect(f.filter((d) => d.hidden).map((d) => d.id)).toEqual(['silencio']);

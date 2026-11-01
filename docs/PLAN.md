@@ -301,7 +301,7 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 - [x] M · Render: tinte verde en océanos con microbios, continentes verdes con vida compleja, luces en la cara nocturna desde Tribus, humo en Industrial, satélites en Electrónica, naves en Espacial, rutas en Interestelar.
 - [x] M · Logros E (17), F (8) y C sintéticos (Hecho por manos, Oganesón). Hechos los C, los 8 F (los 7 del GDD más «Por fin en el pasto»: acabar con la vida de un planeta en Vida compleja) y 16 de los E; Panspermia (oculto) llega con su extra.
 - [x] M · Pruebas: las cinco condiciones una a una (quitar cada una impide la vida), progresión de etapas con y sin el elemento requerido, resolución de guerra determinista con semilla fija, extinción por supernova dentro y fuera del radio, Supervivientes.
-- [ ] E · Panspermia: un cometa que pasa por un planeta con vida y acaba en otro habitable lleva microbios (`life_started` con origen).
+- [x] E · Panspermia: un cometa que pasa por un planeta con vida y acaba en otro habitable lleva microbios (`life_started` con origen).
 - [x] E · Personalidad de civilización (pacífica, expansiva, científica) que sesga la probabilidad de alianza, el ritmo de expansión y la frecuencia de `lab_element`.
 - [x] M · Mini mapa pixel del planeta en la ficha (ruido simple coloreado por tipo), con el tinte verde, las luces, el humo y los satélites de la tarea de render. Viene de la fase 3 y pasa a M aquí porque esa tarea de render lo necesita.
 - [ ] E · Planetas errantes que cruzan la región y pueden ser capturados por otra estrella (viene de la fase 3; hoy un planeta expulsado desaparece, también los que lanza la supernova de su estrella).
