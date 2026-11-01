@@ -16,3 +16,15 @@ export const COUNTS: Record<string, (world: World) => number> = {
 export function countOf(world: World, name: string): number {
   return COUNTS[name]?.(world) ?? 0;
 }
+
+/**
+ * Valores del estado que pueden pedir los logros (`{ "state": "<nombre>" }`): `year`, y
+ * `element:<z>` (1 si ese elemento ya existe en el universo). Sirve para el helio y el
+ * hidrógeno, que están desde el Big Bang y nunca tienen evento de descubrimiento.
+ */
+export function stateOf(world: World, name: string): number {
+  if (name === 'year') return world.year;
+  const element = /^element:(\d+)$/.exec(name);
+  if (element) return world.discovered[Number(element[1])] ? 1 : 0;
+  return 0;
+}

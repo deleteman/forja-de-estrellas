@@ -6,7 +6,15 @@ import { drawText, wrapText } from '../font';
 import { formatYear } from '../format';
 import { VIEW_H, VIEW_W } from '../screen';
 import { drawIcon } from '../ui/icons';
-import { THEME, drawButton, drawPanel, drawScreen, type UiFrame } from '../ui/widgets';
+import {
+  MIN_BUTTON,
+  THEME,
+  drawButton,
+  drawPanel,
+  drawScreen,
+  fitLabel,
+  type UiFrame,
+} from '../ui/widgets';
 
 export const CATEGORY_NAMES: Record<string, string> = {
   A: 'Primeras luces',
@@ -62,11 +70,23 @@ export function achievementDetail(def: AchievementDef, unlock: Unlock | undefine
   };
 }
 
-const ROWS_PER_COLUMN = 7;
 const ROW_H = 26;
+const LIST_TOP = 58;
+/** Columna más estrecha que se admite (cabe un nombre y su pista). */
+const MIN_COL_W = 160;
+/** A la derecha quedan las flechas para pasar de página. */
+const PAGER_W = MIN_BUTTON + 6;
 
-function fit(text: string, maxChars: number): string {
-  return text.length <= maxChars ? text : `${text.slice(0, maxChars - 2)}..`;
+/** Cómo se reparte la lista: columnas que caben en el ancho, filas en el alto, y su tamaño. */
+export function achievementGrid(): { cols: number; rows: number; colW: number; perPage: number } {
+  const listW = VIEW_W - 12 - PAGER_W;
+  const cols = Math.max(1, Math.floor(listW / MIN_COL_W));
+  const rows = Math.max(1, Math.floor((VIEW_H - LIST_TOP - 2) / ROW_H));
+  return { cols, rows, colW: listW / cols, perPage: cols * rows };
+}
+
+export function achievementPages(count: number): number {
+  return Math.max(1, Math.ceil(count / achievementGrid().perPage));
 }
 
 function drawMedal(ctx: CanvasRenderingContext2D, x: number, y: number, done: boolean, scale = 1) {
@@ -82,6 +102,8 @@ export class AchievementsScreen {
   tab = 'A';
   /** Logro cuya ficha está abierta. */
   selected: string | null = null;
+  /** Página de la lista de la pestaña actual. */
+  page = 0;
 
   draw(
     ctx: CanvasRenderingContext2D,
@@ -105,6 +127,7 @@ export class AchievementsScreen {
         onPress: () => {
           this.tab = cat;
           this.selected = null;
+          this.page = 0;
         },
       });
     });
@@ -129,12 +152,15 @@ export class AchievementsScreen {
       );
       return;
     }
-    const colW = (VIEW_W - 12) / 2;
-    defs.forEach((def, i) => {
-      const col = Math.floor(i / ROWS_PER_COLUMN);
-      const row = i % ROWS_PER_COLUMN;
+    const { rows, colW, perPage } = achievementGrid();
+    const pages = achievementPages(defs.length);
+    this.page = Math.min(Math.max(0, this.page), pages - 1);
+    this.drawPager(ctx, ui, pages);
+    defs.slice(this.page * perPage, (this.page + 1) * perPage).forEach((def, i) => {
+      const col = Math.floor(i / rows);
+      const row = i % rows;
       const x = 6 + col * colW;
-      const y = 58 + row * ROW_H;
+      const y = LIST_TOP + row * ROW_H;
       const unlock = tracker.unlockOf(def.id);
       const secret = def.hidden && !unlock;
       if (this.selected === def.id) {
@@ -143,10 +169,10 @@ export class AchievementsScreen {
       }
       drawMedal(ctx, x, y + 1, !!unlock);
       const name = secret ? '???' : def.name + (unlock?.altered ? ' *' : '');
-      drawText(ctx, fit(name, 30), x + 16, y + 1, unlock ? THEME.gold : THEME.text);
+      drawText(ctx, fitLabel([name], colW - 44), x + 16, y + 1, unlock ? THEME.gold : THEME.text);
       drawText(ctx, `+${def.points}`, x + colW - 8, y + 1, THEME.dim, 1, 'right');
       const detail = secret ? '' : unlock ? def.lesson || def.how || '' : def.hint;
-      if (detail) drawText(ctx, fit(detail, 42), x + 16, y + 9, THEME.dim);
+      if (detail) drawText(ctx, fitLabel([detail], colW - 24), x + 16, y + 9, THEME.dim);
       ui.button({
         x: x - 2,
         y: y - 2,
@@ -159,6 +185,23 @@ export class AchievementsScreen {
 
     const selected = defs.find((d) => d.id === this.selected);
     if (selected) this.drawDetail(ctx, ui, selected, tracker.unlockOf(selected.id));
+  }
+
+  /** Flechas a la derecha para pasar de página (desactivadas si todo cabe en una). */
+  private drawPager(ctx: CanvasRenderingContext2D, ui: UiFrame, pages: number) {
+    const x = VIEW_W - MIN_BUTTON - 2;
+    const up = { x, y: LIST_TOP, w: MIN_BUTTON, h: MIN_BUTTON };
+    const down = { x, y: LIST_TOP + MIN_BUTTON + 14, w: MIN_BUTTON, h: MIN_BUTTON };
+    drawButton(ctx, up, { icon: 'up', disabled: this.page === 0 });
+    drawButton(ctx, down, { icon: 'down', disabled: this.page >= pages - 1 });
+    const label = `${this.page + 1}/${pages}`;
+    drawText(ctx, label, x + MIN_BUTTON / 2, LIST_TOP + MIN_BUTTON + 4, THEME.text, 1, 'center');
+    ui.button({ ...up, id: 'ach:up', onPress: () => (this.page = Math.max(0, this.page - 1)) });
+    ui.button({
+      ...down,
+      id: 'ach:down',
+      onPress: () => (this.page = Math.min(pages - 1, this.page + 1)),
+    });
   }
 
   private drawDetail(

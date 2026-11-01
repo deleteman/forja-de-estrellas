@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import achievementsJson from '../data/achievements.json';
 import { AchievementTracker, type AchievementDef } from '../src/achievements/tracker';
+import { rules } from '../src/rules/config';
+import { stateOf } from '../src/sim/counts';
 import type { SimEvent } from '../src/sim/events';
+import { createWorld } from '../src/sim/world';
 
 const defs = achievementsJson as AchievementDef[];
 
@@ -106,8 +109,29 @@ describe('logros C del resto de la tabla natural', () => {
   });
 
   it('Muy nobles pide los seis gases nobles naturales (el radón sale de un planeta)', () => {
-    expect(unlockedBy(elements([2, 10, 18, 36, 54]))).not.toContain('muy_nobles');
-    expect(unlockedBy(elements([2, 10, 18, 36, 54, 86]))).toContain('muy_nobles');
+    // El helio está desde el Big Bang y nunca tiene evento: cuenta por el estado del mundo.
+    const world = createWorld(rules);
+    const nobles = (zs: number[]) => {
+      const t = new AchievementTracker(defs, {
+        count: () => 0,
+        state: (n) => stateOf(world, n),
+      });
+      for (const e of elements(zs)) t.onEvent(e);
+      return t.unlockedList.map((u) => u.def.id);
+    };
+    expect(nobles([10, 18, 36, 54])).not.toContain('muy_nobles');
+    expect(nobles([10, 18, 36, 54, 86])).toContain('muy_nobles');
+    // Sin helio en el universo no saltaría.
+    delete world.discovered[2];
+    expect(nobles([10, 18, 36, 54, 86])).not.toContain('muy_nobles');
+  });
+
+  it('el estado element:<z> dice si el elemento ya existe', () => {
+    const world = createWorld(rules);
+    expect(stateOf(world, 'element:2')).toBe(1);
+    expect(stateOf(world, 'element:79')).toBe(0);
+    expect(stateOf(world, 'year')).toBe(world.year);
+    expect(stateOf(world, 'otra_cosa')).toBe(0);
   });
 
   it('Todo lo natural salta con 92 elementos', () => {

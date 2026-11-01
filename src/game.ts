@@ -10,7 +10,7 @@ import type { Rules } from './rules/config';
 import { AchievementTracker, type AchievementDef, type Unlock } from './achievements/tracker';
 import { currentRadius, type Body } from './sim/bodies';
 import { findCiv, nameCiv } from './sim/civ';
-import { countOf } from './sim/counts';
+import { countOf, stateOf } from './sim/counts';
 import { advanceImpacts } from './sim/impacts';
 import { EventBus, type SimEvent } from './sim/events';
 import { lifeStatus } from './sim/life';
@@ -122,7 +122,7 @@ export class Game {
 
     this.tracker = new AchievementTracker(achievementsJson as AchievementDef[], {
       count: (name) => this.count(name),
-      state: (name) => (name === 'year' ? this.world.year : 0),
+      state: (name) => stateOf(this.world, name),
     });
     if (loaded?.tracker) this.tracker.restore(loaded.tracker);
     if (loaded) this.chronicle.restore(loaded.chronicle);

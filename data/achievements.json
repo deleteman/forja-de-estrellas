@@ -327,7 +327,7 @@
     "points": 2,
     "hidden": false,
     "unlocks": [],
-    "when": {"all": [{"event": "element_discovered", "where": {"z": 2}}, {"event": "element_discovered", "where": {"z": 10}}, {"event": "element_discovered", "where": {"z": 18}}, {"event": "element_discovered", "where": {"z": 36}}, {"event": "element_discovered", "where": {"z": 54}}, {"event": "element_discovered", "where": {"z": 86}}]}
+    "when": {"all": [{"state": "element:2", "gte": 1}, {"event": "element_discovered", "where": {"z": 10}}, {"event": "element_discovered", "where": {"z": 18}}, {"event": "element_discovered", "where": {"z": 36}}, {"event": "element_discovered", "where": {"z": 54}}, {"event": "element_discovered", "where": {"z": 86}}]}
   },
   {
     "id": "todo_lo_natural", "category": "C", "name": "Todo lo natural",

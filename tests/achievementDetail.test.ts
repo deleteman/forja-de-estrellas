@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import achievementsJson from '../data/achievements.json';
 import type { AchievementDef } from '../src/achievements/tracker';
-import { achievementDetail, rewardLabel } from '../src/render/screens/achievementsScreen';
+import {
+  achievementDetail,
+  achievementGrid,
+  achievementPages,
+  rewardLabel,
+} from '../src/render/screens/achievementsScreen';
+import * as screen from '../src/render/screen';
 
 const defs = achievementsJson as AchievementDef[];
 const def = (id: string) => defs.find((d) => d.id === id)!;
@@ -39,5 +45,23 @@ describe('ficha de un logro', () => {
   it('nombres de recompensas', () => {
     expect(rewardLabel('power:push')).toBe('poder Empujar');
     expect(rewardLabel('scenario:cementerio')).toBe('escenario Cementerio');
+  });
+});
+
+describe('lista de logros paginada', () => {
+  it('todas las casillas de una página caben en la pantalla y las páginas cubren la lista', () => {
+    for (const w of [384, 554, 640]) {
+      screen.setViewSize(w, 256);
+      const g = achievementGrid();
+      expect(6 + g.cols * g.colW).toBeLessThanOrEqual(screen.VIEW_W - 32 - 2);
+      expect(58 + g.rows * 26).toBeLessThanOrEqual(screen.VIEW_H);
+      expect(achievementPages(22) * g.perPage).toBeGreaterThanOrEqual(22);
+      expect(achievementPages(0)).toBe(1);
+    }
+    screen.setViewSize(384, 256);
+    expect(achievementGrid().cols).toBe(2);
+    screen.setViewSize(640, 256);
+    expect(achievementGrid().cols).toBe(3);
+    screen.setViewSize(384, 256);
   });
 });
