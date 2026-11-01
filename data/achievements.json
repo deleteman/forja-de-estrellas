@@ -490,7 +490,7 @@
     "when": {"event": "moon_formed"}
   },
   {
-    "id": "vagabundo", "category": "D", "name": "Vagabundo",
+    "id": "bienvenido_a_casa", "category": "D", "name": "Bienvenido a casa",
     "how": "Una estrella captura un planeta errante",
     "hint": "Expulsa un planeta hacia otra estrella",
     "lesson": "Hay planetas que vagan entre las estrellas sin sol propio",
@@ -810,7 +810,7 @@
     "when": {"any": [{"event": "system_formed", "where": {"stars": {"gte": 3}}}, {"event": "system_grew", "where": {"stars": {"gte": 3}}}]}
   },
   {
-    "id": "familia_numerosa", "category": "B", "name": "Familia numerosa",
+    "id": "cinco_soles", "category": "B", "name": "Cinco soles",
     "how": "Un sistema de cinco estrellas",
     "hint": "Cada estrella nueva gira más lejos que la anterior",
     "lesson": "Hay sistemas reales de seis y hasta siete estrellas",
@@ -880,7 +880,7 @@
     "when": {"event": "planet_impact", "where": {"outcome": "strip"}}
   },
   {
-    "id": "billar", "category": "D", "name": "Billar cósmico",
+    "id": "carambola", "category": "D", "name": "Carambola",
     "how": "Un golpe rasante lanza un planeta fuera del sistema",
     "hint": "Los golpes brutales a veces solo rozan",
     "lesson": "Muchos planetas errantes salieron despedidos así",

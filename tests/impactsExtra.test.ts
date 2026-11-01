@@ -195,7 +195,7 @@ describe('logros de los choques nuevos', () => {
     new AchievementTracker(achievementsJson as AchievementDef[], { count: () => 0, state: () => 0 });
   it.each([
     ['mercurio', { type: 'planet_impact', outcome: 'strip' }],
-    ['billar', { type: 'planet_impact', outcome: 'eject' }],
+    ['carambola', { type: 'planet_impact', outcome: 'eject' }],
     ['gigante_de_gigantes', { type: 'planet_impact', outcome: 'giant_merge' }],
     ['estrella_de_mas', { type: 'planet_impact', outcome: 'brown_dwarf' }],
     ['arca_de_piedra', { type: 'life_started', origin: 'debris' }],

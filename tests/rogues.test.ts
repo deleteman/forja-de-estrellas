@@ -139,13 +139,15 @@ describe('planetas errantes', () => {
     expect(freeOrbit([1, 2, 4, 8], [1, 8])).toBe(2);
   });
 
-  it('el logro Vagabundo', () => {
+  it('el logro Bienvenido a casa (y no Vagabundo, que es expulsar)', () => {
     const t = new AchievementTracker(achievementsJson as AchievementDef[], {
       count: () => 0,
       state: () => 0,
     });
     t.onEvent({ type: 'planet_captured', year: 0 });
-    expect(t.unlockedList.map((u) => u.def.id)).toContain('vagabundo');
+    const ids = t.unlockedList.map((u) => u.def.id);
+    expect(ids).toContain('bienvenido_a_casa');
+    expect(ids).not.toContain('vagabundo');
   });
 
   it('los errantes se guardan, y una partida de la versión 7 carga sin ninguno', () => {

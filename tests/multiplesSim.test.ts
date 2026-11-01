@@ -270,7 +270,7 @@ describe('logros de estrellas múltiples', () => {
   it.each([
     ['bailando_juntas', ev('system_formed', { stars: 2 })],
     ['tres_son_multitud', ev('system_grew', { stars: 3 })],
-    ['familia_numerosa', ev('system_formed', { stars: 5 })],
+    ['cinco_soles', ev('system_formed', { stars: 5 })],
     ['vampira', ev('mass_transfer')],
     ['nova_repetida', ev('nova', { count: 3 })],
     ['estrella_fugitiva', ev('runaway_star')],

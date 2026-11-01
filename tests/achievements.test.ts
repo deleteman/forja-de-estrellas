@@ -165,3 +165,13 @@ describe('logros A sobre diarios sintéticos', () => {
     expect(t.points).toBe(2);
   });
 });
+
+describe('identidad de los logros', () => {
+  it('no hay dos logros con el mismo id ni con el mismo nombre', () => {
+    const defs = achievementsJson as Array<{ id: string; name: string }>;
+    const ids = defs.map((d) => d.id);
+    const names = defs.map((d) => d.name);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  });
+});
