@@ -1,5 +1,7 @@
 // Une simulación, entrada, logros, guardado y dibujo. La simulación no sabe nada de lo demás:
 // aquí se le piden pasos y se reparten sus eventos por el bus.
+import { NamedIndex } from './journal/named';
+import type { NamedTarget } from './render/screens/namedList';
 import { systemViewHost } from './render/screens/systemCompanions';
 import { systemText } from './sim/starSystems';
 import { drawSystems } from './render/systemLayer';
@@ -78,6 +80,7 @@ export class Game {
   private readonly diary = new DiaryScreen();
   /** Diario del dios: escucha el bus y se guarda con la partida. */
   readonly chronicle = new Chronicle();
+  readonly named = new NamedIndex();
   private readonly system = new SystemView();
   private readonly gasLayer: GasLayer;
   private readonly background = new Background();
@@ -123,7 +126,9 @@ export class Game {
     });
     if (loaded?.tracker) this.tracker.restore(loaded.tracker);
     if (loaded) this.chronicle.restore(loaded.chronicle);
+    if (loaded) this.named.restore(loaded.named);
     this.bus.subscribe((e) => this.chronicle.add(e));
+    this.bus.subscribe((e) => this.named.onEvent(e));
     this.bus.subscribe((e) => this.announce(this.tracker.onEvent(e)));
     this.bus.subscribe((e) => this.effects.onEvent(e));
     this.bus.subscribe((e) => this.react(e));
@@ -185,6 +190,7 @@ export class Game {
         this.time.speedIndex,
         Date.now(),
         this.chronicle.toState(),
+        this.named.toState(),
       ),
     );
   }
@@ -221,6 +227,7 @@ export class Game {
     if (!plan.stopped) this.realSpeed.tick(dtMs, plan.steps * plan.yearsPerStep);
 
     for (const e of drainEvents(this.world)) this.bus.publish(e);
+    this.named.refresh(this.world);
     if (this.banner.flush()) {
       this.time.freeze(DISCOVERY_FREEZE_MS);
       this.sound.play('element');
@@ -372,6 +379,21 @@ export class Game {
     this.camera.centerOn(x, y);
   }
 
+  /** Desde el índice de nombrados: a la estrella, o a la ficha del planeta en su sistema. */
+  private goToNamed(t: NamedTarget): void {
+    if (t.kind === 'point') {
+      this.goTo(t.x, t.y);
+      return;
+    }
+    const host = findBody(this.world, t.hostId);
+    const planet = findPlanet(this.world, t.planetId);
+    if (!host || !planet) return;
+    this.closeModals();
+    this.openSystem(host);
+    // En una pareja cerrada la vista es la de la mayor, que es la que lleva el planeta.
+    this.openPlanetSheet(planet);
+  }
+
   private closeModals(): void {
     this.table.open = false;
     this.achievements.open = false;
@@ -445,6 +467,7 @@ export class Game {
         rules,
         () => this.closeModals(),
         (x, y) => this.goTo(x, y),
+        { index: this.named, world, onTarget: (t) => this.goToNamed(t) },
       );
     }
     this.notices.draw(ctx);

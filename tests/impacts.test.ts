@@ -28,6 +28,9 @@ import {
 import { addStar, createWorld, drainEvents, type World } from '../src/sim/world';
 
 const R = rules.planets.impacts;
+/** Las mismas reglas sin golpes rasantes: para probar cada resultado sin la tirada al azar. */
+const CALM = structuredClone(rules);
+CALM.planets.impacts.grazeChance = 0;
 const TRAVEL = R.travelSeconds;
 const ALL = R.travelSeconds + R.aftermathSeconds;
 
@@ -64,7 +67,7 @@ function planet(
 function crash(world: World, striker: Planet, target: Planet, fromAU: number): SimEvent[] {
   striker.distance = fromAU;
   expect(movePlanet(world, rules, striker, target.distance)).toBe('impact');
-  advanceImpacts(world, rules, TRAVEL);
+  advanceImpacts(world, CALM, TRAVEL);
   return drainEvents(world);
 }
 
@@ -81,12 +84,15 @@ describe('fuerza del golpe', () => {
     expect(impactForce(0, 1)).toBe(0);
   });
 
-  it('suave hasta softMax (0,5), brutal desde brutalMin (1,6)', () => {
+  it('suave hasta softMax (0,5), fuerte desde hardMin (1,2), brutal desde brutalMin (1,6)', () => {
     expect(R.softMax).toBe(0.5);
+    expect(R.hardMin).toBe(1.2);
     expect(R.brutalMin).toBe(1.6);
     expect(impactLevel(0.5, rules)).toBe('soft');
     expect(impactLevel(0.51, rules)).toBe('medium');
-    expect(impactLevel(1.59, rules)).toBe('medium');
+    expect(impactLevel(1.19, rules)).toBe('medium');
+    expect(impactLevel(1.2, rules)).toBe('hard');
+    expect(impactLevel(1.59, rules)).toBe('hard');
     expect(impactLevel(1.6, rules)).toBe('brutal');
   });
 });
@@ -103,7 +109,12 @@ describe('tabla de resultados', () => {
     [rockyBody, gasGiant, 'brutal', 'rings'],
     [rockyBody, gasGiant, 'medium', 'swallow'],
     [gasGiant, rockyBody, 'brutal', 'swallow'],
-    [gasGiant, gasGiant, 'soft', 'swallow'],
+    [gasGiant, gasGiant, 'soft', 'giant_merge'],
+    [gasGiant, gasGiant, 'brutal', 'brown_dwarf'],
+    [rockyBody, rockyBody, 'hard', 'strip'],
+    [{ cls: 'rocky', type: 'iron' }, { cls: 'rocky', type: 'iron' }, 'hard', 'moon'],
+    [snow, rockyBody, 'hard', 'water'],
+    [rockyBody, gasGiant, 'hard', 'swallow'],
   ] as const)('%o contra %o, golpe %s → %s', (s, t, level, outcome) => {
     expect(chooseImpact(s, t, level)).toBe(outcome);
   });

@@ -52,10 +52,10 @@ describe('logros D: cada uno salta con su evento', () => {
     expect(unlockedBy(events)).toContain(id);
   });
 
-  it('hay 18 logros D (13 de la fase 3, 4 de choques y Vagabundo) y solo Diamante es oculto', () => {
+  it('hay 22 logros D (13 de la fase 3, 8 de choques y Vagabundo); ocultos Diamante y Una estrella de más', () => {
     const d = defs.filter((x) => x.category === 'D');
-    expect(d).toHaveLength(18);
-    expect(d.filter((x) => x.hidden).map((x) => x.id)).toEqual(['diamante']);
+    expect(d).toHaveLength(22);
+    expect(d.filter((x) => x.hidden).map((x) => x.id)).toEqual(['diamante', 'estrella_de_mas']);
   });
 
   it('deshelar con Calentar no cuenta como Deshielo: tiene que hincharse la estrella', () => {

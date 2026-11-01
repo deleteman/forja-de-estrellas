@@ -73,6 +73,9 @@ const IMPACT_TEXT: Record<string, string> = {
   water: 'le cae una bola de nieve',
   rings: 'gana anillos',
   swallow: 'se traga un planeta',
+  strip: 'un golpe le arranca la roca',
+  eject: 'un golpe rasante lanza fuera a otro',
+  giant_merge: 'se funde con otro gigante',
 };
 
 /** Una línea del historial en palabras. */

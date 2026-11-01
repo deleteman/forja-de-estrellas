@@ -102,6 +102,14 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   en src/rules/planetImpacts.ts (fuerza = |ln(distancia nueva / vieja)|), efectos en
   src/sim/impacts.ts, dibujo en src/render/impactLayer.ts. Eventos `planet_launched`,
   `planet_impact` (`outcome`, `molten`), `belt_formed`, `rings_formed`. Cinturones en world.belts.
+- Índice de nombrados: src/journal/named.ts (`NamedIndex`, escucha `star_named`, `planet_named`,
+  `civ_born`, `civ_named`; marca el año en que algo desaparece con `refresh(world)` tras cada
+  tanda de eventos). Se guarda en la partida (`named`). Es la pestaña «Nombres» del diario
+  (src/render/screens/namedList.ts).
+- Choques de planetas, nivel `hard` (entre medio y brutal) y golpe rasante (`grazeChance`, tirado
+  al resolver): resultados `strip`, `eject`, `giant_merge`, `brown_dwarf` (crea una enana marrón
+  y la liga a la estrella). Tras cualquier resultado, escombros con vida (`life_started` con
+  origen `debris`).
 - Diario del dios: src/journal/ (Chronicle escucha el bus; plantillas del diseñador en
   data/journal.json con `where` como los logros; textos en journal/text.ts). Se guarda en la
   partida (`chronicle`). Pantalla en src/render/screens/diaryScreen.ts.

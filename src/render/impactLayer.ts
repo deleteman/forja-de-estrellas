@@ -172,6 +172,26 @@ export function drawImpact(
     case 'swallow':
       swirl(ctx, tx, ty, tr + 2 + 4 * aftermath, 20, 0, ['#ffd65a', '#ff8a4a']);
       break;
+    case 'strip':
+      // La roca sale despedida y deja el núcleo de hierro al rojo.
+      swirl(ctx, tx, ty, tr + 2 + 12 * aftermath, 18, clock * 3, ['#8a7458', '#c8b090', '#ff7a4a']);
+      break;
+    case 'giant_merge':
+      swirl(ctx, tx, ty, tr + 2 + 5 * fade, 24, clock * 2, ['#ffffff', '#e0b070']);
+      break;
+    case 'brown_dwarf':
+      // Tanto gas junto se enciende a medias: un brillo rojizo que crece.
+      swirl(ctx, tx, ty, tr + 3 + 8 * aftermath, 26, clock * 4, ['#a0522d', '#ff7a4a', '#ffd0a0']);
+      break;
+    case 'eject': {
+      // El pequeño sale disparado hacia fuera del sistema.
+      const a = Math.atan2(ty - f.cy, tx - f.cx);
+      for (let i = 0; i < 8; i++) {
+        const d = tr + 4 + aftermath * 60 - i * 3;
+        if (d > tr) dot(ctx, tx + Math.cos(a) * d, ty + Math.sin(a) * d, i === 0 ? '#ffffff' : '#ffd65a');
+      }
+      break;
+    }
   }
   ctx.globalAlpha = 1;
 }

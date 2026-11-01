@@ -533,10 +533,10 @@ describe('logros de la sesión', () => {
     expect(unlocked(born, { stars_alive: 1 })).not.toContain('silencio');
   });
 
-  it('hay 18 logros E (Panspermia, oculto; Doble atardecer) y 8 F, Silencio oculto', () => {
+  it('hay 19 logros E (Panspermia y Arca de piedra, ocultos; Doble atardecer) y 8 F, Silencio oculto', () => {
     const e = defs.filter((d) => d.category === 'E');
-    expect(e).toHaveLength(18);
-    expect(e.filter((d) => d.hidden).map((d) => d.id)).toEqual(['panspermia']);
+    expect(e).toHaveLength(19);
+    expect(e.filter((d) => d.hidden).map((d) => d.id)).toEqual(['panspermia', 'arca_de_piedra']);
     const f = defs.filter((d) => d.category === 'F');
     expect(f).toHaveLength(8);
     expect(f.filter((d) => d.hidden).map((d) => d.id)).toEqual(['silencio']);

@@ -5,16 +5,22 @@
 import type { Rules } from '../rules/config';
 import { chooseImpact, impactLevel } from '../rules/planetImpacts';
 import { BAR_KEYS, normalizeBars, type Bars } from '../rules/planets';
-import type { Body } from './bodies';
+import { displayName, type Body } from './bodies';
+import { startLife } from './lifeState';
+import { addToSystem, createSystem } from './multiples';
+import { couldHostLife } from './panspermia';
+import { nextRandom } from './rng';
+import { systemOf } from './starSystems';
 import {
   destroyPlanet,
+  ejectPlanet,
   findPlanet,
   reclassify,
   rememberPlanet,
   type Impact,
   type Planet,
 } from './planets';
-import { emit, findBody, type World } from './state';
+import { addStar, emit, findBody, type World } from './state';
 
 export interface ImpactContext {
   world: World;
@@ -25,9 +31,11 @@ export interface ImpactContext {
   host: Body;
 }
 
-/** Lo que devuelve un efecto: si el que recibe queda fundido (océano de magma). */
+/** Lo que devuelve un efecto: si el que recibe queda fundido (océano de magma), y otro
+ * resultado si al final pasó otra cosa (la enana marrón que no cabe en el sistema). */
 interface OutcomeResult {
   molten?: boolean;
+  outcome?: string;
 }
 
 function mixBars(a: Bars, b: Bars, shareB: number): Bars {
@@ -123,6 +131,91 @@ export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult
     return {};
   },
 
+  /** Un golpe fuerte arranca todo menos el núcleo: queda un planeta de hierro, fundido. */
+  strip({ world, rules, striker, target, host }) {
+    const keep = rules.planets.impacts.stripKeep;
+    const b = target.bars;
+    target.bars = normalizeBars({
+      iron: b.iron,
+      rock: b.rock * keep,
+      water: b.water * keep,
+      gases: b.gases * keep,
+      carbon: b.carbon * keep,
+    });
+    rememberPlanet(target, { year: world.year, kind: 'impact', value: 'strip' });
+    destroyPlanet(world, striker, 'shattered', host.x, host.y);
+    melt(world, rules, target, host);
+    return { molten: true };
+  },
+
+  /** Brutal y rasante: el más pequeño sale despedido del sistema como planeta errante. */
+  eject({ world, striker, target, host }) {
+    const small = target.cls === 'giant' || striker.cls !== 'giant' ? striker : target;
+    const stays = small === striker ? target : striker;
+    rememberPlanet(stays, { year: world.year, kind: 'impact', value: 'eject' });
+    ejectPlanet(world, small, 'impact', host.x, host.y);
+    return {};
+  },
+
+  /** Dos gigantes se juntan en uno mayor, con sus lunas y sus anillos. */
+  giant_merge({ world, rules, striker, target, host }) {
+    target.bars = mixBars(target.bars, striker.bars, 1);
+    joinElements(target, striker);
+    target.moons += striker.moons;
+    target.rings = target.rings || striker.rings;
+    rememberPlanet(target, { year: world.year, kind: 'impact', value: 'giant_merge' });
+    destroyPlanet(world, striker, 'merger', host.x, host.y);
+    reclassify(world, rules, target, host, 'impact');
+    return {};
+  },
+
+  /**
+   * Dos gigantes a lo bestia: con tanto gas junto nace una enana marrón, que pasa a girar con la
+   * estrella como compañera (sistema múltiple). Si el sistema ya está lleno, se juntan sin más.
+   */
+  brown_dwarf(c) {
+    const { world, rules, striker, target, host } = c;
+    const sys = systemOf(world, host);
+    if (sys && sys.members.length >= rules.multiples.maxStars) {
+      IMPACT_OUTCOMES.giant_merge!(c);
+      return { outcome: 'giant_merge' };
+    }
+    const mass = rules.planets.impacts.brownDwarfMass;
+    const hostMass = host.mass || 1;
+    const dwarf = addStar(
+      world,
+      {
+        mass,
+        x: host.x + 0.5,
+        y: host.y,
+        composition: host.composition.map((v) => (v * mass) / hostMass),
+      },
+      rules,
+    );
+    destroyPlanet(world, striker, 'merger', host.x, host.y);
+    destroyPlanet(world, target, 'merger', host.x, host.y);
+    emit(world, {
+      type: 'star_born',
+      id: dwarf.id,
+      mass,
+      starType: dwarf.type,
+      generation: dwarf.generation,
+      cause: 'impact',
+      name: displayName(dwarf),
+      x: dwarf.x,
+      y: dwarf.y,
+    });
+    // Gira lejos, por fuera de todas las órbitas posibles, para no deshacer el sistema.
+    const sepAU = Math.max(
+      target.distance,
+      (rules.planets.outerAU * Math.sqrt(Math.max(target.baseLuminosity, 1e-9))) /
+        rules.multiples.sTypeFactor,
+    );
+    if (sys) addToSystem(world, rules, sys, dwarf, sepAU, 'impact');
+    else createSystem(world, rules, [host, dwarf], [sepAU], 'impact');
+    return {};
+  },
+
   /** El gigante (o el que recibe, si los dos lo son) se traga al otro y gana sus metales. */
   swallow({ world, rules, striker, target, host }) {
     const [big, small] =
@@ -137,18 +230,39 @@ export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult
   },
 };
 
+/**
+ * Escombros con vida: si un planeta con vida queda hecho pedazos (no si sale despedido), con
+ * debrisLifeChance sus restos llevan microbios a otro planeta habitable del mismo sistema
+ * (`life_started` con origen `debris`). Se aplica después de cualquier resultado.
+ */
+function debrisCarryLife(world: World, rules: Rules, from: Planet, host: Body): void {
+  const gone = !findPlanet(world, from.id) && !world.rogues.some((r) => r.planet.id === from.id);
+  if (!gone || rules.laws.lifeEase <= 0) return;
+  const to = world.planets.find(
+    (p) => p.hostId === host.id && couldHostLife(world, rules, p, host),
+  );
+  if (!to || nextRandom(world.rng) >= rules.planets.impacts.debrisLifeChance) return;
+  startLife(world, to, host, 'debris', from.id);
+}
+
 /** El choque llega: se decide el resultado, se aplica y se apunta (`planet_impact`). */
 function resolve(c: ImpactContext): void {
   const { world, rules, impact, striker, target, host } = c;
   const level = impactLevel(impact.force, rules);
-  const outcome = chooseImpact(striker, target, level);
-  impact.outcome = outcome;
+  const graze = nextRandom(world.rng) < rules.planets.impacts.grazeChance;
+  const chosen = chooseImpact(striker, target, level, graze);
+  impact.outcome = chosen;
   const strikerType = striker.type;
   const targetType = target.type;
-  const result = IMPACT_OUTCOMES[outcome]!(c);
+  const living = [striker, target].filter((p) => p.life !== null);
+  const result = IMPACT_OUTCOMES[chosen]!(c);
+  const outcome = result.outcome ?? chosen;
+  impact.outcome = outcome;
+  for (const from of living) debrisCarryLife(world, rules, from, host);
   emit(world, {
     type: 'planet_impact',
     outcome,
+    graze,
     level,
     force: impact.force,
     strikerId: striker.id,

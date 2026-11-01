@@ -868,5 +868,55 @@
     "hidden": false,
     "unlocks": [],
     "when": {"event": "life_started", "where": {"circumbinary": true}}
+  },
+  {
+    "id": "mercurio", "category": "D", "name": "Corazón de hierro desnudo",
+    "how": "Un golpe fuerte deja un planeta de hierro",
+    "hint": "Lanza un rocoso con fuerza, pero no a lo bestia, contra otro",
+    "lesson": "Se cree que Mercurio perdió su roca en un choque gigante",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "planet_impact", "where": {"outcome": "strip"}}
+  },
+  {
+    "id": "billar", "category": "D", "name": "Billar cósmico",
+    "how": "Un golpe rasante lanza un planeta fuera del sistema",
+    "hint": "Los golpes brutales a veces solo rozan",
+    "lesson": "Muchos planetas errantes salieron despedidos así",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "planet_impact", "where": {"outcome": "eject"}}
+  },
+  {
+    "id": "gigante_de_gigantes", "category": "D", "name": "Gigante de gigantes",
+    "how": "Dos gigantes se funden en uno",
+    "hint": "Empuja un gigante contra la órbita de otro",
+    "lesson": "Los gigantes jóvenes pueden chocar mientras se mueven por el disco",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "planet_impact", "where": {"outcome": "giant_merge"}}
+  },
+  {
+    "id": "estrella_de_mas", "category": "D", "name": "Una estrella de más",
+    "how": "Dos gigantes chocan a lo bestia y nace una enana marrón",
+    "hint": "¿Y si juntas dos gigantes con toda la fuerza?",
+    "lesson": "Con unas 13 veces la masa de Júpiter, un gigante empieza a brillar un poco",
+    "points": 3,
+    "hidden": true,
+    "unlocks": [],
+    "when": {"event": "planet_impact", "where": {"outcome": "brown_dwarf"}}
+  },
+  {
+    "id": "arca_de_piedra", "category": "E", "name": "Arca de piedra",
+    "how": "Los restos de un planeta con vida siembran otro",
+    "hint": "Rompe un planeta con vida cerca de otro habitable",
+    "lesson": "La vida podría viajar dentro de rocas lanzadas por un choque",
+    "points": 2,
+    "hidden": true,
+    "unlocks": [],
+    "when": {"event": "life_started", "where": {"origin": "debris"}}
   }
 ]

@@ -115,8 +115,10 @@ export interface ImpactRules {
   /** Segundos reales del viaje hasta el impacto y del desenlace que se ve después. */
   travelSeconds: number;
   aftermathSeconds: number;
-  /** Fuerza hasta la que el golpe es suave, y desde la que es brutal (entre medias, medio). */
+  /** Fuerza hasta la que el golpe es suave, desde la que es fuerte y desde la que es brutal
+   * (entre suave y fuerte, medio). */
   softMax: number;
+  hardMin: number;
   brutalMin: number;
   /** Una bola de nieve que choca con un rocoso le da el agua de tantos cometas. */
   waterComets: number;
@@ -125,6 +127,14 @@ export interface ImpactRules {
   magmaMy: number;
   /** Parte de las barras del planeta tragado que se suma al gigante. */
   swallowShare: number;
+  /** Despojo de hierro: parte de todo lo que no es hierro que le queda al planeta golpeado. */
+  stripKeep: number;
+  /** Probabilidad de que un golpe sea rasante (uno brutal y rasante lanza fuera al pequeño). */
+  grazeChance: number;
+  /** Soles de la enana marrón que nace de dos gigantes que chocan a lo bestia. */
+  brownDwarfMass: number;
+  /** Probabilidad de que los restos de un planeta con vida siembren otro del sistema. */
+  debrisLifeChance: number;
 }
 
 /** Elementos que aparecen tarde: rayos cósmicos, desintegración y efímeros. */

@@ -185,7 +185,13 @@ Una estrella tiene planetas solo si nació de gas con metalicidad de al menos el
 | Rocoso con rocoso | Brutal | Se rompen los dos y queda un cinturón de asteroides |
 | Bola de nieve con rocoso | Suave o medio | El rocoso gana el agua de varios cometas |
 | Rocoso contra gigante | Brutal | El rocoso se rompe y el gigante gana anillos |
+| Rocoso con rocoso | Fuerte | El golpe arranca la roca: queda un planeta de hierro, fundido (como se cree de Mercurio) |
+| Gigante con gigante | Suave a fuerte | Se funden en un gigante mayor, con las lunas y los anillos de los dos |
+| Gigante con gigante | Brutal | Nace una enana marrón que gira lejos con la estrella, como compañera |
+| Cualquiera | Brutal y rasante | El más pequeño sale despedido y se convierte en planeta errante |
 | Cualquier otro con un gigante | — | El gigante se lo traga y gana sus metales |
+
+Si en un choque se rompe un planeta con vida, sus restos pueden llevar microbios a otro planeta habitable del mismo sistema.
 
 Las órbitas son circulares y estables por diseño: los planetas no se calculan con gravedad real, giran alrededor de su estrella a velocidad fija, lo que mantiene la simulación barata y evita que el sistema se desmonte solo.
 

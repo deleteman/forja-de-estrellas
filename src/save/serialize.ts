@@ -4,6 +4,7 @@ import type { Rules } from '../rules/config';
 import type { TrackerState } from '../achievements/tracker';
 import type { Body } from '../sim/bodies';
 import type { Civ } from '../sim/civ';
+import type { NamedEntry } from '../journal/named';
 import type { SimEvent } from '../sim/events';
 import { createGas, markActive } from '../sim/gas';
 import type { Belt, Disk, Impact, Planet, Rogue } from '../sim/planets';
@@ -20,6 +21,8 @@ export interface SaveData {
   speedIndex: number;
   /** Diario del dios (eventos con plantilla). En partidas viejas no está. */
   chronicle?: SimEvent[];
+  /** Índice de nombrados (journal/named.ts); falta en partidas de antes de tenerlo. */
+  named?: NamedEntry[];
 }
 
 interface SavedWorld {
@@ -178,6 +181,7 @@ export function serialize(
   speedIndex: number,
   now = Date.now(),
   chronicle: SimEvent[] = [],
+  named: NamedEntry[] = [],
 ): string {
   const layers: Record<string, string> = {};
   for (const g of world.gas.active) layers[g] = floatsToBase64(world.gas.groups[g]!);
@@ -219,6 +223,7 @@ export function serialize(
     tracker,
     speedIndex,
     chronicle,
+    named,
   };
   return JSON.stringify(data);
 }
@@ -230,6 +235,7 @@ export interface Loaded {
   savedAt: number;
   /** Diario del dios; en partidas de antes de tenerlo, lo que quedaba en el diario del mundo. */
   chronicle: SimEvent[];
+  named: NamedEntry[];
 }
 
 /** Lee una partida. Devuelve null si el texto está roto o es de una versión desconocida. */
@@ -294,6 +300,7 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       speedIndex: data.speedIndex ?? 0,
       savedAt: data.savedAt,
       chronicle: data.chronicle ?? world.journal,
+      named: data.named ?? [],
     };
   } catch {
     return null;

@@ -1,19 +1,41 @@
 // Pantalla del diario del dios: la crónica de la partida, de lo más nuevo a lo más viejo, con
 // pestañas por tipo (estrellas, elementos, mundos, vida, guerras). Tocar una entrada lleva la
-// cámara al sitio donde pasó.
+// cámara al sitio donde pasó. La pestaña «Nombres» es el índice de lo que tiene nombre.
 import type { Rules } from '../../rules/config';
 import { JOURNAL, type Chronicle } from '../../journal/chronicle';
 import { journalText } from '../../journal/text';
+import type { NamedIndex } from '../../journal/named';
 import type { SimEvent } from '../../sim/events';
+import type { World } from '../../sim/state';
 import { drawText } from '../font';
 import { formatYear } from '../format';
 import { VIEW_H, VIEW_W } from '../screen';
 import { MIN_BUTTON, THEME, drawButton, drawScreen, fitLabel, type UiFrame } from '../ui/widgets';
+import {
+  namedRows,
+  namedStatus,
+  namedTarget,
+  type NamedRow,
+  type NamedTarget,
+} from './namedList';
 
 const TOP = 38;
 const ROW_H = 16;
 const YEAR_W = 62;
-const TAB_W = 56;
+/** Id de la pestaña del índice de nombrados. */
+export const NAMED_TAB = 'named';
+
+/** Ancho de cada pestaña para que quepan todas antes del botón de cerrar. */
+export function diaryTabWidth(tabs: number): number {
+  return Math.min(56, Math.floor((VIEW_W - MIN_BUTTON - 6) / Math.max(1, tabs)) - 1);
+}
+
+/** Lo que el diario necesita para la pestaña de nombres. */
+export interface NamedContext {
+  index: NamedIndex;
+  world: World;
+  onTarget(t: NamedTarget): void;
+}
 
 /** Filas que caben en una página con la pantalla actual. */
 export function diaryRowsPerPage(): number {
@@ -42,15 +64,18 @@ export class DiaryScreen {
     rules: Rules,
     onClose: () => void,
     onGo: (x: number, y: number) => void,
+    named?: NamedContext,
   ): void {
     drawScreen(ctx, ui, VIEW_W, VIEW_H);
     const tabs: Array<{ id: string | null; label: string }> = [
       { id: null, label: 'Todo' },
       ...JOURNAL.categories,
+      ...(named ? [{ id: NAMED_TAB, label: 'Nombres' }] : []),
     ];
+    const tabW = diaryTabWidth(tabs.length);
     tabs.forEach((t, i) => {
-      const r = { x: 2 + i * (TAB_W + 1), y: 2, w: TAB_W, h: 30 };
-      drawButton(ctx, r, { label: t.label, active: this.filter === t.id });
+      const r = { x: 2 + i * (tabW + 1), y: 2, w: tabW, h: 30 };
+      drawButton(ctx, r, { label: fitLabel([t.label], tabW - 4), active: this.filter === t.id });
       ui.button({
         ...r,
         id: `diary:tab:${t.id ?? 'all'}`,
@@ -64,12 +89,18 @@ export class DiaryScreen {
     drawButton(ctx, close, { icon: 'close' });
     ui.button({ ...close, id: 'diary:close', onPress: onClose });
 
-    const entries = chronicle.entries(this.filter);
+    const showNamed = named !== undefined && this.filter === NAMED_TAB;
+    const entries = showNamed ? [] : chronicle.entries(this.filter);
+    const rows = showNamed ? namedRows(named.index.entries()) : [];
+    const count = showNamed ? rows.length : entries.length;
     const perPage = diaryRowsPerPage();
-    const pages = diaryPages(entries.length);
+    const pages = diaryPages(count);
     this.page = Math.min(Math.max(0, this.page), pages - 1);
-    if (entries.length === 0) {
-      drawText(ctx, 'Todavía no ha pasado nada aquí', VIEW_W / 2, 120, THEME.dim, 1, 'center');
+    if (count === 0) {
+      const empty = showNamed
+        ? 'Pon nombre a una estrella o a un planeta'
+        : 'Todavía no ha pasado nada aquí';
+      drawText(ctx, empty, VIEW_W / 2, 120, THEME.dim, 1, 'center');
       return;
     }
 
@@ -96,9 +127,60 @@ export class DiaryScreen {
     });
 
     const listW = pagerX - 8;
+    if (showNamed) {
+      rows.slice(this.page * perPage, (this.page + 1) * perPage).forEach((row, i) => {
+        this.drawNamedRow(ctx, ui, row, rules, named, TOP + i * ROW_H, listW, i);
+      });
+      return;
+    }
     entries.slice(this.page * perPage, (this.page + 1) * perPage).forEach((e, i) => {
       const y = TOP + i * ROW_H;
       this.drawRow(ctx, ui, e, rules, y, listW, i, onGo);
+    });
+  }
+
+  private drawNamedRow(
+    ctx: CanvasRenderingContext2D,
+    ui: UiFrame,
+    row: NamedRow,
+    rules: Rules,
+    named: NamedContext,
+    y: number,
+    listW: number,
+    i: number,
+  ): void {
+    if ('header' in row) {
+      drawText(ctx, row.header, 8, y + 6, THEME.gold);
+      return;
+    }
+    const e = row.entry;
+    if (i % 2 === 0) {
+      ctx.fillStyle = '#0e1128';
+      ctx.fillRect(4, y, listW, ROW_H - 1);
+    }
+    const alive = e.gone === null;
+    const nameW = Math.min(110, Math.floor(listW * 0.4));
+    drawText(ctx, fitLabel([e.name], nameW - 6), 14, y + 5, alive ? THEME.text : THEME.dim);
+    const status = alive
+      ? namedStatus(named.world, rules, e)
+      : `desapareció: ${shortYear(e.gone!)}`;
+    const target = alive ? namedTarget(named.world, e) : null;
+    drawText(
+      ctx,
+      fitLabel([status], listW - nameW - (target ? 22 : 12)),
+      14 + nameW,
+      y + 5,
+      THEME.dim,
+    );
+    if (!target) return;
+    drawText(ctx, '>', listW, y + 5, THEME.gold, 1, 'right');
+    ui.button({
+      x: 4,
+      y,
+      w: listW,
+      h: ROW_H - 1,
+      id: `diary:named:${i}`,
+      onPress: () => named.onTarget(target),
     });
   }
 
