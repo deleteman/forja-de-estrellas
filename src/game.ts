@@ -456,6 +456,10 @@ export class Game {
       this.sheet !== null,
       {
         tapPlanet: (p) => this.tapPlanet(p),
+        tapStar: (host) => {
+          this.sheet = { kind: 'star', id: host.id };
+          this.system.selectedPlanet = null;
+        },
         dropPlanet: (p, d) => this.power.dropPlanet?.(this.env, p, d),
         canDrag: () => !!this.power.dropPlanet && !this.isLocked(this.power),
         close: () => this.closeSystem(),
@@ -494,7 +498,7 @@ export class Game {
         drawStarSheet(ctx, this.ui, selected, rules, {
           onClose: () => (this.sheet = null),
           onName: () => this.askName(selected),
-          onSystem: () => this.openSystem(selected),
+          onSystem: this.system.open ? undefined : () => this.openSystem(selected),
         });
       } else {
         this.sheet = null;

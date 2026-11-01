@@ -243,10 +243,10 @@ export function row(
 }
 
 /** Qué le pasa después a la estrella, en palabras: «Se hace vieja en 900 millones de años». */
-export function milestoneText(info: LifeInfo): string {
+export function milestoneText(info: LifeInfo, age: (years: number) => string = formatAge): string {
   const next = info.next;
   if (!next) return '';
-  const when = formatAge(next.inYears);
+  const when = age(next.inYears);
   switch (next.kind) {
     case 'old':
       return `Se hace vieja en ${when}`;
@@ -268,7 +268,7 @@ export function drawStarSheet(
   ui: UiFrame,
   body: Body,
   rules: Rules,
-  actions: { onClose(): void; onName(): void; onSystem(): void },
+  actions: { onClose(): void; onName(): void; onSystem?: () => void },
 ): void {
   const life = lifeInfo(body, rules);
   const lines = wrapText(milestoneText(life), SHEET.w - 18);
@@ -292,6 +292,8 @@ export function drawStarSheet(
   const btn = { x: SHEET.x + 6, y: y + rows * 9 + 2, w: 64, h: MIN_BUTTON };
   drawButton(ctx, btn, { icon: 'name', label: 'Nombrar' });
   ui.button({ ...btn, id: 'sheet:name', onPress: actions.onName });
+  // Dentro de la vista de sistema no hace falta el botón para entrar en ella.
+  if (!actions.onSystem) return;
   const sys = { ...btn, x: btn.x + btn.w + 2 };
   drawButton(ctx, sys, { icon: 'lens', label: 'Sistema' });
   ui.button({ ...sys, id: 'sheet:system', onPress: actions.onSystem });

@@ -28,6 +28,14 @@ export function formatAge(years: number): string {
   return `${millions(years)} de años`;
 }
 
+/** Edad corta para columnas estrechas: «12.000 años», «3.000 M años». */
+export function formatAgeShort(years: number): string {
+  if (years < 1e6) return formatAge(years);
+  const m = years / 1e6;
+  const text = m < 10 ? formatNumber(m, 1).replace(/,0$/, '') : formatNumber(m);
+  return `${text} M años`;
+}
+
 /**
  * Masa en soles. Se trunca en vez de redondear para no enseñar nunca un umbral que no se ha
  * alcanzado: una enana marrón de 0,0799 soles sale como «0,079», no como «0,080».

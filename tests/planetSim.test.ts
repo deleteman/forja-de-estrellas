@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { rules } from '../src/rules/config';
 import type { Rules } from '../src/rules/config';
 import { CARBON, COMPOSITION_LENGTH, IRON } from '../src/rules/groups';
+import { barsFromComposition } from '../src/rules/planets';
 import type { Body } from '../src/sim/bodies';
 import type { SimEvent } from '../src/sim/events';
 import { ephemeralActive, touchEphemeral } from '../src/sim/lateElements';
@@ -49,7 +50,11 @@ function sunWithPlanets(world: World, count = 8, mass = 1): { star: Body; planet
 
 function rocky(world: World, star: Body, distance: number): Planet {
   const p = formPlanets(world, rules, star, 1)[0]!;
+  // Sin el azar de la formación: composición del gas tal cual, sin lunas ni anillos.
   p.cls = 'rocky';
+  p.bars = barsFromComposition(star.composition, 'rocky', rules);
+  p.moons = 0;
+  p.rings = false;
   p.distance = distance;
   reclassify(world, rules, p, star);
   drainEvents(world);
@@ -128,8 +133,17 @@ describe('disco y formación', () => {
   it('rocosos dentro de la línea de hielo, gigantes fuera; con la misma semilla, el mismo sistema', () => {
     const a = sunWithPlanets(createWorld(rules, 7)).planets;
     const b = sunWithPlanets(createWorld(rules, 7)).planets;
-    expect(a.map((p) => [p.distance, p.type])).toEqual(b.map((p) => [p.distance, p.type]));
-    for (const p of a) {
+    expect(a.map((p) => [p.distance, p.type, p.moons, p.rings])).toEqual(
+      b.map((p) => [p.distance, p.type, p.moons, p.rings]),
+    );
+    // Sin júpiteres calientes ni rocosos helados, la línea de hielo decide la clase.
+    const strict = withRules((r) => {
+      r.planets.formation.hotGiantChance = 0;
+      r.planets.formation.rockyBeyondIceChance = 0;
+    });
+    const world = createWorld(strict, 7);
+    const star = addStar(world, { mass: 1, x: 40, y: 30, composition: enrichedComposition() }, strict);
+    for (const p of formPlanets(world, strict, star, 8)) {
       expect(p.cls).toBe(p.distance < rules.planets.iceLine ? 'rocky' : 'giant');
     }
     const ds = a.map((p) => p.distance);

@@ -20,7 +20,7 @@ export const orbit: Power = {
       env.notify('Ahora toca el centro de la órbita');
       return;
     }
-    setCircularOrbit(env.world, env.rules, first, body);
+    if (!setCircularOrbit(env.world, env.rules, first, body)) env.notify('Demasiado lejos: su gravedad no llega');
     firstId = null;
   },
   tapEmpty() {

@@ -3,12 +3,12 @@
 // y, con Empujar, se arrastran a otra órbita. El tiempo sigue corriendo.
 import type { Rules } from '../../rules/config';
 import { habitableZone, iceLineAU, luminosityForPhase } from '../../rules/planets';
-import { currentRadius, displayName, type Body } from '../../sim/bodies';
+import { currentRadius, displayName, lifeInfo, type Body } from '../../sim/bodies';
 import { planetsOf, type Planet } from '../../sim/planets';
 import { findBody, type World } from '../../sim/state';
 import type { Camera } from '../camera';
-import { drawText } from '../font';
-import { formatAU } from '../format';
+import { drawText, wrapText } from '../font';
+import { formatAgeShort, formatAU, formatMass } from '../format';
 import { drawBelts, drawImpact, drawRings, isTravelling } from '../impactLayer';
 import { drawLifeMarks } from '../lifeMarks';
 import { drawPlanet, planetRadiusPx } from '../planetLook';
@@ -22,11 +22,14 @@ import {
   type SystemFrame,
 } from '../systemGeometry';
 import { drawIcon } from '../ui/icons';
-import { MIN_BUTTON, THEME, drawButton, type UiFrame } from '../ui/widgets';
+import { milestoneText } from '../ui/hud';
+import { MIN_BUTTON, THEME, drawButton, fitLabel, type UiFrame } from '../ui/widgets';
 
 /** Lo que la vista necesita del juego para reaccionar a los toques. */
 export interface SystemActions {
   tapPlanet(p: Planet): void;
+  /** Tocar la estrella del centro: abre su ficha. */
+  tapStar(host: Body): void;
   /** Soltar un planeta arrastrado a `distanceAU` (Infinity = fuera del sistema). */
   dropPlanet(p: Planet, distanceAU: number): void;
   /** ¿Arrastra planetas el poder activo? */
@@ -36,10 +39,32 @@ export interface SystemActions {
 
 const STAR_PX = 6;
 const HIT = 8;
+/** Segundos que la línea de la fase brilla tras un cambio. */
+const PHASE_FLASH_S = 4;
+const INFO_W = 78;
+
+/** Fase o tipo de la estrella como se lee en la vista: el tipo en secuencia principal. */
+export function starKindLabel(host: Body): string {
+  return host.phase === 'main_sequence' ? starLook(host.type).label : phaseLabel(host.phase);
+}
+
+/**
+ * Datos de la estrella que se ven siempre a la izquierda de la vista de sistema: tipo o fase,
+ * masa, edad y lo próximo que le pasará (en varias líneas si no cabe).
+ */
+export function starInfoLines(host: Body, rules: Rules, maxW = INFO_W): string[] {
+  const lines = [starKindLabel(host), formatMass(host.mass), `Edad ${formatAgeShort(host.age)}`];
+  const next = milestoneText(lifeInfo(host, rules), formatAgeShort);
+  if (next) lines.push(...wrapText(next, maxW));
+  return lines;
+}
 
 export class SystemView {
   hostId: number | null = null;
   selectedPlanet: number | null = null;
+  /** Última fase vista de la estrella y cuándo cambió (reloj real), para resaltarla. */
+  private seenPhase: string | null = null;
+  private phaseChangedAt = -Infinity;
   private drag: { id: number; sx: number; sy: number } | null = null;
 
   get open(): boolean {
@@ -50,6 +75,8 @@ export class SystemView {
     this.hostId = host.id;
     this.selectedPlanet = null;
     this.drag = null;
+    this.seenPhase = host.phase;
+    this.phaseChangedAt = -Infinity;
   }
 
   leave(): void {
@@ -98,6 +125,15 @@ export class SystemView {
       drawRing(ctx, f.cx, f.cy, radiusForDistance(p.distance, f, rules), '#1c2244', 40);
     }
     this.drawHost(ctx, host, rules, f, clock);
+    const hit = HIT + 4;
+    ui.draggable({
+      x: f.cx - hit,
+      y: f.cy - hit,
+      w: hit * 2,
+      h: hit * 2,
+      id: 'system:star',
+      onTap: () => actions.tapStar(host),
+    });
     this.drawDisk(ctx, world, host, rules, f, clock);
     drawBelts(
       ctx,
@@ -149,7 +185,11 @@ export class SystemView {
       if (impact.hostId === host.id) drawImpact(ctx, world, impact, orbitClock, clock, f, rules);
     }
     this.drawDrag(ctx, rules, f);
-    this.drawTitle(ctx, host, planets.length, sheetOpen);
+    if (this.seenPhase !== host.phase) {
+      this.seenPhase = host.phase;
+      this.phaseChangedAt = clock;
+    }
+    this.drawTitle(ctx, host, rules, planets.length, sheetOpen, clock - this.phaseChangedAt);
 
     // Abajo a la izquierda: arriba a la derecha lo tapan los avisos de medalla.
     const back = { x: 2, y: VIEW_H - 2 * MIN_BUTTON - 6, w: 50, h: MIN_BUTTON };
@@ -242,25 +282,38 @@ export class SystemView {
     drawText(ctx, formatAU(d), this.drag.sx, this.drag.sy - 10, THEME.gold, 1, 'center');
   }
 
-  private drawTitle(ctx: CanvasRenderingContext2D, host: Body, count: number, compact: boolean) {
+  private drawTitle(
+    ctx: CanvasRenderingContext2D,
+    host: Body,
+    rules: Rules,
+    count: number,
+    compact: boolean,
+    sincePhase: number,
+  ) {
     const x = 4;
-    const y = 50;
-    drawText(ctx, displayName(host), x, y, THEME.gold);
+    let y = 50;
+    drawText(ctx, fitLabel([displayName(host)], INFO_W), x, y, THEME.gold);
+    const flash = sincePhase < PHASE_FLASH_S && Math.floor(sincePhase * 4) % 2 === 0;
+    starInfoLines(host, rules).forEach((line, i) => {
+      y += 8;
+      const color = i === 0 ? (flash ? THEME.gold : THEME.text) : THEME.dim;
+      drawText(ctx, line, x, y, color);
+    });
     if (compact) return;
-    const kind =
-      host.phase === 'main_sequence' ? starLook(host.type).label : phaseLabel(host.phase);
-    drawText(ctx, kind, x, y + 8, THEME.dim);
-    drawText(ctx, count === 1 ? '1 planeta' : `${count} planetas`, x, y + 16, THEME.text);
+    y += 10;
+    drawText(ctx, count === 1 ? '1 planeta' : `${count} planetas`, x, y, THEME.text);
     if (count === 0) {
-      drawText(ctx, 'Sin planetas: nacen de gas', x, y + 28, THEME.dim);
-      drawText(ctx, 'con restos de otras estrellas', x, y + 36, THEME.dim);
+      drawText(ctx, 'Sin planetas: nacen de gas', x, y + 10, THEME.dim);
+      drawText(ctx, 'con restos de otras estrellas', x, y + 18, THEME.dim);
+      y += 18;
     }
+    y += 14;
     ctx.fillStyle = '#3aff6a';
-    ctx.fillRect(x, y + 50, 6, 2);
-    drawText(ctx, 'zona templada', x + 9, y + 49, THEME.dim);
+    ctx.fillRect(x, y + 1, 6, 2);
+    drawText(ctx, 'zona templada', x + 9, y, THEME.dim);
     ctx.fillStyle = '#7ab8ff';
-    ctx.fillRect(x, y + 58, 2, 2);
-    ctx.fillRect(x + 4, y + 58, 2, 2);
-    drawText(ctx, 'línea de hielo', x + 9, y + 57, THEME.dim);
+    ctx.fillRect(x, y + 9, 2, 2);
+    ctx.fillRect(x + 4, y + 9, 2, 2);
+    drawText(ctx, 'línea de hielo', x + 9, y + 8, THEME.dim);
   }
 }

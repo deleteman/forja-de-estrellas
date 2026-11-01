@@ -78,6 +78,24 @@ export interface PlanetRules {
    * con que nació la estrella) se evaporan; los de más lejos salen despedidos.
    */
   supernovaVaporizeAU: number;
+  /** Azar al formarse un sistema (rules/planets.ts, «formación»). */
+  formation: {
+    /** Todo el sistema se estira o encoge entre estos factores (mueve la línea de hielo). */
+    scaleMin: number;
+    scaleMax: number;
+    /** Planetas de más o de menos, hasta este número. */
+    countJitter: number;
+    /** Cada barra de composición varía hasta ± esta fracción. */
+    barJitter: number;
+    /** Probabilidad de un gigante dentro de la línea de hielo (júpiter caliente). */
+    hotGiantChance: number;
+    /** Probabilidad de un rocoso helado fuera de la línea de hielo. */
+    rockyBeyondIceChance: number;
+    /** Lunas como máximo al nacer, por clase. */
+    moons: { rocky: number; giant: number };
+    /** Probabilidad de nacer con anillos, por clase. */
+    rings: { rocky: number; giant: number };
+  };
   /**
    * Planetas errantes: celdas por paso a las que cruzan el mapa, y a qué distancia (celdas) los
    * captura una estrella viva o se los traga un agujero negro.
@@ -243,6 +261,10 @@ export interface Rules {
   physics: {
     gravity: number;
     softening: number;
+    /** Casillas hasta las que la atracción llega entera. */
+    gravityRange: number;
+    /** Casillas en que se apaga después, hasta 0. */
+    gravityFade: number;
     maxSpeed: number;
     friction: number;
     edgeBounce: number;

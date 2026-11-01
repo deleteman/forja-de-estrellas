@@ -2,6 +2,7 @@
 // gestos está en src/input/powers; aquí solo las reglas, sin dibujar nada.
 import type { Rules } from '../rules/config';
 import { groupForZ } from '../rules/elements';
+import { gravityFactor } from '../rules/physics';
 import { ignitionMass } from '../rules/stars';
 import { displayName, type Body } from './bodies';
 import { forceSupernova } from './fates/massive';
@@ -107,10 +108,10 @@ export function setCircularOrbit(world: World, rules: Rules, body: Body, center:
   const dy = body.y - center.y;
   const r = Math.hypot(dx, dy);
   if (r <= 0) return false;
-  const g = rules.physics.gravity * rules.laws.gravity;
-  const eps2 = rules.physics.softening ** 2;
-  // Aceleración hacia el centro = G·M·r / (r² + ε²)^1,5 = v² / r.
-  const accel = (g * center.mass * r) / Math.pow(r * r + eps2, 1.5);
+  // Aceleración hacia el centro = G·M·r / (r² + ε²)^1,5 × alcance = v² / r.
+  const accel = gravityFactor(dx, dy, rules) * center.mass * r;
+  // Fuera del alcance de su gravedad no hay órbita posible.
+  if (accel <= 0) return false;
   const v = Math.min(Math.sqrt(accel * r), rules.physics.maxSpeed);
   body.vx = center.vx - (dy / r) * v;
   body.vy = center.vy + (dx / r) * v;

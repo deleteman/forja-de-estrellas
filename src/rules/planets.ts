@@ -184,3 +184,56 @@ export function planetTemp(f: PlanetFacts, rules: Rules): number {
     (f.impactHeatK ?? 0);
   return Math.max(0, t);
 }
+
+// --- Formación: el azar de cada sistema. Funciones puras; los números al azar (0..1) los pone
+// quien llama, con el generador del mundo.
+
+/** Factor por el que se estira el sistema entero: de scaleMin a scaleMax. */
+export function systemScale(roll: number, rules: Rules): number {
+  const f = rules.planets.formation;
+  return f.scaleMin + (f.scaleMax - f.scaleMin) * roll;
+}
+
+/** Planetas de más o de menos (± countJitter), entre 1 y maxCount. */
+export function jitterCount(count: number, roll: number, rules: Rules): number {
+  if (count <= 0) return 0;
+  const j = rules.planets.formation.countJitter;
+  const n = count + Math.round(j * (roll * 2 - 1));
+  return Math.max(1, Math.min(rules.planets.maxCount, n));
+}
+
+/**
+ * La clase con que nace: a veces un gigante migra hacia dentro (hotGiantChance, si la estrella
+ * puede tener gigantes) o un rocoso helado se forma fuera (rockyBeyondIceChance).
+ */
+export function formationClass(
+  base: PlanetClass,
+  canGiant: boolean,
+  roll: number,
+  rules: Rules,
+): PlanetClass {
+  const f = rules.planets.formation;
+  if (base === 'rocky') return canGiant && roll < f.hotGiantChance ? 'giant' : 'rocky';
+  return roll < f.rockyBeyondIceChance ? 'rocky' : 'giant';
+}
+
+/** Cada barra × (1 ± barJitter), y vuelta a sumar 1. `rolls` lleva un número por barra. */
+export function jitterBars(bars: Bars, rolls: readonly number[], rules: Rules): Bars {
+  const j = rules.planets.formation.barJitter;
+  const out = { ...bars };
+  BAR_KEYS.forEach((k, i) => {
+    out[k] = bars[k] * Math.max(0, 1 + j * ((rolls[i] ?? 0.5) * 2 - 1));
+  });
+  return normalizeBars(out);
+}
+
+/** Lunas al nacer: de 0 a moons[clase], con las pocas más probables (roll²). */
+export function initialMoons(cls: PlanetClass, roll: number, rules: Rules): number {
+  const max = rules.planets.formation.moons[cls];
+  return Math.min(max, Math.floor(roll * roll * (max + 1)));
+}
+
+/** ¿Nace con anillos? */
+export function initialRings(cls: PlanetClass, roll: number, rules: Rules): boolean {
+  return roll < rules.planets.formation.rings[cls];
+}

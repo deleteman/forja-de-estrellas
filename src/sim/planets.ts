@@ -8,8 +8,14 @@ import type { Rules } from '../rules/config';
 import { groupForZ } from '../rules/elements';
 import { CARBON_ELEMENTS, IRON_ELEMENTS } from '../rules/groups';
 import {
+  BAR_KEYS,
   barsFromComposition,
+  formationClass,
+  initialMoons,
+  initialRings,
   isTemperate,
+  jitterBars,
+  jitterCount,
   luminosityForMass,
   luminosityForPhase,
   normalizeBars,
@@ -18,6 +24,7 @@ import {
   planetCount,
   planetTemp,
   presentGroups,
+  systemScale,
   type Bars,
   type PlanetClass,
   type PlanetFacts,
@@ -190,7 +197,11 @@ export function planetClimate(
  */
 export function startDisk(world: World, rules: Rules, star: Body): number {
   if (!isAliveStar(star)) return 0;
-  const count = planetCount(bodyMetallicity(star), star.mass, rules);
+  const count = jitterCount(
+    planetCount(bodyMetallicity(star), star.mass, rules),
+    nextRandom(world.rng),
+    rules,
+  );
   if (count <= 0) return 0;
   world.disks.push({ hostId: star.id, count, seconds: 0 });
   emit(world, {
@@ -222,10 +233,11 @@ function chooseDistances(world: World, rules: Rules, luminosity: number, count: 
     [order[i], order[j]] = [order[j]!, order[i]!];
   }
   const jitter = rules.planets.spacingJitter;
+  const scale = systemScale(nextRandom(world.rng), rules);
   return order
     .slice(0, count)
     .sort((a, b) => a - b)
-    .map((i) => slots[i]! * (1 + jitter * (nextRandom(world.rng) * 2 - 1)));
+    .map((i) => slots[i]! * scale * (1 + jitter * (nextRandom(world.rng) * 2 - 1)));
 }
 
 /** Condensa el disco: crea los planetas y emite `planet_born` por cada uno. */
@@ -233,7 +245,18 @@ export function formPlanets(world: World, rules: Rules, star: Body, count: numbe
   const baseL = luminosityForMass(star.mass, rules);
   const out: Planet[] = [];
   for (const distance of chooseDistances(world, rules, baseL, count)) {
-    const cls = planetClassAt(distance, baseL, star.mass, rules);
+    const roll = () => nextRandom(world.rng);
+    const cls = formationClass(
+      planetClassAt(distance, baseL, star.mass, rules),
+      star.mass >= rules.planets.giantMinMass,
+      roll(),
+      rules,
+    );
+    const bars = jitterBars(
+      barsFromComposition(star.composition, cls, rules),
+      BAR_KEYS.map(() => roll()),
+      rules,
+    );
     const p: Planet = {
       id: world.nextPlanetId++,
       hostId: star.id,
@@ -243,10 +266,10 @@ export function formPlanets(world: World, rules: Rules, star: Body, count: numbe
       distance,
       angle: nextRandom(world.rng) * Math.PI * 2,
       baseLuminosity: baseL,
-      bars: barsFromComposition(star.composition, cls, rules),
+      bars,
       elements: elementsIn(world, star.composition, rules),
       heat: 0,
-      moons: 0,
+      moons: initialMoons(cls, roll(), rules),
       radioactive: false,
       uraniumSince: null,
       bornYear: world.year,
@@ -255,7 +278,7 @@ export function formPlanets(world: World, rules: Rules, star: Body, count: numbe
       life: null,
       stableYears: 0,
       lastCatastrophe: null,
-      rings: false,
+      rings: initialRings(cls, roll(), rules),
       moltenSince: null,
       impactHeatK: 0,
     };

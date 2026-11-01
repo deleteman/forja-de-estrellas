@@ -44,6 +44,9 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 - Máquina de estados de la estrella: src/sim/star.ts + un módulo de destino por tipo en
   src/sim/fates/ (registry.ts). Choques: `resolveCollision` pura en src/sim/collisions.ts con una
   tabla de combos; interactions.ts los aplica (más desgarros, caníbales y Atraer).
+- Gravedad entre cuerpos: reglas puras en src/rules/physics.ts (`gravityReach`, `gravityFactor`);
+  llega entera hasta `physics.gravityRange` casillas y se apaga en `gravityFade`. Fuera de alcance
+  no hay atracción ni órbita posible.
 - Nucleosíntesis: fábricas en rules.json (`nucleosynthesis`), funciones puras en
   src/rules/nucleosynthesis.ts; src/sim/ejecta.ts reparte el gas y descubre elementos.
 - Las composiciones tienen 9 posiciones: 8 grupos + el linaje (rules/groups.ts), que sirve para
@@ -104,6 +107,11 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   partida (`chronicle`). Pantalla en src/render/screens/diaryScreen.ts.
 - Nombres y banderas: sílabas y paleta en data/names.json; generador puro con su propio azar en
   src/rules/names.ts (no mueve el del mundo); banderas en src/render/flags.ts. `civ_named`.
+- Formación de sistemas con azar (`planets.formation`, funciones puras en rules/planets.ts): escala
+  del sistema, ± planetas, júpiter caliente, rocoso helado, barras, lunas y anillos al nacer.
+- Vista de sistema: datos de la estrella siempre a la izquierda (`starInfoLines`, la fase brilla al
+  cambiar) y tocar la estrella abre su ficha. En la ficha de planeta, cada elemento es una casilla
+  tocable con globo de nombre (`elementGrid`, `elementTip`).
 - Mini mapa del planeta (src/render/planetMap.ts) en la ficha, y marcas de vida en la vista de
   sistema (src/render/lifeMarks.ts).
 - Extras de la fase 4: personalidad de civilización (`life.personalities`, sesgos en

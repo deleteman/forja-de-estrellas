@@ -134,9 +134,10 @@ describe('paso de simulación', () => {
   it('la gravedad acerca dos estrellas y conserva el momento', () => {
     const world = createWorld(rules);
     const a = addStar(world, { mass: 1, x: 30, y: 30 }, rules);
-    const b = addStar(world, { mass: 3, x: 40, y: 30 }, rules);
+    // Dentro del alcance de la gravedad (physics.gravityRange).
+    const b = addStar(world, { mass: 3, x: 36, y: 30 }, rules);
     for (let i = 0; i < 30; i++) step(world, rules);
-    expect(b.x - a.x).toBeLessThan(10);
+    expect(b.x - a.x).toBeLessThan(6);
     // Con rozamiento el momento total sigue siendo cero porque empezó en reposo.
     expect(a.mass * a.vx + b.mass * b.vx).toBeCloseTo(0, 6);
   });

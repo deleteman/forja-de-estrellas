@@ -1,20 +1,19 @@
 // Gravedad de Newton simplificada entre todas las parejas de cuerpos, y arrastre del gas.
 import type { Rules } from '../rules/config';
+import { gravityFactor } from '../rules/physics';
 import type { Body } from './bodies';
 import { moveFraction, type GasGrid } from './gas';
 
-/** Aplica la atracción entre todas las parejas (con suavizado para evitar infinitos). */
+/** Aplica la atracción entre todas las parejas al alcance (con suavizado para evitar infinitos). */
 export function applyGravity(bodies: Body[], rules: Rules): void {
-  const g = rules.physics.gravity * rules.laws.gravity;
-  const eps2 = rules.physics.softening ** 2;
   for (let i = 0; i < bodies.length; i++) {
     const a = bodies[i]!;
     for (let j = i + 1; j < bodies.length; j++) {
       const b = bodies[j]!;
       const dx = b.x - a.x;
       const dy = b.y - a.y;
-      const d2 = dx * dx + dy * dy + eps2;
-      const inv = g / (d2 * Math.sqrt(d2));
+      const inv = gravityFactor(dx, dy, rules);
+      if (inv === 0) continue;
       // a = G·m / r², en la dirección del otro cuerpo.
       a.vx += dx * inv * b.mass;
       a.vy += dy * inv * b.mass;

@@ -6,7 +6,7 @@ import { BAR_KEYS } from '../../rules/planets';
 import type { Body } from '../../sim/bodies';
 import type { LifeStatus } from '../../sim/life';
 import { planetClimate, planetName, type Planet, type PlanetHistory } from '../../sim/planets';
-import { drawText, wrapText } from '../font';
+import { drawText, measureText, wrapText } from '../font';
 import { formatAU, formatTemp, formatYear } from '../format';
 import { barLook, planetLook } from '../planetLook';
 import { paletteColor } from '../civLayer';
@@ -18,6 +18,53 @@ import { THEME, fitLabel, type UiFrame } from './widgets';
 
 const LINE = 7;
 const BAR_W = 70;
+/** Cada elemento es una casilla tocable de ELEM_W × ELEM_LINE píxeles. */
+const ELEM_W = 12;
+const ELEM_LINE = 9;
+/** Segundos que se ve el nombre de un elemento tocado. */
+const TIP_SECONDS = 3;
+
+/** Una casilla de la lista de elementos (z = null: el «+N» de los que no caben). */
+export interface ElementChip {
+  z: number | null;
+  symbol: string;
+  col: number;
+  row: number;
+}
+
+/**
+ * Coloca los elementos en filas de casillas de ELEM_W. Si no caben en maxRows filas, la última
+ * casilla dice cuántos faltan («+5»).
+ */
+export function elementGrid(zs: readonly number[], width: number, maxRows: number): ElementChip[] {
+  const perRow = Math.max(1, Math.floor(width / ELEM_W));
+  const room = perRow * Math.max(0, maxRows);
+  const chips = zs.slice(0, room).map((z, i) => ({
+    z: z as number | null,
+    symbol: elementByZ(z)?.symbol ?? String(z),
+    col: i % perRow,
+    row: Math.floor(i / perRow),
+  }));
+  if (zs.length > room && chips.length > 0) {
+    const last = chips[chips.length - 1]!;
+    chips[chips.length - 1] = { ...last, z: null, symbol: `+${zs.length - room + 1}` };
+  }
+  return chips;
+}
+
+/** Filas que necesita la lista completa. */
+export function elementRows(count: number, width: number): number {
+  return Math.ceil(count / Math.max(1, Math.floor(width / ELEM_W)));
+}
+
+/** El texto del globo de un elemento: «Fe · Hierro (26)». */
+export function elementTip(z: number): string {
+  const el = elementByZ(z);
+  return el ? `${el.symbol} · ${el.name} (${z})` : String(z);
+}
+
+/** El elemento tocado y cuándo (reloj real); se borra solo tras TIP_SECONDS. */
+let tip: { planetId: number; z: number; at: number } | null = null;
 
 /** Lo que cuenta el historial de cada resultado de choque. */
 const IMPACT_TEXT: Record<string, string> = {
@@ -111,10 +158,10 @@ export function planetSheetFit(
   maxH: number,
 ): PlanetSheetFit {
   const fixed = 20 + rows * 9 + stuckLines * LINE + MAP_H + BAR_KEYS.length * LINE + 4;
-  const section = (n: number) => (n > 0 ? SECTION_GAP + (n + 1) * LINE : 0);
+  const section = (n: number, lineH: number) => (n > 0 ? SECTION_GAP + LINE + n * lineH : 0);
   let e = Math.min(elementLines, 3);
   let hi = historyLines;
-  const total = () => fixed + section(e) + section(hi);
+  const total = () => fixed + section(e, ELEM_LINE) + section(hi, LINE);
   while (total() > maxH && hi > 1) hi--;
   while (total() > maxH && e > 1) e--;
   if (total() > maxH) hi = 0;
@@ -140,8 +187,7 @@ export function drawPlanetSheet(
   const lifeText = lifeLines(life);
   const rows = lifeText.civ ? 6 : 5;
   const stuckLines = lifeText.stuck ? wrapText(lifeText.stuck, textW).slice(0, 2) : [];
-  const symbols = planet.elements.map((z) => elementByZ(z)?.symbol ?? String(z)).join(' ');
-  const allElementLines = wrapText(symbols || '-', textW);
+  const elementCount = Math.max(1, elementRows(planet.elements.length, textW));
   const history = planet.history.slice(-3).reverse();
   const allHistoryLines = history.flatMap((h) =>
     wrapText(`${shortYear(h.year)}: ${historyText(h)}`, textW),
@@ -149,17 +195,11 @@ export function drawPlanetSheet(
   const fit = planetSheetFit(
     rows,
     stuckLines.length,
-    allElementLines.length,
+    elementCount,
     allHistoryLines.length,
     sheetMaxH(),
   );
-  const elementLines = allElementLines.slice(0, fit.elements);
-  if (allElementLines.length > fit.elements && elementLines.length > 0) {
-    elementLines[elementLines.length - 1] = fitLabel(
-      [`${elementLines[elementLines.length - 1]} ...`],
-      textW,
-    );
-  }
+  const chips = elementGrid(planet.elements, textW, fit.elements);
   const historyLines = allHistoryLines.slice(0, fit.history);
   const { x, y } = sheetFrame(ctx, ui, planetName(planet), fit.h, actions.onClose, {
     icon: 'name',
@@ -219,17 +259,89 @@ export function drawPlanetSheet(
     ctx.fillRect(x + 40, cy, Math.round(BAR_W * planet.bars[key]), 5);
     cy += LINE;
   }
-  for (const [title, lines] of [
-    ['Elementos', elementLines],
-    ['Historia', historyLines],
-  ] as const) {
-    if (lines.length === 0) continue;
+  if (fit.elements > 0) {
     cy += SECTION_GAP;
-    drawText(ctx, title, x, cy, THEME.dim);
+    drawText(ctx, 'Elementos', x, cy, THEME.dim);
     cy += LINE;
-    for (const line of lines) {
+    cy = drawElements(ctx, ui, planet, chips, x, cy, time);
+  }
+  if (historyLines.length > 0) {
+    cy += SECTION_GAP;
+    drawText(ctx, 'Historia', x, cy, THEME.dim);
+    cy += LINE;
+    for (const line of historyLines) {
       drawText(ctx, line, x, cy, THEME.text);
       cy += LINE;
     }
   }
+  drawTip(ctx, planet, chips, x, time);
+}
+
+/** Primera fila de la lista de elementos de la ficha dibujada (para el globo). */
+let elementsTop = 0;
+
+/** Las casillas de elementos; tocar una enseña su nombre. Devuelve la y de debajo. */
+function drawElements(
+  ctx: CanvasRenderingContext2D,
+  ui: UiFrame,
+  planet: Planet,
+  chips: ElementChip[],
+  x: number,
+  top: number,
+  time: number,
+): number {
+  elementsTop = top;
+  if (chips.length === 0) {
+    drawText(ctx, '-', x, top + 1, THEME.text);
+    return top + ELEM_LINE;
+  }
+  const active = tip && tip.planetId === planet.id && time - tip.at < TIP_SECONDS ? tip.z : null;
+  for (const c of chips) {
+    const cx = x + c.col * ELEM_W;
+    const cy = top + c.row * ELEM_LINE;
+    if (c.z !== null && c.z === active) {
+      ctx.fillStyle = '#3a3270';
+      ctx.fillRect(cx - 1, cy - 1, ELEM_W - 1, ELEM_LINE - 1);
+    }
+    drawText(ctx, c.symbol, cx, cy + 1, c.z === null ? THEME.dim : THEME.text);
+    const z = c.z;
+    if (z === null) continue;
+    ui.button({
+      x: cx - 1,
+      y: cy - 1,
+      w: ELEM_W,
+      h: ELEM_LINE,
+      id: `sheet:element:${z}`,
+      onPress: () => {
+        const same = tip?.planetId === planet.id && tip.z === z && time - tip.at < TIP_SECONDS;
+        tip = same ? null : { planetId: planet.id, z, at: time };
+      },
+    });
+  }
+  return top + (chips[chips.length - 1]!.row + 1) * ELEM_LINE;
+}
+
+/** El globo con el nombre del elemento tocado, encima de su casilla y dentro de la ficha. */
+function drawTip(
+  ctx: CanvasRenderingContext2D,
+  planet: Planet,
+  chips: ElementChip[],
+  x: number,
+  time: number,
+): void {
+  if (!tip || tip.planetId !== planet.id || time - tip.at >= TIP_SECONDS) return;
+  const z = tip.z;
+  const chip = chips.find((c) => c.z === z);
+  if (!chip) return;
+  const text = elementTip(z);
+  const w = measureText(text) + 6;
+  const h = 9;
+  const cx = x + chip.col * ELEM_W;
+  const bx = Math.max(SHEET.x + 2, Math.min(cx - 2, SHEET.x + SHEET.w - 2 - w));
+  const by = elementsTop + chip.row * ELEM_LINE - h - 1;
+  ctx.fillStyle = THEME.panelBorder;
+  ctx.fillRect(bx - 1, by - 1, w + 2, h + 2);
+  ctx.fillStyle = '#0a0c1c';
+  ctx.fillRect(bx, by, w, h);
+  drawText(ctx, text, bx + 3, by + 2, THEME.gold);
 }
