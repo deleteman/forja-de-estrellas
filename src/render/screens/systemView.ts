@@ -10,6 +10,7 @@ import type { Camera } from '../camera';
 import { drawText } from '../font';
 import { formatAU } from '../format';
 import { drawBelts, drawImpact, drawRings, isTravelling } from '../impactLayer';
+import { drawLifeMarks } from '../lifeMarks';
 import { drawPlanet, planetRadiusPx } from '../planetLook';
 import { VIEW_H, VIEW_W } from '../screen';
 import { drawRing, drawStar, phaseLabel, starLook } from '../starLayer';
@@ -113,6 +114,7 @@ export class SystemView {
       const r = planetRadiusPx(p);
       drawPlanet(ctx, p, sx, sy, r, clock);
       if (p.rings) drawRings(ctx, sx, sy, r);
+      drawLifeMarks(ctx, world, rules, p, sx, sy, r, f.cx, f.cy, clock);
       for (let m = 0; m < p.moons; m++) {
         const a = clock * 2 + m * 2.1;
         ctx.fillStyle = '#d0d0d0';

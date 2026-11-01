@@ -3,7 +3,7 @@
 // Comprimir encima de una estrella ya existente la alimenta en vez de crear otra.
 import type { Rules } from '../rules/config';
 import { ignitionMass } from '../rules/stars';
-import type { Body } from './bodies';
+import { displayName, type Body } from './bodies';
 import { startDisk } from './planets';
 import {
   addComposition,
@@ -128,6 +128,7 @@ export function releaseProtostar(world: World, rules: Rules, proto: Protostar): 
     // `type` ya es el tipo de evento, así que el tipo de estrella va en `starType`.
     starType: star.type,
     generation: star.generation,
+    name: displayName(star),
     x: star.x,
     y: star.y,
   });

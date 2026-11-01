@@ -4,6 +4,7 @@ import achievementsJson from '../data/achievements.json';
 import type { Rules } from './rules/config';
 import { AchievementTracker, type AchievementDef, type Unlock } from './achievements/tracker';
 import { currentRadius, type Body } from './sim/bodies';
+import { findCiv, nameCiv } from './sim/civ';
 import { countOf } from './sim/counts';
 import { advanceImpacts } from './sim/impacts';
 import { EventBus, type SimEvent } from './sim/events';
@@ -26,7 +27,9 @@ import { drawCivs } from './render/civLayer';
 import { drawEphemerals, drawRegionPlanets } from './render/planetLayer';
 import { drawRing, drawStars } from './render/starLayer';
 import { AchievementsScreen } from './render/screens/achievementsScreen';
+import { DiaryScreen } from './render/screens/diaryScreen';
 import { ElementPicker } from './render/screens/elementPicker';
+import { Chronicle } from './journal/chronicle';
 import { PeriodicTableScreen } from './render/screens/periodicTable';
 import { SystemView } from './render/screens/systemView';
 import { DiscoveryBanner } from './render/ui/discoveries';
@@ -69,6 +72,9 @@ export class Game {
   private readonly table = new PeriodicTableScreen();
   private readonly achievements = new AchievementsScreen();
   private readonly picker = new ElementPicker();
+  private readonly diary = new DiaryScreen();
+  /** Diario del dios: escucha el bus y se guarda con la partida. */
+  readonly chronicle = new Chronicle();
   private readonly system = new SystemView();
   private readonly gasLayer: GasLayer;
   private readonly background = new Background();
@@ -113,6 +119,8 @@ export class Game {
       state: (name) => (name === 'year' ? this.world.year : 0),
     });
     if (loaded?.tracker) this.tracker.restore(loaded.tracker);
+    if (loaded) this.chronicle.restore(loaded.chronicle);
+    this.bus.subscribe((e) => this.chronicle.add(e));
     this.bus.subscribe((e) => this.announce(this.tracker.onEvent(e)));
     this.bus.subscribe((e) => this.effects.onEvent(e));
     this.bus.subscribe((e) => this.react(e));
@@ -167,7 +175,15 @@ export class Game {
   /** Guarda la partida y los logros en el navegador. */
   save(): void {
     if (this.resetting) return;
-    writeSave(serialize(this.world, this.tracker.toState(), this.time.speedIndex));
+    writeSave(
+      serialize(
+        this.world,
+        this.tracker.toState(),
+        this.time.speedIndex,
+        Date.now(),
+        this.chronicle.toState(),
+      ),
+    );
   }
 
   /** Empieza un universo vacío conservando los logros conseguidos. */
@@ -334,7 +350,7 @@ export class Game {
   }
 
   private isModal(): boolean {
-    return this.table.open || this.achievements.open || this.picker.open;
+    return this.table.open || this.achievements.open || this.picker.open || this.diary.open;
   }
 
   /** Abre una pantalla encima del mapa: el tiempo se para mientras tanto. */
@@ -344,11 +360,20 @@ export class Game {
     if (!this.time.paused) this.time.togglePause();
   }
 
+  /** Desde el diario: cierra lo que haya abierto y lleva la cámara a donde pasó. */
+  private goTo(x: number, y: number): void {
+    this.closeModals();
+    if (this.system.open) this.closeSystem();
+    this.sheet = null;
+    this.camera.centerOn(x, y);
+  }
+
   private closeModals(): void {
     this.table.open = false;
     this.achievements.open = false;
     this.achievements.selected = null;
     this.picker.open = false;
+    this.diary.open = false;
     if (this.pausedBeforeModal === false && this.time.paused) this.time.togglePause();
     this.pausedBeforeModal = null;
   }
@@ -406,6 +431,15 @@ export class Game {
       this.achievements.draw(ctx, this.ui, this.tracker, () => this.closeModals());
     } else if (this.picker.open) {
       this.picker.draw(ctx, this.ui, world, () => this.closeModals());
+    } else if (this.diary.open) {
+      this.diary.draw(
+        ctx,
+        this.ui,
+        this.chronicle,
+        rules,
+        () => this.closeModals(),
+        (x, y) => this.goTo(x, y),
+      );
     }
     this.notices.draw(ctx);
   }
@@ -434,6 +468,7 @@ export class Game {
     drawSideButtons(ctx, this.ui, {
       table: () => this.openModal(() => (this.table.open = true)),
       achievements: () => this.openModal(() => (this.achievements.open = true)),
+      diary: () => this.openModal(() => (this.diary.open = true)),
       newGame: () => this.newGame(),
     });
     drawPowerBar(ctx, this.ui, {
@@ -467,16 +502,29 @@ export class Game {
       const planet = findPlanet(world, this.sheet.id);
       const host = planet ? findBody(world, planet.hostId) : undefined;
       if (planet && host) {
-        drawPlanetSheet(ctx, this.ui, planet, host, rules, lifeStatus(this.world, rules, planet), {
-          onClose: () => {
-            this.sheet = null;
-            this.system.selectedPlanet = null;
+        drawPlanetSheet(
+          ctx,
+          this.ui,
+          planet,
+          host,
+          rules,
+          lifeStatus(this.world, rules, planet),
+          this.clock,
+          {
+            onClose: () => {
+              this.sheet = null;
+              this.system.selectedPlanet = null;
+            },
+            onName: () => {
+              if (this.tracker.hasReward('name:planets')) this.askPlanetName(planet);
+              else this.notices.say('Pon nombre a una estrella primero');
+            },
+            onNameCiv: () => {
+              const civ = findCiv(this.world, planet.life?.civId);
+              if (civ) this.nameDialog.ask(civ.name, (name) => nameCiv(this.world, civ, name));
+            },
           },
-          onName: () => {
-            if (this.tracker.hasReward('name:planets')) this.askPlanetName(planet);
-            else this.notices.say('Pon nombre a una estrella primero');
-          },
-        });
+        );
       } else {
         this.sheet = null;
       }

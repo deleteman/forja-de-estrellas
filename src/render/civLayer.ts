@@ -1,27 +1,24 @@
 // Lo que se ve de las civilizaciones en la vista de región: un anillo de su color alrededor de
 // cada estrella que reclaman y rutas de luz entre sus sistemas (sección 7 del GDD).
 import type { Rules } from '../rules/config';
+import { NAMES } from '../rules/names';
 import { currentRadius } from '../sim/bodies';
 import type { Civ } from '../sim/civ';
 import { findBody, type World } from '../sim/state';
 import type { Camera } from './camera';
 import { drawRing } from './starLayer';
 
-/** Colores de las civilizaciones (hasta que lleguen las banderas del diseñador). */
-export const CIV_COLORS = [
-  '#ff5a7a',
-  '#5ad8ff',
-  '#ffd65a',
-  '#9aff5a',
-  '#c07aff',
-  '#ff9a3a',
-  '#5affc0',
-  '#ffffff',
-];
+/** Colores de las civilizaciones: la paleta del diseñador en data/names.json. */
+export const CIV_COLORS: readonly string[] = NAMES.palette;
 
-export function civColor(civ: Civ): string {
+export function paletteColor(index: number): string {
   const n = CIV_COLORS.length;
-  return CIV_COLORS[((civ.color % n) + n) % n]!;
+  return CIV_COLORS[((index % n) + n) % n]!;
+}
+
+/** Color principal de la civilización (el primero de su bandera). */
+export function civColor(civ: Civ): string {
+  return paletteColor(civ.flag?.colors[0] ?? civ.color);
 }
 
 /** Ruta: cada sistema se une al más cercano de los anteriores (un árbol, sin cruces de más). */

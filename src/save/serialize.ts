@@ -4,11 +4,12 @@ import type { Rules } from '../rules/config';
 import type { TrackerState } from '../achievements/tracker';
 import type { Body } from '../sim/bodies';
 import type { Civ } from '../sim/civ';
+import type { SimEvent } from '../sim/events';
 import { createGas, markActive } from '../sim/gas';
 import type { Belt, Disk, Impact, Planet } from '../sim/planets';
 import type { LateEvent, World } from '../sim/state';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export interface SaveData {
   version: number;
@@ -16,6 +17,8 @@ export interface SaveData {
   world: SavedWorld;
   tracker: TrackerState;
   speedIndex: number;
+  /** Diario del dios (eventos con plantilla). En partidas viejas no está. */
+  chronicle?: SimEvent[];
 }
 
 interface SavedWorld {
@@ -110,6 +113,19 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
     world.nextBeltId = 1;
     return { ...old, version: 5, world };
   },
+  // 5 → 6: las civilizaciones tienen bandera (un dibujo y dos colores de la paleta).
+  5: (old) => {
+    const world = { ...(old.world as RawSave) };
+    const civs = (world.civs as RawSave[] | undefined) ?? [];
+    world.civs = civs.map((c) => ({
+      ...c,
+      flag: {
+        pattern: Number(c.id) % 8,
+        colors: [Number(c.color) || 0, (Number(c.color) || 0) + 1],
+      },
+    }));
+    return { ...old, version: 6, world };
+  },
 };
 
 /** Cuántos eventos del diario se guardan (el diario completo puede ser grande). */
@@ -138,6 +154,7 @@ export function serialize(
   tracker: TrackerState,
   speedIndex: number,
   now = Date.now(),
+  chronicle: SimEvent[] = [],
 ): string {
   const layers: Record<string, string> = {};
   for (const g of world.gas.active) layers[g] = floatsToBase64(world.gas.groups[g]!);
@@ -174,6 +191,7 @@ export function serialize(
     },
     tracker,
     speedIndex,
+    chronicle,
   };
   return JSON.stringify(data);
 }
@@ -183,6 +201,8 @@ export interface Loaded {
   tracker: TrackerState;
   speedIndex: number;
   savedAt: number;
+  /** Diario del dios; en partidas de antes de tenerlo, lo que quedaba en el diario del mundo. */
+  chronicle: SimEvent[];
 }
 
 /** Lee una partida. Devuelve null si el texto está roto o es de una versión desconocida. */
@@ -242,6 +262,7 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       tracker: data.tracker,
       speedIndex: data.speedIndex ?? 0,
       savedAt: data.savedAt,
+      chronicle: data.chronicle ?? world.journal,
     };
   } catch {
     return null;

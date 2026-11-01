@@ -9,6 +9,7 @@
 // En las etapas con laboratorio fabrica elementos sintéticos (lab_element). Nada aquí dibuja.
 import type { Rules } from '../rules/config';
 import { elementByZ } from '../rules/elements';
+import { NAMES, hashSeed, makeFlag, makeName, seededRandom, type Flag } from '../rules/names';
 import {
   checkAdvance,
   lifeYears,
@@ -58,6 +59,8 @@ export interface Civ {
   /** Años acumulados para la próxima colonia y el próximo sistema reclamado. */
   colonyYears: number;
   claimYears: number;
+  /** Bandera: dibujo y dos colores de la paleta de data/names.json. */
+  flag: Flag;
 }
 
 export function findCiv(world: World, id: number | null | undefined): Civ | undefined {
@@ -110,9 +113,14 @@ export function createCiv(world: World, rules: Rules, planet: Planet, host: Body
     allies: [],
     colonyYears: 0,
     claimYears: 0,
+    flag: { pattern: 0, colors: [0, 1] },
   };
   civ.color = civ.id - 1;
-  civ.name = `Civilización ${civ.id}`;
+  // Nombre, bandera y nombre del planeta natal con un azar propio (no mueve el del mundo).
+  const rnd = seededRandom(hashSeed(world.rng.seed, civ.id, planet.id, world.year));
+  civ.name = makeName(NAMES.civ, rnd);
+  civ.flag = makeFlag(rnd, NAMES.palette.length, civ.color);
+  if (!planet.name) planet.name = makeName(NAMES.planet, rnd);
   world.civs.push(civ);
   planet.life.civId = civ.id;
   planet.life.stage = civ.stage;
@@ -217,6 +225,16 @@ export function killCiv(world: World, rules: Rules, civ: Civ, cause: string): vo
     x: host?.x,
     y: host?.y,
   });
+}
+
+/** El jugador renombra la civilización (`civ_named`). */
+export function nameCiv(world: World, civ: Civ, name: string): boolean {
+  const clean = name.trim().slice(0, 24);
+  if (!clean || clean === civ.name) return false;
+  civ.name = clean;
+  const { host } = civPlace(world, civ);
+  emit(world, { type: 'civ_named', id: civ.id, name: clean, x: host?.x, y: host?.y });
+  return true;
 }
 
 /** Sube una etapa si tiene los elementos (sin esperar a la duración). Para Bendecir. */

@@ -1,0 +1,13 @@
+{
+  "palette": ["#ff5a7a", "#5ad8ff", "#ffd65a", "#9aff5a", "#c07aff", "#ff9a3a", "#5affc0", "#ffffff"],
+  "civ": {
+    "start": ["Ka", "Zor", "El", "Mi", "Tor", "Ves", "Nu", "Ar", "Qui", "Sal", "Bor", "Lu", "Dra", "Fen", "Ish", "Ro"],
+    "middle": ["ra", "ta", "lo", "ni", "ven", "mar", "xi", "do", "ri", "an"],
+    "end": ["nos", "ri", "anos", "eos", "ia", "um", "ar", "ex", "ones", "ita", "ux", "en"]
+  },
+  "planet": {
+    "start": ["Te", "Ma", "Ul", "Ri", "Cal", "No", "Gai", "Vo", "Sel", "Ax", "Ori", "Pe"],
+    "middle": ["ra", "li", "do", "ne", "su", "ta"],
+    "end": ["ra", "on", "is", "a", "ea", "ia", "or", "um", "e"]
+  }
+}

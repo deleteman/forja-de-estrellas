@@ -99,6 +99,13 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   en src/rules/planetImpacts.ts (fuerza = |ln(distancia nueva / vieja)|), efectos en
   src/sim/impacts.ts, dibujo en src/render/impactLayer.ts. Eventos `planet_launched`,
   `planet_impact` (`outcome`, `molten`), `belt_formed`, `rings_formed`. Cinturones en world.belts.
+- Diario del dios: src/journal/ (Chronicle escucha el bus; plantillas del diseñador en
+  data/journal.json con `where` como los logros; textos en journal/text.ts). Se guarda en la
+  partida (`chronicle`). Pantalla en src/render/screens/diaryScreen.ts.
+- Nombres y banderas: sílabas y paleta en data/names.json; generador puro con su propio azar en
+  src/rules/names.ts (no mueve el del mundo); banderas en src/render/flags.ts. `civ_named`.
+- Mini mapa del planeta (src/render/planetMap.ts) en la ficha, y marcas de vida en la vista de
+  sistema (src/render/lifeMarks.ts).
 - Guardado: src/save/ (formato versionado, SAVE_VERSION; si cambia, añadir una migración).
 - Datos del diseñador: stars.json (tipos y fases), families.json, sources.json (pistas y textos
   de «forjado por primera vez»).

@@ -3,6 +3,7 @@
 // y los poderes. Nada aquí dibuja.
 import type { Rules } from '../rules/config';
 import { checkAdvance, stageAt, type LifeFacts } from '../rules/life';
+import type { Flag } from '../rules/names';
 import { isAliveStar, lifeInfo, type Body } from './bodies';
 import { civPlanets, findCiv, killCiv } from './civ';
 import { planetClimate, planetName, rememberPlanet, type Planet } from './planets';
@@ -84,6 +85,9 @@ export interface LifeStatus {
   stage: string;
   label: string;
   civName: string | null;
+  /** Id y bandera de su civilización (para dibujarla y renombrarla). */
+  civId: number | null;
+  civFlag: Flag | null;
   /** Ya debería avanzar pero no puede. */
   stuck: boolean;
   /** Elementos que le faltan para la siguiente etapa. */
@@ -101,6 +105,8 @@ export function lifeStatus(world: World, rules: Rules, p: Planet): LifeStatus | 
       stage: stage?.id ?? '',
       label: stage?.label ?? '',
       civName: civ.name,
+      civId: civ.id,
+      civFlag: civ.flag,
       stuck: civ.stuck,
       missing: civ.missing,
       needsStability: civ.needsStability,
@@ -111,6 +117,8 @@ export function lifeStatus(world: World, rules: Rules, p: Planet): LifeStatus | 
     stage: stage?.id ?? '',
     label: stage?.label ?? '',
     civName: null,
+    civId: null,
+    civFlag: null,
     stuck: adv.ready && !adv.ok,
     missing: adv.ready ? adv.missing : [],
     needsStability: adv.ready && adv.needsStability,

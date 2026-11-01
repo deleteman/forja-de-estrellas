@@ -1,0 +1,43 @@
+{
+  "categories": [
+    { "id": "stars",    "label": "Estrellas" },
+    { "id": "elements", "label": "Elementos" },
+    { "id": "worlds",   "label": "Mundos" },
+    { "id": "life",     "label": "Vida" },
+    { "id": "wars",     "label": "Guerras" }
+  ],
+  "entries": [
+    { "event": "star_born",              "category": "stars",    "text": "Nace {name}, {starType}" },
+    { "event": "star_named",             "category": "stars",    "text": "Una estrella se llama ahora {name}" },
+    { "event": "nebula",                 "category": "stars",    "text": "{name} suelta sus capas en una nebulosa" },
+    { "event": "supernova",              "category": "stars",    "text": "¡{name} explota en supernova!" },
+    { "event": "supernova_ia",           "category": "stars",    "text": "¡{name} estalla entera (supernova Ia)!" },
+    { "event": "kilonova",               "category": "stars",    "text": "¡Kilonova! Chocan dos estrellas de neutrones" },
+    { "event": "black_hole_merge",       "category": "stars",    "text": "Dos agujeros negros se funden en uno" },
+    { "event": "tidal_disruption",       "category": "stars",    "text": "Un agujero negro desgarra a {name}" },
+    { "event": "star_erased",            "category": "stars",    "text": "{name} se deshace en gas" },
+    { "event": "black_hole_evaporated",  "category": "stars",    "text": "Un agujero negro se evapora en un destello" },
+    { "event": "element_discovered",     "category": "elements", "text": "Primer {name} ({symbol}) del universo" },
+    { "event": "lab_element",            "category": "elements", "text": "{name} fabrica {symbol} en su laboratorio" },
+    { "event": "disk_formed",            "category": "worlds",   "text": "{name} forma {planets} planetas" },
+    { "event": "moon_formed",            "category": "worlds",   "text": "Un choque deja una luna" },
+    { "event": "belt_formed",            "category": "worlds",   "text": "Dos planetas se rompen en un cinturón de asteroides" },
+    { "event": "rings_formed",           "category": "worlds",   "text": "Un gigante gana anillos" },
+    { "event": "planet_destroyed",       "category": "worlds",   "text": "{name} es destruido" },
+    { "event": "planet_ejected",         "category": "worlds",   "text": "{name} sale despedido de su sistema" },
+    { "event": "planet_named",           "category": "worlds",   "text": "Un planeta se llama ahora {name}" },
+    { "event": "life_started",           "category": "life",     "text": "Aparece la vida en {name}" },
+    { "event": "life_ended",             "category": "life",     "text": "Se acaba la vida en {name}" },
+    { "event": "life_survived",          "category": "life",     "text": "{name} sobrevive a una catástrofe" },
+    { "event": "civ_born",               "category": "life",     "text": "Nace la civilización {name}" },
+    { "event": "civ_stage",              "category": "life",     "text": "{name} llega a {stage}" },
+    { "event": "collapse",               "category": "life",     "text": "{name} se derrumba y vuelve a {stage}" },
+    { "event": "civ_named",              "category": "life",     "text": "Una civilización se llama ahora {name}" },
+    { "event": "civ_claimed", "where": { "kind": "system" }, "category": "life", "text": "{name} reclama un sistema nuevo" },
+    { "event": "civ_died",               "category": "life",     "text": "Desaparece {name}" },
+    { "event": "war",                    "category": "wars",     "text": "Guerra entre {names}" },
+    { "event": "alliance",               "category": "wars",     "text": "Alianza entre {names}" },
+    { "event": "plague",                 "category": "wars",     "text": "Plaga en {name}" },
+    { "event": "grb_fired",              "category": "wars",     "text": "Un estallido de rayos gamma cruza el cielo" }
+  ]
+}

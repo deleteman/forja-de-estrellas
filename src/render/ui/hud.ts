@@ -158,16 +158,20 @@ export function drawPowerBar(ctx: CanvasRenderingContext2D, ui: UiFrame, s: Powe
   }
 }
 
+/** Cuántos botones hay en el lateral derecho (el FPS va debajo). */
+export const SIDE_BUTTONS = 4;
+
 /** Botones del lateral derecho: tabla periódica y logros (las leyes llegan en la fase 6). */
 export function drawSideButtons(
   ctx: CanvasRenderingContext2D,
   ui: UiFrame,
-  actions: { table(): void; achievements(): void; newGame(): void },
+  actions: { table(): void; achievements(): void; diary(): void; newGame(): void },
 ): void {
   const x = VIEW_W - MIN_BUTTON - 2;
   const buttons: Array<[string, string, () => void]> = [
     ['table', 'side:table', actions.table],
     ['medal', 'side:achievements', actions.achievements],
+    ['book', 'side:diary', actions.diary],
     ['new', 'side:new', actions.newGame],
   ];
   buttons.forEach(([icon, id, onPress], i) => {
@@ -312,7 +316,7 @@ export function drawGasSheet(
 }
 
 export function drawDebug(ctx: CanvasRenderingContext2D, version: string, fps: number): void {
-  const y = 46 + 3 * (MIN_BUTTON + 2) + 2;
+  const y = 46 + SIDE_BUTTONS * (MIN_BUTTON + 2) + 2;
   drawText(ctx, `${Math.round(fps)} FPS`, VIEW_W - 3, y, THEME.dim, 1, 'right');
   drawText(ctx, `v${version}`, VIEW_W - 3, y + 8, THEME.dim, 1, 'right');
 }

@@ -47,6 +47,13 @@ export class Camera {
     this.clamp();
   }
 
+  /** Pone el punto (wx, wy) del mapa en el centro de la pantalla (lo que se pueda). */
+  centerOn(wx: number, wy: number): void {
+    this.x = wx - VIEW_W / this.cellPx / 2;
+    this.y = wy - VIEW_H / this.cellPx / 2;
+    this.clamp();
+  }
+
   /** Cambia el zoom dejando quieto el punto de pantalla (sx, sy). */
   zoomAt(sx: number, sy: number, zoom: number): void {
     const [wx, wy] = this.toWorld(sx, sy);

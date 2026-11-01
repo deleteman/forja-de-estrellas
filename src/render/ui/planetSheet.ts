@@ -9,6 +9,9 @@ import { planetClimate, planetName, type Planet, type PlanetHistory } from '../.
 import { drawText, wrapText } from '../font';
 import { formatAU, formatTemp, formatYear } from '../format';
 import { barLook, planetLook } from '../planetLook';
+import { paletteColor } from '../civLayer';
+import { drawFlag } from '../flags';
+import { MAP_CELL, drawPlanetMap, type MapLife } from '../planetMap';
 import { drawIcon } from './icons';
 import { row, sheetFrame, sheetMaxH, SHEET } from './hud';
 import { THEME, fitLabel, type UiFrame } from './widgets';
@@ -70,6 +73,18 @@ export function lifeLines(status: LifeStatus | null): {
   return { ...base, stuck: status.needsStability ? 'atascada: necesita calma' : null };
 }
 
+/** Lo que el mini mapa necesita de la vida del planeta. */
+export function mapLife(life: LifeStatus | null, rules: Rules): MapLife {
+  const civFrom = rules.life.stages.findIndex((s) => s.id === rules.life.civFrom);
+  if (!life) return { stage: null, stageIndex: -1, civFrom, civColor: null };
+  return {
+    stage: life.stage,
+    stageIndex: rules.life.stages.findIndex((s) => s.id === life.stage),
+    civFrom,
+    civColor: life.civFlag ? paletteColor(life.civFlag.colors[0]) : null,
+  };
+}
+
 /** Cuántas líneas de elementos y de historia caben, y la altura que queda. */
 export interface PlanetSheetFit {
   elements: number;
@@ -78,6 +93,9 @@ export interface PlanetSheetFit {
 }
 
 const SECTION_GAP = 3;
+/** Filas del mini mapa del planeta (cada una de MAP_CELL píxeles). */
+const MAP_ROWS = 10;
+const MAP_H = MAP_ROWS * MAP_CELL + SECTION_GAP;
 
 /**
  * Reparte el alto de la ficha (hasta maxH): primero lo fijo (datos, aviso de atasco, barras);
@@ -90,7 +108,7 @@ export function planetSheetFit(
   historyLines: number,
   maxH: number,
 ): PlanetSheetFit {
-  const fixed = 20 + rows * 9 + stuckLines * LINE + BAR_KEYS.length * LINE + 4;
+  const fixed = 20 + rows * 9 + stuckLines * LINE + MAP_H + BAR_KEYS.length * LINE + 4;
   const section = (n: number) => (n > 0 ? SECTION_GAP + (n + 1) * LINE : 0);
   let e = Math.min(elementLines, 3);
   let hi = historyLines;
@@ -113,7 +131,8 @@ export function drawPlanetSheet(
   host: Body,
   rules: Rules,
   life: LifeStatus | null,
-  actions: { onClose(): void; onName(): void },
+  time: number,
+  actions: { onClose(): void; onName(): void; onNameCiv(): void },
 ): void {
   const textW = SHEET.w - 12;
   const lifeText = lifeLines(life);
@@ -158,13 +177,36 @@ export function drawPlanetSheet(
   row(ctx, tx, y + 27, 'Lunas', `${planet.moons}${planet.rings ? ' + anillos' : ''}`);
   if (planet.radioactive) drawIcon(ctx, 'radiation', SHEET.x + SHEET.w - 14, y + 26, '#ffe04a');
   row(ctx, tx, y + 36, 'Vida', lifeText.value);
-  if (lifeText.civ) row(ctx, tx, y + 45, 'Civ.', lifeText.civ);
+  if (lifeText.civ) {
+    row(ctx, tx, y + 45, 'Civ.', lifeText.civ);
+    if (life?.civFlag) drawFlag(ctx, life.civFlag, SHEET.x + SHEET.w - 14, y + 44);
+    // Tocar la línea de la civilización la renombra.
+    ui.button({
+      x: SHEET.x + 2,
+      y: y + 42,
+      w: SHEET.w - 4,
+      h: 12,
+      id: 'sheet:civ-name',
+      onPress: actions.onNameCiv,
+    });
+  }
 
   let cy = y + rows * 9;
   for (const line of stuckLines) {
     drawText(ctx, line, x, cy, '#ffb04a');
     cy += LINE;
   }
+  drawPlanetMap(
+    ctx,
+    planet,
+    mapLife(life, rules),
+    x,
+    cy,
+    Math.floor(textW / MAP_CELL),
+    MAP_ROWS,
+    time,
+  );
+  cy += MAP_H;
   for (const key of BAR_KEYS) {
     const bar = barLook(key);
     drawText(ctx, bar.label, x, cy, THEME.dim);
