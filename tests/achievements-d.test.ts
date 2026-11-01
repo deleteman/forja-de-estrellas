@@ -52,9 +52,9 @@ describe('logros D: cada uno salta con su evento', () => {
     expect(unlockedBy(events)).toContain(id);
   });
 
-  it('hay 17 logros D (13 de la fase 3 y 4 de choques de planetas) y solo Diamante es oculto', () => {
+  it('hay 18 logros D (13 de la fase 3, 4 de choques y Vagabundo) y solo Diamante es oculto', () => {
     const d = defs.filter((x) => x.category === 'D');
-    expect(d).toHaveLength(17);
+    expect(d).toHaveLength(18);
     expect(d.filter((x) => x.hidden).map((x) => x.id)).toEqual(['diamante']);
   });
 

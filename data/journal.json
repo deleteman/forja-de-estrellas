@@ -25,6 +25,8 @@
     { "event": "rings_formed",           "category": "worlds",   "text": "Un gigante gana anillos" },
     { "event": "planet_destroyed",       "category": "worlds",   "text": "{name} es destruido" },
     { "event": "planet_ejected",         "category": "worlds",   "text": "{name} sale despedido de su sistema" },
+    { "event": "planet_captured",        "category": "worlds",   "text": "{star} captura al planeta errante {name}" },
+    { "event": "rogue_lost",             "category": "worlds",   "text": "{name} se pierde en el vacío" },
     { "event": "planet_named",           "category": "worlds",   "text": "Un planeta se llama ahora {name}" },
     { "event": "life_started",           "category": "life",     "text": "Aparece la vida en {name}" },
     { "event": "life_ended",             "category": "life",     "text": "Se acaba la vida en {name}" },

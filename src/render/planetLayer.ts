@@ -34,6 +34,27 @@ export function drawRegionPlanets(
   }
 }
 
+/** Planetas errantes: un puntito de su color con una estela que señala hacia dónde van. */
+export function drawRogues(
+  ctx: CanvasRenderingContext2D,
+  camera: Camera,
+  world: World,
+  rules: Rules,
+): void {
+  for (const r of world.rogues) {
+    const [sx, sy] = camera.toScreen(r.x, r.y);
+    const tail = Math.max(3, rules.planets.rogues.speed * 200);
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = '#8a90b0';
+    for (let i = 1; i <= tail; i++) {
+      ctx.fillRect(Math.round(sx - r.dx * i), Math.round(sy - r.dy * i), 1, 1);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = planetLook(r.planet.type).color;
+    ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+  }
+}
+
 /** Símbolo del tecnecio o el prometio parpadeando junto a la gigante roja: hay que tocarla. */
 export function drawEphemerals(
   ctx: CanvasRenderingContext2D,

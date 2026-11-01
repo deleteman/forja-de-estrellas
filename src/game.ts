@@ -24,7 +24,7 @@ import { RateMeter } from './render/fps';
 import { GasLayer } from './render/gasLayer';
 import { Sound, vibrate } from './render/sound';
 import { drawCivs } from './render/civLayer';
-import { drawEphemerals, drawRegionPlanets } from './render/planetLayer';
+import { drawEphemerals, drawRegionPlanets, drawRogues } from './render/planetLayer';
 import { drawRing, drawStars } from './render/starLayer';
 import { AchievementsScreen } from './render/screens/achievementsScreen';
 import { DiaryScreen } from './render/screens/diaryScreen';
@@ -411,6 +411,7 @@ export class Game {
       drawCivs(ctx, camera, world, rules, this.clock);
       drawStars(ctx, camera, world.bodies, rules, this.clock);
       drawRegionPlanets(ctx, camera, world, rules, this.orbitClock);
+      drawRogues(ctx, camera, world, rules);
       drawEphemerals(ctx, camera, world, rules, this.clock);
       this.effects.draw(ctx, camera);
       ctx.restore();

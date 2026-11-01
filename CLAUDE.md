@@ -106,6 +106,10 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   src/rules/names.ts (no mueve el del mundo); banderas en src/render/flags.ts. `civ_named`.
 - Mini mapa del planeta (src/render/planetMap.ts) en la ficha, y marcas de vida en la vista de
   sistema (src/render/lifeMarks.ts).
+- Extras de la fase 4: personalidad de civilización (`life.personalities`, sesgos en
+  rules/civs.ts), panspermia (src/sim/panspermia.ts, `life.panspermia`) y planetas errantes
+  (src/sim/rogues.ts, world.rogues; `ejectPlanet` con posición los crea; `planet_captured`,
+  `rogue_lost`).
 - Guardado: src/save/ (formato versionado, SAVE_VERSION; si cambia, añadir una migración).
 - Datos del diseñador: stars.json (tipos y fases), families.json, sources.json (pistas y textos
   de «forjado por primera vez»).

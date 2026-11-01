@@ -52,6 +52,8 @@ export function historyText(h: PlanetHistory): string {
       return h.value === 'natural' ? 'aparece la vida' : 'le siembran vida';
     case 'extinct':
       return 'se extingue la vida';
+    case 'captured':
+      return `lo captura ${h.value}`;
     case 'impact':
       return IMPACT_TEXT[String(h.value)] ?? 'sufre un choque';
   }

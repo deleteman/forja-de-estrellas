@@ -44,7 +44,8 @@ export interface PlanetHistory {
     | 'heat'
     | 'life'
     | 'extinct'
-    | 'impact';
+    | 'impact'
+    | 'captured';
   /** Tipo nuevo, elemento regalado, escalones de calor... según `kind`. */
   value?: string | number;
   from?: string;
@@ -87,6 +88,20 @@ export interface Planet {
   /** Año del choque que lo dejó fundido (océano de magma) y kelvin que le quedan de más. */
   moltenSince: number | null;
   impactHeatK: number;
+}
+
+/**
+ * Planeta errante: expulsado de su sistema, cruza el mapa en línea recta (dx, dy: dirección, a
+ * rules.planets.rogues.speed celdas por paso) hasta que otra estrella lo captura (sim/rogues.ts).
+ */
+export interface Rogue {
+  planet: Planet;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  /** Estrella de la que salió (no lo vuelve a capturar). */
+  fromId: number;
 }
 
 /** Cinturón de asteroides: lo que queda de dos planetas rotos en un choque. */
@@ -333,9 +348,13 @@ export function destroyPlanet(
   });
 }
 
-/** Un planeta sale despedido de su sistema (`planet_ejected`) y deja de estar en el mapa. */
+/**
+ * Un planeta sale despedido de su sistema (`planet_ejected`). Si se sabe desde dónde, sigue como
+ * planeta errante (sim/rogues.ts) en una dirección al azar.
+ */
 export function ejectPlanet(world: World, p: Planet, cause: string, x?: number, y?: number): void {
   world.planets = world.planets.filter((q) => q.id !== p.id);
+  const rogue = typeof x === 'number' && typeof y === 'number';
   emit(world, {
     type: 'planet_ejected',
     id: p.id,
@@ -346,8 +365,22 @@ export function ejectPlanet(world: World, p: Planet, cause: string, x?: number, 
     hasLife: p.life !== null,
     civId: p.life?.civId ?? null,
     lifeStageIndex: p.life?.stage ?? null,
+    rogue,
     x,
     y,
+  });
+  // Sin estrella no hay vida que aguante (el diario la da por acabada con este mismo evento).
+  p.life = null;
+  p.stableYears = 0;
+  if (!rogue) return;
+  const a = nextRandom(world.rng) * Math.PI * 2;
+  world.rogues.push({
+    planet: p,
+    x: x!,
+    y: y!,
+    dx: Math.cos(a),
+    dy: Math.sin(a),
+    fromId: p.hostId,
   });
 }
 

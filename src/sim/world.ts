@@ -7,6 +7,7 @@ import { applyAttractions, handleCannibals, handleCollisions } from './interacti
 import { updateLate } from './lateElements';
 import { updateLife } from './life';
 import { updateDisks, updatePlanets } from './planets';
+import { updateRogues } from './rogues';
 import { updateStars } from './star';
 import { emit, findBody, type World } from './state';
 
@@ -59,6 +60,7 @@ export function step(
   applyAttractions(world, rules);
   moveBodies(world.bodies, rules, world.gas.cols, world.gas.rows);
   handleCollisions(world, rules);
+  updateRogues(world, rules);
   handleCannibals(world, rules, years);
 
   driftGas(world.gas, world.bodies, rules);

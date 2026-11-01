@@ -490,6 +490,16 @@
     "when": {"event": "moon_formed"}
   },
   {
+    "id": "vagabundo", "category": "D", "name": "Vagabundo",
+    "how": "Una estrella captura un planeta errante",
+    "hint": "Expulsa un planeta hacia otra estrella",
+    "lesson": "Hay planetas que vagan entre las estrellas sin sol propio",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "planet_captured"}
+  },
+  {
     "id": "cinturon", "category": "D", "name": "Cinturón",
     "how": "Rompe dos planetas rocosos en un choque brutal",
     "hint": "Lanza un rocoso desde muy lejos contra otro",

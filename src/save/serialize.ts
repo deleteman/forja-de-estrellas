@@ -6,10 +6,10 @@ import type { Body } from '../sim/bodies';
 import type { Civ } from '../sim/civ';
 import type { SimEvent } from '../sim/events';
 import { createGas, markActive } from '../sim/gas';
-import type { Belt, Disk, Impact, Planet } from '../sim/planets';
+import type { Belt, Disk, Impact, Planet, Rogue } from '../sim/planets';
 import type { LateEvent, World } from '../sim/state';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface SaveData {
   version: number;
@@ -49,6 +49,7 @@ interface SavedWorld {
   nextImpactId: number;
   belts: Belt[];
   nextBeltId: number;
+  rogues: Rogue[];
 }
 
 type RawSave = Record<string, unknown>;
@@ -133,6 +134,8 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
     world.civs = civs.map((c) => ({ ...c, personality: 'peaceful' }));
     return { ...old, version: 7, world };
   },
+  // 7 → 8: planetas errantes.
+  7: (old) => ({ ...old, version: 8, world: { ...(old.world as RawSave), rogues: [] } }),
 };
 
 /** Cuántos eventos del diario se guardan (el diario completo puede ser grande). */
@@ -195,6 +198,7 @@ export function serialize(
       nextImpactId: world.nextImpactId,
       belts: world.belts,
       nextBeltId: world.nextBeltId,
+      rogues: world.rogues,
     },
     tracker,
     speedIndex,
@@ -262,6 +266,7 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       nextImpactId: w.nextImpactId ?? 1,
       belts: w.belts ?? [],
       nextBeltId: w.nextBeltId ?? 1,
+      rogues: w.rogues ?? [],
     };
     if (!Array.isArray(world.bodies) || typeof world.year !== 'number') return null;
     return {

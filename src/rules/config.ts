@@ -78,6 +78,11 @@ export interface PlanetRules {
    * con que nació la estrella) se evaporan; los de más lejos salen despedidos.
    */
   supernovaVaporizeAU: number;
+  /**
+   * Planetas errantes: celdas por paso a las que cruzan el mapa, y a qué distancia (celdas) los
+   * captura una estrella viva o se los traga un agujero negro.
+   */
+  rogues: { speed: number; captureCells: number };
   /** Choques entre planetas (se ven: viaje, impacto y desenlace). */
   impacts: ImpactRules;
   /** Vueltas por segundo de la órbita más interior en la vista de sistema. */

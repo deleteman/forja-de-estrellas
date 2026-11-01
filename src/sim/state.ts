@@ -6,7 +6,7 @@ import { createStar, type Body, type StarSpec } from './bodies';
 import { JOURNAL_LIMIT, type SimEvent } from './events';
 import { createGas, type GasGrid } from './gas';
 import type { Civ } from './civ';
-import type { Belt, Disk, Impact, Planet } from './planets';
+import type { Belt, Disk, Impact, Planet, Rogue } from './planets';
 import type { RngState } from './rng';
 
 /** Cuándo y cómo se forjó por primera vez un elemento. */
@@ -58,6 +58,8 @@ export interface World {
   nextImpactId: number;
   belts: Belt[];
   nextBeltId: number;
+  /** Planetas errantes que cruzan el mapa. */
+  rogues: Rogue[];
 }
 
 /** Algo que pasará en un año concreto (p. ej. rayos cósmicos 100 millones de años después). */
@@ -96,6 +98,7 @@ export function createWorld(rules: Rules, seed = 1): World {
     nextImpactId: 1,
     belts: [],
     nextBeltId: 1,
+    rogues: [],
   };
   // Hidrógeno y helio están desde el principio (sin evento: no es un descubrimiento).
   for (const e of ELEMENTS) {

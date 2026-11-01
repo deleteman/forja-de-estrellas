@@ -85,6 +85,7 @@
     "cometWater": 0.15, "heatStepK": 40, "asteroidAmount": 0.05,
     "ejectAU": 100, "collisionGap": 0.08, "orbitSpeed": 1,
     "supernovaVaporizeAU": 3,
+    "rogues": { "speed": 0.03, "captureCells": 1.2 },
     "impacts": { "travelSeconds": 1.2, "aftermathSeconds": 1.8, "softMax": 0.5, "brutalMin": 1.6, "waterComets": 3, "magmaK": 700, "magmaMy": 50, "swallowShare": 0.15 }
   },
   "life": {
