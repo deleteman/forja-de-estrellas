@@ -257,6 +257,29 @@ describe('mini mapa del planeta', () => {
     expect(b.colors).toContain('#3a8a3a');
   });
 
+  it('el fondo se pinta una vez y solo se repinta si cambia el agua o la vida', async () => {
+    const map = await import('../src/render/planetMap');
+    const draw = (water: number, stage: string | null) =>
+      drawPlanetMap(
+        fakeCtx().ctx,
+        { ...ocean, id: 77, bars: { ...ocean.bars, water } },
+        { ...none, stage, stageIndex: stage ? 0 : -1 },
+        0,
+        0,
+        30,
+        10,
+        0,
+      );
+    draw(0.2, null);
+    const before = map.basePaints;
+    for (let i = 0; i < 10; i++) draw(0.2, null);
+    expect(map.basePaints).toBe(before);
+    draw(0.3, null);
+    expect(map.basePaints).toBe(before + 1);
+    draw(0.3, 'microbes');
+    expect(map.basePaints).toBe(before + 2);
+  });
+
   it('una civilización pinta sus ciudades con su color', () => {
     const world = createWorld(rules, 5);
     const { p, s } = inhabited(world);

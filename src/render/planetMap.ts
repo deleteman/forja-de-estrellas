@@ -104,41 +104,70 @@ function baseColor(type: string, h: number, sea: number, j: number, rows: number
   }
 }
 
-/**
- * Dibuja el mini mapa en (x, y) con cols × rows casillas. `time` mueve el día y la noche, el humo,
- * los satélites y las naves.
- */
-export function drawPlanetMap(
-  ctx: CanvasRenderingContext2D,
-  p: Pick<Planet, 'id' | 'type' | 'bars' | 'cls'>,
+/** Lo que no cambia de un fotograma a otro: los colores de cada casilla y dónde están las ciudades. */
+interface MapBase {
+  key: string;
+  cities: number[];
+  heights: Float32Array;
+  sea: number;
+  /** Imagen ya pintada (null donde no hay canvas, como en las pruebas). */
+  image: CanvasImageSource | null;
+}
+
+type Paintable = Pick<Planet, 'id' | 'type' | 'bars' | 'cls'>;
+
+/** Clave de lo que cambia el dibujo de fondo: si no cambia, se reutiliza la imagen. */
+export function mapKey(p: Paintable, life: MapLife, cols: number, rows: number): string {
+  return [
+    p.id,
+    p.type,
+    p.bars.water.toFixed(3),
+    life.stage,
+    life.stageIndex,
+    life.civColor,
+    cols,
+    rows,
+  ].join('|');
+}
+
+/** Ciudades: casillas de tierra elegidas siempre igual para este planeta. */
+function chooseCities(
+  p: Paintable,
   life: MapLife,
+  heights: Float32Array,
+  sea: number,
+  cols: number,
+  rows: number,
+): number[] {
+  const cities = new Set<number>();
+  const want = p.cls === 'rocky' ? cityCount(life) : 0;
+  if (want === 0) return [];
+  const rnd = seededRandom(hashSeed(p.id, 104729));
+  for (let tries = 0; cities.size < want && tries < want * 40; tries++) {
+    const k = Math.floor(rnd() * heights.length);
+    const j = Math.floor(k / cols);
+    if (heights[k]! > sea && j > 0 && j < rows - 1) cities.add(k);
+  }
+  return [...cities];
+}
+
+/** Pinta el fondo (terreno, vida y ciudades de día) con su esquina en (x, y). */
+function paintBase(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  p: Paintable,
+  life: MapLife,
+  cities: number[],
+  heights: Float32Array,
+  sea: number,
   x: number,
   y: number,
   cols: number,
   rows: number,
-  time: number,
 ): void {
-  const heights = planetHeights(p.id, cols, rows);
-  const sea = seaLevel(heights, seaFraction(p));
   const solid = p.cls === 'rocky';
-  const stage = life.stage;
-  const hasMicrobes = !!stage && solid;
-  const hasComplex = !!stage && stage !== 'microbes' && solid;
-  const nightStart = (time * 0.04) % 1;
-  const isNight = (i: number) => (((i / cols - nightStart) % 1) + 1) % 1 < 0.5;
-
-  // Ciudades: casillas de tierra elegidas siempre igual para este planeta.
-  const cities = new Set<number>();
-  const want = solid ? cityCount(life) : 0;
-  if (want > 0) {
-    const rnd = seededRandom(hashSeed(p.id, 104729));
-    for (let tries = 0; cities.size < want && tries < want * 40; tries++) {
-      const k = Math.floor(rnd() * heights.length);
-      const j = Math.floor(k / cols);
-      if (heights[k]! > sea && j > 0 && j < rows - 1) cities.add(k);
-    }
-  }
-
+  const hasMicrobes = !!life.stage && solid;
+  const hasComplex = !!life.stage && life.stage !== 'microbes' && solid;
+  const citySet = new Set(cities);
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
       const k = j * cols + i;
@@ -147,44 +176,107 @@ export function drawPlanetMap(
       const water = solid && h <= sea;
       if (water && hasMicrobes) color = h < sea - 0.08 ? '#1a6a7a' : '#2a8a8a';
       if (!water && hasComplex && h < sea + 0.25 && color !== '#e8f0ff') color = '#3a8a3a';
-      if (cities.has(k)) color = life.civColor ?? '#c8c8c8';
+      if (citySet.has(k)) color = life.civColor ?? '#c8c8c8';
       ctx.fillStyle = color;
       ctx.fillRect(x + i * MAP_CELL, y + j * MAP_CELL, MAP_CELL, MAP_CELL);
-      if (isNight(i)) {
-        ctx.fillStyle = 'rgba(0, 0, 12, 0.6)';
-        ctx.fillRect(x + i * MAP_CELL, y + j * MAP_CELL, MAP_CELL, MAP_CELL);
-        if (cities.has(k)) {
-          // Luces de noche: fuegos en Tribus y Metales, amarillas en Industrial, blancas después.
-          const rel = life.stageIndex - life.civFrom;
-          ctx.fillStyle = rel <= 1 ? '#ff9a3a' : rel === 2 ? '#ffd65a' : '#ffffff';
-          ctx.fillRect(x + i * MAP_CELL, y + j * MAP_CELL, 1, 1);
-        }
-      }
     }
   }
-  if (want === 0) return;
+}
+
+/** Un lienzo fuera de pantalla donde guardar el fondo (null si no hay, como en Node). */
+function offscreen(w: number, h: number): OffscreenCanvas | HTMLCanvasElement | null {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  if (typeof document !== 'undefined') {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+  return null;
+}
+
+/** El fondo de la ficha abierta: solo se repinta cuando cambia su clave. */
+let cached: MapBase | null = null;
+
+/** Veces que se ha repintado el fondo (para las pruebas de rendimiento). */
+export let basePaints = 0;
+
+function baseFor(p: Paintable, life: MapLife, cols: number, rows: number): MapBase {
+  const key = mapKey(p, life, cols, rows);
+  if (cached?.key === key) return cached;
+  basePaints++;
+  const heights = planetHeights(p.id, cols, rows);
+  const sea = seaLevel(heights, seaFraction(p));
+  const cities = chooseCities(p, life, heights, sea, cols, rows);
+  const canvas = offscreen(cols * MAP_CELL, rows * MAP_CELL);
+  const c = canvas?.getContext('2d') as
+    CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+  if (canvas && c) paintBase(c, p, life, cities, heights, sea, 0, 0, cols, rows);
+  cached = { key, cities, heights, sea, image: canvas && c ? canvas : null };
+  return cached;
+}
+
+/**
+ * Dibuja el mini mapa en (x, y) con cols × rows casillas. El fondo se pinta una vez y se guarda;
+ * en cada fotograma solo se añaden la noche (que avanza con `time`), las luces, el humo, los
+ * satélites y las naves.
+ */
+export function drawPlanetMap(
+  ctx: CanvasRenderingContext2D,
+  p: Paintable,
+  life: MapLife,
+  x: number,
+  y: number,
+  cols: number,
+  rows: number,
+  time: number,
+): void {
+  const base = baseFor(p, life, cols, rows);
+  if (base.image) ctx.drawImage(base.image, x, y);
+  else paintBase(ctx, p, life, base.cities, base.heights, base.sea, x, y, cols, rows);
+
+  // La noche: una franja de medio mapa que avanza (en dos trozos si da la vuelta).
+  const w = cols * MAP_CELL;
+  const h = rows * MAP_CELL;
+  const start = Math.floor(((time * 0.04) % 1) * cols) * MAP_CELL;
+  const half = Math.floor(cols / 2) * MAP_CELL;
+  ctx.fillStyle = 'rgba(0, 0, 12, 0.6)';
+  ctx.fillRect(x + start, y, Math.min(half, w - start), h);
+  if (start + half > w) ctx.fillRect(x, y, start + half - w, h);
+  const isNight = (i: number) => {
+    const px = i * MAP_CELL;
+    return px >= start ? px < start + half : px + w < start + half;
+  };
+
+  const list = base.cities;
+  if (list.length === 0) return;
   const rel = life.stageIndex - life.civFrom;
-  const list = [...cities];
+  // Luces de noche: fuegos en Tribus y Metales, amarillas en Industrial, blancas después.
+  ctx.fillStyle = rel <= 1 ? '#ff9a3a' : rel === 2 ? '#ffd65a' : '#ffffff';
+  for (const k of list) {
+    if (isNight(k % cols))
+      ctx.fillRect(x + (k % cols) * MAP_CELL, y + Math.floor(k / cols) * MAP_CELL, 1, 1);
+  }
   // Humo en la era industrial: un pixel gris que sube y se va.
   if (rel >= 2) {
+    ctx.fillStyle = 'rgba(160, 160, 160, 0.7)';
     list.forEach((k, n) => {
       const rise = (time * 2 + n) % 3;
-      ctx.fillStyle = 'rgba(160, 160, 160, 0.7)';
       ctx.fillRect(x + (k % cols) * MAP_CELL + 1, y + Math.floor(k / cols) * MAP_CELL - rise, 1, 1);
     });
   }
   // Satélites en Electrónica: puntitos que cruzan el mapa.
   if (rel >= 3) {
+    ctx.fillStyle = '#ffffff';
     for (let s = 0; s < 2; s++) {
       const u = (time * (0.15 + s * 0.07) + s * 0.5) % 1;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x + Math.floor(u * cols * MAP_CELL), y + (s ? rows * MAP_CELL - 2 : 1), 1, 1);
+      ctx.fillRect(x + Math.floor(u * w), y + (s ? h - 2 : 1), 1, 1);
     }
   }
   // Naves en Espacial: salen de una ciudad hacia arriba.
-  if (rel >= 5 && list.length > 0) {
+  if (rel >= 5) {
     const k = list[Math.floor(time) % list.length]!;
-    const up = (time % 1) * rows * MAP_CELL;
+    const up = (time % 1) * h;
     ctx.fillStyle = life.civColor ?? '#ffffff';
     ctx.fillRect(x + (k % cols) * MAP_CELL, y + Math.floor(k / cols) * MAP_CELL - up, 1, 2);
   }
