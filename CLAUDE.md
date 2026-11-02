@@ -148,6 +148,18 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   `surface.life.citiesPerStage`, fronteras de la ciudad más cercana). Nada se guarda: sale del
   tiempo transcurrido (src/sim/surface.ts, `surfaceLifeInput`). Escena común en
   src/render/surfaceScene.ts (`sceneOf`, caché); el mini mapa de la ficha es su miniatura.
+- Pinceles de terreno: efectos en src/sim/surfaceEdit.ts (`SURFACE_TOOLS`, `paintSurface`); botones
+  en src/input/surfaceTools.ts y barra en src/render/screens/surfaceToolbar.ts. Tras pintar, el
+  agua se fija con `waterForSeaFraction` para que el nivel del mar no se mueva (solo cambia lo
+  pintado); un planeta sin tierra ahoga su civilización (`life_ended` causa `flood`). Evento
+  `surface_edited` (`tool`, `tiles`); el cambio de tipo lleva causa `surface`.
+- Historia del planeta: además de lo físico apunta lo de su civilización (`civ`, `civ_stage` con
+  `from` up/down y `cause`, `civ_end` con `cause`, `conquered`); `extinct` lleva `cause`. Textos y
+  `isCatastrophe` en src/render/ui/planetHistory.ts.
+- Cambios bruscos visibles: src/render/surfaceFx.ts (ruinas que arden, el mapa de antes fundiéndose,
+  aviso con la entrada nueva de la historia, destello y sacudida si es catástrofe; si el planeta
+  desaparece, la vista lo enseña ENDING_SECONDS antes de cerrarse) y src/render/planetAlarms.ts
+  (anillo rojo en la vista de sistema). La vista de superficie tiene botón Historia.
 - Varias civilizaciones en un planeta: `planet.life.peoples` (civId + capital); `planetCivIds`,
   `civPlanets` y `leavePlanet` en civ.ts. Al perder una guerra, sus pueblos pasan a la ganadora.
 - Guardado: src/save/ (formato versionado, SAVE_VERSION; si cambia, añadir una migración).

@@ -1,5 +1,7 @@
-// Sembrar vida: pone microbios en un planeta. Si no cumple las condiciones, mueren.
-import { seedLife as seed } from '../../sim/lifePowers';
+// Sembrar vida: pone microbios en un planeta. Si no cumple las condiciones, mueren, y el aviso
+// dice qué faltó (para poder arreglarlo: un cometa, un asteroide con el elemento...).
+import { unfitText } from '../../render/ui/planetHistory';
+import { seedCheck, seedLife as seed } from '../../sim/lifePowers';
 import { entersSystem } from './planetOnly';
 import type { Power } from './types';
 
@@ -19,6 +21,10 @@ export const seedLife: Power = {
   requires: 'power:seed_life',
   ...entersSystem,
   tapPlanet(env, planet) {
-    env.notify(MESSAGES[seed(env.world, env.rules, planet)]);
+    const check = seedCheck(env.world, env.rules, planet);
+    const result = seed(env.world, env.rules, planet);
+    env.notify(
+      result === 'died' && check ? `No sobreviven: ${unfitText(check)}` : MESSAGES[result],
+    );
   },
 };

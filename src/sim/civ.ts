@@ -21,7 +21,7 @@ import {
   stageIndex,
 } from '../rules/life';
 import type { Body } from './bodies';
-import { findPlanet, type Planet } from './planets';
+import { findPlanet, rememberPlanet, type Planet } from './planets';
 import { nextRandom, randomRange } from './rng';
 import { emit, findBody, type World } from './state';
 
@@ -91,6 +91,10 @@ export function civPlanets(world: World, civ: Civ): Planet[] {
 export function leavePlanet(world: World, p: Planet, civId: number, heir?: Civ): boolean {
   const life = p.life;
   if (!life) return false;
+  if (heir) {
+    const loser = findCiv(world, civId);
+    rememberPlanet(p, { year: world.year, kind: 'conquered', value: heir.name, from: loser?.name });
+  }
   if (life.peoples) {
     life.peoples = heir
       ? life.peoples.map((pp) => (pp.civId === civId ? { ...pp, civId: heir.id } : pp))
@@ -168,6 +172,7 @@ export function createCiv(world: World, rules: Rules, planet: Planet, host: Body
   planet.life.civId = civ.id;
   planet.life.stage = civ.stage;
   planet.life.stageYears = 0;
+  rememberPlanet(planet, { year: world.year, kind: 'civ', value: civ.name });
   // Vecinos: otra civilización ya vive en este mismo sistema.
   const neighbors = world.civs.some(
     (c) => c.id !== civ.id && civPlanets(world, c).some((p) => p.hostId === host.id),
@@ -226,6 +231,13 @@ function setStage(
   for (const p of civPlanets(world, civ)) {
     p.life!.stage = index;
     p.life!.stageYears = 0;
+    rememberPlanet(p, {
+      year: world.year,
+      kind: 'civ_stage',
+      value: stageLabel(index, rules),
+      from: up ? 'up' : 'down',
+      cause,
+    });
   }
   emitStage(world, rules, civ, cause, unstuck);
   if (up && stageAt(index, rules)?.selfDestruct && !civ.selfDestructDone) {
@@ -243,6 +255,7 @@ export function killCiv(world: World, rules: Rules, civ: Civ, cause: string): vo
   const { host } = civPlace(world, civ);
   const fallback = Math.max(0, stageIndex(rules.life.civFrom, rules) - 1);
   for (const p of civPlanets(world, civ)) {
+    rememberPlanet(p, { year: world.year, kind: 'civ_end', value: civ.name, cause });
     // Si comparte el planeta con otras, ellas se quedan (y manda la siguiente).
     if (planetCivIds(p).length > 1) {
       leavePlanet(world, p, civ.id);

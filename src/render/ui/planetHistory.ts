@@ -1,10 +1,12 @@
 // La pestaña «Historia» de la ficha de planeta: todo lo que le ha pasado, lo más reciente
 // primero, en páginas que caben en la ficha. Solo dibuja.
 import { elementByZ } from '../../rules/elements';
-import type { PlanetHistory } from '../../sim/planets';
+import type { SeedCheck } from '../../sim/lifePowers';
+import { planetName, type Planet, type PlanetHistory } from '../../sim/planets';
 import { drawText, measureText, wrapText } from '../font';
 import { formatAU, formatYear } from '../format';
 import { planetLook } from '../planetLook';
+import { SHEET, sheetFrame, sheetMaxH } from './hud';
 import { THEME, drawButton, type UiFrame } from './widgets';
 
 /** Alto de cada línea de la historia. */
@@ -23,6 +25,56 @@ const IMPACT_TEXT: Record<string, string> = {
   eject: 'un golpe rasante lanza fuera a otro',
   giant_merge: 'se funde con otro gigante',
 };
+
+/** Por qué se acabó algo, en pocas palabras (sin entrada: no se dice). */
+const CAUSE_TEXT: Record<string, string> = {
+  self_destruct: 'se autodestruye',
+  war: 'perdió una guerra',
+  neighbors: 'perdió una guerra',
+  interstellar: 'perdió una guerra',
+  plague: 'una plaga',
+  flood: 'se ahogó',
+  climate: 'el planeta dejó de ser habitable',
+  star_died: 'murió su estrella',
+  supernova: 'una supernova',
+  flare: 'un fogonazo de su estrella',
+  grb: 'un estallido de rayos gamma',
+  impact: 'un choque',
+  hostile: 'no pudo vivir aquí',
+  curse: 'una maldición',
+  collapse: 'colapso',
+  no_planets: 'se quedó sin planetas',
+};
+
+/** « (motivo)» si se sabe el motivo. */
+export function causeText(cause: unknown): string {
+  const text = typeof cause === 'string' ? CAUSE_TEXT[cause] : undefined;
+  return text ? `: ${text}` : '';
+}
+
+/** Por qué no pudo vivir la vida sembrada: «falta fósforo, azufre», «le falta agua»... */
+export function unfitText(c: SeedCheck): string {
+  const parts: string[] = [];
+  if (!c.type) parts.push('este tipo de planeta no admite vida');
+  else if (!c.temperate) parts.push('está fuera de la zona templada');
+  if (!c.water) parts.push('le falta agua');
+  if (c.missing.length > 0) {
+    const names = c.missing.map((z) => elementByZ(z)?.name.toLowerCase() ?? String(z));
+    parts.push(`falta ${names.join(', ')}`);
+  }
+  return parts.join('; ') || 'no pudo vivir aquí';
+}
+
+/** Lo que cuenta el historial cuando algo malo le pasa al planeta (para el aviso y el destello). */
+export function isCatastrophe(h: PlanetHistory): boolean {
+  return (
+    h.kind === 'extinct' ||
+    h.kind === 'civ_end' ||
+    h.kind === 'conquered' ||
+    (h.kind === 'civ_stage' && h.from === 'down') ||
+    (h.kind === 'impact' && h.value !== 'moon' && h.value !== 'rings')
+  );
+}
 
 /** Una línea del historial en palabras. */
 export function historyText(h: PlanetHistory): string {
@@ -47,7 +99,22 @@ export function historyText(h: PlanetHistory): string {
     case 'life':
       return h.value === 'natural' ? 'aparece la vida' : 'le siembran vida';
     case 'extinct':
-      return 'se extingue la vida';
+      return h.unfit
+        ? `se extingue la vida: ${unfitText(h.unfit)}`
+        : `se extingue la vida${causeText(h.cause ?? h.value)}`;
+    case 'civ':
+      return `nace la civilización ${h.value}`;
+    case 'civ_stage':
+      if (h.from === 'down') {
+        if (h.cause === 'collapse') return `colapso: vuelve a ${String(h.value).toLowerCase()}`;
+        if (h.cause === 'curse') return `maldición: vuelve a ${String(h.value).toLowerCase()}`;
+        return `retrocede a ${String(h.value).toLowerCase()}`;
+      }
+      return `llega a ${String(h.value).toLowerCase()}`;
+    case 'civ_end':
+      return `desaparece ${h.value}${causeText(h.cause)}`;
+    case 'conquered':
+      return h.from ? `${h.value} conquista a ${h.from}` : `lo conquista ${h.value}`;
     case 'captured':
       return `lo captura ${h.value}`;
     case 'impact':
@@ -155,4 +222,18 @@ export function drawPlanetHistory(
     id: 'sheet:history:next',
     onPress: () => (view.page = Math.min(pages.length - 1, view.page + 1)),
   });
+}
+
+/** La historia sola, en una ficha (desde la vista de superficie). */
+export function drawHistorySheet(
+  ctx: CanvasRenderingContext2D,
+  ui: UiFrame,
+  planet: Planet,
+  view: HistoryView,
+  onClose: () => void,
+): void {
+  const h = sheetMaxH();
+  const { x, y } = sheetFrame(ctx, ui, `Historia · ${planetName(planet)}`, h, onClose);
+  const top = y + 2;
+  drawPlanetHistory(ctx, ui, planet.history, view, x, top, SHEET.w - 12, SHEET.y + h - 4 - top);
 }

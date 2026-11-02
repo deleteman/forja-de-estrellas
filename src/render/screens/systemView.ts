@@ -11,6 +11,7 @@ import { drawText, wrapText } from '../font';
 import { formatAgeShort, formatAU, formatMass } from '../format';
 import { drawBelts, drawImpact, drawRings, isTravelling } from '../impactLayer';
 import { drawBolides } from '../bolideLayer';
+import { PlanetAlarms } from '../planetAlarms';
 import { drawLifeMarks } from '../lifeMarks';
 import { drawPlanet, planetRadiusPx } from '../planetLook';
 import { VIEW_H, VIEW_W } from '../screen';
@@ -24,12 +25,7 @@ import {
 } from '../systemGeometry';
 import { drawIcon } from '../ui/icons';
 import { orbitAllowed, type OrbitLimits } from '../../rules/multiples';
-import {
-  companionView,
-  drawFarCompanions,
-  drawForbidden,
-  pairOffsets,
-} from './systemCompanions';
+import { companionView, drawFarCompanions, drawForbidden, pairOffsets } from './systemCompanions';
 import { milestoneText } from '../ui/hud';
 import { MIN_BUTTON, THEME, drawButton, fitLabel, type UiFrame } from '../ui/widgets';
 
@@ -74,6 +70,7 @@ export function starInfoLines(host: Body, rules: Rules, maxW = INFO_W): string[]
 }
 
 export class SystemView {
+  private alarms = new PlanetAlarms();
   hostId: number | null = null;
   selectedPlanet: number | null = null;
   /** Última fase vista de la estrella y cuándo cambió (reloj real), para resaltarla. */
@@ -168,6 +165,7 @@ export class SystemView {
       rules,
     );
 
+    this.alarms.observe(planets, clock);
     for (const p of planets) {
       // El que va de camino a chocar se dibuja en su viaje (abajo), no en su órbita.
       if (isTravelling(world, p)) continue;
@@ -189,6 +187,8 @@ export class SystemView {
       if (p.radioactive)
         drawIcon(ctx, 'radiation', Math.round(sx + r + 1), Math.round(sy - r - 7), '#ffe04a');
       if (p.id === this.selectedPlanet) drawRing(ctx, sx, sy, r + 3, THEME.gold, 12);
+      const alarm = this.alarms.alarm(p.id, clock);
+      if (alarm !== null) this.alarms.draw(ctx, sx, sy, r, alarm, clock);
       ui.draggable({
         x: sx - HIT,
         y: sy - HIT,

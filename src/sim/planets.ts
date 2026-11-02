@@ -4,6 +4,7 @@
 //
 // Las órbitas son círculos fijos: un planeta solo guarda su distancia (UA) y un ángulo inicial;
 // la vista de sistema hace girar el ángulo con el tiempo. No hay gravedad entre planetas.
+import type { SeedCheck } from './lifePowers';
 import type { Rules } from '../rules/config';
 import { groupForZ } from '../rules/elements';
 import { CARBON_ELEMENTS, IRON_ELEMENTS } from '../rules/groups';
@@ -55,10 +56,18 @@ export interface PlanetHistory {
     | 'life'
     | 'extinct'
     | 'impact'
-    | 'captured';
-  /** Tipo nuevo, elemento regalado, escalones de calor... según `kind`. */
+    | 'captured'
+    | 'civ'
+    | 'civ_stage'
+    | 'civ_end'
+    | 'conquered';
+  /** Tipo nuevo, elemento regalado, escalones de calor, civilización... según `kind`. */
   value?: string | number;
   from?: string;
+  /** Por qué pasó (una extinción, una civilización que desaparece...). */
+  cause?: string;
+  /** Vida sembrada que no pudo vivir: qué le faltó (ver SeedCheck en sim/lifePowers.ts). */
+  unfit?: SeedCheck;
 }
 
 export interface Planet {
@@ -187,7 +196,8 @@ export function planetFacts(p: Planet, host: Body, rules: Rules): PlanetFacts {
     cls: p.cls,
     distanceAU: p.distance,
     luminosity:
-      luminosityForPhase(host.phase, host.mass, rules) + (p.circumbinary ? (host.companionL ?? 0) : 0),
+      luminosityForPhase(host.phase, host.mass, rules) +
+      (p.circumbinary ? (host.companionL ?? 0) : 0),
     baseLuminosity: p.baseLuminosity,
     heat: p.heat,
     impactHeatK: p.impactHeatK,
@@ -522,6 +532,21 @@ export function cometHit(world: World, rules: Rules, p: Planet): void {
   if (host) reclassify(world, rules, p, host, 'comet');
 }
 
+/**
+ * La barra que engorda un asteroide de este elemento, o null si es un elemento traza (litio,
+ * berilio, boro y todo lo que pesa más que el hierro: cobre, oro, lantánidos, uranio...). Una
+ * roca de uranio no pesa nada al lado de un planeta: solo trae el elemento.
+ */
+export function asteroidBar(z: number): keyof Bars | null {
+  if (CARBON_ELEMENTS.includes(z)) return 'carbon';
+  if (IRON_ELEMENTS.includes(z)) return 'iron';
+  const g = groupForZ(z);
+  if (g === 0 || g === 1) return 'gases';
+  if (g === 3) return 'water';
+  if (g === 4) return 'rock';
+  return null;
+}
+
 /** Asteroide de regalo: añade al planeta un elemento ya descubierto. */
 export function giftAsteroid(world: World, rules: Rules, p: Planet, z: number): boolean {
   if (!world.discovered[z]) return false;
@@ -530,15 +555,8 @@ export function giftAsteroid(world: World, rules: Rules, p: Planet, z: number): 
     p.elements.push(z);
     p.elements.sort((a, b) => a - b);
   }
-  const amount = rules.planets.asteroidAmount;
-  const bars = { ...p.bars };
-  const g = groupForZ(z);
-  if (CARBON_ELEMENTS.includes(z)) bars.carbon += amount;
-  else if (IRON_ELEMENTS.includes(z) || g >= 5) bars.iron += amount;
-  else if (g === 4 || g === 2) bars.rock += amount;
-  else if (g === 3) bars.water += amount;
-  else bars.gases += amount;
-  p.bars = normalizeBars(bars);
+  const bar = asteroidBar(z);
+  if (bar) p.bars = normalizeBars({ ...p.bars, [bar]: p.bars[bar] + rules.planets.asteroidAmount });
   rememberPlanet(p, { year: world.year, kind: 'asteroid', value: z });
   emit(world, { type: 'asteroid_gift', id: p.id, hostId: p.hostId, z, x: host?.x, y: host?.y });
   if (host) reclassify(world, rules, p, host, 'asteroid');

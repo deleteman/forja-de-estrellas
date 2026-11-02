@@ -1,0 +1,123 @@
+// Pinceles de terreno (fase 5, sección 7 del GDD): lo que el jugador pinta en la superficie se
+// guarda como ediciones (planet.surface) y tiene efecto real en el planeta. La barra de agua se
+// recalcula para que cuadre con el mar que queda (y con ella el tipo del planeta y la condición de
+// agua de la vida), un volcán añade roca y gases, y una civilización que se queda sin tierra se
+// ahoga. Cada herramienta es una entrada de SURFACE_TOOLS: añadir una no toca nada más.
+import type { Rules } from '../rules/config';
+import { BAR_KEYS, normalizeBars, type Bars } from '../rules/planets';
+import { LAND, SEA, editIsSea, waterForSeaFraction, type SurfaceMap } from '../rules/surface';
+import { planetCivIds } from './civ';
+import { endLife } from './lifeState';
+import { reclassify, type Planet } from './planets';
+import { emit, findBody, type World } from './state';
+import { planetSurface } from './surface';
+
+/** Una herramienta de terreno: qué deja en cada casilla y qué añade al planeta. */
+export interface SurfaceTool {
+  /** El código nuevo de la casilla k (LAND, SEA o un bioma), o null si ahí no hace nada. */
+  edit(map: SurfaceMap, k: number): string | null;
+  /** Lo que suma a las barras por cada casilla cambiada (de rules.json). */
+  bars?(rules: Rules): Partial<Bars>;
+}
+
+const isSea = (map: SurfaceMap, k: number) => map.rel[k]! < 0;
+/** Solo sobre tierra: pintar un bioma de tierra en el mar no hace nada. */
+const onLand = (id: string) => (map: SurfaceMap, k: number) => (isSea(map, k) ? null : id);
+
+export const SURFACE_TOOLS: Record<string, SurfaceTool> = {
+  /** Subir tierra: el mar se vuelve costa. */
+  raise: { edit: (map, k) => (isSea(map, k) ? LAND : null) },
+  /** Hundir en el mar: la tierra se inunda. */
+  sink: { edit: (map, k) => (isSea(map, k) ? null : SEA) },
+  forest: { edit: onLand('forest') },
+  desert: { edit: onLand('desert') },
+  /** Hielo: nieve en tierra y mar helado en el mar. */
+  ice: { edit: (map, k) => (isSea(map, k) ? 'sea_ice' : 'snow') },
+  /** Volcán: levanta una montaña humeante (también en el mar: una isla). */
+  volcano: {
+    edit: () => 'volcano',
+    bars: (rules) => rules.surface.volcanoBars,
+  },
+};
+
+/** Lo que pasó al pintar. */
+export interface PaintResult {
+  /** Casillas que cambiaron. */
+  tiles: number;
+  /** El planeta cambió de tipo (rocoso ↔ oceánico...). */
+  typeChanged: boolean;
+  /** Una civilización se quedó sin tierra y se ahogó. */
+  flooded: boolean;
+}
+
+const NOTHING: PaintResult = { tiles: 0, typeChanged: false, flooded: false };
+
+/** Las barras con el agua fijada en `water` y el resto repartido en lo que queda. */
+export function withWater(bars: Bars, water: number): Bars {
+  const rest = normalizeBars({ ...bars, water: 0 });
+  const w = Math.min(1, Math.max(0, water));
+  const out = { ...rest, water: w };
+  for (const k of BAR_KEYS) if (k !== 'water') out[k] = rest[k] * (1 - w);
+  return out;
+}
+
+/** Pinta con la herramienta `toolId` las casillas `tiles` del planeta. */
+export function paintSurface(
+  world: World,
+  rules: Rules,
+  p: Planet,
+  toolId: string,
+  tiles: readonly number[],
+): PaintResult {
+  const tool = SURFACE_TOOLS[toolId];
+  const host = findBody(world, p.hostId);
+  if (!tool || !host || p.cls === 'giant') return NOTHING;
+  const map = planetSurface(world, rules, p, host);
+  const n = map.rel.length;
+  const edits = { ...(p.surface ?? {}) };
+  let changed = 0;
+  let sea = map.seaCount;
+  for (const k of tiles) {
+    if (!(k >= 0 && k < n)) continue;
+    const code = tool.edit(map, k);
+    if (code === null || edits[k] === code) continue;
+    edits[k] = code;
+    changed++;
+    sea += (editIsSea(code) ? 1 : 0) - (isSea(map, k) ? 1 : 0);
+  }
+  if (changed === 0) return NOTHING;
+  p.surface = edits;
+
+  // Lo que añade la herramienta, y luego el agua justa para el mar que ha quedado: así el nivel
+  // del mar no se mueve y solo cambia lo pintado.
+  let bars = p.bars;
+  const extra = tool.bars?.(rules);
+  if (extra) {
+    bars = { ...bars };
+    for (const k of BAR_KEYS) bars[k] += (extra[k] ?? 0) * changed;
+  }
+  // Si el mar no cambia, el agua tampoco (aunque no cuadre al millonésimo con las casillas).
+  const water = sea === map.seaCount ? p.bars.water : waterForSeaFraction(sea / n, rules.surface);
+  p.bars = withWater(bars, water);
+
+  const before = p.type;
+  reclassify(world, rules, p, host, 'surface');
+  emit(world, {
+    type: 'surface_edited',
+    id: p.id,
+    hostId: p.hostId,
+    tool: toolId,
+    tiles: changed,
+    x: host.x,
+    y: host.y,
+  });
+  const flooded = sea >= n && drown(world, rules, p);
+  return { tiles: changed, typeChanged: p.type !== before, flooded };
+}
+
+/** Sin una casilla de tierra, la civilización del planeta se ahoga, y con ella su vida. */
+function drown(world: World, rules: Rules, p: Planet): boolean {
+  if (!p.life || planetCivIds(p).length === 0) return false;
+  endLife(world, rules, p, 'flood');
+  return true;
+}

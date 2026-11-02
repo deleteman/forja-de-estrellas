@@ -3,7 +3,18 @@
 // terminador día/noche que avanza con el tiempo. El mapa se pinta en un lienzo aparte que solo se
 // rehace cuando cambian sus casillas; cada fotograma solo se copia y se oscurece la noche.
 import type { Rules } from '../../rules/config';
-import { SURFACE, latitude, seaShare, tileTemp, type SurfaceMap } from '../../rules/surface';
+import {
+  SURFACE,
+  brushTiles,
+  latitude,
+  seaShare,
+  tileTemp,
+  type SurfaceMap,
+} from '../../rules/surface';
+import { PAN_TOOL } from '../../input/surfaceTools';
+import { drawSurfaceToolbar } from './surfaceToolbar';
+import { FADE_SECONDS, SurfaceFx } from '../surfaceFx';
+import { drawHistorySheet, type HistoryView } from '../ui/planetHistory';
 import { findCiv } from '../../sim/civ';
 import { findPlanet, planetClimate, planetName, type Planet } from '../../sim/planets';
 import { findBody, type World } from '../../sim/state';
@@ -19,7 +30,26 @@ import { MIN_BUTTON, THEME, drawButton, type UiFrame } from '../ui/widgets';
 export interface SurfaceActions {
   /** Atrás: vuelve a la vista de sistema. */
   close(): void;
+  /** Pinta con un pincel de terreno esas casillas del planeta. */
+  paint?(planet: Planet, tool: string, tiles: number[]): void;
 }
+
+/** Segundos que se sigue viendo un planeta que ya no está, y lo que se funde un cambio grande. */
+const ENDING_SECONDS = 2.5;
+
+/** Qué le pasó a un planeta que ya no está, mirando el diario. */
+export function endingText(world: World, planetId: number): string {
+  for (let i = world.journal.length - 1; i >= 0; i--) {
+    const e = world.journal[i]!;
+    if (e.id !== planetId) continue;
+    if (e.type === 'planet_destroyed') return 'El planeta ha sido destruido';
+    if (e.type === 'planet_ejected') return 'El planeta sale despedido de su sistema';
+  }
+  return 'El planeta se ha perdido';
+}
+
+/** Segundos que se ve el contorno del pincel tras pintar. */
+const CURSOR_SECONDS = 0.4;
 
 /** Segundos que se ve el nombre de la casilla tocada. */
 const TIP_SECONDS = 2.5;
@@ -113,6 +143,21 @@ export class SurfaceView {
   private dragLast: [number, number] | null = null;
   private painted: Painted | null = null;
   private tip: { k: number; at: number } | null = null;
+  /** Herramienta elegida en la barra (Mover o un pincel) y tamaño del pincel. */
+  tool = PAN_TOOL;
+  brush = 1;
+  toolPage = 0;
+  /** Casilla central de la última pincelada (para no repintar la misma al arrastrar). */
+  private lastBrush: number | null = null;
+  private cursor: { k: number; at: number } | null = null;
+  /** Efectos de los cambios bruscos, el mapa de antes mientras se funde y la historia abierta. */
+  private fx = new SurfaceFx();
+  private previous: Painted | null = null;
+  private fading: { painted: Painted; at: number } | null = null;
+  /** El planeta ya no está (destruido, expulsado): se ve unos segundos antes de salir. */
+  private ending: { at: number } | null = null;
+  historyOpen = false;
+  private historyView: HistoryView = { page: 0 };
 
   get open(): boolean {
     return this.planetId !== null;
@@ -124,15 +169,27 @@ export class SurfaceView {
       this.panY = 0;
       this.zoom = 0;
     }
+    if (this.planetId !== p.id) {
+      this.painted = null;
+      this.previous = null;
+      this.fading = null;
+      this.historyOpen = false;
+      this.historyView = { page: 0 };
+    }
     this.planetId = p.id;
     this.dragLast = null;
     this.tip = null;
+    this.lastBrush = null;
+    this.ending = null;
   }
 
   leave(): void {
     this.planetId = null;
     this.dragLast = null;
     this.tip = null;
+    this.ending = null;
+    this.fading = null;
+    this.historyOpen = false;
   }
 
   /** El mapa del planeta, repintado solo si ha cambiado algo que se ve. */
@@ -145,6 +202,7 @@ export class SurfaceView {
     const image = offscreen(map.cols, map.rows);
     const c = image?.getContext('2d') as Canvas2D | null | undefined;
     if (c) paintTiles(c, colors, map.cols, 0, 0, 1);
+    this.previous = this.painted;
     this.painted = { key: scene.key, map, scene, colors, image: c ? image : null };
     return this.painted;
   }
@@ -162,52 +220,70 @@ export class SurfaceView {
     const host = planet ? findBody(world, planet.hostId) : undefined;
     const painted = planet ? this.mapFor(world, rules, planet) : null;
     if (!planet || !host || !painted) {
-      actions.close();
+      if (!this.drawEnding(ctx, ui, world, rules, clock, dayClock)) actions.close();
       return;
     }
     const { map } = painted;
     const cells = rules.surface.zoomCells;
     const layout = surfaceLayout(cells[this.zoom] ?? cells[0] ?? 4, map.cols, map.rows, this.panY);
     this.panY = layout.top;
+    if (this.fx.observe(planet, painted.scene, clock) && this.previous && !map.banded) {
+      this.fading = { painted: this.previous, at: clock };
+    }
 
     ctx.fillStyle = '#04050c';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     ui.panel({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
-    const prevSmoothing = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = false;
-    if (map.banded) this.drawBands(ctx, painted, layout, rules, dayClock);
-    else this.drawWrapped(ctx, painted, layout, 0, map.rows, this.scroll);
-    ctx.imageSmoothingEnabled = prevSmoothing;
-    const night = nightStart(dayClock, rules, map.cols);
-    this.drawNight(ctx, layout, map, night);
-    drawCities(
-      ctx,
-      painted.scene,
-      { x: 0, y: layout.top, cw: layout.cell, ch: layout.cell, scroll: this.scroll, width: VIEW_W },
-      dayClock,
-      (col) => isNightAt(col, night, map.cols),
-    );
+    const [shx, shy] = this.fx.shake(clock);
+    ctx.save();
+    ctx.translate(shx, shy);
+    this.drawMap(ctx, painted, layout, rules, clock, dayClock);
+    ctx.restore();
+    this.fx.drawFlash(ctx, VIEW_W, VIEW_H, clock);
 
-    // Todo el mapa se arrastra para girarlo; un toque dice qué hay en la casilla.
-    ui.draggable({
-      x: 0,
-      y: 0,
-      w: VIEW_W,
-      h: VIEW_H,
-      id: 'surface:map',
-      onTap: (sx = 0, sy = 0) => {
-        const k = tileAt(sx, sy, layout, this.scroll, map.cols, map.rows);
-        this.tip = k === null ? null : { k, at: clock };
-      },
-      onDrag: (sx, sy) => {
-        if (this.dragLast) {
-          this.scroll = wrapCols(this.scroll - (sx - this.dragLast[0]) / layout.cell, map.cols);
-          this.panY += sy - this.dragLast[1];
-        }
-        this.dragLast = [sx, sy];
-      },
-      onDrop: () => (this.dragLast = null),
-    });
+    // Con Mover, todo el mapa se arrastra para girarlo y un toque dice qué hay en la casilla; con
+    // un pincel, tocar o arrastrar pinta. Los gigantes no tienen suelo: solo se giran.
+    const painting = this.tool !== PAN_TOOL && !map.banded && !!actions.paint;
+    const radii = rules.surface.brushRadii;
+    const paintAt = (k: number | null) => {
+      if (k === null || k === this.lastBrush) return;
+      this.lastBrush = k;
+      this.cursor = { k, at: clock };
+      const radius = radii[Math.min(this.brush, radii.length - 1)] ?? 0;
+      actions.paint?.(planet, this.tool, brushTiles(k, radius, map.cols, map.rows));
+    };
+    if (!this.historyOpen)
+      ui.draggable({
+        x: 0,
+        y: 0,
+        w: VIEW_W,
+        h: VIEW_H,
+        id: 'surface:map',
+        onTap: (sx = 0, sy = 0) => {
+          const k = tileAt(sx, sy, layout, this.scroll, map.cols, map.rows);
+          if (painting) {
+            this.lastBrush = null;
+            paintAt(k);
+            this.lastBrush = null;
+          } else this.tip = k === null ? null : { k, at: clock };
+        },
+        onDrag: (sx, sy) => {
+          if (painting) {
+            paintAt(tileAt(sx, sy, layout, this.scroll, map.cols, map.rows));
+            return;
+          }
+          if (this.dragLast) {
+            this.scroll = wrapCols(this.scroll - (sx - this.dragLast[0]) / layout.cell, map.cols);
+            this.panY += sy - this.dragLast[1];
+          }
+          this.dragLast = [sx, sy];
+        },
+        onDrop: () => {
+          this.dragLast = null;
+          this.lastBrush = null;
+        },
+      });
+    this.drawCursor(ctx, layout, map, rules, clock);
 
     this.drawInfo(ctx, world, rules, planet, map);
     this.drawTip(ctx, world, painted, rules, planet, clock);
@@ -215,6 +291,29 @@ export class SurfaceView {
     const back = { x: 2, y: VIEW_H - 2 * MIN_BUTTON - 6, w: 50, h: MIN_BUTTON };
     drawButton(ctx, back, { icon: 'back', label: 'Atrás' });
     ui.button({ ...back, id: 'surface:back', onPress: () => actions.close() });
+    const openHistory = () => {
+      this.historyOpen = true;
+      this.historyView.page = 0;
+    };
+    const history = { x: 2, y: back.y - MIN_BUTTON - 2, w: 50, h: MIN_BUTTON };
+    drawButton(ctx, history, { icon: 'book', label: 'Historia', active: this.historyOpen });
+    ui.button({
+      ...history,
+      id: 'surface:history',
+      onPress: () => (this.historyOpen ? (this.historyOpen = false) : openHistory()),
+    });
+    this.fx.drawBanner(ctx, ui, clock, 46, openHistory);
+    if (!map.banded && actions.paint) {
+      drawSurfaceToolbar(ctx, ui, {
+        tool: this.tool,
+        brush: this.brush,
+        brushSizes: radii.length,
+        page: this.toolPage,
+        onTool: (id) => (this.tool = id),
+        onBrush: (i) => (this.brush = i),
+        onPage: (page) => (this.toolPage = page),
+      });
+    }
     const zoom = { x: back.x + back.w + 2, y: back.y, w: 36, h: MIN_BUTTON };
     drawButton(ctx, zoom, { icon: 'lens', label: `×${this.zoom + 1}` });
     ui.button({
@@ -229,6 +328,92 @@ export class SurfaceView {
         this.panY = (VIEW_H - map.rows * cell) / 2;
       },
     });
+    if (this.historyOpen) {
+      drawHistorySheet(ctx, ui, planet, this.historyView, () => (this.historyOpen = false));
+    }
+  }
+
+  /** El mapa con su noche, sus ciudades, las ruinas y, si cambió mucho, el de antes fundiéndose. */
+  private drawMap(
+    ctx: CanvasRenderingContext2D,
+    painted: Painted,
+    layout: SurfaceLayout,
+    rules: Rules,
+    clock: number,
+    dayClock: number,
+  ): void {
+    const { map } = painted;
+    const prevSmoothing = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    if (map.banded) this.drawBands(ctx, painted, layout, rules, dayClock);
+    else this.drawWrapped(ctx, painted, layout, 0, map.rows, this.scroll);
+    const fade = this.fading ? (clock - this.fading.at) / FADE_SECONDS : 1;
+    if (this.fading && fade < 1 && this.fading.painted.map.cols === map.cols) {
+      ctx.globalAlpha = 1 - fade;
+      this.drawWrapped(ctx, this.fading.painted, layout, 0, map.rows, this.scroll);
+      ctx.globalAlpha = 1;
+    } else this.fading = null;
+    ctx.imageSmoothingEnabled = prevSmoothing;
+    const night = nightStart(dayClock, rules, map.cols);
+    this.drawNight(ctx, layout, map, night);
+    drawCities(
+      ctx,
+      painted.scene,
+      { x: 0, y: layout.top, cw: layout.cell, ch: layout.cell, scroll: this.scroll, width: VIEW_W },
+      dayClock,
+      (col) => isNightAt(col, night, map.cols),
+    );
+    this.fx.drawRuins(
+      ctx,
+      {
+        top: layout.top,
+        cell: layout.cell,
+        cols: map.cols,
+        scroll: this.scroll,
+        mapW: layout.mapW,
+      },
+      clock,
+    );
+  }
+
+  /**
+   * El planeta ya no está: se sigue viendo su último mapa unos segundos, con el destello y el
+   * aviso de lo que le pasó, y se oscurece. Devuelve false cuando hay que salir.
+   */
+  private drawEnding(
+    ctx: CanvasRenderingContext2D,
+    ui: UiFrame,
+    world: World,
+    rules: Rules,
+    clock: number,
+    dayClock: number,
+  ): boolean {
+    const painted = this.painted;
+    if (!painted || this.planetId === null) return false;
+    if (!this.ending) {
+      this.ending = { at: clock };
+      this.historyOpen = false;
+      this.fx.announce(endingText(world, this.planetId), true, clock);
+    }
+    const t = (clock - this.ending.at) / ENDING_SECONDS;
+    if (t >= 1) return false;
+    const cells = rules.surface.zoomCells;
+    const { map } = painted;
+    const layout = surfaceLayout(cells[this.zoom] ?? cells[0] ?? 4, map.cols, map.rows, this.panY);
+    ctx.fillStyle = '#04050c';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ui.panel({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
+    const [shx, shy] = this.fx.shake(clock);
+    ctx.save();
+    ctx.translate(shx, shy);
+    this.drawMap(ctx, painted, layout, rules, clock, dayClock);
+    ctx.restore();
+    // Se va apagando hasta el negro.
+    ctx.fillStyle = `rgba(4, 5, 12, ${Math.min(1, t * 1.2).toFixed(3)})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    this.fx.drawFlash(ctx, VIEW_W, VIEW_H, clock);
+    this.fx.drawBanner(ctx, ui, clock, 46, () => undefined);
+    return true;
   }
 
   /** Copia las filas [j0, j1) del mapa, repitiéndolas a lo ancho para que dé la vuelta. */
@@ -267,6 +452,33 @@ export class SurfaceView {
         );
       }
     }
+  }
+
+  /** El contorno del pincel donde se acaba de pintar (se apaga enseguida). */
+  private drawCursor(
+    ctx: CanvasRenderingContext2D,
+    layout: SurfaceLayout,
+    map: SurfaceMap,
+    rules: Rules,
+    clock: number,
+  ): void {
+    if (!this.cursor || clock - this.cursor.at > CURSOR_SECONDS) return;
+    const radii = rules.surface.brushRadii;
+    const r = radii[Math.min(this.brush, radii.length - 1)] ?? 0;
+    const i = this.cursor.k % map.cols;
+    const j = Math.floor(this.cursor.k / map.cols);
+    const size = (2 * r + 1) * layout.cell;
+    const x0 = (wrapCols(i - r - this.scroll, map.cols) - map.cols) * layout.cell;
+    const y = layout.top + (j - r) * layout.cell;
+    ctx.globalAlpha = 1 - (clock - this.cursor.at) / CURSOR_SECONDS;
+    ctx.fillStyle = THEME.gold;
+    for (let x = Math.round(x0); x < VIEW_W; x += layout.mapW) {
+      ctx.fillRect(x, y, size, 1);
+      ctx.fillRect(x, y + size - 1, size, 1);
+      ctx.fillRect(x, y, 1, size);
+      ctx.fillRect(x + size - 1, y, 1, size);
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** Un gigante: cada banda corre a su velocidad, unas hacia un lado y otras hacia el otro. */

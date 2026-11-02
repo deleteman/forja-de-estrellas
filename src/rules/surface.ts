@@ -126,11 +126,31 @@ export function seaFractionForWater(water: number, s: SurfaceRules): number {
   return s.maxSea * (1 - Math.exp(-Math.max(0, water) * s.seaPerWater));
 }
 
-/** La barra de agua que da esta fracción de mar (la inversa de seaFractionForWater). */
+/**
+ * La barra de agua que da esta fracción de mar (la inversa de seaFractionForWater). No pasa de
+ * maxWaterBar: con esa barra ya queda todo bajo el mar (o lo más que permite maxSea).
+ */
 export function waterForSeaFraction(fraction: number, s: SurfaceRules): number {
   if (fraction <= 0) return 0;
-  const f = Math.min(fraction, s.maxSea * 0.999);
-  return -Math.log(1 - f / s.maxSea) / s.seaPerWater;
+  if (fraction >= seaFractionForWater(s.maxWaterBar, s)) return s.maxWaterBar;
+  return -Math.log(1 - fraction / s.maxSea) / s.seaPerWater;
+}
+
+/** Las casillas de un pincel de radio `radius` alrededor de `center` (da la vuelta a lo ancho). */
+export function brushTiles(center: number, radius: number, cols: number, rows: number): number[] {
+  const ci = center % cols;
+  const cj = Math.floor(center / cols);
+  const out: number[] = [];
+  const r = Math.max(0, Math.floor(radius));
+  for (let dj = -r; dj <= r; dj++) {
+    const j = cj + dj;
+    if (j < 0 || j >= rows) continue;
+    for (let di = -r; di <= r; di++) {
+      if (di * di + dj * dj > r * r + r) continue;
+      out.push(j * cols + ((((ci + di) % cols) + cols) % cols));
+    }
+  }
+  return [...new Set(out)];
 }
 
 /** Latitud de la fila j: 0 en el ecuador, 1 en los polos. */

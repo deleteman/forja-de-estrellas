@@ -12,19 +12,48 @@ import { emit, findBody, type World } from './state';
 
 export type SeedResult = 'ok' | 'died' | 'has_life' | 'no_star';
 
+/** Lo que mira Sembrar vida: tipo de planeta, zona templada, agua y los CHNOPS que faltan. */
+export interface SeedCheck {
+  /** El tipo de planeta admite vida (rules.life.types). */
+  type: boolean;
+  temperate: boolean;
+  water: boolean;
+  /** Elementos de rules.life.chnops que no tiene. */
+  missing: number[];
+}
+
+/** ¿Puede vivir aquí la vida sembrada? (null si no tiene estrella). */
+export function seedCheck(world: World, rules: Rules, p: Planet): SeedCheck | null {
+  const host = findBody(world, p.hostId);
+  if (!host) return null;
+  const f = lifeFacts(world, rules, p, host);
+  const c = lifeConditions(f, rules);
+  return {
+    type: rules.life.types.includes(f.planetType),
+    temperate: f.temperate,
+    water: c.water,
+    missing: rules.life.chnops.filter((z) => !f.elements.includes(z)),
+  };
+}
+
+export function seedFits(c: SeedCheck): boolean {
+  return c.type && c.temperate && c.water && c.missing.length === 0;
+}
+
 /**
  * Sembrar vida: pone microbios. Si el planeta no es habitable, no tiene agua o le falta CHNOPS,
- * mueren enseguida (`life_ended` con causa `hostile`). Una estrella que muere pronto no los mata
- * al momento: mueren con ella (logro Ícaro).
+ * mueren enseguida (`life_ended` con causa `hostile`; la historia guarda qué faltó). Una estrella
+ * que muere pronto no los mata al momento: mueren con ella (logro Ícaro). Los fogonazos de una
+ * enana roja tampoco: si llegan, los matan después.
  */
 export function seedLife(world: World, rules: Rules, p: Planet): SeedResult {
   if (p.life) return 'has_life';
   const host = findBody(world, p.hostId);
-  if (!host) return 'no_star';
+  const check = seedCheck(world, rules, p);
+  if (!host || !check) return 'no_star';
   startLife(world, p, host, 'seeded');
-  const c = lifeConditions(lifeFacts(world, rules, p, host), rules);
-  if (c.habitable && c.water && c.chnops) return 'ok';
-  endLife(world, rules, p, 'hostile');
+  if (seedFits(check)) return 'ok';
+  endLife(world, rules, p, 'hostile', check);
   return 'died';
 }
 

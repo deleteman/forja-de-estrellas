@@ -306,6 +306,8 @@ export interface SurfaceRules {
   /** Fracción de mar = maxSea × (1 − e^(−agua × seaPerWater)). */
   maxSea: number;
   seaPerWater: number;
+  /** Barra de agua más alta que dan los pinceles (con mar en todo el planeta). */
+  maxWaterBar: number;
   /** Kelvin de más en el ecuador, de menos en los polos (× latitud²) y en la cima más alta. */
   equatorK: number;
   poleK: number;
@@ -321,6 +323,10 @@ export interface SurfaceRules {
   zoomCells: number[];
   /** Segundos reales de un día entero en la vista (con el tiempo corriendo). */
   daySeconds: number;
+  /** Radios de los tres tamaños de pincel, en casillas. */
+  brushRadii: number[];
+  /** Lo que añade a las barras del planeta cada casilla de volcán. */
+  volcanoBars: { rock: number; gases: number };
   /** La vida en casillas (rules/surfaceLife.ts). */
   life: SurfaceLifeRules;
 }

@@ -1,6 +1,7 @@
 // Estado de la vida de un planeta: qué es, cómo empieza (`life_started`) y cómo acaba
 // (`life_ended`), y lo que cuenta la ficha. Lo usan el bucle de la vida (life.ts), la expansión
 // y los poderes. Nada aquí dibuja.
+import type { SeedCheck } from './lifePowers';
 import type { Rules } from '../rules/config';
 import { checkAdvance, stageAt, type LifeFacts } from '../rules/life';
 import type { Flag } from '../rules/names';
@@ -78,7 +79,13 @@ export function startLife(
 }
 
 /** Se acaba la vida del planeta; si era el último planeta de su civilización, ella también. */
-export function endLife(world: World, rules: Rules, p: Planet, cause: string): void {
+export function endLife(
+  world: World,
+  rules: Rules,
+  p: Planet,
+  cause: string,
+  unfit?: SeedCheck,
+): void {
   if (!p.life) return;
   const host = findBody(world, p.hostId);
   const civ = findCiv(world, p.life.civId);
@@ -88,7 +95,7 @@ export function endLife(world: World, rules: Rules, p: Planet, cause: string): v
   const stage = stageAt(p.life.stage, rules)?.id;
   p.life = null;
   p.stableYears = 0;
-  rememberPlanet(p, { year: world.year, kind: 'extinct', value: cause });
+  rememberPlanet(p, { year: world.year, kind: 'extinct', value: cause, cause, ...(unfit && { unfit }) });
   emit(world, {
     type: 'life_ended',
     id: p.id,

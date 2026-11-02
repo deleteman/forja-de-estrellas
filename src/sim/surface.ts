@@ -11,8 +11,9 @@ import { planetClimate, type Planet } from './planets';
 import type { World } from './state';
 
 /**
- * Lo que decide el mapa de un planeta. La temperatura va en kelvin enteros y el agua en
- * diezmilésimas, para que un cambio invisible no obligue a rehacer el mapa.
+ * Lo que decide el mapa de un planeta. La temperatura va en kelvin enteros, para que un cambio
+ * invisible no obligue a rehacer el mapa; el agua, en millonésimas: lo justo para que una sola
+ * casilla hundida a mano cuadre con la barra de agua.
  */
 export function surfaceInputOf(world: World, rules: Rules, p: Planet, host: Body): SurfaceInput {
   const { tempK } = planetClimate(p, host, rules);
@@ -22,7 +23,7 @@ export function surfaceInputOf(world: World, rules: Rules, p: Planet, host: Body
     type: p.type,
     cls: p.cls,
     tempK: Math.round(Number.isFinite(tempK) ? tempK : 0),
-    water: Math.round(p.bars.water * 1e4) / 1e4,
+    water: Math.round(p.bars.water * 1e6) / 1e6,
     edits: p.surface,
   };
 }

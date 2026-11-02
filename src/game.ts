@@ -16,6 +16,8 @@ import { advanceBolides } from './sim/bolides';
 import { EventBus, type SimEvent } from './sim/events';
 import { lifeStatus } from './sim/life';
 import { findPlanet, namePlanet, type Planet } from './sim/planets';
+import { paintSurface } from './sim/surfaceEdit';
+import { planetLook } from './render/planetLook';
 import { touchBody } from './sim/star';
 import { RealSpeedMeter, TimeControl } from './sim/time';
 import { createWorld, drainEvents, findBody, nameBody, step, type World } from './sim/world';
@@ -455,6 +457,13 @@ export class Game {
     }
   }
 
+  /** Un pincel de terreno: pinta y cuenta lo que cambió en el planeta. */
+  private paintSurface(planet: Planet, tool: string, tiles: number[]): void {
+    const result = paintSurface(this.world, this.rules, planet, tool, tiles);
+    if (result.flooded) this.notices.say('¡Sin tierra! La civilización se ahoga');
+    else if (result.typeChanged) this.notices.say(`Ahora es ${planetLook(planet.type).label}`);
+  }
+
   private draw(): void {
     const { ctx, camera, world, rules } = this;
     this.ui.reset();
@@ -463,6 +472,7 @@ export class Game {
     if (this.surface.open) {
       this.surface.draw(ctx, this.ui, world, rules, this.clock, this.orbitClock, {
         close: () => this.closeSurface(),
+        paint: (planet, tool, tiles) => this.paintSurface(planet, tool, tiles),
       });
     } else if (this.system.open) {
       this.drawSystem();
