@@ -14,7 +14,7 @@ import { drawBolides } from '../bolideLayer';
 import { PlanetAlarms } from '../planetAlarms';
 import { FlareFx } from '../flareLayer';
 import type { SimEvent } from '../../sim/events';
-import { drawLifeMarks } from '../lifeMarks';
+import { drawLifeMarks, lifeLegend, type LifeLegendEntry } from '../lifeMarks';
 import { drawPlanet, planetRadiusPx } from '../planetLook';
 import { VIEW_H, VIEW_W } from '../screen';
 import { drawRing, drawStar, phaseLabel, starLook } from '../starLayer';
@@ -245,6 +245,8 @@ export class SystemView {
       sheetOpen,
       clock - this.phaseChangedAt,
       view.lines,
+      lifeLegend(world, rules, planets),
+      clock,
     );
 
     // Abajo a la izquierda: arriba a la derecha lo tapan los avisos de medalla.
@@ -365,6 +367,8 @@ export class SystemView {
     compact: boolean,
     sincePhase: number,
     systemLines: string[] = [],
+    legend: LifeLegendEntry[] = [],
+    clock = 0,
   ) {
     const x = 4;
     let y = 50;
@@ -395,5 +399,27 @@ export class SystemView {
     ctx.fillRect(x, y + 9, 2, 2);
     ctx.fillRect(x + 4, y + 9, 2, 2);
     drawText(ctx, 'línea de hielo', x + 9, y + 8, THEME.dim);
+    // Las marcas de vida de los planetas, solo las que hay en este sistema.
+    y += 8;
+    for (const e of legend) {
+      y += 8;
+      ctx.fillStyle = e.color;
+      if (e.kind === 'ship') {
+        // La nave da vueltas a un planetita, como en el mapa.
+        ctx.fillStyle = '#5a6080';
+        ctx.fillRect(x + 2, y + 1, 2, 2);
+        const a = clock * 1.5;
+        ctx.fillStyle = e.color;
+        ctx.fillRect(
+          Math.round(x + 3 + Math.cos(a) * 3),
+          Math.round(y + 2 + Math.sin(a) * 3),
+          1,
+          1,
+        );
+      } else {
+        ctx.fillRect(x + 2, y + 1, 2, 2);
+      }
+      drawText(ctx, e.label, x + 9, y, THEME.dim);
+    }
   }
 }
