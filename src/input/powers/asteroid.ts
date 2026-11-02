@@ -1,6 +1,7 @@
-// Asteroide de regalo: lanza a un planeta un asteroide con el elemento elegido (ya forjado).
+// Asteroide de regalo: lanza a un planeta un asteroide con el elemento elegido (ya forjado). El
+// elemento llega al chocar (sim/bolides.ts).
 import { elementByZ } from '../../rules/elements';
-import { giftAsteroid } from '../../sim/planets';
+import { launchBolide } from '../../sim/bolides';
 import { entersSystem } from './planetOnly';
 import type { Power } from './types';
 
@@ -23,8 +24,8 @@ export const asteroid: Power = {
       env.openElementPicker();
       return;
     }
-    if (giftAsteroid(env.world, env.rules, planet, z)) {
-      env.notify(`Regalo: ${elementByZ(z)?.name ?? z}`);
+    if (launchBolide(env.world, planet, 'asteroid', z)) {
+      env.notify(`Asteroide de ${elementByZ(z)?.name.toLowerCase() ?? z} en camino`);
     }
   },
 };

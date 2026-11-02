@@ -7,6 +7,7 @@ import { JOURNAL_LIMIT, type SimEvent } from './events';
 import { createGas, type GasGrid } from './gas';
 import type { Civ } from './civ';
 import type { Belt, Disk, Impact, Planet, Rogue } from './planets';
+import type { Bolide } from './bolides';
 import type { RngState } from './rng';
 import type { StarSystem } from './starSystems';
 
@@ -59,6 +60,9 @@ export interface World {
   nextImpactId: number;
   belts: Belt[];
   nextBeltId: number;
+  /** Cometas y asteroides lanzados a un planeta, de camino o chocando (sim/bolides.ts). */
+  bolides: Bolide[];
+  nextBolideId: number;
   /** Planetas errantes que cruzan el mapa. */
   rogues: Rogue[];
   /** Estrellas dobles, triples... (sim/starSystems.ts). */
@@ -106,6 +110,8 @@ export function createWorld(rules: Rules, seed = 1): World {
     nextImpactId: 1,
     belts: [],
     nextBeltId: 1,
+    bolides: [],
+    nextBolideId: 1,
     rogues: [],
     systems: [],
     nextSystemId: 1,

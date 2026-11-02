@@ -68,6 +68,8 @@ export interface PlanetRules {
   /** Agua que añade un cometa, cuánto aporta un asteroide y kelvin de cada escalón de calor. */
   cometWater: number;
   asteroidAmount: number;
+  /** Cometas y asteroides lanzados: segundos reales de viaje y de golpe tras chocar. */
+  bolides: { travelSeconds: number; aftermathSeconds: number };
   heatStepK: number;
   /** Más allá de ejectAU × √L un planeta sale despedido del sistema. */
   ejectAU: number;

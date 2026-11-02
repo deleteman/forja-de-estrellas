@@ -10,6 +10,7 @@ import type { Camera } from '../camera';
 import { drawText, wrapText } from '../font';
 import { formatAgeShort, formatAU, formatMass } from '../format';
 import { drawBelts, drawImpact, drawRings, isTravelling } from '../impactLayer';
+import { drawBolides } from '../bolideLayer';
 import { drawLifeMarks } from '../lifeMarks';
 import { drawPlanet, planetRadiusPx } from '../planetLook';
 import { VIEW_H, VIEW_W } from '../screen';
@@ -213,6 +214,7 @@ export class SystemView {
     for (const impact of world.impacts) {
       if (impact.hostId === host.id) drawImpact(ctx, world, impact, orbitClock, clock, f, rules);
     }
+    drawBolides(ctx, world, host.id, orbitClock, clock, f, rules);
     this.drawDrag(ctx, rules, f, view.limits);
     if (this.seenPhase !== host.phase) {
       this.seenPhase = host.phase;

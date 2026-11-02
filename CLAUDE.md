@@ -102,6 +102,11 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   en src/rules/planetImpacts.ts (fuerza = |ln(distancia nueva / vieja)|), efectos en
   src/sim/impacts.ts, dibujo en src/render/impactLayer.ts. Eventos `planet_launched`,
   `planet_impact` (`outcome`, `molten`), `belt_formed`, `rings_formed`. Cinturones en world.belts.
+- Cometas y asteroides lanzados (src/sim/bolides.ts, `world.bolides`, tipos en `BOLIDE_KINDS`):
+  viajan `planets.bolides.travelSeconds` segundos reales (también en pausa, `advanceBolides`
+  desde game.ts) y su efecto (`cometHit`, `giftAsteroid`) llega al chocar. Dibujo en
+  src/render/bolideLayer.ts (`BOLIDE_LOOKS`): el cometa con dos colas lejos de la estrella; el
+  asteroide del color de la familia de su elemento.
 - Índice de nombrados: src/journal/named.ts (`NamedIndex`, escucha `star_named`, `planet_named`,
   `civ_born`, `civ_named`; marca el año en que algo desaparece con `refresh(world)` tras cada
   tanda de eventos). Se guarda en la partida (`named`). Es la pestaña «Nombres» del diario

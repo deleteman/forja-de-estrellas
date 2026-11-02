@@ -8,10 +8,11 @@ import type { NamedEntry } from '../journal/named';
 import type { SimEvent } from '../sim/events';
 import { createGas, markActive } from '../sim/gas';
 import type { Belt, Disk, Impact, Planet, Rogue } from '../sim/planets';
+import type { Bolide } from '../sim/bolides';
 import type { LateEvent, World } from '../sim/state';
 import type { StarSystem } from '../sim/starSystems';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export interface SaveData {
   version: number;
@@ -51,6 +52,8 @@ interface SavedWorld {
   apocalypseAsked: boolean;
   impacts: Impact[];
   nextImpactId: number;
+  bolides?: Bolide[];
+  nextBolideId?: number;
   belts: Belt[];
   nextBeltId: number;
   rogues: Rogue[];
@@ -160,6 +163,13 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
     world.mapSeed = Number(world.seed ?? 1);
     return { ...old, version: 10, world };
   },
+  // 10 → 11: los cometas y asteroides lanzados viajan hasta el planeta (ninguno en camino).
+  10: (old) => {
+    const world = { ...(old.world as RawSave) };
+    world.bolides = [];
+    world.nextBolideId = 1;
+    return { ...old, version: 11, world };
+  },
 };
 
 /** Cuántos eventos del diario se guardan (el diario completo puede ser grande). */
@@ -223,6 +233,8 @@ export function serialize(
       nextImpactId: world.nextImpactId,
       belts: world.belts,
       nextBeltId: world.nextBeltId,
+      bolides: world.bolides,
+      nextBolideId: world.nextBolideId,
       rogues: world.rogues,
       systems: world.systems,
       nextSystemId: world.nextSystemId,
@@ -297,6 +309,8 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       nextImpactId: w.nextImpactId ?? 1,
       belts: w.belts ?? [],
       nextBeltId: w.nextBeltId ?? 1,
+      bolides: w.bolides ?? [],
+      nextBolideId: w.nextBolideId ?? 1,
       rogues: w.rogues ?? [],
       systems: w.systems ?? [],
       nextSystemId: w.nextSystemId ?? 1,
