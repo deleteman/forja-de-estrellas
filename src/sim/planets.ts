@@ -60,7 +60,11 @@ export interface PlanetHistory {
     | 'civ'
     | 'civ_stage'
     | 'civ_end'
-    | 'conquered';
+    | 'conquered'
+    | 'mutation'
+    | 'survived'
+    | 'nuclear'
+    | 'fallout_end';
   /** Tipo nuevo, elemento regalado, escalones de calor, civilización... según `kind`. */
   value?: string | number;
   from?: string;
@@ -90,6 +94,8 @@ export interface Planet {
   moons: number;
   /** Ya ha fabricado sus elementos por desintegración (lleva el icono radiactivo). */
   radioactive: boolean;
+  /** Tras una guerra nuclear: año hasta el que el planeta queda radiactivo e inhabitable. */
+  fallout?: number;
   /** Año desde el que tiene uranio y torio (cuenta atrás de la desintegración). */
   uraniumSince: number | null;
   bornYear: number;
@@ -167,6 +173,11 @@ export interface Disk {
 
 /** Entradas que guarda el historial de un planeta (se ven todas en la pestaña Historia). */
 export const HISTORY_KEPT = 60;
+
+/** ¿Sigue radiactivo por una guerra nuclear? */
+export function inFallout(world: World, p: Planet): boolean {
+  return p.fallout !== undefined && world.year < p.fallout;
+}
 
 export function planetName(p: Planet): string {
   return p.name || `Planeta ${p.id}`;

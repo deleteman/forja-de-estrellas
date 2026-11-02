@@ -71,7 +71,7 @@
     "phases": { "mainSequence": 0.90, "redGiant": 0.09, "nebula": 0.01, "ironFlashSeconds": 2, "nebulaSeconds": 3 },
     "redGiantGrowth": 6,
     "chandrasekhar": 1.4, "directCollapse": 40,
-    "flare": { "everyMyMin": 50, "everyMyMax": 200, "radiusAU": 0.3 }
+    "flare": { "everyMyMin": 50, "everyMyMax": 200, "radiusAU": 0.3, "youngMy": 1000, "calmHalfMy": 1000, "quietBelow": 0.25, "killChance": 0.35, "mutateUpChance": 0.15, "mutateDownChance": 0.15 }
   },
   "planets": {
     "minMetallicity": 0.01, "maxCount": 8, "habitable": [0.95, 1.4], "iceLine": 2.7,
@@ -109,7 +109,7 @@
     "circumbinaryLifePace": 1.5
   },
   "life": {
-    "stableMy": 500, "supernovaDangerCells": 3, "collapseChance": 0.05, "collapseEveryMy": 100, "atomSelfDestruct": 0.10,
+    "stableMy": 500, "supernovaDangerCells": 3, "collapseChance": 0.05, "collapseEveryMy": 100, "atomSelfDestruct": 0.10, "falloutMy": 300,
     "checkYears": 10000,
     "types": ["rocky", "ocean"],
     "minWater": 0.05,
@@ -155,7 +155,7 @@
     "raiseHeight": 0.03, "sinkDepth": 0.03,
     "bandRows": 3, "bandWobble": 2, "bandSpeed": 0.02,
     "zoomCells": [4, 8], "daySeconds": 40,
-    "brushRadii": [0, 1, 3], "volcanoBars": { "rock": 0.002, "gases": 0.001 },
+    "brushRadii": [0, 1, 3], "craterRadius": 1, "volcanoBars": { "rock": 0.002, "gases": 0.001 },
     "life": {
       "microbesFullMy": 300, "complexFullMy": 300, "seaCost": 3, "citySeaCost": 8,
       "citySpacing": 4, "borderTiles": 5, "citiesPerStage": [2, 4, 6, 8, 9, 10, 12]

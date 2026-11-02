@@ -40,6 +40,7 @@ describe('Sembrar vida donde no puede vivir', () => {
       temperate: true,
       water: true,
       missing: [15, 16],
+      clean: true,
     });
     const notes: string[] = [];
     const env = { world, rules, notify: (t: string) => notes.push(t) } as never;
@@ -60,9 +61,9 @@ describe('Sembrar vida donde no puede vivir', () => {
   });
 
   it('cada motivo en palabras', () => {
-    const ok = { type: true, temperate: true, water: true, missing: [] };
+    const ok = { type: true, temperate: true, water: true, missing: [], clean: true };
     expect(unfitText({ ...ok, type: false })).toBe('este tipo de planeta no admite vida');
     expect(unfitText({ ...ok, temperate: false })).toBe('está fuera de la zona templada');
-    expect(unfitText({ ...ok, water: false, missing: [7] })).toBe('le falta agua; falta nitrógeno');
+    expect(unfitText({ ...ok, water: false, missing: [7] })).toBe('le falta agua · falta nitrógeno');
   });
 });

@@ -21,6 +21,7 @@ import {
   stageIndex,
 } from '../rules/life';
 import type { Body } from './bodies';
+import { nuclearWar } from './nuclear';
 import { findPlanet, rememberPlanet, type Planet } from './planets';
 import { nextRandom, randomRange } from './rng';
 import { emit, findBody, type World } from './state';
@@ -242,8 +243,7 @@ function setStage(
   emitStage(world, rules, civ, cause, unstuck);
   if (up && stageAt(index, rules)?.selfDestruct && !civ.selfDestructDone) {
     civ.selfDestructDone = true;
-    if (nextRandom(world.rng) < rules.life.atomSelfDestruct)
-      killCiv(world, rules, civ, 'self_destruct');
+    if (nextRandom(world.rng) < rules.life.atomSelfDestruct) nuclearWar(world, rules, civ);
   }
 }
 

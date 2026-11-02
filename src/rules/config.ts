@@ -187,6 +187,8 @@ export interface LifeRules {
   collapseEveryMy: number;
   /** Probabilidad de autodestruirse al entrar en una etapa con selfDestruct. */
   atomSelfDestruct: number;
+  /** Millones de años que un planeta queda radiactivo tras una guerra nuclear (autodestrucción). */
+  falloutMy: number;
   /** Cada cuántos años se miran las condiciones y las etapas. */
   checkYears: number;
   /** Tipos de planeta donde puede haber vida (si están en la zona templada). */
@@ -325,6 +327,8 @@ export interface SurfaceRules {
   daySeconds: number;
   /** Radios de los tres tamaños de pincel, en casillas. */
   brushRadii: number[];
+  /** Radio (casillas) del cráter que deja cada ciudad en una guerra nuclear. */
+  craterRadius: number;
   /** Lo que añade a las barras del planeta cada casilla de volcán. */
   volcanoBars: { rock: number; gases: number };
   /** La vida en casillas (rules/surfaceLife.ts). */
@@ -439,7 +443,23 @@ export interface Rules {
     redGiantGrowth: number;
     chandrasekhar: number;
     directCollapse: number;
-    flare: { everyMyMin: number; everyMyMax: number; radiusAU: number };
+    /**
+     * Fogonazos: uno cada everyMyMin–everyMyMax millones de años de joven (hasta youngMy); luego
+     * la actividad se reduce a la mitad cada calmHalfMy. Por debajo de quietBelow la estrella
+     * cuenta como tranquila para la vida. A la vida que aún no es civilización la mata con
+     * killChance, la hace avanzar con mutateUpChance y retroceder con mutateDownChance.
+     */
+    flare: {
+      everyMyMin: number;
+      everyMyMax: number;
+      radiusAU: number;
+      youngMy: number;
+      calmHalfMy: number;
+      quietBelow: number;
+      killChance: number;
+      mutateUpChance: number;
+      mutateDownChance: number;
+    };
   };
   lateElements: LateElementRules;
   planets: PlanetRules;

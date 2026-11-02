@@ -7,13 +7,13 @@ import { lifeConditions } from '../rules/life';
 import type { Body } from './bodies';
 import type { SimEvent } from './events';
 import { lifeFacts, startLife } from './lifeState';
-import type { Planet } from './planets';
+import { inFallout, type Planet } from './planets';
 import { nextRandom } from './rng';
 import { findBody, type World } from './state';
 
 /** ¿Podrían vivir microbios aquí? (todo menos el tiempo de estabilidad). */
 export function couldHostLife(world: World, rules: Rules, p: Planet, host: Body): boolean {
-  if (p.life) return false;
+  if (p.life || inFallout(world, p)) return false;
   const c = lifeConditions(lifeFacts(world, rules, p, host), rules);
   return c.habitable && c.water && c.chnops && c.quietStar;
 }

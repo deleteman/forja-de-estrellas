@@ -7,7 +7,7 @@ import { advanceCiv, civPlace, civPlanets, findCiv, regressCiv, type Civ } from 
 import { loseSystem } from './expansion';
 import { applyCatastrophes } from './life';
 import { endLife, lifeFacts, startLife } from './lifeState';
-import type { Planet } from './planets';
+import { inFallout, type Planet } from './planets';
 import { emit, findBody, type World } from './state';
 
 export type SeedResult = 'ok' | 'died' | 'has_life' | 'no_star';
@@ -20,6 +20,8 @@ export interface SeedCheck {
   water: boolean;
   /** Elementos de rules.life.chnops que no tiene. */
   missing: number[];
+  /** No está radiactivo por una guerra nuclear. */
+  clean: boolean;
 }
 
 /** ¿Puede vivir aquí la vida sembrada? (null si no tiene estrella). */
@@ -33,11 +35,12 @@ export function seedCheck(world: World, rules: Rules, p: Planet): SeedCheck | nu
     temperate: f.temperate,
     water: c.water,
     missing: rules.life.chnops.filter((z) => !f.elements.includes(z)),
+    clean: !inFallout(world, p),
   };
 }
 
 export function seedFits(c: SeedCheck): boolean {
-  return c.type && c.temperate && c.water && c.missing.length === 0;
+  return c.type && c.temperate && c.water && c.missing.length === 0 && c.clean;
 }
 
 /**

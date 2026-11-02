@@ -47,6 +47,7 @@ export function lifeFacts(world: World, rules: Rules, p: Planet, host: Body): Li
     starAlive: alive,
     starType: host.type,
     starLifeLeftYears: Math.max(0, left),
+    starAge: host.age,
     distanceAU: p.distance,
     catastrophe: p.lastCatastrophe !== null && p.lastCatastrophe >= world.lifeCheckedYear,
   };
@@ -95,7 +96,13 @@ export function endLife(
   const stage = stageAt(p.life.stage, rules)?.id;
   p.life = null;
   p.stableYears = 0;
-  rememberPlanet(p, { year: world.year, kind: 'extinct', value: cause, cause, ...(unfit && { unfit }) });
+  rememberPlanet(p, {
+    year: world.year,
+    kind: 'extinct',
+    value: cause,
+    cause,
+    ...(unfit && { unfit }),
+  });
   emit(world, {
     type: 'life_ended',
     id: p.id,

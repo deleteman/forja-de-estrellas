@@ -123,10 +123,11 @@ describe('supernova cercana', () => {
 });
 
 describe('fogonazos de enana roja', () => {
-  /** Fogonazos casi seguros en cada comprobación. */
+  /** Fogonazos casi seguros en cada comprobación, y que siempre matan (aquí se prueba eso). */
   const flaring = calm((r) => {
     r.stars.flare.everyMyMin = 0.001;
     r.stars.flare.everyMyMax = 0.001;
+    r.stars.flare.killChance = 1;
   });
 
   it('matan a los microbios a 0,3 UA o menos', () => {

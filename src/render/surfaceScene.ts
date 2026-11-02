@@ -16,7 +16,7 @@ import {
   type StageLook,
 } from '../rules/surfaceLife';
 import { findCiv } from '../sim/civ';
-import type { Planet } from '../sim/planets';
+import { inFallout, type Planet } from '../sim/planets';
 import { findBody, type World } from '../sim/state';
 import { lifeKey, surfaceInputOf, surfaceKey, surfaceLifeInput } from '../sim/surface';
 import { paletteColor } from './civLayer';
@@ -34,6 +34,8 @@ export interface SurfaceScene {
   /** Color final de cada casilla (sin noche ni ciudades). */
   colors: string[];
   civs: Map<number, SceneCiv>;
+  /** Radiactivo tras una guerra nuclear. */
+  fallout: boolean;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -54,6 +56,7 @@ export function sceneColors(
   map: SurfaceMap,
   layer: LifeLayer,
   civs: Map<number, SceneCiv>,
+  fallout = false,
 ): string[] {
   const palette = map.banded
     ? (SURFACE.bands[map.type] ?? SURFACE.bands.gas_giant ?? ['#e0a050'])
@@ -70,6 +73,10 @@ export function sceneColors(
         color = isBorder(layer, map, k)
           ? civ.color
           : mixColor(color, civ.color, LIFE_LOOK.territoryShare);
+      }
+      // Tras una guerra nuclear, la tierra queda de un tono enfermizo mientras dura la radiación.
+      if (fallout && map.rel[k]! >= 0) {
+        color = mixColor(color, LIFE_LOOK.falloutTint, LIFE_LOOK.falloutShare);
       }
     }
     out.push(color);
@@ -124,13 +131,15 @@ export function sceneOf(world: World, rules: Rules, p: Planet): SurfaceScene | n
         `${pp.civId}:${findCiv(world, pp.civId)?.stage}:${findCiv(world, pp.civId)?.flag.colors[0]}`,
     )
     .join(',');
-  const key = `${mapKey}#${lifeKey(lifeIn, base.map)}#${civStages}`;
+  const fallout = inFallout(world, p);
+  const key = `${mapKey}#${lifeKey(lifeIn, base.map)}#${civStages}#${fallout ? 'F' : ''}`;
   const cached = cache.get(p.id);
   if (cached?.key === key) return cached;
   sceneBuilds++;
   const layer = lifeLayer(base.map, lifeIn, rules.surface);
   const civs = civsOf(world, rules, layer);
-  const scene = { key, map: base.map, layer, colors: sceneColors(base.map, layer, civs), civs };
+  const colors = sceneColors(base.map, layer, civs, fallout);
+  const scene = { key, map: base.map, layer, colors, civs, fallout };
   remember(cache, p.id, scene);
   return scene;
 }

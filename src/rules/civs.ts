@@ -60,10 +60,21 @@ export function rayReaches(
 }
 
 /** Probabilidad de un fogonazo en `years` años (uno de media cada stars.flare.everyMy). */
-export function flareChance(years: number, rules: Rules): number {
+export function flareChance(years: number, rules: Rules, activity = 1): number {
   const f = rules.stars.flare;
   const mean = ((f.everyMyMin + f.everyMyMax) / 2) * 1e6;
-  return mean > 0 ? Math.min(1, years / mean) : 0;
+  return mean > 0 ? Math.min(1, (years * Math.max(0, activity)) / mean) : 0;
+}
+
+/** Qué le hace un fogonazo a la vida que aún no es civilización, con un número al azar 0–1. */
+export type FlareEffect = 'kill' | 'mutate_up' | 'mutate_down' | 'survive';
+
+export function flareEffect(roll: number, rules: Rules): FlareEffect {
+  const f = rules.stars.flare;
+  if (roll < f.killChance) return 'kill';
+  if (roll < f.killChance + f.mutateUpChance) return 'mutate_up';
+  if (roll < f.killChance + f.mutateUpChance + f.mutateDownChance) return 'mutate_down';
+  return 'survive';
 }
 
 /** La personalidad de una civilización (la primera de la lista si no se encuentra). */

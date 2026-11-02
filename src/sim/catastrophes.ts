@@ -1,15 +1,18 @@
 // Catástrofes que afectan a la vida (sección 7 del GDD). Cada una es una estrategia: qué eventos
 // del diario la provocan, a qué planetas alcanza y qué le pasa a la vida que encuentra. Una
 // catástrofe nueva es una entrada más en CATASTROPHES; la vida no sabe de dónde vienen.
-import { hasAbility, rayReaches } from '../rules/civs';
+import { flareEffect, hasAbility, rayReaches } from '../rules/civs';
 import type { Rules } from '../rules/config';
 import { stageIndex } from '../rules/life';
 import type { Body } from './bodies';
 import type { SimEvent } from './events';
 import type { Planet } from './planets';
 
-/** Lo que le pasa a la vida alcanzada: se extingue, sobrevive (y se apunta) o nada. */
-export type Outcome = 'kill' | 'survive' | 'none';
+/**
+ * Lo que le pasa a la vida alcanzada: se extingue, sobrevive (y se apunta), muta y avanza o
+ * retrocede una etapa, o nada.
+ */
+export type Outcome = 'kill' | 'survive' | 'mutate_up' | 'mutate_down' | 'none';
 
 export interface Catastrophe {
   /** También es la causa que llevan `life_ended` y `life_survived`. */
@@ -18,8 +21,11 @@ export interface Catastrophe {
   matches(event: SimEvent, rules: Rules): boolean;
   /** ¿Alcanza a este planeta (con su estrella)? Si alcanza, reinicia su contador de estabilidad. */
   reaches(event: SimEvent, planet: Planet, host: Body, rules: Rules): boolean;
-  /** Qué le pasa a la vida en la etapa `stage` (`civStage`: la de su civilización, o null). */
-  outcome(stage: number, civStage: number | null, rules: Rules): Outcome;
+  /**
+   * Qué le pasa a la vida en la etapa `stage` (`civStage`: la de su civilización, o null).
+   * `roll` da un número al azar 0–1 (solo se gasta si se llama).
+   */
+  outcome(stage: number, civStage: number | null, rules: Rules, roll: () => number): Outcome;
 }
 
 const num = (v: unknown) => (typeof v === 'number' ? v : NaN);
@@ -41,9 +47,10 @@ const flare: Catastrophe = {
   matches: (e) => e.type === 'flare',
   reaches: (e, planet, host, rules) =>
     host.id === e.id && planet.distance <= rules.stars.flare.radiusAU,
-  // Mata microbios y vida compleja; una civilización ya sabe protegerse.
-  outcome: (stage, _civStage, rules) =>
-    stage < stageIndex(rules.life.civFrom, rules) ? 'kill' : 'none',
+  // A los microbios y la vida compleja los mata, les provoca mutaciones (avanzan o retroceden) o
+  // los deja como estaban; una civilización ya sabe protegerse.
+  outcome: (stage, _civStage, rules, roll) =>
+    stage < stageIndex(rules.life.civFrom, rules) ? flareEffect(roll(), rules) : 'none',
 };
 
 /** Estallido de rayos gamma: esteriliza todo lo que cruza. */

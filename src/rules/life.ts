@@ -18,6 +18,8 @@ export interface LifeFacts {
   /** Años de vida que le quedan a la estrella (Infinity si no muere en una partida). */
   starLifeLeftYears: number;
   distanceAU: number;
+  /** Edad de la estrella en años (las enanas rojas se calman con la edad); sin poner, joven. */
+  starAge?: number;
   /** Hubo una catástrofe (supernova cercana, rayos gamma...) desde la última comprobación. */
   catastrophe: boolean;
 }
@@ -25,11 +27,23 @@ export interface LifeFacts {
 export const CONDITIONS = ['habitable', 'water', 'chnops', 'quietStar', 'noCatastrophe'] as const;
 export type ConditionId = (typeof CONDITIONS)[number];
 
+/**
+ * Actividad de una estrella con fogonazos según su edad: 1 de joven (hasta youngMy) y luego la
+ * mitad cada calmHalfMy. Las enanas rojas se calman con los años.
+ */
+export function flareActivity(ageYears: number, rules: Rules): number {
+  const f = rules.stars.flare;
+  const extra = Math.max(0, ageYears / 1e6 - f.youngMy);
+  return f.calmHalfMy > 0 ? Math.pow(0.5, extra / f.calmHalfMy) : 1;
+}
+
 /** Las cinco condiciones, una a una. */
 export function lifeConditions(f: LifeFacts, rules: Rules): Record<ConditionId, boolean> {
   const l = rules.life;
   const flares =
-    l.flareStarTypes.includes(f.starType) && f.distanceAU <= rules.stars.flare.radiusAU;
+    l.flareStarTypes.includes(f.starType) &&
+    f.distanceAU <= rules.stars.flare.radiusAU &&
+    flareActivity(f.starAge ?? 0, rules) > rules.stars.flare.quietBelow;
   return {
     habitable: l.types.includes(f.planetType) && f.temperate,
     water: f.water >= l.minWater,

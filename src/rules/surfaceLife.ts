@@ -27,6 +27,10 @@ export interface SurfaceLifeLook {
   /** Cuánto tiñen los microbios el mar y una frontera su territorio (0..1). */
   tintShare: number;
   territoryShare: number;
+  /** Tras una guerra nuclear: tono de la tierra radiactiva, cuánto, y brillo de los cráteres. */
+  falloutTint: string;
+  falloutShare: number;
+  craterGlow: string;
 }
 
 const data = surfaceJson as unknown as {

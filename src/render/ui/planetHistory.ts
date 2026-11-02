@@ -58,11 +58,12 @@ export function unfitText(c: SeedCheck): string {
   if (!c.type) parts.push('este tipo de planeta no admite vida');
   else if (!c.temperate) parts.push('está fuera de la zona templada');
   if (!c.water) parts.push('le falta agua');
+  if (c.clean === false) parts.push('la radiación lo hace inhabitable');
   if (c.missing.length > 0) {
     const names = c.missing.map((z) => elementByZ(z)?.name.toLowerCase() ?? String(z));
     parts.push(`falta ${names.join(', ')}`);
   }
-  return parts.join('; ') || 'no pudo vivir aquí';
+  return parts.join(' · ') || 'no pudo vivir aquí';
 }
 
 /** Lo que cuenta el historial cuando algo malo le pasa al planeta (para el aviso y el destello). */
@@ -72,6 +73,8 @@ export function isCatastrophe(h: PlanetHistory): boolean {
     h.kind === 'civ_end' ||
     h.kind === 'conquered' ||
     (h.kind === 'civ_stage' && h.from === 'down') ||
+    (h.kind === 'mutation' && h.from === 'down') ||
+    h.kind === 'nuclear' ||
     (h.kind === 'impact' && h.value !== 'moon' && h.value !== 'rings')
   );
 }
@@ -113,6 +116,21 @@ export function historyText(h: PlanetHistory): string {
       return `llega a ${String(h.value).toLowerCase()}`;
     case 'civ_end':
       return `desaparece ${h.value}${causeText(h.cause)}`;
+    case 'mutation': {
+      const stage = String(h.value).toLowerCase();
+      const by = causeText(h.cause).replace(/^: /, '') || 'algo';
+      return h.from === 'down'
+        ? `${by} daña la vida: vuelve a ${stage}`
+        : `${by} provoca mutaciones: llega a ${stage}`;
+    }
+    case 'nuclear':
+      return Number(h.value) > 0
+        ? `guerra nuclear: ${h.value} ciudades arrasadas, queda radiactivo`
+        : 'guerra nuclear: queda radiactivo';
+    case 'fallout_end':
+      return 'la radiación se disipa';
+    case 'survived':
+      return `la vida resiste${causeText(h.cause)}`;
     case 'conquered':
       return h.from ? `${h.value} conquista a ${h.from}` : `lo conquista ${h.value}`;
     case 'captured':

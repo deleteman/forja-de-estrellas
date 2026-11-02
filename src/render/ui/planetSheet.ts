@@ -126,7 +126,11 @@ export function planetSheetFit(
 }
 
 /** Alto de la pestaña Historia: el de la ficha, o el máximo si así no cabe todo en una página. */
-export function historySheetH(history: readonly PlanetHistory[], dataH: number, maxH: number): number {
+export function historySheetH(
+  history: readonly PlanetHistory[],
+  dataH: number,
+  maxH: number,
+): number {
   const area = (h: number) => h - 20 - TAB_ROW - 4;
   const fits = historyPages(history, SHEET.w - 12, Math.floor(area(dataH) / HISTORY_LINE));
   return fits.length > 1 ? Math.max(dataH, maxH) : dataH;
@@ -197,7 +201,8 @@ export function drawPlanetSheet(
   row(ctx, tx, y + 18, 'Temp.', formatTemp(tempK));
   drawText(ctx, temperate ? 'templado' : '', tx + 24 + 44, y + 18, '#7aff9a');
   row(ctx, tx, y + 27, 'Lunas', `${planet.moons}${planet.rings ? ' + anillos' : ''}`);
-  if (planet.radioactive) drawIcon(ctx, 'radiation', SHEET.x + SHEET.w - 14, y + 26, '#ffe04a');
+  if (planet.radioactive || planet.fallout !== undefined)
+    drawIcon(ctx, 'radiation', SHEET.x + SHEET.w - 14, y + 26, '#ffe04a');
   row(ctx, tx, y + 36, 'Vida', lifeText.value);
   if (lifeText.civ) {
     const kind = life?.civPersonality ? ` (${life.civPersonality})` : '';

@@ -12,6 +12,8 @@ import { formatAgeShort, formatAU, formatMass } from '../format';
 import { drawBelts, drawImpact, drawRings, isTravelling } from '../impactLayer';
 import { drawBolides } from '../bolideLayer';
 import { PlanetAlarms } from '../planetAlarms';
+import { FlareFx } from '../flareLayer';
+import type { SimEvent } from '../../sim/events';
 import { drawLifeMarks } from '../lifeMarks';
 import { drawPlanet, planetRadiusPx } from '../planetLook';
 import { VIEW_H, VIEW_W } from '../screen';
@@ -71,6 +73,12 @@ export function starInfoLines(host: Body, rules: Rules, maxW = INFO_W): string[]
 
 export class SystemView {
   private alarms = new PlanetAlarms();
+  private flares = new FlareFx();
+
+  /** Eventos que se ven en esta vista (los fogonazos). */
+  onEvent(e: SimEvent, clock: number): void {
+    this.flares.onEvent(e, clock);
+  }
   hostId: number | null = null;
   selectedPlanet: number | null = null;
   /** Última fase vista de la estrella y cuándo cambió (reloj real), para resaltarla. */
@@ -145,6 +153,12 @@ export class SystemView {
     if (view.partner) stars.push([view.partner, px, py, 'system:partner']);
     for (const [star, ox, oy, id] of stars) {
       this.drawHost(ctx, star, rules, f, clock, ox, oy);
+      const flare = this.flares.current(star.id, clock);
+      if (flare) {
+        const reach = radiusForDistance(flare.reachAU, f, rules);
+        this.flares.draw(ctx, star.id, f.cx + ox, f.cy + oy, STAR_PX, reach, clock);
+        this.flares.drawWarning(ctx, star.id, f.cx + ox, f.cy + oy + STAR_PX + 4, clock);
+      }
       const hit = view.partner ? HIT : HIT + 4;
       ui.draggable({
         x: f.cx + ox - hit,
@@ -184,7 +198,10 @@ export class SystemView {
           1,
         );
       }
-      if (p.radioactive)
+      if (p.fallout !== undefined) this.alarms.drawFallout(ctx, sx, sy, r, clock);
+      const nuke = this.alarms.nuke(p.id, clock);
+      if (nuke !== null) this.alarms.drawNuke(ctx, sx, sy, r, nuke);
+      if (p.radioactive || p.fallout !== undefined)
         drawIcon(ctx, 'radiation', Math.round(sx + r + 1), Math.round(sy - r - 7), '#ffe04a');
       if (p.id === this.selectedPlanet) drawRing(ctx, sx, sy, r + 3, THEME.gold, 12);
       const alarm = this.alarms.alarm(p.id, clock);

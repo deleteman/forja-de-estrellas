@@ -5,6 +5,7 @@
 import type { Rules } from '../../rules/config';
 import {
   SURFACE,
+  biomeIndex,
   brushTiles,
   latitude,
   seaShare,
@@ -19,7 +20,7 @@ import { findCiv } from '../../sim/civ';
 import { findPlanet, planetClimate, planetName, type Planet } from '../../sim/planets';
 import { findBody, type World } from '../../sim/state';
 import { drawText, measureText } from '../font';
-import { cityName } from '../../rules/surfaceLife';
+import { LIFE_LOOK, cityName } from '../../rules/surfaceLife';
 import { drawCities, sceneOf, type SurfaceScene } from '../surfaceScene';
 import { formatTemp } from '../format';
 import { planetLook } from '../planetLook';
@@ -128,6 +129,8 @@ interface Painted {
   colors: string[];
   /** Una casilla = un píxel; se amplía al copiarla. Null si no hay lienzos. */
   image: OffscreenCanvas | HTMLCanvasElement | null;
+  /** Casillas de cráter (se calculan la primera vez que hacen falta). */
+  craters?: number[];
 }
 
 /** Veces que se ha repintado un mapa (para comprobar que no se rehace en cada fotograma). */
@@ -363,17 +366,46 @@ export class SurfaceView {
       dayClock,
       (col) => isNightAt(col, night, map.cols),
     );
-    this.fx.drawRuins(
-      ctx,
-      {
-        top: layout.top,
-        cell: layout.cell,
-        cols: map.cols,
-        scroll: this.scroll,
-        mapW: layout.mapW,
-      },
-      clock,
-    );
+    const fxFrame = {
+      top: layout.top,
+      cell: layout.cell,
+      cols: map.cols,
+      scroll: this.scroll,
+      mapW: layout.mapW,
+    };
+    if (painted.scene.fallout) this.drawCraterGlow(ctx, painted, layout, clock);
+    this.fx.drawRuins(ctx, fxFrame, clock);
+    this.fx.drawBlasts(ctx, fxFrame, clock);
+  }
+
+  /** Mientras dura la radiación, los cráteres brillan con un verde que late. */
+  private drawCraterGlow(
+    ctx: CanvasRenderingContext2D,
+    painted: Painted,
+    layout: SurfaceLayout,
+    clock: number,
+  ): void {
+    const { map } = painted;
+    if (!painted.craters) {
+      const crater = biomeIndex('crater');
+      painted.craters = [];
+      for (let k = 0; k < map.biome.length; k++) {
+        if (map.biome[k] === crater) painted.craters.push(k);
+      }
+    }
+    if (painted.craters.length === 0) return;
+    ctx.globalAlpha = 0.25 + 0.2 * Math.sin(clock * 3);
+    ctx.fillStyle = LIFE_LOOK.craterGlow;
+    const inset = Math.max(1, Math.round(layout.cell / 4));
+    for (const k of painted.craters) {
+      const i = k % map.cols;
+      const y = layout.top + Math.floor(k / map.cols) * layout.cell;
+      const x0 = wrapCols(i - this.scroll, map.cols) * layout.cell;
+      for (let x = Math.round(x0); x < VIEW_W; x += layout.mapW) {
+        ctx.fillRect(x + inset, y + inset, layout.cell - 2 * inset, layout.cell - 2 * inset);
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   /**

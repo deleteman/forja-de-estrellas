@@ -160,6 +160,19 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   aviso con la entrada nueva de la historia, destello y sacudida si es catástrofe; si el planeta
   desaparece, la vista lo enseña ENDING_SECONDS antes de cerrarse) y src/render/planetAlarms.ts
   (anillo rojo en la vista de sistema). La vista de superficie tiene botón Historia.
+- Fogonazos visibles: en la vista de sistema src/render/flareLayer.ts (protuberancia, onda hasta
+  `radiusAU` y aviso «¡Fogonazo!»; SystemView.onEvent recibe los eventos desde game.ts); en el mapa,
+  un chispazo en effects.ts. Toda enana roja viva tira sus fogonazos en cada comprobación de la
+  vida (`rollFlares` en sim/life.ts, azar propio con hashSeed: no mueve el del mundo), haya vida o
+  no; se calman con la edad (`flareActivity`). A la vida sin civilización un fogonazo la mata, la
+  hace mutar (`life_mutated`, historia `mutation`) o resiste (historia `survived`), según
+  `stars.flare` en rules.json. Las catástrofes reciben `roll()` para su azar.
+- Guerra nuclear (autodestrucción en el Átomo): src/sim/nuclear.ts (`nuclearWar`). Cráteres
+  (bioma `crater`, ediciones) donde estaban las ciudades, `planet.fallout` = año en que se disipa
+  (`life.falloutMy`), solo quedan microbios. Con `inFallout` la vida no avanza ni aparece, no se
+  siembra, coloniza ni llega la panspermia. Eventos `nuclear_war`, `fallout_ended`; historia
+  `nuclear` y `fallout_end`. Se ve en surfaceFx (explosiones con hongo, cráteres que brillan, tono
+  radiactivo de la escena) y en planetAlarms (explosiones y halo verde en la vista de sistema).
 - Varias civilizaciones en un planeta: `planet.life.peoples` (civId + capital); `planetCivIds`,
   `civPlanets` y `leavePlanet` en civ.ts. Al perder una guerra, sus pueblos pasan a la ganadora.
 - Guardado: src/save/ (formato versionado, SAVE_VERSION; si cambia, añadir una migración).

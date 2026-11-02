@@ -10,7 +10,7 @@ import type { Rules } from '../rules/config';
 import { isAliveStar, type Body } from './bodies';
 import { civPlanets, killCiv, leavePlanet, planetCivIds, type Civ } from './civ';
 import { endLife } from './lifeState';
-import { planetClimate, rememberPlanet, type Planet } from './planets';
+import { inFallout, planetClimate, rememberPlanet, type Planet } from './planets';
 import { nextRandom } from './rng';
 import { emit, findBody, type World } from './state';
 
@@ -19,9 +19,13 @@ function planetsAt(world: World, civ: Civ, starId: number): Planet[] {
   return civPlanets(world, civ).filter((p) => p.hostId === starId);
 }
 
-/** ¿Podría vivir alguien ahí? (tipo de vida y zona templada). */
-export function isHabitable(p: Planet, host: Body, rules: Rules): boolean {
-  return rules.life.types.includes(p.type) && planetClimate(p, host, rules).temperate;
+/** ¿Podría vivir alguien ahí? (tipo de vida, zona templada y sin radiación de una guerra). */
+export function isHabitable(world: World, p: Planet, host: Body, rules: Rules): boolean {
+  return (
+    rules.life.types.includes(p.type) &&
+    planetClimate(p, host, rules).temperate &&
+    !inFallout(world, p)
+  );
 }
 
 /** La civilización que tiene ese sistema (si alguna). */
@@ -161,7 +165,10 @@ function updateColonies(world: World, rules: Rules, civ: Civ, years: number): vo
     const host = findBody(world, starId);
     if (!host || !isAliveStar(host)) continue;
     const target = world.planets
-      .filter((p) => p.hostId === starId && !p.life && e.colonyTypes.includes(p.type))
+      .filter(
+        (p) =>
+          p.hostId === starId && !p.life && e.colonyTypes.includes(p.type) && !inFallout(world, p),
+      )
       .sort((a, b) => a.distance - b.distance)[0];
     if (target) {
       colonize(world, civ, target, host, 'planet');
@@ -195,7 +202,9 @@ function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void
     if (owner && civ.allies.includes(owner.id)) continue;
     const d = reachTo(world, civ, star);
     if (d > e.reachCells || (best && d >= best.d)) continue;
-    const planet = world.planets.find((p) => p.hostId === star.id && isHabitable(p, star, rules));
+    const planet = world.planets.find(
+      (p) => p.hostId === star.id && isHabitable(world, p, star, rules),
+    );
     if (planet) best = { star, planet, d };
   }
   if (!best) return;

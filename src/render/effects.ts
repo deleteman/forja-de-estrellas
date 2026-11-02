@@ -37,6 +37,7 @@ const PARTICLES: Record<string, readonly string[]> = {
   kilonova: ['#ffd700', '#ffec80', '#fff6c0', '#e6b422'],
   tidal_disruption: ['#ffb060', '#ff7a4a', '#ffe0b0'],
   erased: ['#c8d0f0', '#7aa0ff', '#ffffff'],
+  flare: ['#ffd65a', '#ff8a3a', '#fff6c0'],
 };
 
 /** Disco protoplanetario: anillo aplanado que gira y se va apretando. */
@@ -133,6 +134,19 @@ export class Effects {
         this.shake = { t: 1.2, amount: 3 };
         this.rings.push({ x, y, radius: 30, colors: ['#8090c0'], t: 0, duration: 1.5, thick: 1 });
         break;
+      case 'flare':
+        // Un fogonazo: chispazo naranja pequeño en la estrella, sin aviso (eso es en el sistema).
+        this.rings.push({
+          x,
+          y,
+          radius: 2,
+          colors: ['#ffd65a', '#ff8a3a'],
+          t: 0,
+          duration: 0.8,
+          thick: 1,
+        });
+        this.burst(x, y, 10, 'flare', 0.05);
+        break;
       case 'tidal_disruption':
         this.burst(x, y, 30, 'tidal_disruption', 0.08);
         break;
@@ -179,7 +193,15 @@ export class Effects {
         break;
       case 'nova':
         // Un fogonazo pequeño: la enana blanca quema de golpe el gas que le robó a su pareja.
-        this.rings.push({ x, y, radius: 2, colors: ['#ffffff', '#a0d0ff'], t: 0, duration: 0.6, thick: 1 });
+        this.rings.push({
+          x,
+          y,
+          radius: 2,
+          colors: ['#ffffff', '#a0d0ff'],
+          t: 0,
+          duration: 0.6,
+          thick: 1,
+        });
         break;
       case 'system_formed':
       case 'system_grew':

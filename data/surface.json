@@ -7,6 +7,7 @@
     { "id": "diamond",   "label": "Diamante",      "color": "#9a9ab8", "tile": "art/surface/diamond.png",   "sea": false, "types": ["carbon"] },
     { "id": "metal",     "label": "Hierro",        "color": "#7a7e88", "tile": "art/surface/metal.png",     "sea": false, "types": ["iron"] },
     { "id": "volcano",   "label": "Volcán",        "color": "#5a2a1a", "tile": "art/surface/volcano.png",   "sea": false, "natural": false, "liftTo": 0.3 },
+    { "id": "crater",    "label": "Cráter",        "color": "#2b2622", "tile": "art/surface/crater.png",    "sea": false, "natural": false },
     { "id": "sea_ice",   "label": "Mar helado",    "color": "#cfe8ff", "tile": "art/surface/sea_ice.png",   "sea": true,  "tempK": [0, 235] },
     { "id": "deep_sea",  "label": "Mar profundo",  "color": "#1a3a8a", "tile": "art/surface/deep_sea.png",  "sea": true,  "maxHeight": -0.08 },
     { "id": "sea",       "label": "Mar",           "color": "#2a6ad8", "tile": "art/surface/sea.png",       "sea": true },
@@ -19,7 +20,7 @@
     { "id": "grass",     "label": "Pasto",         "color": "#5aa04a", "tile": "art/surface/grass.png",     "sea": false, "natural": false, "grows": true },
     { "id": "rock",      "label": "Roca",          "color": "#9a8a6a", "tile": "art/surface/rock.png",      "sea": false, "fertile": true }
   ],
-  "life": { "microbeTint": "#2ab08a", "tintShare": 0.45, "territoryShare": 0.22 },
+  "life": { "microbeTint": "#2ab08a", "tintShare": 0.45, "territoryShare": 0.22, "falloutTint": "#8a9a3a", "falloutShare": 0.45, "craterGlow": "#9aff5a" },
   "stages": {
     "tribes":       { "light": "#ff9a3a", "size": 1 },
     "metals":       { "light": "#ff9a3a", "size": 1 },

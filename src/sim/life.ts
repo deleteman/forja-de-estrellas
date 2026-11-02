@@ -4,23 +4,26 @@
 // Las reglas son puras y están en rules/life.ts; nada aquí dibuja.
 import type { Rules } from '../rules/config';
 import { flareChance } from '../rules/civs';
+import { hashSeed, seededRandom } from '../rules/names';
 import {
   checkAdvance,
+  flareActivity,
   lifeConditions,
   lifeIsDue,
+  missingElements,
   meetsAll,
   stabilityAfter,
   stageAt,
   stageIndex,
 } from '../rules/life';
-import { isAliveStar, type Body } from './bodies';
+import { displayName, isAliveStar, type Body } from './bodies';
 import { catastropheFor } from './catastrophes';
 import { civPlanets, createCiv, findCiv, killCiv, updateCivs } from './civ';
 import type { SimEvent } from './events';
 import { updateExpansion } from './expansion';
 import { endLife, lifeFacts, startLife } from './lifeState';
 import { cometCarries, spreadLife } from './panspermia';
-import { planetName, type Planet } from './planets';
+import { inFallout, planetName, rememberPlanet, type Planet } from './planets';
 import { nextRandom } from './rng';
 import { emit, findBody, type World } from './state';
 
@@ -46,21 +49,38 @@ function advanceEarlyLife(world: World, rules: Rules, p: Planet, host: Body, yea
   }
   life.stage = next;
   life.stageYears = 0;
-  const stage = stageAt(next, rules);
+  emitEarlyStage(world, rules, p, host, 'time');
+}
+
+/** `civ_stage` sin civilización: la vida temprana llega a una etapa (microbios → compleja). */
+function emitEarlyStage(world: World, rules: Rules, p: Planet, host: Body, cause: string): void {
+  const index = p.life!.stage;
+  const stage = stageAt(index, rules);
   emit(world, {
     type: 'civ_stage',
     civId: null,
     id: p.id,
     hostId: host.id,
     stage: stage?.id,
-    stageIndex: next,
+    stageIndex: index,
     label: stage?.label,
     name: planetName(p),
-    cause: 'time',
+    cause,
     unstuck: false,
     x: host.x,
     y: host.y,
   });
+}
+
+/** ¿Sigue radiactivo? Si la radiación ya se ha disipado, lo apunta y lo quita. */
+function falloutCheck(world: World, p: Planet): boolean {
+  if (p.fallout === undefined) return false;
+  if (inFallout(world, p)) return true;
+  p.fallout = undefined;
+  rememberPlanet(p, { year: world.year, kind: 'fallout_end' });
+  const host = findBody(world, p.hostId);
+  emit(world, { type: 'fallout_ended', id: p.id, hostId: p.hostId, x: host?.x, y: host?.y });
+  return false;
 }
 
 /** Una comprobación de un planeta: contador de estabilidad, aparición o avance de la vida. */
@@ -69,8 +89,11 @@ function checkPlanet(world: World, rules: Rules, p: Planet, years: number): void
   if (!host) return;
   const facts = lifeFacts(world, rules, p, host);
   p.stableYears = stabilityAfter(p.stableYears, meetsAll(facts, rules), years);
+  const radioactive = falloutCheck(world, p);
+  if (radioactive) p.stableYears = 0;
   if (!p.life) {
-    if (rules.laws.lifeEase > 0 && lifeIsDue(p.stableYears, rules, p.circumbinary)) startLife(world, p, host);
+    if (rules.laws.lifeEase > 0 && lifeIsDue(p.stableYears, rules, p.circumbinary))
+      startLife(world, p, host);
     return;
   }
   // La vida que ya existe muere si su estrella muere o el planeta deja de ser habitable.
@@ -82,28 +105,32 @@ function checkPlanet(world: World, rules: Rules, p: Planet, years: number): void
     endLife(world, rules, p, 'climate');
     return;
   }
-  rollFlare(world, rules, p, host, years);
-  if (p.life?.civId === null && rules.laws.lifeEase > 0) {
+  if (p.life?.civId === null && rules.laws.lifeEase > 0 && !radioactive) {
     advanceEarlyLife(world, rules, p, host, years);
   }
 }
 
 /**
- * Fogonazos: solo se tiran los dados cuando hay vida al alcance de una estrella que los tiene
- * (así el diario no se llena de fogonazos que no hacen nada). El daño lo hace la catástrofe.
+ * Fogonazos: cada estrella que los tiene tira los dados en cada comprobación, haya vida o no
+ * (se ven igual; no van al diario). Cada vez menos según envejece (flareActivity). Usan un azar
+ * propio, de la semilla de la partida, la estrella y la comprobación: no mueven el del mundo.
+ * El daño lo hace la catástrofe `flare` al leer el evento.
  */
-function rollFlare(world: World, rules: Rules, p: Planet, host: Body, years: number): void {
-  if (!rules.life.flareStarTypes.includes(host.type) || !isAliveStar(host)) return;
-  if (p.distance > rules.stars.flare.radiusAU) return;
-  if (nextRandom(world.rng) >= flareChance(years, rules)) return;
-  emit(world, {
-    type: 'flare',
-    id: host.id,
-    radiusAU: rules.stars.flare.radiusAU,
-    name: planetName(p),
-    x: host.x,
-    y: host.y,
-  });
+function rollFlares(world: World, rules: Rules, years: number): void {
+  const step = Math.floor(world.year / Math.max(1, rules.life.checkYears));
+  for (const b of world.bodies) {
+    if (!rules.life.flareStarTypes.includes(b.type) || !isAliveStar(b)) continue;
+    const chance = flareChance(years, rules, flareActivity(b.age, rules));
+    if (seededRandom(hashSeed(world.mapSeed, b.id, step))() >= chance) continue;
+    emit(world, {
+      type: 'flare',
+      id: b.id,
+      radiusAU: rules.stars.flare.radiusAU,
+      name: displayName(b),
+      x: b.x,
+      y: b.y,
+    });
+  }
 }
 
 /** Eventos de planetas que desaparecen, y la causa con la que se acaba su vida. */
@@ -141,11 +168,19 @@ function strike(world: World, rules: Rules, e: SimEvent, p: Planet, cause: strin
   const civ = findCiv(world, p.life.civId);
   if (civ) civ.stableYears = 0;
   const kind = catastropheFor(e, rules)!;
-  const outcome = kind.outcome(p.life.stage, civ?.stage ?? null, rules);
+  const outcome = kind.outcome(p.life.stage, civ?.stage ?? null, rules, () =>
+    nextRandom(world.rng),
+  );
+  const host = findBody(world, p.hostId);
   if (outcome === 'kill') {
     endLife(world, rules, p, cause);
-  } else if (outcome === 'survive') {
-    const host = findBody(world, p.hostId);
+    return;
+  }
+  if ((outcome === 'mutate_up' || outcome === 'mutate_down') && host) {
+    if (mutate(world, rules, p, host, outcome === 'mutate_up' ? 1 : -1, cause)) return;
+  }
+  if (outcome === 'survive' || outcome === 'mutate_up' || outcome === 'mutate_down') {
+    rememberPlanet(p, { year: world.year, kind: 'survived', cause });
     emit(world, {
       type: 'life_survived',
       id: p.id,
@@ -157,6 +192,57 @@ function strike(world: World, rules: Rules, e: SimEvent, p: Planet, cause: strin
       y: host?.y,
     });
   }
+}
+
+/**
+ * Mutaciones (de un fogonazo): la vida que aún no es civilización avanza o retrocede una etapa.
+ * Avanzar no se salta los elementos de la etapa siguiente; de la primera no se retrocede. Si no
+ * puede, devuelve false (y la vida simplemente resiste). Avanzar a civFrom hace nacer la
+ * civilización. Queda en la historia del planeta y en el diario (`life_mutated`).
+ */
+function mutate(
+  world: World,
+  rules: Rules,
+  p: Planet,
+  host: Body,
+  dir: 1 | -1,
+  cause: string,
+): boolean {
+  const life = p.life!;
+  const next = life.stage + dir;
+  if (next < 0 || !stageAt(next, rules)) return false;
+  if (dir > 0 && missingElements(stageAt(next, rules)!.requires, p.elements).length > 0) {
+    return false;
+  }
+  const from = life.stage;
+  rememberPlanet(p, {
+    year: world.year,
+    kind: 'mutation',
+    value: stageAt(next, rules)?.label,
+    from: dir > 0 ? 'up' : 'down',
+    cause,
+  });
+  emit(world, {
+    type: 'life_mutated',
+    id: p.id,
+    hostId: host.id,
+    cause,
+    up: dir > 0,
+    fromStage: stageAt(from, rules)?.id,
+    stage: stageAt(next, rules)?.id,
+    stageIndex: next,
+    name: planetName(p),
+    x: host.x,
+    y: host.y,
+  });
+  if (dir > 0 && next === stageIndex(rules.life.civFrom, rules)) {
+    createCiv(world, rules, p, host);
+    return true;
+  }
+  life.stage = next;
+  life.stageYears = 0;
+  if (dir > 0) emitEarlyStage(world, rules, p, host, 'mutation');
+  return true;
 }
 
 /**
@@ -198,6 +284,7 @@ export function updateLife(world: World, rules: Rules, years: number): void {
   const dt = world.lifeClock;
   world.lifeClock = 0;
   for (const p of [...world.planets]) checkPlanet(world, rules, p, dt);
+  rollFlares(world, rules, dt);
   spreadLife(world, rules, dt);
   updateCivs(world, rules, dt);
   updateExpansion(world, rules, dt);

@@ -21,6 +21,12 @@ export const FADE_SECONDS = 1.5;
 /** Un cambio es grande si cambia de color al menos esta fracción de las casillas. */
 export const BIG_CHANGE = 0.03;
 
+/** Segundos de cada explosión nuclear (destello, bola de fuego y hongo) y entre una y otra. */
+export const BLAST_SECONDS = 2.2;
+export const BLAST_GAP = 0.25;
+/** Una guerra nuclear sacude más tiempo que otra catástrofe. */
+export const NUKE_SHAKE_SECONDS = 2;
+
 /** Ciudades que estaban y ya no están (o que ahora son de otra civilización). */
 export function lostCities(before: readonly City[], after: readonly City[]): City[] {
   return before.filter((c) => !after.some((a) => a.tile === c.tile && a.civId === c.civId));
@@ -64,7 +70,10 @@ export class SurfaceFx {
   private scene: SurfaceScene | null = null;
   private last: PlanetHistory | undefined;
   private ruins: Ruin[] = [];
+  private blasts: Array<{ tile: number; at: number }> = [];
   private flashAt = -Infinity;
+  private flashColor = '255, 70, 40';
+  private shakeFor = SHAKE_SECONDS;
   private banner: { text: string; bad: boolean; at: number } | null = null;
 
   /** Empieza a mirar otro planeta: lo que ya pasó no se anuncia. */
@@ -73,6 +82,7 @@ export class SurfaceFx {
     this.scene = scene;
     this.last = p.history.at(-1);
     this.ruins = [];
+    this.blasts = [];
     this.flashAt = -Infinity;
     this.banner = null;
   }
@@ -88,8 +98,10 @@ export class SurfaceFx {
     }
     let big = false;
     const prev = this.scene;
+    let lost: City[] = [];
     if (prev !== scene) {
-      for (const c of lostCities(prev.layer.cities, scene.layer.cities)) {
+      lost = lostCities(prev.layer.cities, scene.layer.cities);
+      for (const c of lost) {
         this.ruins.push({
           tile: c.tile,
           color: prev.civs.get(c.civId)?.color ?? '#c8c8c8',
@@ -102,9 +114,22 @@ export class SurfaceFx {
     const fresh = newEntries(p.history, this.last);
     this.last = p.history.at(-1);
     // De varias a la vez se anuncia la peor (o la última).
-    const pick = [...fresh].reverse().find(isCatastrophe) ?? fresh.at(-1);
+    const pick =
+      fresh.find((h) => h.kind === 'nuclear') ??
+      [...fresh].reverse().find(isCatastrophe) ??
+      fresh.at(-1);
     if (pick) this.announce(historyText(pick), isCatastrophe(pick), clock);
+    // Guerra nuclear: una explosión en cada ciudad perdida, una tras otra, y destello blanco.
+    if (fresh.some((h) => h.kind === 'nuclear')) {
+      lost.forEach((c, i) => this.blasts.push({ tile: c.tile, at: clock + i * BLAST_GAP }));
+      this.flashColor = '255, 250, 230';
+      this.shakeFor = NUKE_SHAKE_SECONDS + lost.length * BLAST_GAP;
+    } else if (pick && isCatastrophe(pick)) {
+      this.flashColor = '255, 70, 40';
+      this.shakeFor = SHAKE_SECONDS;
+    }
     this.ruins = this.ruins.filter((r) => clock - r.at < RUIN_SECONDS);
+    this.blasts = this.blasts.filter((b) => clock - b.at < BLAST_SECONDS);
     return big;
   }
 
@@ -117,8 +142,8 @@ export class SurfaceFx {
   /** Desplazamiento de la sacudida en este momento. */
   shake(clock: number): [number, number] {
     const t = clock - this.flashAt;
-    if (t < 0 || t >= SHAKE_SECONDS) return [0, 0];
-    const a = 3 * (1 - t / SHAKE_SECONDS);
+    if (t < 0 || t >= this.shakeFor) return [0, 0];
+    const a = 3 * (1 - t / this.shakeFor);
     return [Math.round(Math.sin(clock * 70) * a), Math.round(Math.cos(clock * 53) * a)];
   }
 
@@ -158,11 +183,62 @@ export class SurfaceFx {
     ctx.globalAlpha = 1;
   }
 
+  /**
+   * Explosiones nucleares: destello blanco, bola de fuego que crece y un hongo de humo que sube y
+   * se abre, en cada ciudad (una tras otra).
+   */
+  drawBlasts(ctx: CanvasRenderingContext2D, f: FxFrame, clock: number): void {
+    // Tamaño de la explosión: nunca menor que 6 píxeles por casilla, para que se vea a ×1.
+    const c = Math.max(f.cell, 6);
+    for (const b of this.blasts) {
+      const t = (clock - b.at) / BLAST_SECONDS;
+      if (t < 0 || t >= 1) continue;
+      const i = b.tile % f.cols;
+      const j = Math.floor(b.tile / f.cols);
+      const cy = f.top + j * f.cell + f.cell / 2;
+      const x0 = ((((i - f.scroll) % f.cols) + f.cols) % f.cols) * f.cell + f.cell / 2;
+      for (let cx = x0; cx < VIEW_W + f.mapW; cx += f.mapW) {
+        if (cx > VIEW_W + 4 * c) break;
+        // Destello: un círculo blanco que se abre.
+        if (t < 0.12) {
+          ctx.globalAlpha = 1 - t / 0.12;
+          disc(ctx, cx, cy, c * (0.5 + (t / 0.12) * 2.5), '#ffffff');
+        }
+        // Bola de fuego: amarilla por dentro, naranja y roja por fuera, que se apaga.
+        if (t < 0.55) {
+          const k = Math.min(1, t / 0.3);
+          ctx.globalAlpha = Math.max(0, 1 - Math.max(0, t - 0.3) / 0.25);
+          disc(ctx, cx, cy, c * (0.6 + 1.2 * k), '#ff4a1a');
+          disc(ctx, cx, cy, c * (0.4 + 0.9 * k), '#ff9a3a');
+          disc(ctx, cx, cy, c * (0.2 + 0.5 * k), '#fff0a0');
+        }
+        // El hongo: un tallo de humo que sube y una nube que se abre arriba.
+        if (t > 0.2) {
+          const k = (t - 0.2) / 0.8;
+          const rise = c * (1 + 3 * Math.min(1, k * 1.5));
+          ctx.globalAlpha = Math.max(0, 0.9 * (1 - k));
+          ctx.fillStyle = '#8a8478';
+          ctx.fillRect(
+            Math.round(cx - c * 0.25),
+            Math.round(cy - rise),
+            Math.max(1, Math.round(c * 0.5)),
+            Math.round(rise),
+          );
+          disc(ctx, cx, cy - rise, c * (0.8 + 0.8 * Math.min(1, k * 2)), '#a89c88');
+          disc(ctx, cx, cy - rise - c * 0.2, c * (0.5 + 0.5 * Math.min(1, k * 2)), '#c8b8a0');
+          ctx.globalAlpha = Math.max(0, 0.6 * (1 - k * 2));
+          disc(ctx, cx, cy - rise + c * 0.3, c * 0.5, '#ff8a3a');
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   /** El destello rojo de una catástrofe, encima de todo el mapa. */
   drawFlash(ctx: CanvasRenderingContext2D, w: number, h: number, clock: number): void {
     const t = clock - this.flashAt;
     if (t < 0 || t >= FLASH_SECONDS) return;
-    ctx.fillStyle = `rgba(255, 70, 40, ${(0.45 * (1 - t / FLASH_SECONDS)).toFixed(3)})`;
+    ctx.fillStyle = `rgba(${this.flashColor}, ${(0.45 * (1 - t / FLASH_SECONDS)).toFixed(3)})`;
     ctx.fillRect(0, 0, w, h);
   }
 
@@ -186,5 +262,21 @@ export class SurfaceFx {
     ctx.fillRect(x, y, w, h);
     drawText(ctx, text, x + 6, y + 4, this.banner.bad ? '#ffb0a0' : THEME.gold);
     ui.button({ x, y: y - 6, w, h: h + 12, id: 'surface:banner', onPress });
+  }
+}
+
+/** Un disco de píxeles (para las explosiones). */
+function disc(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  color: string,
+): void {
+  ctx.fillStyle = color;
+  const rr = Math.max(0.5, r);
+  for (let dy = -Math.floor(rr); dy <= Math.floor(rr); dy++) {
+    const w = Math.floor(Math.sqrt(rr * rr - dy * dy));
+    ctx.fillRect(Math.round(cx - w), Math.round(cy + dy), 2 * w + 1, 1);
   }
 }

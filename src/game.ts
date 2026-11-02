@@ -138,6 +138,7 @@ export class Game {
     this.bus.subscribe((e) => this.named.onEvent(e));
     this.bus.subscribe((e) => this.announce(this.tracker.onEvent(e)));
     this.bus.subscribe((e) => this.effects.onEvent(e));
+    this.bus.subscribe((e) => this.system.onEvent(e, this.clock));
     this.bus.subscribe((e) => this.react(e));
 
     this.env = {
