@@ -1,6 +1,7 @@
 // Expansión y conflicto de las civilizaciones (sección 7 del GDD):
 // - Espacial: coloniza los planetas de sus sistemas, uno cada colonyEveryMy (`civ_claimed`).
-// - Interestelar: reclama un sistema con planeta habitable a reachCells o menos cada claimEveryMy.
+// - Interestelar: reclama un sistema con un planeta que colonizar (o con vida propia) a reachCells o
+//   menos cada claimEveryMy.
 //   Si ya es de otra (no aliada), hay guerra (`war`).
 // - Electrónica: detecta a las vecinas de su mismo sistema; se alían (`alliance`) o pelean.
 // La perdedora de una guerra pierde ese sistema (sus planetas pasan a la ganadora) o desaparece si
@@ -42,7 +43,7 @@ export function colonize(world: World, civ: Civ, p: Planet, host: Body, kind: st
     civId: civ.id,
     since: world.year,
   };
-  rememberPlanet(p, { year: world.year, kind: 'life', value: 'colony' });
+  rememberPlanet(p, { year: world.year, kind: 'life', value: 'colony', who: civ.name });
   if (!civ.systems.includes(host.id)) civ.systems.push(host.id);
   emit(world, {
     type: 'civ_claimed',
@@ -165,10 +166,7 @@ function updateColonies(world: World, rules: Rules, civ: Civ, years: number): vo
     const host = findBody(world, starId);
     if (!host || !isAliveStar(host)) continue;
     const target = world.planets
-      .filter(
-        (p) =>
-          p.hostId === starId && !p.life && e.colonyTypes.includes(p.type) && !inFallout(world, p),
-      )
+      .filter((p) => p.hostId === starId && colonizable(world, p, rules))
       .sort((a, b) => a.distance - b.distance)[0];
     if (target) {
       colonize(world, civ, target, host, 'planet');
@@ -187,7 +185,30 @@ function reachTo(world: World, civ: Civ, star: Body): number {
   return best;
 }
 
-/** Interestelar: el sistema habitable más cercano a su alcance, cada claimEveryMy. */
+/** ¿Se puede poner una colonia en este planeta? Vacío, de un tipo de colonyTypes y sin radiación. */
+function colonizable(world: World, p: Planet, rules: Rules): boolean {
+  return !p.life && rules.life.expansion.colonyTypes.includes(p.type) && !inFallout(world, p);
+}
+
+/**
+ * Lo que hace interesante un sistema para reclamarlo: un planeta vacío donde poner una colonia
+ * (antes uno habitable, luego el más cercano a la estrella; las colonias viven en cúpulas) o, si
+ * no hay, uno con vida propia que se queda sin tocar. null si no tiene nada de eso.
+ */
+export function claimTarget(world: World, star: Body, rules: Rules): Planet | null {
+  const planets = world.planets
+    .filter((p) => p.hostId === star.id)
+    .sort((a, b) => a.distance - b.distance);
+  const empty = planets.filter((p) => colonizable(world, p, rules));
+  return (
+    empty.find((p) => isHabitable(world, p, star, rules)) ??
+    empty[0] ??
+    planets.find((p) => p.life) ??
+    null
+  );
+}
+
+/** Interestelar: el sistema más cercano a su alcance con algo que reclamar, cada claimEveryMy. */
 function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void {
   if (!hasAbility(civ.stage, 'claim', rules)) return;
   const e = rules.life.expansion;
@@ -202,9 +223,7 @@ function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void
     if (owner && civ.allies.includes(owner.id)) continue;
     const d = reachTo(world, civ, star);
     if (d > e.reachCells || (best && d >= best.d)) continue;
-    const planet = world.planets.find(
-      (p) => p.hostId === star.id && isHabitable(world, p, star, rules),
-    );
+    const planet = claimTarget(world, star, rules);
     if (planet) best = { star, planet, d };
   }
   if (!best) return;
@@ -232,12 +251,31 @@ function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void
   }
 }
 
-/** Sus sistemas: fuera los de estrellas que ya no existen, dentro los de todos sus planetas. */
-function tidySystems(world: World, civ: Civ): void {
-  civ.systems = civ.systems.filter((id) => findBody(world, id));
-  for (const p of civPlanets(world, civ)) {
+/**
+ * Sus sistemas: dentro los de todos sus planetas; fuera los de estrellas que ya no existen y los
+ * que se ha quedado sin presencia: ningún planeta suyo y ninguna vida propia que proteger (la que
+ * había cuando lo reclamó sin tocarla). Perder uno así es `civ_abandoned`.
+ */
+export function tidySystems(world: World, civ: Civ): void {
+  const mine = civPlanets(world, civ);
+  for (const p of mine) {
     if (!civ.systems.includes(p.hostId)) civ.systems.push(p.hostId);
   }
+  civ.systems = civ.systems.filter((id) => {
+    const star = findBody(world, id);
+    if (!star) return false;
+    if (mine.some((p) => p.hostId === id)) return true;
+    if (world.planets.some((p) => p.hostId === id && p.life)) return true;
+    emit(world, {
+      type: 'civ_abandoned',
+      civId: civ.id,
+      starId: id,
+      name: civ.name,
+      x: star.x,
+      y: star.y,
+    });
+    return false;
+  });
 }
 
 /** Cada comprobación de la vida: vecinas, colonias y reclamaciones de cada civilización. */
@@ -250,6 +288,19 @@ export function updateExpansion(world: World, rules: Rules, years: number): void
     updateColonies(world, rules, civ, years);
     updateClaims(world, rules, civ, years);
   }
+}
+
+/** Sistemas colonizados: los que no son el natal y donde tiene algún planeta. */
+export function colonizedSystems(world: World, civ: Civ): number {
+  const home = world.planets.find((p) => p.id === civ.homeId)?.hostId ?? civ.systems[0];
+  const hosts = new Set(civPlanets(world, civ).map((p) => p.hostId));
+  hosts.delete(home!);
+  return hosts.size;
+}
+
+/** La civilización con más sistemas colonizados (para el logro Colonos de las estrellas). */
+export function mostColonizedSystems(world: World): number {
+  return world.civs.reduce((m, c) => Math.max(m, colonizedSystems(world, c)), 0);
 }
 
 /** Sistemas de la civilización más grande (para el logro Imperio). */

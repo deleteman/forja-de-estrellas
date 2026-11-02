@@ -217,6 +217,8 @@ export interface LifeRules {
     claim: string;
     /** Sobrevive a una supernova cercana. */
     surviveSupernova: string;
+    /** Vive en planetas que ya no son habitables (cúpulas): el clima no la mata. */
+    surviveClimate: string;
   };
   expansion: {
     /** Cada cuánto coloniza un planeta de sus sistemas. */

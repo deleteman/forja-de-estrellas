@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import achievementsJson from '../data/achievements.json';
 import { AchievementTracker, type AchievementDef } from '../src/achievements/tracker';
 import { rules } from '../src/rules/config';
+import { stableDistance } from '../src/render/ranges';
 import type { Rules } from '../src/rules/config';
 import { COMPOSITION_LENGTH } from '../src/rules/groups';
 import type { Body } from '../src/sim/bodies';
@@ -41,8 +42,14 @@ function planet(world: World, host: Body, distance = 1, water = 0.3): Planet {
 const started = (events: SimEvent[]) => events.filter((e) => e.type === 'life_started');
 
 describe('panspermia natural', () => {
-  it('rules.json: 0,2 % por millón de años, hasta 6 celdas; cometa al 50 %', () => {
-    expect(rules.life.panspermia).toEqual({ chancePerMy: 0.002, reachCells: 6, cometChance: 0.5 });
+  it('rules.json: probabilidades entre 0 y 1, y llega más allá de la gravedad entre estrellas', () => {
+    const pan = rules.life.panspermia;
+    expect(pan.chancePerMy).toBeGreaterThan(0);
+    expect(pan.chancePerMy).toBeLessThanOrEqual(1);
+    expect(pan.cometChance).toBeGreaterThan(0);
+    expect(pan.cometChance).toBeLessThanOrEqual(1);
+    // Dos estrellas sueltas más cerca que esto caen una sobre otra: tiene que llegar más lejos.
+    expect(pan.reachCells).toBeGreaterThan(stableDistance(rules));
   });
 
   it('un planeta con vida siembra al habitable más cercano (con la probabilidad al máximo)', () => {
@@ -66,13 +73,17 @@ describe('panspermia natural', () => {
     const world = createWorld(rules, 1);
     const a = star(world, 40);
     const from = planet(world, a, 1);
+    // Con alcance 6, la estrella a 7 celdas queda fuera.
     planet(world, star(world, 47), 1);
     planet(world, a, 1.1, 0);
     startLife(world, from, a);
     drainEvents(world);
     spreadLife(
       world,
-      withPan((p) => (p.chancePerMy = 1)),
+      withPan((p) => {
+        p.chancePerMy = 1;
+        p.reachCells = 6;
+      }),
       1e6,
     );
     expect(started(drainEvents(world))).toEqual([]);

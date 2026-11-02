@@ -32,6 +32,11 @@ export interface Button extends Rect {
 }
 
 /** Algo que se puede tocar o arrastrar (un planeta en la vista de sistema). */
+/** Un panel que se traga los toques; con `onPan`, arrastrarlo con un dedo mueve la vista. */
+export interface Panel extends Rect {
+  onPan?(dx: number, dy: number): void;
+}
+
 export interface Draggable extends Rect {
   id: string;
   /** Toque corto, con la posición del dedo en píxeles de canvas. */
@@ -49,7 +54,7 @@ export function contains(r: Rect, x: number, y: number): boolean {
 /** Lo que la interfaz ocupa en este fotograma: botones y paneles que se tragan los toques. */
 export class UiFrame {
   buttons: Button[] = [];
-  panels: Rect[] = [];
+  panels: Panel[] = [];
   draggables: Draggable[] = [];
 
   reset(): void {
@@ -81,8 +86,16 @@ export class UiFrame {
     this.buttons.push(b);
   }
 
-  panel(r: Rect): void {
+  panel(r: Panel): void {
     this.panels.push(r);
+  }
+
+  /** El panel de más arriba (el último añadido) que contiene (x, y). */
+  panelAt(x: number, y: number): Panel | undefined {
+    for (let i = this.panels.length - 1; i >= 0; i--) {
+      if (contains(this.panels[i]!, x, y)) return this.panels[i];
+    }
+    return undefined;
   }
 
   buttonAt(x: number, y: number): Button | undefined {

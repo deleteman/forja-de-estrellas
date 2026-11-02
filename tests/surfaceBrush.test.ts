@@ -1,6 +1,7 @@
 // Fase 5: pinceles de terreno. Lo pintado se guarda, cambia solo las casillas pintadas y tiene
 // efecto real en el planeta (barra de agua, tipo, roca y gases del volcán, civilización ahogada).
 import { describe, expect, it } from 'vitest';
+import { LIFE_PLACERS } from '../src/sim/placeLife';
 import { rules } from '../src/rules/config';
 import { COMPOSITION_LENGTH } from '../src/rules/groups';
 import { BAR_KEYS } from '../src/rules/planets';
@@ -79,8 +80,13 @@ describe('pinceles: reglas puras', () => {
   });
 
   it('cada pincel de la barra tiene su efecto, y cada efecto su botón', () => {
-    const ids = SURFACE_BUTTONS.map((b) => b.id).filter((id) => id !== PAN_TOOL);
+    const ids = SURFACE_BUTTONS.filter((b) => !b.life)
+      .map((b) => b.id)
+      .filter((id) => id !== PAN_TOOL);
     expect(ids.sort()).toEqual(Object.keys(SURFACE_TOOLS).sort());
+    // Los de vida, con los de sim/placeLife.ts.
+    const life = SURFACE_BUTTONS.filter((b) => b.life).map((b) => b.id);
+    expect(life.sort()).toEqual(Object.keys(LIFE_PLACERS).sort());
   });
 });
 
@@ -129,7 +135,9 @@ describe('pinceles: efecto en el planeta', () => {
     expect(p.type).toBe('ocean');
     expect(r.typeChanged).toBe(true);
     const events = drainEvents(world);
-    expect(events.find((e) => e.type === 'planet_type_changed')).toMatchObject({ cause: 'surface' });
+    expect(events.find((e) => e.type === 'planet_type_changed')).toMatchObject({
+      cause: 'surface',
+    });
     expect(events.find((e) => e.type === 'surface_edited')).toMatchObject({ tool: 'sink' });
     const wet = planetSurface(world, rules, p, host);
     paintSurface(world, rules, p, 'raise', seaTiles(wet));
@@ -297,7 +305,9 @@ describe('pinceles: en la vista de superficie', () => {
     ui.draggables.find((d) => d.id === 'surface:map')!.onTap!(100, 120);
     expect(painted[1]![1]).toHaveLength(9);
     for (let i = 0; i < s.brushRadii.length; i++) {
-      drawView(view, world, painted).buttons.find((b) => b.id === 'surface:tool:forest')!.onPress();
+      drawView(view, world, painted)
+        .buttons.find((b) => b.id === 'surface:tool:forest')!
+        .onPress();
     }
     expect(view.brush).toBe(1);
   });

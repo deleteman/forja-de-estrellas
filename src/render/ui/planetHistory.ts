@@ -100,7 +100,7 @@ export function historyText(h: PlanetHistory): string {
     case 'heat':
       return `temperatura ${Number(h.value) > 0 ? '+' : ''}${h.value}`;
     case 'life':
-      return h.value === 'natural' ? 'aparece la vida' : 'le siembran vida';
+      return lifeOriginText(h);
     case 'extinct':
       return h.unfit
         ? `se extingue la vida: ${unfitText(h.unfit)}`
@@ -254,4 +254,22 @@ export function drawHistorySheet(
   const { x, y } = sheetFrame(ctx, ui, `Historia · ${planetName(planet)}`, h, onClose);
   const top = y + 2;
   drawPlanetHistory(ctx, ui, planet.history, view, x, top, SHEET.w - 12, SHEET.y + h - 4 - top);
+}
+
+/** Cómo llegó la vida al planeta, según su origen (`life` en la historia). */
+export function lifeOriginText(h: PlanetHistory): string {
+  switch (h.value) {
+    case 'natural':
+      return 'aparece la vida';
+    case 'seeded':
+      return 'le siembran vida';
+    case 'colony':
+      return h.who ? `llega una colonia de ${h.who}` : 'llega una colonia';
+    case 'panspermia':
+      return 'llega vida de otro planeta (panspermia)';
+    case 'debris':
+      return 'vida en los escombros de un choque';
+    default:
+      return 'llega la vida';
+  }
 }

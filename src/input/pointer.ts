@@ -1,5 +1,6 @@
 // Gestos con Pointer Events: un dedo aplica el poder, dos dedos mueven y hacen zoom, toque corto
 // sobre un cuerpo abre su ficha. En ordenador: rueda para zoom y botón derecho para mover.
+// El zoom va a lo que se esté viendo (el mapa o la vista de sistema): `zoomTarget`.
 import { bodyAt, currentRadius, type Body } from '../sim/bodies';
 import type { Camera } from '../render/camera';
 import { VIEW_H, VIEW_W } from '../render/screen';
@@ -30,6 +31,15 @@ export interface InputHost {
   onBodyDoubleTap(body: Body): void;
   /** ¿Hay una pantalla encima del mapa? Entonces el mapa no recibe gestos. */
   modal(): boolean;
+  /** Lo que reciben el pellizco y la rueda ahora (null: nada hace zoom). */
+  zoomTarget(): Zoomable | null;
+}
+
+/** Algo con zoom y desplazamiento: la cámara del mapa o la vista de sistema. */
+export interface Zoomable {
+  readonly zoom: number;
+  zoomAt(sx: number, sy: number, zoom: number): void;
+  panBy(dsx: number, dsy: number): void;
 }
 
 type Mode =
@@ -51,6 +61,9 @@ export class PointerInput {
   private gesturePower: Power | null = null;
   private pendingBody: Body | null = null;
   private pinch = { dist: 1, midX: 0, midY: 0, zoom: 1 };
+  /** Lo que se mueve al arrastrar en modo 'pan' (botón derecho o un panel que se arrastra). */
+  private panTarget: ((dx: number, dy: number) => void) | null = null;
+  private zoomed: Zoomable | null = null;
   private dragged: Draggable | null = null;
   private dragMoved = false;
   private lastTap = { id: -1, t: 0 };
@@ -104,14 +117,16 @@ export class PointerInput {
     this.ptrs.set(e.pointerId, ptr);
     this.host.onPointerDown();
 
-    if (this.ptrs.size === 2 && !this.host.modal()) {
-      this.startPinch();
+    const target = this.host.zoomTarget();
+    if (this.ptrs.size === 2 && target) {
+      this.startPinch(target);
       return;
     }
     if (this.ptrs.size > 2) return;
 
     if (e.pointerType === 'mouse' && e.button !== 0) {
-      this.mode = 'pan';
+      this.mode = target ? 'pan' : 'swallow';
+      this.panTarget = target ? (dx, dy) => target.panBy(dx, dy) : null;
       return;
     }
 
@@ -129,7 +144,9 @@ export class PointerInput {
       return;
     }
     if (this.host.ui.covers(sx, sy)) {
-      this.mode = 'swallow';
+      const pan = this.host.ui.panelAt(sx, sy)?.onPan;
+      this.mode = pan ? 'pan' : 'swallow';
+      this.panTarget = pan ?? null;
       return;
     }
 
@@ -196,7 +213,7 @@ export class PointerInput {
         this.updatePinch();
         break;
       case 'pan':
-        this.host.camera.panBy(dsx, dsy);
+        this.panTarget?.(dsx, dsy);
         break;
     }
   }
@@ -243,6 +260,7 @@ export class PointerInput {
     this.mode = 'idle';
     this.pendingBody = null;
     this.dragged = null;
+    this.panTarget = null;
   }
 
   private finishGesture(): void {
@@ -253,15 +271,17 @@ export class PointerInput {
     this.gesturePower = null;
   }
 
-  private startPinch(): void {
-    // El segundo dedo termina lo que hiciera el primero.
+  private startPinch(target: Zoomable): void {
+    // El segundo dedo termina lo que hiciera el primero (sin soltar lo que arrastraba).
     this.finishGesture();
+    this.dragged = null;
+    this.zoomed = target;
     const [a, b] = [...this.ptrs.values()] as [Ptr, Ptr];
     this.pinch = {
       dist: Math.max(1, Math.hypot(a.sx - b.sx, a.sy - b.sy)),
       midX: (a.sx + b.sx) / 2,
       midY: (a.sy + b.sy) / 2,
-      zoom: this.host.camera.zoom,
+      zoom: target.zoom,
     };
     this.mode = 'pinch';
   }
@@ -272,7 +292,8 @@ export class PointerInput {
     const dist = Math.max(1, Math.hypot(a.sx - b.sx, a.sy - b.sy));
     const midX = (a.sx + b.sx) / 2;
     const midY = (a.sy + b.sy) / 2;
-    const cam = this.host.camera;
+    const cam = this.zoomed;
+    if (!cam) return;
     cam.panBy(midX - this.pinch.midX, midY - this.pinch.midY);
     cam.zoomAt(midX, midY, this.pinch.zoom * (dist / this.pinch.dist));
     this.pinch.midX = midX;
@@ -281,8 +302,9 @@ export class PointerInput {
 
   private wheel(e: WheelEvent): void {
     e.preventDefault();
+    const cam = this.host.zoomTarget();
+    if (!cam) return;
     const [sx, sy] = this.toCanvas(e);
-    const cam = this.host.camera;
     cam.zoomAt(sx, sy, cam.zoom * Math.exp(-e.deltaY * 0.0015));
   }
 }

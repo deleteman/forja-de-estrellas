@@ -245,12 +245,14 @@ describe('expansión', () => {
     const { civ } = civAt(world, home, 'interstellar');
     const target = planet(world, near);
     const tooFar = planet(world, far);
-    expect(types(pass(world, calm(), 40))).not.toContain('civ_claimed');
-    const events = pass(world, calm(), 10);
+    // Con alcance 10: el cercano (8 celdas) entra, el lejano (12 del nuevo) no.
+    const r = calm((x) => (x.life.expansion.reachCells = 10));
+    expect(types(pass(world, r, 40))).not.toContain('civ_claimed');
+    const events = pass(world, r, 10);
     expect(find(events, 'civ_claimed')).toMatchObject({ kind: 'system', starId: near.id });
     expect(civ.systems).toEqual([home.id, near.id]);
     expect(target.life?.civId).toBe(civ.id);
-    pass(world, calm(), 500);
+    pass(world, r, 500);
     // El lejano está a 12 celdas del sistema nuevo: no llega.
     expect(civ.systems).not.toContain(far.id);
     expect(tooFar.life?.civId ?? null).toBeNull();
@@ -534,9 +536,9 @@ describe('logros de la sesión', () => {
     expect(unlocked(born, { stars_alive: 1 })).not.toContain('silencio');
   });
 
-  it('hay 19 logros E (Panspermia y Arca de piedra, ocultos; Doble atardecer) y 8 F, Silencio oculto', () => {
+  it('hay 20 logros E (Panspermia y Arca de piedra, ocultos; Doble atardecer; Colonos de las estrellas) y 8 F, Silencio oculto', () => {
     const e = defs.filter((d) => d.category === 'E');
-    expect(e).toHaveLength(19);
+    expect(e).toHaveLength(20);
     expect(e.filter((d) => d.hidden).map((d) => d.id)).toEqual(['panspermia', 'arca_de_piedra']);
     const f = defs.filter((d) => d.category === 'F');
     expect(f).toHaveLength(8);

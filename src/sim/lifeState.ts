@@ -26,6 +26,8 @@ export interface PlanetLife {
    * está, lleva también el de civId, que es la civilización que manda en el planeta.
    */
   peoples?: People[];
+  /** Casilla de la superficie donde se puso a mano: desde ahí se extiende (fase 5). */
+  tile?: number;
 }
 
 export interface People {

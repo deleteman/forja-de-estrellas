@@ -181,3 +181,26 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 - En el navegador, `window.game` da acceso al juego para depurar.
 - La versión que se ve en pantalla sale de package.json.
 - GitHub Pages: el workflow pasa BASE_PATH=/<repo>/ a Vite; en local la base es /.
+- Modo grilla del mapa (botón tras las velocidades o tecla `g`): src/render/gridLayer.ts dibuja las
+  celdas y los rangos de la tabla RANGES (src/render/ranges.ts: un rango = una entrada con sus
+  números de rules.json); la leyenda enciende/apaga cada uno y marca con `*` los que quedan dentro
+  de la gravedad (`insideGravity`, `stableDistance`). Con una estrella elegida, solo los suyos.
+- Zoom de la vista de sistema: src/render/systemZoom.ts escala el marco (rMin/rMax) desde la
+  estrella; el pellizco y la rueda van a `zoomTarget()` (cámara del mapa o la vista de sistema) y
+  un panel con `onPan` se arrastra con un dedo.
+- Colonias: la entrada `life` de la historia lleva el origen (`lifeOriginText`; la colonia con
+  `who`, el nombre de la civilización). Desde `life.abilities.surviveClimate` el clima no mata la
+  vida de una civilización (cúpulas). `tidySystems` quita los sistemas sin planetas suyos ni vida
+  propia que proteger (`civ_abandoned`). Colonizar da un aviso general (render/ui/lifeNotices.ts).
+- Ciudades en planetas hostiles: un pueblo con `domed` (civilización con surviveClimate) funda en
+  tierra fértil si hay y, si no, en cualquier tierra (o sobre el agua si no hay tierra).
+- Reclamar sistemas (`claimTarget` en expansion.ts): un planeta vacío de `colonyTypes` (antes el
+  habitable, luego el más cercano a la estrella) y, si no hay, uno con vida propia. Igual que las
+  colonias dentro de sus sistemas.
+- Poner vida en una casilla: src/sim/placeLife.ts (`LIFE_PLACERS`: microbes, animals, tribe;
+  `placeLife` devuelve el resultado y render/ui/lifeNotices.ts `placeLifeText` el aviso). Botones
+  con `life: true` en input/surfaceTools.ts. `planet.life.tile` es la casilla desde la que se
+  extiende la vida (`origin` del LifeLayerInput); la tribu deja su capital en `peoples[0].tile`.
+  Animales emite `civ_stage` con causa `placed`.
+- Logro Colonos de las estrellas: recuento `colonized_systems_of_biggest_civ` (sistemas que no son
+  el natal donde la civilización tiene algún planeta, `colonizedSystems` en expansion.ts).

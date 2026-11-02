@@ -26,6 +26,7 @@ import {
   type SystemFrame,
 } from '../systemGeometry';
 import { drawIcon } from '../ui/icons';
+import { SystemZoom } from '../systemZoom';
 import { orbitAllowed, type OrbitLimits } from '../../rules/multiples';
 import { companionView, drawFarCompanions, drawForbidden, pairOffsets } from './systemCompanions';
 import { milestoneText } from '../ui/hud';
@@ -74,6 +75,8 @@ export function starInfoLines(host: Body, rules: Rules, maxW = INFO_W): string[]
 export class SystemView {
   private alarms = new PlanetAlarms();
   private flares = new FlareFx();
+  /** Zoom de la vista (pellizco o rueda; arrastrar el fondo la mueve). */
+  readonly zoom = new SystemZoom();
 
   /** Eventos que se ven en esta vista (los fogonazos). */
   onEvent(e: SimEvent, clock: number): void {
@@ -97,12 +100,14 @@ export class SystemView {
     this.drag = null;
     this.seenPhase = host.phase;
     this.phaseChangedAt = -Infinity;
+    this.zoom.reset();
   }
 
   leave(): void {
     this.hostId = null;
     this.selectedPlanet = null;
     this.drag = null;
+    this.zoom.reset();
   }
 
   /** Marco de la vista: se aparta a la izquierda si hay una ficha abierta a la derecha. */
@@ -135,11 +140,12 @@ export class SystemView {
       return;
     }
     const planets = planetsOf(world, host.id);
-    const f = this.frame(host, rules, sheetOpen, planets);
+    const f = this.zoom.apply(this.frame(host, rules, sheetOpen, planets));
 
     ctx.fillStyle = '#04050c';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    ui.panel({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
+    // Arrastrar el fondo mueve la vista (solo con zoom).
+    ui.panel({ x: 0, y: 0, w: VIEW_W, h: VIEW_H, onPan: (dx, dy) => this.zoom.panBy(dx, dy) });
 
     const view = companionView(world, rules, host);
     this.drawZones(ctx, host, rules, f, view.partner !== null);
@@ -253,6 +259,13 @@ export class SystemView {
     const back = { x: 2, y: VIEW_H - 2 * MIN_BUTTON - 6, w: 50, h: MIN_BUTTON };
     drawButton(ctx, back, { icon: 'back', label: 'Atrás' });
     ui.button({ ...back, id: 'system:back', onPress: () => actions.close() });
+    if (this.zoom.zoom > 1.01) {
+      // Con zoom: un botón para volver a verlo entero, con el aumento actual.
+      const reset = { x: back.x + back.w + 2, y: back.y, w: 40, h: MIN_BUTTON };
+      const label = `×${this.zoom.zoom.toFixed(1).replace('.', ',')}`;
+      drawButton(ctx, reset, { icon: 'lens', label });
+      ui.button({ ...reset, id: 'system:zoom', onPress: () => this.zoom.reset() });
+    }
   }
 
   private drawZones(

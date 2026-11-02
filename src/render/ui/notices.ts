@@ -16,14 +16,14 @@ interface Medal {
 
 export class Notices {
   private medals: Medal[] = [];
-  private toast: { text: string; t: number } | null = null;
+  private toast: { text: string; t: number; seconds: number } | null = null;
 
   medal(title: string, lesson: string): void {
     this.medals.push({ title, lesson, t: 0 });
   }
 
-  say(text: string): void {
-    this.toast = { text, t: 0 };
+  say(text: string, seconds = TOAST_SECONDS): void {
+    this.toast = { text, t: 0, seconds };
   }
 
   update(dtSec: number): void {
@@ -34,7 +34,7 @@ export class Notices {
     }
     if (this.toast) {
       this.toast.t += dtSec;
-      if (this.toast.t > TOAST_SECONDS) this.toast = null;
+      if (this.toast.t > this.toast.seconds) this.toast = null;
     }
   }
 

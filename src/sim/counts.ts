@@ -1,7 +1,7 @@
 // Recuentos sobre el estado que pueden pedir los logros (`{ "count": "<nombre>" }`).
 // Un recuento nuevo es una entrada más en esta tabla.
 import { isAliveStar } from './bodies';
-import { biggestCivSystems } from './expansion';
+import { biggestCivSystems, mostColonizedSystems } from './expansion';
 import { elementCount, type World } from './state';
 
 export const COUNTS: Record<string, (world: World) => number> = {
@@ -11,6 +11,7 @@ export const COUNTS: Record<string, (world: World) => number> = {
   planets_with_life: (w) => w.planets.filter((p) => p.life !== null).length,
   civs: (w) => w.civs.length,
   systems_of_biggest_civ: (w) => biggestCivSystems(w),
+  colonized_systems_of_biggest_civ: (w) => mostColonizedSystems(w),
 };
 
 export function countOf(world: World, name: string): number {

@@ -12,7 +12,7 @@ import {
   tileTemp,
   type SurfaceMap,
 } from '../../rules/surface';
-import { PAN_TOOL } from '../../input/surfaceTools';
+import { PAN_TOOL, isLifeTool } from '../../input/surfaceTools';
 import { drawSurfaceToolbar } from './surfaceToolbar';
 import { FADE_SECONDS, SurfaceFx } from '../surfaceFx';
 import { drawHistorySheet, type HistoryView } from '../ui/planetHistory';
@@ -33,6 +33,8 @@ export interface SurfaceActions {
   close(): void;
   /** Pinta con un pincel de terreno esas casillas del planeta. */
   paint?(planet: Planet, tool: string, tiles: number[]): void;
+  /** Pone vida (Microbios, Animales, Tribu) en la casilla tocada. */
+  placeLife?(planet: Planet, kind: string, tile: number): void;
 }
 
 /** Segundos que se sigue viendo un planeta que ya no está, y lo que se funde un cambio grande. */
@@ -246,7 +248,9 @@ export class SurfaceView {
 
     // Con Mover, todo el mapa se arrastra para girarlo y un toque dice qué hay en la casilla; con
     // un pincel, tocar o arrastrar pinta. Los gigantes no tienen suelo: solo se giran.
-    const painting = this.tool !== PAN_TOOL && !map.banded && !!actions.paint;
+    // Los de vida se ponen con un toque en una casilla; arrastrar con ellos no hace nada.
+    const placing = isLifeTool(this.tool) && !map.banded && !!actions.placeLife;
+    const painting = this.tool !== PAN_TOOL && !placing && !map.banded && !!actions.paint;
     const radii = rules.surface.brushRadii;
     const paintAt = (k: number | null) => {
       if (k === null || k === this.lastBrush) return;
@@ -264,7 +268,12 @@ export class SurfaceView {
         id: 'surface:map',
         onTap: (sx = 0, sy = 0) => {
           const k = tileAt(sx, sy, layout, this.scroll, map.cols, map.rows);
-          if (painting) {
+          if (placing) {
+            if (k !== null) {
+              this.cursor = { k, at: clock };
+              actions.placeLife?.(planet, this.tool, k);
+            }
+          } else if (painting) {
             this.lastBrush = null;
             paintAt(k);
             this.lastBrush = null;
@@ -275,6 +284,7 @@ export class SurfaceView {
             paintAt(tileAt(sx, sy, layout, this.scroll, map.cols, map.rows));
             return;
           }
+          if (placing) return;
           if (this.dragLast) {
             this.scroll = wrapCols(this.scroll - (sx - this.dragLast[0]) / layout.cell, map.cols);
             this.panY += sy - this.dragLast[1];
@@ -496,7 +506,8 @@ export class SurfaceView {
   ): void {
     if (!this.cursor || clock - this.cursor.at > CURSOR_SECONDS) return;
     const radii = rules.surface.brushRadii;
-    const r = radii[Math.min(this.brush, radii.length - 1)] ?? 0;
+    // Los de vida marcan una sola casilla.
+    const r = isLifeTool(this.tool) ? 0 : (radii[Math.min(this.brush, radii.length - 1)] ?? 0);
     const i = this.cursor.k % map.cols;
     const j = Math.floor(this.cursor.k / map.cols);
     const size = (2 * r + 1) * layout.cell;

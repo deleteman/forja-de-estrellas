@@ -17,6 +17,8 @@ import { EventBus, type SimEvent } from './sim/events';
 import { lifeStatus } from './sim/life';
 import { findPlanet, namePlanet, type Planet } from './sim/planets';
 import { paintSurface } from './sim/surfaceEdit';
+import { placeLife } from './sim/placeLife';
+import { planetSurface } from './sim/surface';
 import { planetLook } from './render/planetLook';
 import { touchBody } from './sim/star';
 import { RealSpeedMeter, TimeControl } from './sim/time';
@@ -30,6 +32,7 @@ import { onViewResize } from './render/screen';
 import { Effects } from './render/effects';
 import { RateMeter } from './render/fps';
 import { GasLayer } from './render/gasLayer';
+import { GridOverlay } from './render/gridLayer';
 import { Sound, vibrate } from './render/sound';
 import { drawCivs } from './render/civLayer';
 import { drawEphemerals, drawRegionPlanets, drawRogues } from './render/planetLayer';
@@ -54,6 +57,7 @@ import {
 import { NameDialog } from './render/ui/nameDialog';
 import { drawPlanetSheet } from './render/ui/planetSheet';
 import { Notices } from './render/ui/notices';
+import { COLONY_NOTICE_SECONDS, colonyNotice, placeLifeText } from './render/ui/lifeNotices';
 import { UiFrame } from './render/ui/widgets';
 import { deserialize, serialize } from './save/serialize';
 import { clearSave, readSave, startAutosave, writeSave } from './save/storage';
@@ -90,6 +94,8 @@ export class Game {
   /** Superficie del planeta (se entra desde la vista de sistema; Atrás vuelve a ella). */
   private readonly surface = new SurfaceView();
   private readonly gasLayer: GasLayer;
+  /** Modo grilla del mapa: celdas y rangos con su leyenda. */
+  private readonly grid = new GridOverlay();
   private readonly background = new Background();
   private readonly input: PointerInput;
   private readonly nameDialog: NameDialog;
@@ -174,6 +180,10 @@ export class Game {
       onBodyTap: (body) => touchBody(this.world, rules, body),
       onBodyDoubleTap: (body) => this.openSystem(body),
       modal: () => this.isModal() || this.system.open || this.surface.open,
+      zoomTarget: () => {
+        if (this.isModal() || this.surface.open) return null;
+        return this.system.open ? this.system.zoom : this.camera;
+      },
     });
     window.addEventListener('keydown', (e) => this.key(e));
     // El botón Atrás del móvil sale del sistema sin cerrar el juego.
@@ -278,6 +288,12 @@ export class Game {
       case 'black_hole_merge':
         vibrate(400);
         break;
+      case 'civ_claimed': {
+        // Aviso general, en cualquier pantalla.
+        const text = colonyNotice(this.world, e);
+        if (text) this.notices.say(text, COLONY_NOTICE_SECONDS);
+        break;
+      }
     }
   }
 
@@ -455,10 +471,22 @@ export class Game {
       this.openModal(() => (this.table.open = true));
     } else if (e.key === 'm') {
       this.sound.muted = !this.sound.muted;
+    } else if (e.key === 'g' && !this.system.open && !this.surface.open) {
+      this.grid.toggle();
     }
   }
 
   /** Un pincel de terreno: pinta y cuenta lo que cambió en el planeta. */
+  /** Un pincel de vida: Microbios, Animales o Tribu en esa casilla, y lo que pasó. */
+  private placeLife(planet: Planet, kind: string, tile: number): void {
+    const host = findBody(this.world, planet.hostId);
+    if (!host) return;
+    const map = planetSurface(this.world, this.rules, planet, host);
+    this.notices.say(
+      placeLifeText(kind, placeLife(this.world, this.rules, planet, map, kind, tile)),
+    );
+  }
+
   private paintSurface(planet: Planet, tool: string, tiles: number[]): void {
     const result = paintSurface(this.world, this.rules, planet, tool, tiles);
     if (result.flooded) this.notices.say('¡Sin tierra! La civilización se ahoga');
@@ -474,6 +502,7 @@ export class Game {
       this.surface.draw(ctx, this.ui, world, rules, this.clock, this.orbitClock, {
         close: () => this.closeSurface(),
         paint: (planet, tool, tiles) => this.paintSurface(planet, tool, tiles),
+        placeLife: (planet, kind, tile) => this.placeLife(planet, kind, tile),
       });
     } else if (this.system.open) {
       this.drawSystem();
@@ -482,6 +511,7 @@ export class Game {
       ctx.translate(shx, shy);
       this.background.draw(ctx, camera, this.clock);
       this.gasLayer.draw(ctx, camera);
+      this.grid.draw(ctx, camera, world, rules, selected);
       drawCivs(ctx, camera, world, rules, this.clock);
       drawStars(ctx, camera, world.bodies, rules, this.clock);
       drawSystems(ctx, camera, world, rules, this.clock);
@@ -569,13 +599,22 @@ export class Game {
 
   private drawHud(selected: Body | undefined): void {
     const { ctx, world, rules } = this;
-    drawTimeBar(ctx, this.ui, this.time, world.year, this.realSpeed.yearsPerSecond);
+    const onMap = !this.surface.open && !this.system.open;
+    drawTimeBar(
+      ctx,
+      this.ui,
+      this.time,
+      world.year,
+      this.realSpeed.yearsPerSecond,
+      onMap ? { on: this.grid.open, toggle: () => this.grid.toggle() } : undefined,
+    );
     drawSideButtons(ctx, this.ui, {
       table: () => this.openModal(() => (this.table.open = true)),
       achievements: () => this.openModal(() => (this.achievements.open = true)),
       diary: () => this.openModal(() => (this.diary.open = true)),
       newGame: () => this.newGame(),
     });
+    if (onMap) this.grid.drawLegend(ctx, this.ui, rules, !!selected);
     // Dentro de la superficie no hay poderes del mapa (llegarán sus pinceles).
     if (!this.surface.open) this.drawPowers();
 

@@ -46,6 +46,11 @@ export interface PeopleInput {
   tile: number | null;
   /** Ciudades que tiene ahora. */
   cities: number;
+  /**
+   * Vive en cúpulas (life.abilities.surviveClimate): si no hay tierra fértil, funda en cualquier
+   * tierra y, sin tierra, sobre el agua. Así se ven las colonias de los planetas hostiles.
+   */
+  domed?: boolean;
 }
 
 export interface LifeLayerInput {
@@ -55,6 +60,8 @@ export interface LifeLayerInput {
   microbes: number;
   complex: number;
   peoples: PeopleInput[];
+  /** Casilla donde empezó la vida (puesta a mano); sin ella, una del mar al azar con semilla. */
+  origin?: number;
 }
 
 export interface City {
@@ -246,7 +253,9 @@ export function lifeLayer(
   for (let k = 0; k < n; k++) (isSea(k) ? seaTiles : landTiles).push(k);
   // La vida empieza en un punto del mar (o de tierra, si no hay mar).
   const pool = seaTiles.length > 0 ? seaTiles : landTiles;
-  const origin = pool[Math.floor(rnd() * pool.length) % Math.max(1, pool.length)] ?? 0;
+  const picked = pool[Math.floor(rnd() * pool.length) % Math.max(1, pool.length)] ?? 0;
+  const origin =
+    input.origin !== undefined && input.origin >= 0 && input.origin < n ? input.origin : picked;
 
   const fromOrigin = spread(map, [origin], (k) => (isSea(k) ? w[k]! : w[k]! * L.seaCost));
   if (input.microbes > 0) {
@@ -264,12 +273,18 @@ export function lifeLayer(
   }
 
   const habitable = (k: number) => isFertile(map, k, biomes);
+  // Con cúpulas vale cualquier tierra; si el planeta no tiene, también el agua.
+  const domedOk = (k: number) => !isSea(k) || landTiles.length === 0;
+  const sitable = (pp: PeopleInput, k: number) => habitable(k) || (!!pp.domed && domedOk(k));
   const cities: City[] = [];
+  const free = (k: number) => !cities.some((c) => c.tile === k);
   const queues = input.peoples.map((pp) => {
+    // Una capital puesta a mano (Tribu en una casilla) vale en cualquier tierra.
     const capital =
-      pp.tile !== null && pp.tile >= 0 && pp.tile < n && habitable(pp.tile)
+      pp.tile !== null && pp.tile >= 0 && pp.tile < n && (sitable(pp, pp.tile) || !isSea(pp.tile))
         ? pp.tile
-        : firstOf(fromLand.order, 1, (k) => habitable(k) && !cities.some((c) => c.tile === k))[0];
+        : (firstOf(fromLand.order, 1, (k) => habitable(k) && free(k))[0] ??
+          firstOf(fromLand.order, 1, (k) => sitable(pp, k) && free(k))[0]);
     if (capital === undefined || pp.cities <= 0) return null;
     cities.push({ tile: capital, civId: pp.civId, capital: true });
     const order = spread(map, [capital], (k) => (isSea(k) ? w[k]! * L.citySeaCost : w[k]!)).order;
@@ -282,7 +297,7 @@ export function lifeLayer(
       if (!q || q.made >= q.pp.cities) continue;
       while (q.at < q.order.length) {
         const k = q.order[q.at++]!;
-        if (!habitable(k)) continue;
+        if (!sitable(q.pp, k)) continue;
         if (cities.some((c) => tileDistance(c.tile, k, map.cols) < L.citySpacing)) continue;
         cities.push({ tile: k, civId: q.pp.civId, capital: false });
         q.made++;

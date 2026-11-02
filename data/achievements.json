@@ -690,6 +690,16 @@
     "when": {"count": "systems_of_biggest_civ", "gte": 10}
   },
   {
+    "id": "colonos_de_las_estrellas", "category": "E", "name": "Colonos de las estrellas",
+    "how": "Una civilización con más de 5 sistemas colonizados",
+    "hint": "Una civilización que salte de estrella en estrella",
+    "lesson": "Cada colonia es un punto de partida hacia la siguiente estrella",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"count": "colonized_systems_of_biggest_civ", "gte": 6}
+  },
+  {
     "id": "guerra_de_las_galaxias", "category": "E", "name": "Guerra de las galaxias",
     "how": "Primera guerra interestelar",
     "hint": "Dos civilizaciones entre las estrellas quieren el mismo sistema",

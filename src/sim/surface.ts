@@ -2,6 +2,7 @@
 // generación pura (rules/surface.ts) necesita. La superficie no es un mundo aparte: se deriva del
 // planeta (tipo, barra de agua, temperatura) más lo que el jugador pintó (planet.surface).
 import type { Rules } from '../rules/config';
+import { hasAbility } from '../rules/civs';
 import { lifeYears, stageIndex } from '../rules/life';
 import { generateSurface, type SurfaceInput, type SurfaceMap } from '../rules/surface';
 import { citiesFor, type LifeLayerInput } from '../rules/surfaceLife';
@@ -95,11 +96,13 @@ export function surfaceLifeInput(world: World, rules: Rules, p: Planet): LifeLay
         civId: civ.id,
         tile: pp.tile,
         cities: citiesFor(civ.stage - civFrom, progress, rules.surface),
+        domed: hasAbility(civ.stage, 'surviveClimate', rules),
       },
     ];
   });
   return {
     ...base,
+    ...(life.tile !== undefined ? { origin: life.tile } : {}),
     microbes: Math.min(1, Number.isFinite(microbes) ? microbes : 0),
     complex: Math.min(1, Number.isFinite(complex) ? complex : 0),
     peoples,
@@ -112,6 +115,9 @@ export function lifeKey(input: LifeLayerInput, map: Pick<SurfaceMap, 'seaCount' 
   return [
     Math.round(input.microbes * map.seaCount),
     Math.round(input.complex * land),
-    ...input.peoples.map((pp) => `${pp.civId}@${pp.tile ?? '-'}x${pp.cities}`),
+    `o${input.origin ?? '-'}`,
+    ...input.peoples.map(
+      (pp) => `${pp.civId}@${pp.tile ?? '-'}x${pp.cities}${pp.domed ? 'd' : ''}`,
+    ),
   ].join('|');
 }

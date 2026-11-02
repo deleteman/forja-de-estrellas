@@ -1,6 +1,7 @@
-// Botones de la barra de la vista de superficie (fase 5): Mover para girar el planeta y los
-// pinceles de terreno. Lo que hace cada pincel está en sim/surfaceEdit.ts (SURFACE_TOOLS); aquí
-// solo su nombre e icono. Añadir un pincel es una entrada en las dos tablas.
+// Botones de la barra de la vista de superficie (fase 5): Mover para girar el planeta, los
+// pinceles de terreno y los de vida. Lo que hace cada pincel de terreno está en
+// sim/surfaceEdit.ts (SURFACE_TOOLS) y cada uno de vida en sim/placeLife.ts (LIFE_PLACERS); aquí
+// solo su nombre e icono. Añadir uno es una entrada en las dos tablas.
 
 export interface SurfaceButton {
   id: string;
@@ -8,6 +9,8 @@ export interface SurfaceButton {
   /** Nombre corto si el largo no cabe en el botón. */
   short?: string;
   icon: string;
+  /** Pone vida en la casilla tocada (sin tamaño de pincel): el id es el de LIFE_PLACERS. */
+  life?: boolean;
 }
 
 /** Mover no pinta: arrastrar gira el planeta. */
@@ -21,4 +24,12 @@ export const SURFACE_BUTTONS: readonly SurfaceButton[] = [
   { id: 'desert', label: 'Desierto', short: 'Desiert', icon: 'dune' },
   { id: 'ice', label: 'Hielo', icon: 'snow' },
   { id: 'volcano', label: 'Volcán', icon: 'volcano' },
+  { id: 'microbes', label: 'Microbios', short: 'Microb', icon: 'seed', life: true },
+  { id: 'animals', label: 'Animales', short: 'Animal', icon: 'leaf', life: true },
+  { id: 'tribe', label: 'Tribu', icon: 'flame', life: true },
 ];
+
+/** ¿Es un pincel de vida? */
+export function isLifeTool(id: string): boolean {
+  return SURFACE_BUTTONS.some((b) => b.id === id && b.life);
+}

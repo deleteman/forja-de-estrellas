@@ -68,6 +68,8 @@ export interface PlanetHistory {
   /** Tipo nuevo, elemento regalado, escalones de calor, civilización... según `kind`. */
   value?: string | number;
   from?: string;
+  /** Quién lo hizo (la civilización que pone una colonia). */
+  who?: string;
   /** Por qué pasó (una extinción, una civilización que desaparece...). */
   cause?: string;
   /** Vida sembrada que no pudo vivir: qué le faltó (ver SeedCheck en sim/lifePowers.ts). */

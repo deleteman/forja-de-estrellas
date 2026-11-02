@@ -36,6 +36,8 @@ export function drawTimeBar(
   time: TimeControl,
   year: number,
   realYearsPerSecond: number,
+  /** Botón del modo grilla, tras las velocidades (solo en el mapa general). */
+  grid?: { on: boolean; toggle(): void },
 ): void {
   const size = MIN_BUTTON;
   let x = 2;
@@ -52,6 +54,11 @@ export function drawTimeBar(
     ui.button({ ...r, id: `time:${i}`, onPress: () => time.setSpeed(i) });
     x += w + GAP;
   });
+  if (grid) {
+    const r = { x: x + 4, y, w: size, h: size };
+    drawButton(ctx, r, { icon: 'grid', active: grid.on });
+    ui.button({ ...r, id: 'time:grid', onPress: grid.toggle });
+  }
 
   const textY = y + size + 4;
   drawText(ctx, formatYear(year), 4, textY, THEME.text);

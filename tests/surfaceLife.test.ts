@@ -2,6 +2,7 @@
 // varias civilizaciones en un mismo planeta.
 import { describe, expect, it } from 'vitest';
 import { rules } from '../src/rules/config';
+import { hasAbility } from '../src/rules/civs';
 import { COMPOSITION_LENGTH } from '../src/rules/groups';
 import { SURFACE, generateSurface, type SurfaceInput } from '../src/rules/surface';
 import {
@@ -214,7 +215,14 @@ describe('la vida del planeta vista en su superficie', () => {
     const input = surfaceLifeInput(world, rules, p);
     expect(input.microbes).toBe(0);
     expect(input.complex).toBe(0);
-    expect(input.peoples).toEqual([{ civId: a.id, tile: null, cities: expect.any(Number) }]);
+    expect(input.peoples).toEqual([
+      {
+        civId: a.id,
+        tile: null,
+        cities: expect.any(Number),
+        domed: hasAbility(a.stage, 'surviveClimate', rules),
+      },
+    ]);
   });
 
   it('una civilización tiene ciudades de su color en la escena', () => {

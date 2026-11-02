@@ -3,7 +3,7 @@
 // civilización (civ.ts), las catástrofes que la reinician y su final (`life_ended`).
 // Las reglas son puras y están en rules/life.ts; nada aquí dibuja.
 import type { Rules } from '../rules/config';
-import { flareChance } from '../rules/civs';
+import { flareChance, hasAbility } from '../rules/civs';
 import { hashSeed, seededRandom } from '../rules/names';
 import {
   checkAdvance,
@@ -101,7 +101,10 @@ function checkPlanet(world: World, rules: Rules, p: Planet, years: number): void
     endLife(world, rules, p, 'star_died');
     return;
   }
-  if (!lifeConditions(facts, rules).habitable) {
+  // Una civilización que ya coloniza vive en cúpulas: el clima no la mata (sí la estrella).
+  const civ = findCiv(world, p.life.civId);
+  const domed = !!civ && hasAbility(civ.stage, 'surviveClimate', rules);
+  if (!domed && !lifeConditions(facts, rules).habitable) {
     endLife(world, rules, p, 'climate');
     return;
   }

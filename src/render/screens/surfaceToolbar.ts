@@ -35,7 +35,7 @@ export function drawSurfaceToolbar(
     const b = SURFACE_BUTTONS[index]!;
     const active = b.id === s.tool;
     drawButton(ctx, r, { icon: b.icon, label: b.label, short: b.short, active });
-    if (b.id !== PAN_TOOL) {
+    if (b.id !== PAN_TOOL && !b.life) {
       for (let i = 0; i < s.brushSizes; i++) {
         ctx.fillStyle = i <= s.brush ? (active ? THEME.gold : THEME.text) : THEME.dim;
         ctx.fillRect(r.x + r.w - 5, r.y + 4 + i * 3, 2, 2);
@@ -45,7 +45,8 @@ export function drawSurfaceToolbar(
       ...r,
       id: `surface:tool:${b.id}`,
       onPress: () => {
-        if (active && b.id !== PAN_TOOL) s.onBrush((s.brush + 1) % Math.max(1, s.brushSizes));
+        if (active && b.id !== PAN_TOOL && !b.life)
+          s.onBrush((s.brush + 1) % Math.max(1, s.brushSizes));
         else s.onTool(b.id);
       },
     });
