@@ -37,6 +37,7 @@ import { ElementPicker } from './render/screens/elementPicker';
 import { Chronicle } from './journal/chronicle';
 import { PeriodicTableScreen } from './render/screens/periodicTable';
 import { SurfaceView } from './render/screens/surfaceView';
+import { sceneOf } from './render/surfaceScene';
 import { SystemView } from './render/screens/systemView';
 import { DiscoveryBanner } from './render/ui/discoveries';
 import {
@@ -586,6 +587,7 @@ export class Game {
           host,
           rules,
           lifeStatus(this.world, rules, planet),
+          sceneOf(this.world, rules, planet),
           this.clock,
           {
             onClose: () => {

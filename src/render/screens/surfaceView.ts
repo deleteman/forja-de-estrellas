@@ -3,18 +3,13 @@
 // terminador día/noche que avanza con el tiempo. El mapa se pinta en un lienzo aparte que solo se
 // rehace cuando cambian sus casillas; cada fotograma solo se copia y se oscurece la noche.
 import type { Rules } from '../../rules/config';
-import {
-  SURFACE,
-  generateSurface,
-  latitude,
-  seaShare,
-  tileTemp,
-  type SurfaceMap,
-} from '../../rules/surface';
+import { SURFACE, latitude, seaShare, tileTemp, type SurfaceMap } from '../../rules/surface';
+import { findCiv } from '../../sim/civ';
 import { findPlanet, planetClimate, planetName, type Planet } from '../../sim/planets';
 import { findBody, type World } from '../../sim/state';
-import { surfaceInputOf, surfaceKey } from '../../sim/surface';
 import { drawText, measureText } from '../font';
+import { cityName } from '../../rules/surfaceLife';
+import { drawCities, sceneOf, type SurfaceScene } from '../surfaceScene';
 import { formatTemp } from '../format';
 import { planetLook } from '../planetLook';
 import { VIEW_H, VIEW_W } from '../screen';
@@ -28,14 +23,6 @@ export interface SurfaceActions {
 
 /** Segundos que se ve el nombre de la casilla tocada. */
 const TIP_SECONDS = 2.5;
-
-/** Colores de cada casilla (los de los biomas o, en un gigante, los de sus bandas). */
-export function tileColors(map: SurfaceMap, type: string): string[] {
-  const palette = map.banded
-    ? (SURFACE.bands[type] ?? SURFACE.bands.gas_giant ?? ['#e0a050'])
-    : SURFACE.biomes.map((b) => b.color);
-  return Array.from(map.biome, (i) => palette[i] ?? '#000000');
-}
 
 /** Dónde va el mapa en pantalla con `cell` píxeles por casilla. */
 export interface SurfaceLayout {
@@ -107,8 +94,7 @@ function offscreen(w: number, h: number): OffscreenCanvas | HTMLCanvasElement | 
 interface Painted {
   key: string;
   map: SurfaceMap;
-  /** Temperatura media del planeta con la que se generó (kelvin). */
-  tempK: number;
+  scene: SurfaceScene;
   colors: string[];
   /** Una casilla = un píxel; se amplía al copiarla. Null si no hay lienzos. */
   image: OffscreenCanvas | HTMLCanvasElement | null;
@@ -149,20 +135,17 @@ export class SurfaceView {
     this.tip = null;
   }
 
-  /** El mapa del planeta, rehecho solo si ha cambiado algo de lo que sale. */
+  /** El mapa del planeta, repintado solo si ha cambiado algo que se ve. */
   mapFor(world: World, rules: Rules, p: Planet): Painted | null {
-    const host = findBody(world, p.hostId);
-    if (!host) return null;
-    const input = surfaceInputOf(world, rules, p, host);
-    const key = surfaceKey(input);
-    if (this.painted?.key === key) return this.painted;
+    const scene = sceneOf(world, rules, p);
+    if (!scene) return null;
+    if (this.painted?.key === scene.key) return this.painted;
     surfacePaints++;
-    const map = generateSurface(input, rules.surface);
-    const colors = tileColors(map, p.type);
+    const { map, colors } = scene;
     const image = offscreen(map.cols, map.rows);
     const c = image?.getContext('2d') as Canvas2D | null | undefined;
     if (c) paintTiles(c, colors, map.cols, 0, 0, 1);
-    this.painted = { key, map, tempK: input.tempK, colors, image: c ? image : null };
+    this.painted = { key: scene.key, map, scene, colors, image: c ? image : null };
     return this.painted;
   }
 
@@ -195,7 +178,15 @@ export class SurfaceView {
     if (map.banded) this.drawBands(ctx, painted, layout, rules, dayClock);
     else this.drawWrapped(ctx, painted, layout, 0, map.rows, this.scroll);
     ctx.imageSmoothingEnabled = prevSmoothing;
-    this.drawNight(ctx, layout, map, nightStart(dayClock, rules, map.cols));
+    const night = nightStart(dayClock, rules, map.cols);
+    this.drawNight(ctx, layout, map, night);
+    drawCities(
+      ctx,
+      painted.scene,
+      { x: 0, y: layout.top, cw: layout.cell, ch: layout.cell, scroll: this.scroll, width: VIEW_W },
+      dayClock,
+      (col) => isNightAt(col, night, map.cols),
+    );
 
     // Todo el mapa se arrastra para girarlo; un toque dice qué hay en la casilla.
     ui.draggable({
@@ -219,7 +210,7 @@ export class SurfaceView {
     });
 
     this.drawInfo(ctx, world, rules, planet, map);
-    this.drawTip(ctx, painted, rules, planet, clock);
+    this.drawTip(ctx, world, painted, rules, planet, clock);
 
     const back = { x: 2, y: VIEW_H - 2 * MIN_BUTTON - 6, w: 50, h: MIN_BUTTON };
     drawButton(ctx, back, { icon: 'back', label: 'Atrás' });
@@ -266,7 +257,14 @@ export class SurfaceView {
           (j1 - j0) * layout.cell,
         );
       } else {
-        paintTiles(ctx, painted.colors.slice(j0 * map.cols, j1 * map.cols), map.cols, x, y, layout.cell);
+        paintTiles(
+          ctx,
+          painted.colors.slice(j0 * map.cols, j1 * map.cols),
+          map.cols,
+          x,
+          y,
+          layout.cell,
+        );
       }
     }
   }
@@ -332,6 +330,7 @@ export class SurfaceView {
   /** El nombre de la casilla tocada, junto al borde de abajo. */
   private drawTip(
     ctx: CanvasRenderingContext2D,
+    world: World,
     painted: Painted,
     rules: Rules,
     planet: Planet,
@@ -341,10 +340,19 @@ export class SurfaceView {
     const { map } = painted;
     const k = this.tip.k;
     const lat = latitude(Math.floor(k / map.cols), map.rows);
-    const temp = formatTemp(tileTemp(painted.tempK, lat, map.rel[k]!, rules.surface));
-    const text = map.banded
-      ? `${planetLook(planet.type).label}: nubes`
-      : `${SURFACE.biomes[map.biome[k]!]?.label ?? '?'} · ${temp}`;
+    const temp = formatTemp(tileTemp(map.tempK, lat, map.rel[k]!, rules.surface));
+    const { layer } = painted.scene;
+    const grown = layer.growth[k]!;
+    const biome = SURFACE.biomes[grown >= 0 ? grown : map.biome[k]!]?.label ?? '?';
+    const city = layer.cities.find((c) => c.tile === k);
+    const owner = findCiv(world, layer.owner[k] || null)?.name;
+    let text = `${biome} · ${temp}`;
+    if (map.banded) text = `${planetLook(planet.type).label}: nubes`;
+    else if (city) {
+      const name = cityName(world.mapSeed, planet.id, k);
+      text = `${name}${city.capital ? ' (capital)' : ''} · ${owner ?? '?'}`;
+    } else if (owner) text = `${biome} · ${owner}`;
+    else if (layer.microbes[k]) text = `${biome} con microbios · ${temp}`;
     const w = measureText(text) + 8;
     const x = Math.round(VIEW_W / 2 - w / 2);
     const y = VIEW_H - 2 * MIN_BUTTON - 18;

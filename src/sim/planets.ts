@@ -156,7 +156,8 @@ export interface Disk {
   seconds: number;
 }
 
-const HISTORY_KEPT = 12;
+/** Entradas que guarda el historial de un planeta (se ven todas en la pestaña Historia). */
+export const HISTORY_KEPT = 60;
 
 export function planetName(p: Planet): string {
   return p.name || `Planeta ${p.id}`;
@@ -170,9 +171,14 @@ export function findPlanet(world: World, id: number): Planet | undefined {
   return world.planets.find((p) => p.id === id);
 }
 
+/**
+ * Apunta algo en el historial del planeta. Si pasa de HISTORY_KEPT entradas se olvida la más
+ * vieja, salvo el nacimiento, que se queda siempre como primera línea.
+ */
 export function rememberPlanet(p: Planet, entry: PlanetHistory): void {
   p.history.push(entry);
-  if (p.history.length > HISTORY_KEPT) p.history.shift();
+  if (p.history.length <= HISTORY_KEPT) return;
+  p.history.splice(p.history[0]?.kind === 'born' ? 1 : 0, 1);
 }
 
 /** Lo que decide el tipo del planeta, con el brillo actual de su estrella. */

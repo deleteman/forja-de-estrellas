@@ -8,7 +8,7 @@
 import { allianceChance, hasAbility, personalityOf, resolveWar } from '../rules/civs';
 import type { Rules } from '../rules/config';
 import { isAliveStar, type Body } from './bodies';
-import { civPlanets, killCiv, type Civ } from './civ';
+import { civPlanets, killCiv, leavePlanet, planetCivIds, type Civ } from './civ';
 import { endLife } from './lifeState';
 import { planetClimate, rememberPlanet, type Planet } from './planets';
 import { nextRandom } from './rng';
@@ -67,13 +67,10 @@ export function loseSystem(
 ): void {
   civ.systems = civ.systems.filter((id) => id !== starId);
   for (const p of planetsAt(world, civ, starId)) {
-    if (winner) {
-      p.life!.civId = winner.id;
-      p.life!.stage = winner.stage;
-      p.life!.stageYears = 0;
-    } else {
-      endLife(world, rules, p, cause);
-    }
+    // Con ganadora, el planeta (y sus ciudades) pasa a ella; si no, se va o se acaba su vida.
+    if (winner) leavePlanet(world, p, civ.id, winner);
+    else if (planetCivIds(p).length > 1) leavePlanet(world, p, civ.id);
+    else endLife(world, rules, p, cause);
   }
   if (winner && !winner.systems.includes(starId)) winner.systems.push(starId);
   if (

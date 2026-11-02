@@ -1,0 +1,338 @@
+// La vida vista en la superficie (sección 7 del GDD): microbios que tiñen el mar, pastos y bosques
+// que cubren la tierra fértil y, desde Tribus, ciudades con fronteras. Funciones puras: todo sale
+// de la semilla del planeta y de cuánto tiempo lleva cada cosa, así que un planeta que nadie mira
+// no gasta nada y al entrar se «pone al día» solo. No se guarda nada de esto.
+//
+// Cómo se extiende: cada casilla tiene un coste al azar (con semilla) y la vida llega antes a las
+// casillas con el camino más barato desde donde empezó (Dijkstra). Una fracción de 0 a 1 dice
+// cuántas casillas, en ese orden, tiene ya.
+import surfaceJson from '../../data/surface.json';
+import type { SurfaceLifeRules, SurfaceRules } from './config';
+import { NAMES, hashSeed, makeName, seededRandom, type NameParts } from './names';
+import { SURFACE, biomeFits, latitude, tileTemp, type BiomeDef, type SurfaceMap } from './surface';
+
+/** Cómo se ven las ciudades de cada etapa (data/surface.json, `stages`). */
+export interface StageLook {
+  /** Color de sus luces de noche. */
+  light: string;
+  /** 1: chozas; 2: pueblo o ciudad; 3: ciudad grande. */
+  size: number;
+  smoke?: boolean;
+  satellites?: boolean;
+  ships?: boolean;
+}
+
+export interface SurfaceLifeLook {
+  microbeTint: string;
+  /** Cuánto tiñen los microbios el mar y una frontera su territorio (0..1). */
+  tintShare: number;
+  territoryShare: number;
+}
+
+const data = surfaceJson as unknown as {
+  life: SurfaceLifeLook;
+  stages: Record<string, StageLook>;
+};
+export const LIFE_LOOK = data.life;
+export const STAGE_LOOKS = data.stages;
+
+/** Un pueblo de una civilización en el planeta: su capital (null: donde empezó la vida). */
+export interface PeopleInput {
+  civId: number;
+  tile: number | null;
+  /** Ciudades que tiene ahora. */
+  cities: number;
+}
+
+export interface LifeLayerInput {
+  seed: number;
+  planetId: number;
+  /** Fracción del mar con microbios y de la tierra fértil con vida compleja (0..1). */
+  microbes: number;
+  complex: number;
+  peoples: PeopleInput[];
+}
+
+export interface City {
+  tile: number;
+  civId: number;
+  capital: boolean;
+}
+
+export interface LifeLayer {
+  /** 1 donde los microbios tiñen el mar. */
+  microbes: Uint8Array;
+  /** Bioma que ha crecido en la casilla (pasto, bosque) o -1. */
+  growth: Int16Array;
+  cities: City[];
+  /** Civilización dueña de cada casilla de tierra (0: de nadie). */
+  owner: Int32Array;
+}
+
+/** Montículo binario mínimo para el camino más barato. */
+class MinHeap {
+  private keys: number[] = [];
+  private vals: number[] = [];
+  get size(): number {
+    return this.keys.length;
+  }
+  push(key: number, val: number): void {
+    const k = this.keys;
+    const v = this.vals;
+    k.push(key);
+    v.push(val);
+    let i = k.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (k[p]! <= k[i]!) break;
+      [k[p], k[i]] = [k[i]!, k[p]!];
+      [v[p], v[i]] = [v[i]!, v[p]!];
+      i = p;
+    }
+  }
+  pop(): [number, number] {
+    const k = this.keys;
+    const v = this.vals;
+    const top: [number, number] = [k[0]!, v[0]!];
+    const lk = k.pop()!;
+    const lv = v.pop()!;
+    if (k.length > 0) {
+      k[0] = lk;
+      v[0] = lv;
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1;
+        const r = l + 1;
+        let m = i;
+        if (l < k.length && k[l]! < k[m]!) m = l;
+        if (r < k.length && k[r]! < k[m]!) m = r;
+        if (m === i) break;
+        [k[m], k[i]] = [k[i]!, k[m]!];
+        [v[m], v[i]] = [v[i]!, v[m]!];
+        i = m;
+      }
+    }
+    return top;
+  }
+}
+
+/** Las cuatro vecinas de una casilla (da la vuelta en horizontal, no en vertical). */
+export function neighbors(k: number, cols: number, rows: number): number[] {
+  const i = k % cols;
+  const j = Math.floor(k / cols);
+  const out = [j * cols + ((i + 1) % cols), j * cols + ((i - 1 + cols) % cols)];
+  if (j > 0) out.push(k - cols);
+  if (j < rows - 1) out.push(k + cols);
+  return out;
+}
+
+/**
+ * Coste del camino más barato desde las casillas de salida hasta cada casilla. `cost(k)` es lo que
+ * cuesta entrar en k (Infinity: no se puede). Devuelve también el orden de llegada.
+ */
+export function spread(
+  map: Pick<SurfaceMap, 'cols' | 'rows'>,
+  sources: readonly number[],
+  cost: (k: number) => number,
+  maxCost = Infinity,
+): { dist: Float64Array; order: number[] } {
+  const n = map.cols * map.rows;
+  const dist = new Float64Array(n).fill(Infinity);
+  const order: number[] = [];
+  const heap = new MinHeap();
+  for (const s of sources) {
+    if (s < 0 || s >= n || dist[s] === 0) continue;
+    dist[s] = 0;
+    heap.push(0, s);
+  }
+  while (heap.size > 0) {
+    const [d, k] = heap.pop();
+    if (d > dist[k]!) continue;
+    order.push(k);
+    for (const nb of neighbors(k, map.cols, map.rows)) {
+      const c = cost(nb);
+      if (!Number.isFinite(c)) continue;
+      const nd = d + c;
+      if (nd < dist[nb]! && nd <= maxCost) {
+        dist[nb] = nd;
+        heap.push(nd, nb);
+      }
+    }
+  }
+  return { dist, order };
+}
+
+/** Costes al azar de cada casilla (0,5 a 1,5), siempre los mismos para el planeta. */
+export function tileWeights(seed: number, planetId: number, n: number): Float32Array {
+  const rnd = seededRandom(hashSeed(seed, planetId, 0x11fe));
+  return Float32Array.from({ length: n }, () => 0.5 + rnd());
+}
+
+/** ¿Pueden crecer pasto o bosque en la casilla? */
+export function isFertile(map: SurfaceMap, k: number, biomes: readonly BiomeDef[]): boolean {
+  if (map.banded || map.rel[k]! < 0) return false;
+  const b = biomes[map.biome[k]!];
+  return !!(b?.fertile || b?.grows);
+}
+
+/** El bioma que crece en una casilla fértil: el primero de los que crecen que encaja. */
+export function growthBiome(
+  map: SurfaceMap,
+  k: number,
+  s: SurfaceRules,
+  biomes: readonly BiomeDef[],
+): number {
+  const own = biomes[map.biome[k]!];
+  if (own?.grows) return map.biome[k]!;
+  const rel = map.rel[k]!;
+  const facts = {
+    sea: false,
+    rel,
+    tempK: tileTemp(map.tempK, latitude(Math.floor(k / map.cols), map.rows), rel, s),
+    type: map.type,
+    water: map.water,
+  };
+  for (let i = 0; i < biomes.length; i++) {
+    const b = biomes[i]!;
+    if (b.grows && biomeFits(b, facts)) return i;
+  }
+  return -1;
+}
+
+/** Las primeras `count` casillas del orden que cumplen `ok`. */
+function firstOf(order: readonly number[], count: number, ok: (k: number) => boolean): number[] {
+  const out: number[] = [];
+  for (const k of order) {
+    if (out.length >= count) break;
+    if (ok(k)) out.push(k);
+  }
+  return out;
+}
+
+/** Distancia en casillas (la mayor de las dos, dando la vuelta en horizontal). */
+export function tileDistance(a: number, b: number, cols: number): number {
+  const dx = Math.abs((a % cols) - (b % cols));
+  const dy = Math.abs(Math.floor(a / cols) - Math.floor(b / cols));
+  return Math.max(Math.min(dx, cols - dx), dy);
+}
+
+/**
+ * La capa de vida entera: mar teñido, tierra verde, ciudades de cada pueblo (por turnos, para
+ * que se repartan el sitio) y de quién es cada casilla.
+ */
+export function lifeLayer(
+  map: SurfaceMap,
+  input: LifeLayerInput,
+  s: SurfaceRules,
+  biomes: readonly BiomeDef[] = SURFACE.biomes,
+): LifeLayer {
+  const n = map.cols * map.rows;
+  const L: SurfaceLifeRules = s.life;
+  const microbes = new Uint8Array(n);
+  const growth = new Int16Array(n).fill(-1);
+  const owner = new Int32Array(n);
+  const empty = { microbes, growth, cities: [], owner };
+  if (map.banded) return empty;
+
+  const w = tileWeights(input.seed, input.planetId, n);
+  const rnd = seededRandom(hashSeed(input.seed, input.planetId, 0xc17e));
+  const isSea = (k: number) => map.rel[k]! < 0;
+  const seaTiles: number[] = [];
+  const landTiles: number[] = [];
+  for (let k = 0; k < n; k++) (isSea(k) ? seaTiles : landTiles).push(k);
+  // La vida empieza en un punto del mar (o de tierra, si no hay mar).
+  const pool = seaTiles.length > 0 ? seaTiles : landTiles;
+  const origin = pool[Math.floor(rnd() * pool.length) % Math.max(1, pool.length)] ?? 0;
+
+  const fromOrigin = spread(map, [origin], (k) => (isSea(k) ? w[k]! : w[k]! * L.seaCost));
+  if (input.microbes > 0) {
+    const count = Math.round(Math.min(1, input.microbes) * seaTiles.length);
+    for (const k of firstOf(fromOrigin.order, count, isSea)) microbes[k] = 1;
+  }
+  // La tierra se cubre desde la costa más cercana al origen, saltando al resto por el mar.
+  const fertile = (k: number) => isFertile(map, k, biomes) && growthBiome(map, k, s, biomes) >= 0;
+  const fromLand = spread(map, [origin], (k) => (isSea(k) ? w[k]! * L.seaCost : w[k]!));
+  if (input.complex > 0) {
+    const total = landTiles.filter(fertile).length;
+    const count = Math.round(Math.min(1, input.complex) * total);
+    for (const k of firstOf(fromLand.order, count, fertile))
+      growth[k] = growthBiome(map, k, s, biomes);
+  }
+
+  const habitable = (k: number) => isFertile(map, k, biomes);
+  const cities: City[] = [];
+  const queues = input.peoples.map((pp) => {
+    const capital =
+      pp.tile !== null && pp.tile >= 0 && pp.tile < n && habitable(pp.tile)
+        ? pp.tile
+        : firstOf(fromLand.order, 1, (k) => habitable(k) && !cities.some((c) => c.tile === k))[0];
+    if (capital === undefined || pp.cities <= 0) return null;
+    cities.push({ tile: capital, civId: pp.civId, capital: true });
+    const order = spread(map, [capital], (k) => (isSea(k) ? w[k]! * L.citySeaCost : w[k]!)).order;
+    return { pp, order, at: 0, made: 1 };
+  });
+  // Por turnos: cada pueblo funda su siguiente ciudad libre, lejos de las demás.
+  for (let more = true; more;) {
+    more = false;
+    for (const q of queues) {
+      if (!q || q.made >= q.pp.cities) continue;
+      while (q.at < q.order.length) {
+        const k = q.order[q.at++]!;
+        if (!habitable(k)) continue;
+        if (cities.some((c) => tileDistance(c.tile, k, map.cols) < L.citySpacing)) continue;
+        cities.push({ tile: k, civId: q.pp.civId, capital: false });
+        q.made++;
+        more = true;
+        break;
+      }
+    }
+  }
+
+  // Fronteras: cada casilla de tierra es de la ciudad más cercana (con los mismos costes al azar,
+  // para que no salgan rombos), hasta unas borderTiles casillas.
+  const reach = spread(
+    map,
+    cities.map((c) => c.tile),
+    (k) => (isSea(k) ? Infinity : w[k]!),
+    L.borderTiles,
+  );
+  for (const c of cities) owner[c.tile] = c.civId;
+  for (const k of reach.order) {
+    if (owner[k]) continue;
+    let best = 0;
+    for (const nb of neighbors(k, map.cols, map.rows)) {
+      if (owner[nb] && reach.dist[nb]! < reach.dist[k]!) best = owner[nb]!;
+    }
+    owner[k] = best;
+  }
+  return { microbes, growth, cities, owner };
+}
+
+/** Ciudades de una etapa de civilización (rel: etapas desde Tribus), creciendo con su tiempo. */
+export function citiesFor(rel: number, progress: number, s: SurfaceRules): number {
+  const list = s.life.citiesPerStage;
+  if (rel < 0 || list.length === 0) return 0;
+  const now = list[Math.min(rel, list.length - 1)]!;
+  const before = rel === 0 ? 1 : list[Math.min(rel - 1, list.length - 1)]!;
+  const t = Math.max(0, Math.min(1, progress));
+  return Math.max(1, Math.round(before + (now - before) * t));
+}
+
+/** ¿Es frontera? Una casilla con dueño junto a tierra de otro dueño (o de nadie). */
+export function isBorder(layer: LifeLayer, map: SurfaceMap, k: number): boolean {
+  const o = layer.owner[k]!;
+  if (!o) return false;
+  for (const nb of neighbors(k, map.cols, map.rows)) {
+    if (map.rel[nb]! >= 0 && layer.owner[nb] !== o) return true;
+  }
+  return false;
+}
+
+/**
+ * Nombre de una ciudad: siempre el mismo para la misma casilla del mismo planeta. Usa las sílabas
+ * `city` de data/names.json si el diseñador las ha escrito, y si no, las de los planetas.
+ */
+export function cityName(seed: number, planetId: number, tile: number): string {
+  const parts = (NAMES as { city?: NameParts }).city ?? NAMES.planet;
+  return makeName(parts, seededRandom(hashSeed(seed, planetId, tile, 0xc1)));
+}

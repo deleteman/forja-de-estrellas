@@ -19,6 +19,16 @@
     { "id": "grass",     "label": "Pasto",         "color": "#5aa04a", "tile": "art/surface/grass.png",     "sea": false, "natural": false, "grows": true },
     { "id": "rock",      "label": "Roca",          "color": "#9a8a6a", "tile": "art/surface/rock.png",      "sea": false, "fertile": true }
   ],
+  "life": { "microbeTint": "#2ab08a", "tintShare": 0.45, "territoryShare": 0.22 },
+  "stages": {
+    "tribes":       { "light": "#ff9a3a", "size": 1 },
+    "metals":       { "light": "#ff9a3a", "size": 1 },
+    "industrial":   { "light": "#ffd65a", "size": 2, "smoke": true },
+    "electronic":   { "light": "#ffffff", "size": 2, "smoke": true, "satellites": true },
+    "atom":         { "light": "#ffffff", "size": 2, "smoke": true, "satellites": true },
+    "space":        { "light": "#ffffff", "size": 3, "smoke": true, "satellites": true, "ships": true },
+    "interstellar": { "light": "#ffffff", "size": 3, "satellites": true, "ships": true }
+  },
   "bands": {
     "gas_giant": ["#e0a050", "#b8743a", "#f0c890", "#c88a4a"],
     "ice_giant": ["#6ad8d0", "#4aa8b0", "#8ae8e0", "#5ac0c0"]

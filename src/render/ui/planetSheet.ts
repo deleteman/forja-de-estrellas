@@ -1,5 +1,5 @@
 // Ficha de planeta: nombre, tipo, distancia, temperatura, cinco barras de composición, elementos
-// presentes e historial (sección 6 del GDD).
+// presentes y, en su propia pestaña, el historial completo (sección 6 del GDD).
 import type { Rules } from '../../rules/config';
 import { elementByZ } from '../../rules/elements';
 import { BAR_KEYS } from '../../rules/planets';
@@ -7,14 +7,15 @@ import type { Body } from '../../sim/bodies';
 import type { LifeStatus } from '../../sim/life';
 import { planetClimate, planetName, type Planet, type PlanetHistory } from '../../sim/planets';
 import { drawText, measureText, wrapText } from '../font';
-import { formatAU, formatTemp, formatYear } from '../format';
+import { formatAU, formatTemp } from '../format';
 import { barLook, planetLook } from '../planetLook';
-import { paletteColor } from '../civLayer';
 import { drawFlag } from '../flags';
-import { MAP_CELL, drawPlanetMap, type MapLife } from '../planetMap';
+import { MAP_CELL, drawPlanetMap } from '../planetMap';
+import type { SurfaceScene } from '../surfaceScene';
 import { drawIcon } from './icons';
 import { row, sheetFrame, sheetMaxH, SHEET } from './hud';
-import { THEME, fitLabel, type UiFrame } from './widgets';
+import { THEME, drawButton, fitLabel, type UiFrame } from './widgets';
+import { HISTORY_LINE, drawPlanetHistory, historyPages, type HistoryView } from './planetHistory';
 
 const LINE = 7;
 const BAR_W = 70;
@@ -66,48 +67,7 @@ export function elementTip(z: number): string {
 /** El elemento tocado y cuándo (reloj real); se borra solo tras TIP_SECONDS. */
 let tip: { planetId: number; z: number; at: number } | null = null;
 
-/** Lo que cuenta el historial de cada resultado de choque. */
-const IMPACT_TEXT: Record<string, string> = {
-  moon: 'choque: gana una luna',
-  merge: 'se une con otro planeta',
-  water: 'le cae una bola de nieve',
-  rings: 'gana anillos',
-  swallow: 'se traga un planeta',
-  strip: 'un golpe le arranca la roca',
-  eject: 'un golpe rasante lanza fuera a otro',
-  giant_merge: 'se funde con otro gigante',
-};
-
-/** Una línea del historial en palabras. */
-export function historyText(h: PlanetHistory): string {
-  const label = (t: unknown) => planetLook(String(t)).label.toLowerCase();
-  switch (h.kind) {
-    case 'born':
-      return `nace: ${label(h.value)}`;
-    case 'type':
-      return h.from === 'snowball' ? `deshelado: ${label(h.value)}` : `pasa a ${label(h.value)}`;
-    case 'comet':
-      return 'le cae un cometa';
-    case 'asteroid':
-      return `asteroide de ${elementByZ(Number(h.value))?.name.toLowerCase() ?? h.value}`;
-    case 'moon':
-      return 'gana una luna';
-    case 'decay':
-      return 'se vuelve radiactivo';
-    case 'orbit':
-      return `nueva órbita: ${formatAU(Number(h.value))}`;
-    case 'heat':
-      return `temperatura ${Number(h.value) > 0 ? '+' : ''}${h.value}`;
-    case 'life':
-      return h.value === 'natural' ? 'aparece la vida' : 'le siembran vida';
-    case 'extinct':
-      return 'se extingue la vida';
-    case 'captured':
-      return `lo captura ${h.value}`;
-    case 'impact':
-      return IMPACT_TEXT[String(h.value)] ?? 'sufre un choque';
-  }
-}
+export { historyText } from './planetHistory';
 
 /** Las líneas de vida de la ficha: etapa, civilización y, si está atascada, qué le falta. */
 export function lifeLines(status: LifeStatus | null): {
@@ -125,55 +85,71 @@ export function lifeLines(status: LifeStatus | null): {
   return { ...base, stuck: status.needsStability ? 'atascada: necesita calma' : null };
 }
 
-/** Lo que el mini mapa necesita de la vida del planeta. */
-export function mapLife(life: LifeStatus | null, rules: Rules): MapLife {
-  const civFrom = rules.life.stages.findIndex((s) => s.id === rules.life.civFrom);
-  if (!life) return { stage: null, stageIndex: -1, civFrom, civColor: null };
-  return {
-    stage: life.stage,
-    stageIndex: rules.life.stages.findIndex((s) => s.id === life.stage),
-    civFrom,
-    civColor: life.civFlag ? paletteColor(life.civFlag.colors[0]) : null,
-  };
-}
-
-/** Cuántas líneas de elementos y de historia caben, y la altura que queda. */
+/** Cuántas filas de elementos caben y la altura de la ficha. */
 export interface PlanetSheetFit {
   elements: number;
-  history: number;
+  mapRows: number;
   h: number;
 }
 
 const SECTION_GAP = 3;
-/** Filas del mini mapa del planeta (cada una de MAP_CELL píxeles). */
+/** Filas del mini mapa del planeta (cada una de MAP_CELL píxeles); encoge si no cabe. */
 const MAP_ROWS = 10;
-const MAP_H = MAP_ROWS * MAP_CELL + SECTION_GAP;
+const MIN_MAP_ROWS = 4;
+const mapH = (mapRows: number) => mapRows * MAP_CELL + SECTION_GAP;
+/** Fila de pestañas (Ficha / Historia) bajo el título. */
+const TAB_H = 11;
+const TAB_ROW = TAB_H + 4;
+/** Filas de elementos como mucho (el resto va en «+N»). */
+const MAX_ELEMENT_ROWS = 4;
 
 /**
- * Reparte el alto de la ficha (hasta maxH): primero lo fijo (datos, aviso de atasco, barras);
- * luego elementos e historia, quitando historia antes que elementos si no cabe todo.
+ * Reparte el alto de la pestaña Ficha (hasta maxH): primero lo fijo (pestañas, datos, aviso de
+ * atasco, mapa, barras); luego las filas de elementos que quepan.
  */
 export function planetSheetFit(
   rows: number,
   stuckLines: number,
   elementLines: number,
-  historyLines: number,
   maxH: number,
 ): PlanetSheetFit {
-  const fixed = 20 + rows * 9 + stuckLines * LINE + MAP_H + BAR_KEYS.length * LINE + 4;
-  const section = (n: number, lineH: number) => (n > 0 ? SECTION_GAP + LINE + n * lineH : 0);
-  let e = Math.min(elementLines, 3);
-  let hi = historyLines;
-  const total = () => fixed + section(e, ELEM_LINE) + section(hi, LINE);
-  while (total() > maxH && hi > 1) hi--;
+  const fixed = 20 + TAB_ROW + rows * 9 + stuckLines * LINE + BAR_KEYS.length * LINE + 4;
+  const section = (n: number) => (n > 0 ? SECTION_GAP + LINE + n * ELEM_LINE : 0);
+  let e = Math.min(elementLines, MAX_ELEMENT_ROWS);
+  let m = MAP_ROWS;
+  const total = () => fixed + mapH(m) + section(e);
+  // Primero menos filas de elementos, luego un mapa más bajo y, en último caso, sin elementos.
   while (total() > maxH && e > 1) e--;
-  if (total() > maxH) hi = 0;
+  while (total() > maxH && m > MIN_MAP_ROWS) m--;
   if (total() > maxH) e = 0;
-  return { elements: e, history: hi, h: total() };
+  return { elements: e, mapRows: m, h: total() };
 }
 
-function shortYear(year: number): string {
-  return formatYear(year).replace('Año ', '');
+/** Alto de la pestaña Historia: el de la ficha, o el máximo si así no cabe todo en una página. */
+export function historySheetH(history: readonly PlanetHistory[], dataH: number, maxH: number): number {
+  const area = (h: number) => h - 20 - TAB_ROW - 4;
+  const fits = historyPages(history, SHEET.w - 12, Math.floor(area(dataH) / HISTORY_LINE));
+  return fits.length > 1 ? Math.max(dataH, maxH) : dataH;
+}
+
+/** Pestaña abierta en la ficha de planeta (vuelve a «Ficha» al cambiar de planeta). */
+export type PlanetTab = 'data' | 'history';
+let tabs: { planetId: number; tab: PlanetTab; history: HistoryView } | null = null;
+
+function tabsFor(planetId: number) {
+  if (tabs?.planetId !== planetId) tabs = { planetId, tab: 'data', history: { page: 0 } };
+  return tabs;
+}
+
+/** Cambia de pestaña (también la usan las pruebas). */
+export function setPlanetTab(planetId: number, tab: PlanetTab): void {
+  const t = tabsFor(planetId);
+  t.tab = tab;
+  t.history.page = 0;
+}
+
+export function planetTab(planetId: number): PlanetTab {
+  return tabsFor(planetId).tab;
 }
 
 export function drawPlanetSheet(
@@ -183,6 +159,7 @@ export function drawPlanetSheet(
   host: Body,
   rules: Rules,
   life: LifeStatus | null,
+  scene: SurfaceScene | null,
   time: number,
   actions: { onClose(): void; onName(): void; onNameCiv(): void; onSurface?(): void },
 ): void {
@@ -191,24 +168,24 @@ export function drawPlanetSheet(
   const rows = lifeText.civ ? 6 : 5;
   const stuckLines = lifeText.stuck ? wrapText(lifeText.stuck, textW).slice(0, 2) : [];
   const elementCount = Math.max(1, elementRows(planet.elements.length, textW));
-  const history = planet.history.slice(-3).reverse();
-  const allHistoryLines = history.flatMap((h) =>
-    wrapText(`${shortYear(h.year)}: ${historyText(h)}`, textW),
-  );
-  const fit = planetSheetFit(
-    rows,
-    stuckLines.length,
-    elementCount,
-    allHistoryLines.length,
-    sheetMaxH(),
-  );
+  const fit = planetSheetFit(rows, stuckLines.length, elementCount, sheetMaxH());
+  const state = tabsFor(planet.id);
+  const showHistory = state.tab === 'history';
+  const h = showHistory ? historySheetH(planet.history, fit.h, sheetMaxH()) : fit.h;
   const chips = elementGrid(planet.elements, textW, fit.elements);
-  const historyLines = allHistoryLines.slice(0, fit.history);
-  const { x, y } = sheetFrame(ctx, ui, planetName(planet), fit.h, actions.onClose, {
+  const frame = sheetFrame(ctx, ui, planetName(planet), h, actions.onClose, {
     icon: 'name',
     id: 'sheet:planet-name',
     onPress: actions.onName,
   });
+  const x = frame.x;
+  drawTabs(ctx, ui, planet, x, frame.y, textW);
+  const y = frame.y + TAB_ROW;
+  if (showHistory) {
+    const bottom = SHEET.y + Math.min(h, sheetMaxH()) - 4;
+    drawPlanetHistory(ctx, ui, planet.history, state.history, x, y, textW, bottom - y);
+    return;
+  }
   const look = planetLook(planet.type);
   const { tempK, temperate } = planetClimate(planet, host, rules);
 
@@ -243,9 +220,11 @@ export function drawPlanetSheet(
     cy += LINE;
   }
   const mapCols = Math.floor(textW / MAP_CELL);
-  drawPlanetMap(ctx, planet, mapLife(life, rules), x, cy, mapCols, MAP_ROWS, time);
-  if (actions.onSurface) drawSurfaceButton(ctx, ui, x, cy, mapCols * MAP_CELL, actions.onSurface);
-  cy += MAP_H;
+  drawPlanetMap(ctx, scene, x, cy, mapCols, fit.mapRows, time);
+  if (actions.onSurface) {
+    drawSurfaceButton(ctx, ui, x, cy, mapCols * MAP_CELL, fit.mapRows, actions.onSurface);
+  }
+  cy += mapH(fit.mapRows);
   for (const key of BAR_KEYS) {
     const bar = barLook(key);
     drawText(ctx, bar.label, x, cy, THEME.dim);
@@ -259,18 +238,39 @@ export function drawPlanetSheet(
     cy += SECTION_GAP;
     drawText(ctx, 'Elementos', x, cy, THEME.dim);
     cy += LINE;
-    cy = drawElements(ctx, ui, planet, chips, x, cy, time);
-  }
-  if (historyLines.length > 0) {
-    cy += SECTION_GAP;
-    drawText(ctx, 'Historia', x, cy, THEME.dim);
-    cy += LINE;
-    for (const line of historyLines) {
-      drawText(ctx, line, x, cy, THEME.text);
-      cy += LINE;
-    }
+    drawElements(ctx, ui, planet, chips, x, cy, time);
   }
   drawTip(ctx, planet, chips, x, time);
+}
+
+/** Las pestañas Ficha / Historia (con cuántas entradas tiene la historia). */
+function drawTabs(
+  ctx: CanvasRenderingContext2D,
+  ui: UiFrame,
+  planet: Planet,
+  x: number,
+  y: number,
+  w: number,
+): void {
+  const n = planet.history.length;
+  const list: Array<{ id: PlanetTab; label: string; short: string }> = [
+    { id: 'data', label: 'Ficha', short: 'Ficha' },
+    { id: 'history', label: n > 0 ? `Historia (${n})` : 'Historia', short: 'Historia' },
+  ];
+  const tw = Math.floor((w - 2) / list.length);
+  list.forEach((t, i) => {
+    const r = { x: x + i * (tw + 2), y, w: tw, h: TAB_H };
+    const active = planetTab(planet.id) === t.id;
+    drawButton(ctx, r, { label: t.label, short: t.short, active });
+    // Zona de toque algo más alta que la pestaña dibujada.
+    ui.button({
+      ...r,
+      y: r.y - 2,
+      h: r.h + 4,
+      id: `sheet:tab:${t.id}`,
+      onPress: () => setPlanetTab(planet.id, t.id),
+    });
+  });
 }
 
 /** El mini mapa entero es el botón Superficie, con su etiqueta en la esquina. */
@@ -280,6 +280,7 @@ function drawSurfaceButton(
   x: number,
   y: number,
   w: number,
+  mapRows: number,
   onPress: () => void,
 ): void {
   const label = 'Superficie';
@@ -287,7 +288,7 @@ function drawSurfaceButton(
   ctx.fillStyle = 'rgba(4, 5, 12, 0.75)';
   ctx.fillRect(x + w - lw, y, lw, 8);
   drawText(ctx, label, x + w - lw + 2, y + 1, THEME.gold);
-  ui.button({ x, y: y - 4, w, h: MAP_ROWS * MAP_CELL + 8, id: 'sheet:surface', onPress });
+  ui.button({ x, y: y - 4, w, h: mapRows * MAP_CELL + 8, id: 'sheet:surface', onPress });
 }
 
 /** Primera fila de la lista de elementos de la ficha dibujada (para el globo). */

@@ -104,7 +104,7 @@ describe.each([
     }
     expect(SHEET.x + SHEET.w).toBeLessThanOrEqual(VIEW_W - MIN_BUTTON - 2);
     expect(SHEET.y + sheetMaxH()).toBeLessThanOrEqual(VIEW_H - MIN_BUTTON - 2);
-    expect(planetSheetFit(6, 2, 5, 6, sheetMaxH()).h).toBeLessThanOrEqual(sheetMaxH());
+    expect(planetSheetFit(6, 2, 5, sheetMaxH()).h).toBeLessThanOrEqual(sheetMaxH());
     for (let i = 0; i < pickerPerPage(); i++) expect(inside(pickerTile(i))).toBe(true);
   });
 });

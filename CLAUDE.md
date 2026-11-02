@@ -138,6 +138,13 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   planeta, mar = `maxSea × (1 − e^(−agua × seaPerWater))`, biomas de data/surface.json en orden de
   prioridad); puente en src/sim/surface.ts; ediciones en `planet.surface` (casilla → `land`, `sea`
   o id de bioma); vista en src/render/screens/surfaceView.ts (botón en la ficha o doble toque).
+- Vida en la superficie: reglas puras en src/rules/surfaceLife.ts (orden de llegada por Dijkstra
+  con costes al azar con semilla; fracciones de mar y tierra cubiertas, ciudades por etapa en
+  `surface.life.citiesPerStage`, fronteras de la ciudad más cercana). Nada se guarda: sale del
+  tiempo transcurrido (src/sim/surface.ts, `surfaceLifeInput`). Escena común en
+  src/render/surfaceScene.ts (`sceneOf`, caché); el mini mapa de la ficha es su miniatura.
+- Varias civilizaciones en un planeta: `planet.life.peoples` (civId + capital); `planetCivIds`,
+  `civPlanets` y `leavePlanet` en civ.ts. Al perder una guerra, sus pueblos pasan a la ganadora.
 - Guardado: src/save/ (formato versionado, SAVE_VERSION; si cambia, añadir una migración).
 - Datos del diseñador: stars.json (tipos y fases), families.json, sources.json (pistas y textos
   de «forjado por primera vez»).

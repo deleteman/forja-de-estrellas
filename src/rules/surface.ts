@@ -75,6 +75,10 @@ export interface SurfaceMap {
   biome: Uint8Array;
   /** Casillas bajo el mar. */
   seaCount: number;
+  /** Con lo que se generó: tipo, temperatura media y barra de agua del planeta. */
+  type: string;
+  tempK: number;
+  water: number;
 }
 
 /** Ruido de valor con interpolación suave; da la vuelta en horizontal (u en [0, 1)). */
@@ -206,7 +210,17 @@ function bandedMap(heights: Float32Array, input: SurfaceInput, s: SurfaceRules):
       biome[k] = ((band % colors.length) + colors.length) % colors.length;
     }
   }
-  return { cols: s.cols, rows: s.rows, banded: true, rel: new Float32Array(heights.length), biome, seaCount: 0 };
+  return {
+    cols: s.cols,
+    rows: s.rows,
+    banded: true,
+    rel: new Float32Array(heights.length),
+    biome,
+    seaCount: 0,
+    type: input.type,
+    tempK: input.tempK,
+    water: input.water,
+  };
 }
 
 /**
@@ -259,7 +273,17 @@ export function generateSurface(
     const tempK = tileTemp(input.tempK, latitude(j, s.rows), r, s);
     biome[k] = naturalBiome({ sea, rel: r, tempK, type: input.type, water: input.water }, biomes);
   }
-  return { cols: s.cols, rows: s.rows, banded: false, rel, biome, seaCount };
+  return {
+    cols: s.cols,
+    rows: s.rows,
+    banded: false,
+    rel,
+    biome,
+    seaCount,
+    type: input.type,
+    tempK: input.tempK,
+    water: input.water,
+  };
 }
 
 /** Fracción del mapa bajo el mar. */

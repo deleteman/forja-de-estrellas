@@ -70,9 +70,46 @@ export function findCiv(world: World, id: number | null | undefined): Civ | unde
   return id == null ? undefined : world.civs.find((c) => c.id === id);
 }
 
-/** Planetas donde vive la civilización. */
+/** Civilizaciones que viven en el planeta: la que manda primero y luego las de otros pueblos. */
+export function planetCivIds(p: Planet): number[] {
+  if (!p.life) return [];
+  const ids = p.life.civId !== null ? [p.life.civId] : [];
+  for (const pp of p.life.peoples ?? []) if (!ids.includes(pp.civId)) ids.push(pp.civId);
+  return ids;
+}
+
+/** Planetas donde vive la civilización (también como un pueblo más de un planeta ajeno). */
 export function civPlanets(world: World, civ: Civ): Planet[] {
-  return world.planets.filter((p) => p.life?.civId === civ.id);
+  return world.planets.filter((p) => planetCivIds(p).includes(civ.id));
+}
+
+/**
+ * La civilización deja el planeta. Con `heir` (quien la vence), sus pueblos pasan a ella y sus
+ * ciudades cambian de color; sin ella, se van. Si mandaba, manda la siguiente. Devuelve si queda
+ * alguna civilización en el planeta.
+ */
+export function leavePlanet(world: World, p: Planet, civId: number, heir?: Civ): boolean {
+  const life = p.life;
+  if (!life) return false;
+  if (life.peoples) {
+    life.peoples = heir
+      ? life.peoples.map((pp) => (pp.civId === civId ? { ...pp, civId: heir.id } : pp))
+      : life.peoples.filter((pp) => pp.civId !== civId);
+  }
+  if (life.civId === civId) {
+    const next =
+      heir ??
+      findCiv(
+        world,
+        planetCivIds(p).find((id) => id !== civId),
+      );
+    life.civId = next?.id ?? null;
+    if (next) {
+      life.stage = next.stage;
+      life.stageYears = 0;
+    }
+  }
+  return planetCivIds(p).length > 0;
 }
 
 /** Elementos a mano: los de todos sus planetas. */
@@ -206,6 +243,12 @@ export function killCiv(world: World, rules: Rules, civ: Civ, cause: string): vo
   const { host } = civPlace(world, civ);
   const fallback = Math.max(0, stageIndex(rules.life.civFrom, rules) - 1);
   for (const p of civPlanets(world, civ)) {
+    // Si comparte el planeta con otras, ellas se quedan (y manda la siguiente).
+    if (planetCivIds(p).length > 1) {
+      leavePlanet(world, p, civ.id);
+      continue;
+    }
+    p.life!.peoples = undefined;
     // Las colonias no tenían vida propia: se quedan vacías.
     if (p.life!.origin === 'colony') {
       p.life = null;

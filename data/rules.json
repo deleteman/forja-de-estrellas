@@ -153,7 +153,11 @@
     "equatorK": 15, "poleK": 55, "altitudeK": 60,
     "raiseHeight": 0.03, "sinkDepth": 0.03,
     "bandRows": 3, "bandWobble": 2, "bandSpeed": 0.02,
-    "zoomCells": [4, 8], "daySeconds": 40
+    "zoomCells": [4, 8], "daySeconds": 40,
+    "life": {
+      "microbesFullMy": 300, "complexFullMy": 300, "seaCost": 3, "citySeaCost": 8,
+      "citySpacing": 4, "borderTiles": 5, "citiesPerStage": [2, 4, 6, 8, 9, 10, 12]
+    }
   },
   "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false }
 }

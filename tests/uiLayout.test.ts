@@ -94,12 +94,16 @@ describe('fichas', () => {
     expect(SHEET.x + SHEET.w).toBeLessThanOrEqual(VIEW_W - MIN_BUTTON - 2);
   });
 
-  it('la ficha de planeta más cargada cabe (recortando historia antes que elementos)', () => {
-    const fit = planetSheetFit(6, 2, 5, 6, sheetMaxH());
+  it('la ficha de planeta más cargada cabe (recortando filas de elementos)', () => {
+    const fit = planetSheetFit(6, 2, 5, sheetMaxH());
     expect(fit.h).toBeLessThanOrEqual(sheetMaxH());
     expect(fit.elements).toBeGreaterThanOrEqual(1);
-    const roomy = planetSheetFit(5, 0, 1, 2, 999);
-    expect(roomy).toMatchObject({ elements: 1, history: 2 });
+    const roomy = planetSheetFit(5, 0, 2, 999);
+    expect(roomy).toMatchObject({ elements: 2, mapRows: 10 });
+    // Para que quepa una fila de elementos, el mini mapa encoge (sin desaparecer).
+    expect(fit.mapRows).toBeGreaterThanOrEqual(4);
+    // Sin sitio no se pasa del tope de filas (lo que sobra va en «+N»).
+    expect(planetSheetFit(5, 0, 30, 999).elements).toBeLessThan(30);
   });
 });
 

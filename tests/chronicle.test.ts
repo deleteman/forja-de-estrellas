@@ -17,17 +17,19 @@ import {
 } from '../src/rules/names';
 import { Camera } from '../src/render/camera';
 import { FLAG_SHAPES } from '../src/render/flags';
-import { cityCount, drawPlanetMap, planetHeights, seaFraction } from '../src/render/planetMap';
+import { paletteColor } from '../src/render/civLayer';
+import { drawPlanetMap } from '../src/render/planetMap';
+import { sceneOf } from '../src/render/surfaceScene';
+import { SURFACE } from '../src/rules/surface';
 import { VIEW_H } from '../src/render/screen';
 import { diaryPages, diaryRowsPerPage, shortYear } from '../src/render/screens/diaryScreen';
 import { SIDE_BUTTONS } from '../src/render/ui/hud';
-import { mapLife } from '../src/render/ui/planetSheet';
 import { MIN_BUTTON } from '../src/render/ui/widgets';
 import { deserialize, serialize } from '../src/save/serialize';
 import type { Body } from '../src/sim/bodies';
 import { createCiv, nameCiv } from '../src/sim/civ';
 import type { SimEvent } from '../src/sim/events';
-import { lifeStatus, startLife } from '../src/sim/life';
+import { startLife } from '../src/sim/life';
 import { formPlanets, type Planet } from '../src/sim/planets';
 import { addStar, createWorld, drainEvents, type World } from '../src/sim/world';
 
@@ -209,7 +211,7 @@ describe('el diario del dios', () => {
   });
 });
 
-describe('mini mapa del planeta', () => {
+describe('mini mapa del planeta (miniatura de la superficie)', () => {
   /** Un contexto falso que apunta qué colores se pintan. */
   function fakeCtx() {
     const colors: string[] = [];
@@ -222,74 +224,58 @@ describe('mini mapa del planeta', () => {
     return { ctx: ctx as unknown as CanvasRenderingContext2D, colors };
   }
 
-  const ocean = {
-    id: 3,
-    type: 'ocean',
-    cls: 'rocky' as const,
-    bars: { iron: 0.1, rock: 0.3, water: 0.2, gases: 0.2, carbon: 0.2 },
-  };
-  const none = mapLife(null, rules);
+  /** Un planeta oceánico con vida (microbios recién empezados). */
+  function oceanWithLife(world: World): { p: Planet; s: Body } {
+    const { p, s } = inhabited(world);
+    p.cls = 'rocky';
+    p.type = 'ocean';
+    p.distance = 1;
+    p.heat = 0;
+    p.bars = { iron: 0.1, rock: 0.4, water: 0.12, gases: 0.2, carbon: 0.18 };
+    return { p, s };
+  }
 
-  it('el mismo planeta da siempre el mismo mapa', () => {
-    expect(planetHeights(3, 20, 8)).toEqual(planetHeights(3, 20, 8));
-    expect(planetHeights(3, 20, 8)).not.toEqual(planetHeights(4, 20, 8));
-  });
+  const grows = SURFACE.biomes.filter((b) => b.grows).map((b) => b.color);
 
-  it('cuanta más agua, más mar; los secos no tienen', () => {
-    expect(seaFraction({ ...ocean })).toBeGreaterThan(seaFraction({ ...ocean, type: 'rocky' }));
-    expect(seaFraction({ ...ocean, type: 'lava' })).toBe(0);
-  });
-
-  it('las ciudades crecen con la etapa', () => {
-    const civFrom = none.civFrom;
-    expect(cityCount({ ...none, stage: 'complex', stageIndex: civFrom - 1 })).toBe(0);
-    expect(cityCount({ ...none, stage: 'tribes', stageIndex: civFrom })).toBe(2);
-    expect(cityCount({ ...none, stage: 'space', stageIndex: civFrom + 5 })).toBe(12);
-  });
-
-  it('sin vida no hay verde; con vida compleja, sí', () => {
+  it('sin vida compleja no hay verde; con ella, sí', () => {
+    const world = createWorld(rules, 5);
+    const { p } = oceanWithLife(world);
     const a = fakeCtx();
-    drawPlanetMap(a.ctx, ocean, none, 0, 0, 30, 10, 0);
-    expect(a.colors).not.toContain('#3a8a3a');
+    drawPlanetMap(a.ctx, sceneOf(world, rules, p), 0, 0, 30, 10, 0);
+    expect(a.colors.some((c) => grows.includes(c))).toBe(false);
+    p.life!.stage = 1;
+    p.life!.stageYears = 1e12;
     const b = fakeCtx();
-    const complex = { ...none, stage: 'complex', stageIndex: none.civFrom - 1 };
-    drawPlanetMap(b.ctx, ocean, complex, 0, 0, 30, 10, 0);
-    expect(b.colors).toContain('#3a8a3a');
+    drawPlanetMap(b.ctx, sceneOf(world, rules, p), 0, 0, 30, 10, 0);
+    expect(b.colors.some((c) => grows.includes(c))).toBe(true);
   });
 
   it('el fondo se pinta una vez y solo se repinta si cambia el agua o la vida', async () => {
     const map = await import('../src/render/planetMap');
-    const draw = (water: number, stage: string | null) =>
-      drawPlanetMap(
-        fakeCtx().ctx,
-        { ...ocean, id: 77, bars: { ...ocean.bars, water } },
-        { ...none, stage, stageIndex: stage ? 0 : -1 },
-        0,
-        0,
-        30,
-        10,
-        0,
-      );
-    draw(0.2, null);
+    const world = createWorld(rules, 5);
+    const { p } = oceanWithLife(world);
+    const draw = () => drawPlanetMap(fakeCtx().ctx, sceneOf(world, rules, p), 0, 0, 30, 10, 0);
+    draw();
     const before = map.basePaints;
-    for (let i = 0; i < 10; i++) draw(0.2, null);
+    for (let i = 0; i < 10; i++) draw();
     expect(map.basePaints).toBe(before);
-    draw(0.3, null);
+    p.bars = { ...p.bars, water: 0.2 };
+    draw();
     expect(map.basePaints).toBe(before + 1);
-    draw(0.3, 'microbes');
+    p.life!.stage = 1;
+    p.life!.stageYears = 1e12;
+    draw();
     expect(map.basePaints).toBe(before + 2);
   });
 
   it('una civilización pinta sus ciudades con su color', () => {
     const world = createWorld(rules, 5);
-    const { p, s } = inhabited(world);
-    createCiv(world, rules, p, s);
-    const life = mapLife(lifeStatus(world, rules, p), rules);
-    expect(life.stage).toBe('tribes');
-    expect(life.civColor).toMatch(/^#/);
+    const { p, s } = oceanWithLife(world);
+    const civ = createCiv(world, rules, p, s)!;
+    const color = paletteColor(civ.flag.colors[0]);
     const c = fakeCtx();
-    drawPlanetMap(c.ctx, { ...ocean, id: p.id }, life, 0, 0, 30, 10, 0);
-    expect(c.colors).toContain(life.civColor);
+    drawPlanetMap(c.ctx, sceneOf(world, rules, p), 0, 0, 30, 10, 0);
+    expect(c.colors).toContain(color);
   });
 });
 

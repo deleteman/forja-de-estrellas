@@ -6,7 +6,7 @@ import { checkAdvance, stageAt, type LifeFacts } from '../rules/life';
 import type { Flag } from '../rules/names';
 import { personalityOf } from '../rules/civs';
 import { isAliveStar, lifeInfo, type Body } from './bodies';
-import { civPlanets, findCiv, killCiv } from './civ';
+import { civPlanets, findCiv, killCiv, planetCivIds } from './civ';
 import { planetClimate, planetName, rememberPlanet, type Planet } from './planets';
 import { emit, findBody, type World } from './state';
 
@@ -18,6 +18,18 @@ export interface PlanetLife {
   /** Cómo llegó: «natural», «seeded» (Sembrar vida), «panspermia»... */
   origin: string;
   civId: number | null;
+  since: number;
+  /**
+   * Pueblos del planeta en su superficie (fase 5): cada uno es de una civilización y tiene su
+   * capital (casilla, o null: donde empezó la vida). Sin poner, hay uno solo: el de civId. Si
+   * está, lleva también el de civId, que es la civilización que manda en el planeta.
+   */
+  peoples?: People[];
+}
+
+export interface People {
+  civId: number;
+  tile: number | null;
   since: number;
 }
 
@@ -70,6 +82,9 @@ export function endLife(world: World, rules: Rules, p: Planet, cause: string): v
   if (!p.life) return;
   const host = findBody(world, p.hostId);
   const civ = findCiv(world, p.life.civId);
+  const others = planetCivIds(p)
+    .filter((id) => id !== civ?.id)
+    .map((id) => findCiv(world, id));
   const stage = stageAt(p.life.stage, rules)?.id;
   p.life = null;
   p.stableYears = 0;
@@ -86,7 +101,11 @@ export function endLife(world: World, rules: Rules, p: Planet, cause: string): v
     x: host?.x,
     y: host?.y,
   });
-  if (civ && civPlanets(world, civ).length === 0) killCiv(world, rules, civ, cause);
+  for (const c of [civ, ...others]) {
+    if (c && world.civs.includes(c) && civPlanets(world, c).length === 0) {
+      killCiv(world, rules, c, cause);
+    }
+  }
 }
 
 /** Lo que la ficha cuenta de la vida de un planeta (null: sin vida). */

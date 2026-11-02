@@ -319,6 +319,28 @@ export interface SurfaceRules {
   zoomCells: number[];
   /** Segundos reales de un día entero en la vista (con el tiempo corriendo). */
   daySeconds: number;
+  /** La vida en casillas (rules/surfaceLife.ts). */
+  life: SurfaceLifeRules;
+}
+
+/**
+ * La vida se extiende por la superficie desde donde empezó. Lo que tarda en llegar a cada casilla
+ * es un camino con costes al azar (con semilla): cruzar el mar cuesta seaCost veces más.
+ */
+export interface SurfaceLifeRules {
+  /** Millones de años que tardan los microbios en cubrir todo el mar. */
+  microbesFullMy: number;
+  /** Millones de años que tarda la vida compleja en cubrir toda la tierra fértil. */
+  complexFullMy: number;
+  seaCost: number;
+  /** Lo que cuesta cruzar el mar para fundar ciudades al otro lado. */
+  citySeaCost: number;
+  /** Casillas mínimas entre dos ciudades. */
+  citySpacing: number;
+  /** Hasta cuántas casillas de su ciudad llega una frontera. */
+  borderTiles: number;
+  /** Ciudades al acabar cada etapa de civilización (la primera es Tribus). */
+  citiesPerStage: number[];
 }
 
 export interface Rules {
