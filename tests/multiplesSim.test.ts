@@ -299,7 +299,8 @@ describe('guardado', () => {
     const loaded = deserialize(serialize(world, emptyTracker(), 0), rules)!;
     expect(loaded.world.systems).toEqual(world.systems);
     expect(loaded.world.bodies.find((b) => b.id === s1.id)!.systemId).toBe(s1.systemId);
-    expect(SAVE_VERSION).toBe(9);
+    // Los sistemas llegaron con la versión 9; las siguientes los siguen guardando.
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(9);
   });
 
   it('una partida de la versión 8 carga sin sistemas', () => {

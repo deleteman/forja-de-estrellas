@@ -184,7 +184,7 @@ export function drawPlanetSheet(
   rules: Rules,
   life: LifeStatus | null,
   time: number,
-  actions: { onClose(): void; onName(): void; onNameCiv(): void },
+  actions: { onClose(): void; onName(): void; onNameCiv(): void; onSurface?(): void },
 ): void {
   const textW = SHEET.w - 12;
   const lifeText = lifeLines(life);
@@ -242,16 +242,9 @@ export function drawPlanetSheet(
     drawText(ctx, line, x, cy, '#ffb04a');
     cy += LINE;
   }
-  drawPlanetMap(
-    ctx,
-    planet,
-    mapLife(life, rules),
-    x,
-    cy,
-    Math.floor(textW / MAP_CELL),
-    MAP_ROWS,
-    time,
-  );
+  const mapCols = Math.floor(textW / MAP_CELL);
+  drawPlanetMap(ctx, planet, mapLife(life, rules), x, cy, mapCols, MAP_ROWS, time);
+  if (actions.onSurface) drawSurfaceButton(ctx, ui, x, cy, mapCols * MAP_CELL, actions.onSurface);
   cy += MAP_H;
   for (const key of BAR_KEYS) {
     const bar = barLook(key);
@@ -278,6 +271,23 @@ export function drawPlanetSheet(
     }
   }
   drawTip(ctx, planet, chips, x, time);
+}
+
+/** El mini mapa entero es el botón Superficie, con su etiqueta en la esquina. */
+function drawSurfaceButton(
+  ctx: CanvasRenderingContext2D,
+  ui: UiFrame,
+  x: number,
+  y: number,
+  w: number,
+  onPress: () => void,
+): void {
+  const label = 'Superficie';
+  const lw = measureText(label) + 4;
+  ctx.fillStyle = 'rgba(4, 5, 12, 0.75)';
+  ctx.fillRect(x + w - lw, y, lw, 8);
+  drawText(ctx, label, x + w - lw + 2, y + 1, THEME.gold);
+  ui.button({ x, y: y - 4, w, h: MAP_ROWS * MAP_CELL + 8, id: 'sheet:surface', onPress });
 }
 
 /** Primera fila de la lista de elementos de la ficha dibujada (para el globo). */

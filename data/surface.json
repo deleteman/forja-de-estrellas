@@ -1,0 +1,26 @@
+{
+  "_nota": "Provisional: biomas de la superficie (fase 5). Los decide el diseñador. Orden = prioridad: gana el primero que encaja. Alturas relativas al nivel del mar (0 = la costa); tempK es la temperatura de la casilla (la del planeta, más calor en el ecuador, menos en los polos y en las montañas). natural: false = no sale solo al generar (lo trae la vida o un pincel). grows: la vida compleja lo hace crecer. fertile: la vida compleja puede crecer encima.",
+  "biomes": [
+    { "id": "lava",      "label": "Lava",          "color": "#ff5a1a", "tile": "art/surface/lava.png",      "sea": true,  "types": ["lava"] },
+    { "id": "basalt",    "label": "Basalto",       "color": "#3a1a14", "tile": "art/surface/basalt.png",    "sea": false, "types": ["lava"] },
+    { "id": "graphite",  "label": "Grafito",       "color": "#1a1a24", "tile": "art/surface/graphite.png",  "sea": false, "types": ["carbon"], "maxHeight": 0.25 },
+    { "id": "diamond",   "label": "Diamante",      "color": "#9a9ab8", "tile": "art/surface/diamond.png",   "sea": false, "types": ["carbon"] },
+    { "id": "metal",     "label": "Hierro",        "color": "#7a7e88", "tile": "art/surface/metal.png",     "sea": false, "types": ["iron"] },
+    { "id": "volcano",   "label": "Volcán",        "color": "#5a2a1a", "tile": "art/surface/volcano.png",   "sea": false, "natural": false, "liftTo": 0.3 },
+    { "id": "sea_ice",   "label": "Mar helado",    "color": "#cfe8ff", "tile": "art/surface/sea_ice.png",   "sea": true,  "tempK": [0, 235] },
+    { "id": "deep_sea",  "label": "Mar profundo",  "color": "#1a3a8a", "tile": "art/surface/deep_sea.png",  "sea": true,  "maxHeight": -0.08 },
+    { "id": "sea",       "label": "Mar",           "color": "#2a6ad8", "tile": "art/surface/sea.png",       "sea": true },
+    { "id": "snow",      "label": "Nieve",         "color": "#eef4ff", "tile": "art/surface/snow.png",      "sea": false, "tempK": [0, 245] },
+    { "id": "mountain",  "label": "Montaña",       "color": "#7a6a5a", "tile": "art/surface/mountain.png",  "sea": false, "minHeight": 0.22 },
+    { "id": "desert",    "label": "Desierto",      "color": "#d8b870", "tile": "art/surface/desert.png",    "sea": false, "tempK": [298, 9999], "fertile": false },
+    { "id": "dry",       "label": "Desierto",      "color": "#d8b870", "tile": "art/surface/desert.png",    "sea": false, "maxWater": 0.02 },
+    { "id": "beach",     "label": "Playa",         "color": "#c8b88a", "tile": "art/surface/beach.png",     "sea": false, "maxHeight": 0.015, "fertile": true },
+    { "id": "forest",    "label": "Bosque",        "color": "#2f7a3a", "tile": "art/surface/forest.png",    "sea": false, "natural": false, "grows": true, "minHeight": 0.04, "tempK": [250, 300] },
+    { "id": "grass",     "label": "Pasto",         "color": "#5aa04a", "tile": "art/surface/grass.png",     "sea": false, "natural": false, "grows": true },
+    { "id": "rock",      "label": "Roca",          "color": "#9a8a6a", "tile": "art/surface/rock.png",      "sea": false, "fertile": true }
+  ],
+  "bands": {
+    "gas_giant": ["#e0a050", "#b8743a", "#f0c890", "#c88a4a"],
+    "ice_giant": ["#6ad8d0", "#4aa8b0", "#8ae8e0", "#5ac0c0"]
+  }
+}

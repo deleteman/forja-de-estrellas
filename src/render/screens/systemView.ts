@@ -35,6 +35,8 @@ import { MIN_BUTTON, THEME, drawButton, fitLabel, type UiFrame } from '../ui/wid
 /** Lo que la vista necesita del juego para reaccionar a los toques. */
 export interface SystemActions {
   tapPlanet(p: Planet): void;
+  /** Doble toque sobre un planeta: entra en su superficie. */
+  openSurface?(p: Planet): void;
   /** Tocar la estrella del centro (o su pareja cerrada): abre su ficha. */
   tapStar(host: Body): void;
   /** Tocar una compañera lejana: su vista de sistema. */
@@ -48,6 +50,8 @@ export interface SystemActions {
 
 const STAR_PX = 6;
 const HIT = 8;
+/** Dos toques al mismo planeta en menos de esto (segundos) son un doble toque. */
+const DOUBLE_TAP_S = 0.35;
 /** Segundos que la línea de la fase brilla tras un cambio. */
 const PHASE_FLASH_S = 4;
 const INFO_W = 78;
@@ -75,6 +79,7 @@ export class SystemView {
   private seenPhase: string | null = null;
   private phaseChangedAt = -Infinity;
   private drag: { id: number; sx: number; sy: number } | null = null;
+  private lastTap = { id: -1, at: -Infinity };
 
   get open(): boolean {
     return this.hostId !== null;
@@ -189,7 +194,12 @@ export class SystemView {
         w: HIT * 2,
         h: HIT * 2,
         id: `planet:${p.id}`,
-        onTap: () => actions.tapPlanet(p),
+        onTap: () => {
+          const double = this.lastTap.id === p.id && clock - this.lastTap.at < DOUBLE_TAP_S;
+          this.lastTap = double ? { id: -1, at: -Infinity } : { id: p.id, at: clock };
+          if (double && actions.openSurface) actions.openSurface(p);
+          else actions.tapPlanet(p);
+        },
         onDrag: (dx, dy) => {
           if (actions.canDrag()) this.drag = { id: p.id, sx: dx, sy: dy };
         },

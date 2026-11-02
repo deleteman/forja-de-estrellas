@@ -146,5 +146,14 @@
       { "id": "interstellar", "label": "Interestelar",        "durationMy": null, "stableMy": 500, "lab": "lab_interstellar" }
     ]
   },
+  "surface": {
+    "cols": 96, "rows": 48,
+    "octaves": [ { "cells": 6, "weight": 0.55 }, { "cells": 12, "weight": 0.27 }, { "cells": 24, "weight": 0.12 }, { "cells": 48, "weight": 0.06 } ],
+    "maxSea": 0.95, "seaPerWater": 10,
+    "equatorK": 15, "poleK": 55, "altitudeK": 60,
+    "raiseHeight": 0.03, "sinkDepth": 0.03,
+    "bandRows": 3, "bandWobble": 2, "bandSpeed": 0.02,
+    "zoomCells": [4, 8], "daySeconds": 40
+  },
   "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false }
 }

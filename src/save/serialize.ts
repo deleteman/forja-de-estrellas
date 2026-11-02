@@ -11,7 +11,7 @@ import type { Belt, Disk, Impact, Planet, Rogue } from '../sim/planets';
 import type { LateEvent, World } from '../sim/state';
 import type { StarSystem } from '../sim/starSystems';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export interface SaveData {
   version: number;
@@ -57,6 +57,7 @@ interface SavedWorld {
   systems: StarSystem[];
   nextSystemId: number;
   systemSeq: number;
+  mapSeed: number;
 }
 
 type RawSave = Record<string, unknown>;
@@ -152,6 +153,13 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
     world.systemSeq = Number(world.nextSeq ?? 1) - 1;
     return { ...old, version: 9, world };
   },
+  // 9 → 10 (fase 5): superficies de planeta. El mapa sale de una semilla fija de la partida; en
+  // las viejas se toma la del azar en el momento de cargar, y ninguna tiene ediciones todavía.
+  9: (old) => {
+    const world = { ...(old.world as RawSave) };
+    world.mapSeed = Number(world.seed ?? 1);
+    return { ...old, version: 10, world };
+  },
 };
 
 /** Cuántos eventos del diario se guardan (el diario completo puede ser grande). */
@@ -219,6 +227,7 @@ export function serialize(
       systems: world.systems,
       nextSystemId: world.nextSystemId,
       systemSeq: world.systemSeq,
+      mapSeed: world.mapSeed,
     },
     tracker,
     speedIndex,
@@ -292,6 +301,7 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       systems: w.systems ?? [],
       nextSystemId: w.nextSystemId ?? 1,
       systemSeq: w.systemSeq ?? (w.nextSeq ?? 1) - 1,
+      mapSeed: w.mapSeed ?? w.seed,
     };
     if (!Array.isArray(world.bodies) || typeof world.year !== 'number') return null;
     return {

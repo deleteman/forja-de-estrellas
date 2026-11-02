@@ -221,7 +221,7 @@ export class PointerInput {
         if (b && b.id === this.buttonId) b.onPress();
       } else if (this.mode === 'drag' && this.dragged) {
         if (this.dragMoved) this.dragged.onDrop?.(sx, sy);
-        else this.dragged.onTap();
+        else this.dragged.onTap(sx, sy);
       } else if (this.mode === 'pending') {
         const power = this.host.power();
         if (this.pendingBody) {

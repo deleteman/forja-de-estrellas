@@ -36,6 +36,7 @@ import { DiaryScreen } from './render/screens/diaryScreen';
 import { ElementPicker } from './render/screens/elementPicker';
 import { Chronicle } from './journal/chronicle';
 import { PeriodicTableScreen } from './render/screens/periodicTable';
+import { SurfaceView } from './render/screens/surfaceView';
 import { SystemView } from './render/screens/systemView';
 import { DiscoveryBanner } from './render/ui/discoveries';
 import {
@@ -82,6 +83,8 @@ export class Game {
   readonly chronicle = new Chronicle();
   readonly named = new NamedIndex();
   private readonly system = new SystemView();
+  /** Superficie del planeta (se entra desde la vista de sistema; Atrás vuelve a ella). */
+  private readonly surface = new SurfaceView();
   private readonly gasLayer: GasLayer;
   private readonly background = new Background();
   private readonly input: PointerInput;
@@ -165,12 +168,13 @@ export class Game {
       onPointerDown: () => this.sound.unlock(),
       onBodyTap: (body) => touchBody(this.world, rules, body),
       onBodyDoubleTap: (body) => this.openSystem(body),
-      modal: () => this.isModal() || this.system.open,
+      modal: () => this.isModal() || this.system.open || this.surface.open,
     });
     window.addEventListener('keydown', (e) => this.key(e));
     // El botón Atrás del móvil sale del sistema sin cerrar el juego.
     window.addEventListener('popstate', () => {
       if (this.ignorePop) this.ignorePop = false;
+      else if (this.surface.open) this.closeSurface(true);
       else if (this.system.open) this.closeSystem(true);
     });
     this.stopAutosave = startAutosave(() => this.save());
@@ -334,7 +338,30 @@ export class Game {
     this.sheet = null;
   }
 
+  /** Entra en la superficie de un planeta (desde su ficha o con doble toque en el sistema). */
+  private openSurface(planet: Planet): void {
+    if (!this.surface.open) {
+      try {
+        history.pushState({ fe: 'surface' }, '');
+      } catch {
+        // Sin historial: se sale con el botón Atrás de la vista.
+      }
+    }
+    this.surface.enter(planet);
+    this.sheet = null;
+    this.system.selectedPlanet = planet.id;
+  }
+
+  private closeSurface(fromPop = false): void {
+    this.surface.leave();
+    if (!fromPop && (history.state as { fe?: string } | null)?.fe === 'surface') {
+      this.ignorePop = true;
+      history.back();
+    }
+  }
+
   private closeSystem(fromPop = false): void {
+    if (this.surface.open) this.closeSurface(fromPop);
     this.system.leave();
     if (this.sheet?.kind === 'planet') this.sheet = null;
     if (!fromPop && (history.state as { fe?: string } | null)?.fe === 'system') {
@@ -374,6 +401,7 @@ export class Game {
   /** Desde el diario: cierra lo que haya abierto y lleva la cámara a donde pasó. */
   private goTo(x: number, y: number): void {
     this.closeModals();
+    if (this.surface.open) this.closeSurface();
     if (this.system.open) this.closeSystem();
     this.sheet = null;
     this.camera.centerOn(x, y);
@@ -389,6 +417,7 @@ export class Game {
     const planet = findPlanet(this.world, t.planetId);
     if (!host || !planet) return;
     this.closeModals();
+    if (this.surface.open) this.closeSurface();
     this.openSystem(host);
     // En una pareja cerrada la vista es la de la mayor, que es la que lleva el planeta.
     this.openPlanetSheet(planet);
@@ -414,6 +443,7 @@ export class Game {
     } else if (e.key === 'Escape') {
       if (this.isModal()) this.closeModals();
       else if (this.sheet) this.sheet = null;
+      else if (this.surface.open) this.closeSurface();
       else if (this.system.open) this.closeSystem();
     } else if (e.key === 't') {
       this.openModal(() => (this.table.open = true));
@@ -427,7 +457,11 @@ export class Game {
     this.ui.reset();
     const [shx, shy] = this.effects.shakeOffset(this.clock);
     const selected = this.sheet?.kind === 'star' ? findBody(world, this.sheet.id) : undefined;
-    if (this.system.open) {
+    if (this.surface.open) {
+      this.surface.draw(ctx, this.ui, world, rules, this.clock, this.orbitClock, {
+        close: () => this.closeSurface(),
+      });
+    } else if (this.system.open) {
       this.drawSystem();
     } else {
       ctx.save();
@@ -484,6 +518,7 @@ export class Game {
       this.sheet !== null,
       {
         tapPlanet: (p) => this.tapPlanet(p),
+        openSurface: (p) => this.openSurface(p),
         tapStar: (host) => {
           this.sheet = { kind: 'star', id: host.id };
           this.system.selectedPlanet = null;
@@ -499,22 +534,14 @@ export class Game {
     );
   }
 
-  private drawHud(selected: Body | undefined): void {
-    const { ctx, world, rules } = this;
-    drawTimeBar(ctx, this.ui, this.time, world.year, this.realSpeed.yearsPerSecond);
-    drawSideButtons(ctx, this.ui, {
-      table: () => this.openModal(() => (this.table.open = true)),
-      achievements: () => this.openModal(() => (this.achievements.open = true)),
-      diary: () => this.openModal(() => (this.diary.open = true)),
-      newGame: () => this.newGame(),
-    });
-    drawPowerBar(ctx, this.ui, {
+  private drawPowers(): void {
+    drawPowerBar(this.ctx, this.ui, {
       categories: CATEGORIES,
       activeCategory: this.category,
       powers: powersIn(this.category),
       activeId: this.powerId,
       brushSize: this.brushSize,
-      brushSizes: rules.gas.brushRadii.length,
+      brushSizes: this.rules.gas.brushRadii.length,
       isLocked: (p) => this.isLocked(p),
       onSelect: (p) => this.selectPower(p),
       onCategory: (id) => {
@@ -524,6 +551,19 @@ export class Game {
       page: this.powerPage,
       onPage: (page) => (this.powerPage = page),
     });
+  }
+
+  private drawHud(selected: Body | undefined): void {
+    const { ctx, world, rules } = this;
+    drawTimeBar(ctx, this.ui, this.time, world.year, this.realSpeed.yearsPerSecond);
+    drawSideButtons(ctx, this.ui, {
+      table: () => this.openModal(() => (this.table.open = true)),
+      achievements: () => this.openModal(() => (this.achievements.open = true)),
+      diary: () => this.openModal(() => (this.diary.open = true)),
+      newGame: () => this.newGame(),
+    });
+    // Dentro de la superficie no hay poderes del mapa (llegarán sus pinceles).
+    if (!this.surface.open) this.drawPowers();
 
     if (this.sheet?.kind === 'star') {
       if (selected) {
@@ -560,6 +600,7 @@ export class Game {
               const civ = findCiv(this.world, planet.life?.civId);
               if (civ) this.nameDialog.ask(civ.name, (name) => nameCiv(this.world, civ, name));
             },
+            onSurface: () => this.openSurface(planet),
           },
         );
       } else {

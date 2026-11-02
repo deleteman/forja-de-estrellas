@@ -31,6 +31,7 @@ import {
 } from '../rules/planets';
 import { impactForce, magmaHeat } from '../rules/planetImpacts';
 import { classifyPlanet } from '../rules/planetTypes/registry';
+import type { SurfaceEdits } from '../rules/surface';
 import { bodyMetallicity, displayName, isAliveStar, type Body } from './bodies';
 import { discoverFromFactory } from './ejecta';
 import type { PlanetLife } from './life';
@@ -99,6 +100,8 @@ export interface Planet {
   impactHeatK: number;
   /** Gira alrededor de las dos estrellas de una pareja cerrada (le dan luz las dos). */
   circumbinary?: boolean;
+  /** Casillas de la superficie que ha cambiado el jugador (fase 5; sin ediciones, no está). */
+  surface?: SurfaceEdits;
 }
 
 /**

@@ -66,6 +66,8 @@ export interface World {
   nextSystemId: number;
   /** Último evento que ya han mirado los sistemas múltiples (supernovas de sus estrellas). */
   systemSeq: number;
+  /** Semilla fija de la partida: con el id de cada planeta da el mapa de su superficie. */
+  mapSeed: number;
 }
 
 /** Algo que pasará en un año concreto (p. ej. rayos cósmicos 100 millones de años después). */
@@ -108,6 +110,7 @@ export function createWorld(rules: Rules, seed = 1): World {
     systems: [],
     nextSystemId: 1,
     systemSeq: 0,
+    mapSeed: seed,
   };
   // Hidrógeno y helio están desde el principio (sin evento: no es un descubrimiento).
   for (const e of ELEMENTS) {

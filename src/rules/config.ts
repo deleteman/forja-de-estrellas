@@ -294,6 +294,33 @@ export interface MultipleRules {
   circumbinaryLifePace: number;
 }
 
+/** Superficie de un planeta (fase 5, rules/surface.ts). Alturas relativas al nivel del mar. */
+export interface SurfaceRules {
+  /** Casillas de la rejilla (da la vuelta en horizontal). */
+  cols: number;
+  rows: number;
+  /** Ruido de alturas: celdas de cada octava a lo ancho (a lo alto, la mitad) y su peso. */
+  octaves: Array<{ cells: number; weight: number }>;
+  /** Fracción de mar = maxSea × (1 − e^(−agua × seaPerWater)). */
+  maxSea: number;
+  seaPerWater: number;
+  /** Kelvin de más en el ecuador, de menos en los polos (× latitud²) y en la cima más alta. */
+  equatorK: number;
+  poleK: number;
+  altitudeK: number;
+  /** Altura a la que queda una casilla subida a mano y profundidad de una hundida. */
+  raiseHeight: number;
+  sinkDepth: number;
+  /** Gigantes: filas de cada banda, cuánto ondulan (casillas) y vueltas por segundo de la más rápida. */
+  bandRows: number;
+  bandWobble: number;
+  bandSpeed: number;
+  /** Píxeles por casilla en cada zoom de la vista. */
+  zoomCells: number[];
+  /** Segundos reales de un día entero en la vista (con el tiempo corriendo). */
+  daySeconds: number;
+}
+
 export interface Rules {
   version: number;
   sim: { stepYears: number; stepsPerSecond: number; speeds: number[]; maxStepsPerFrame: number };
@@ -388,6 +415,7 @@ export interface Rules {
   planets: PlanetRules;
   multiples: MultipleRules;
   life: LifeRules;
+  surface: SurfaceRules;
   laws: {
     gravity: number;
     fusion: number;

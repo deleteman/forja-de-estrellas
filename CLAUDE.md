@@ -134,6 +134,10 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   rules/civs.ts), panspermia (src/sim/panspermia.ts, `life.panspermia`) y planetas errantes
   (src/sim/rogues.ts, world.rogues; `ejectPlanet` con posición los crea; `planet_captured`,
   `rogue_lost`).
+- Superficie (fase 5): generación pura en src/rules/surface.ts (alturas con `world.mapSeed` + id del
+  planeta, mar = `maxSea × (1 − e^(−agua × seaPerWater))`, biomas de data/surface.json en orden de
+  prioridad); puente en src/sim/surface.ts; ediciones en `planet.surface` (casilla → `land`, `sea`
+  o id de bioma); vista en src/render/screens/surfaceView.ts (botón en la ficha o doble toque).
 - Guardado: src/save/ (formato versionado, SAVE_VERSION; si cambia, añadir una migración).
 - Datos del diseñador: stars.json (tipos y fases), families.json, sources.json (pistas y textos
   de «forjado por primera vez»).

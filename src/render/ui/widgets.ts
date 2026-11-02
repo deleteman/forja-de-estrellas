@@ -34,7 +34,8 @@ export interface Button extends Rect {
 /** Algo que se puede tocar o arrastrar (un planeta en la vista de sistema). */
 export interface Draggable extends Rect {
   id: string;
-  onTap(): void;
+  /** Toque corto, con la posición del dedo en píxeles de canvas. */
+  onTap(sx?: number, sy?: number): void;
   /** Mientras se arrastra, con la posición del dedo en píxeles de canvas. */
   onDrag?(sx: number, sy: number): void;
   /** Al soltar tras arrastrar. */
