@@ -3,12 +3,13 @@
 // planeta (tipo, barra de agua, temperatura) más lo que el jugador pintó (planet.surface).
 import type { Rules } from '../rules/config';
 import { hasAbility } from '../rules/civs';
+import { survivorShare } from '../rules/exodus';
 import { lifeYears, stageIndex } from '../rules/life';
 import { generateSurface, type SurfaceInput, type SurfaceMap } from '../rules/surface';
 import { citiesFor, type LifeLayerInput } from '../rules/surfaceLife';
 import type { Body } from './bodies';
-import { findCiv, stageDuration } from './civ';
-import { planetClimate, type Planet } from './planets';
+import { findCiv, stageDuration, type Civ } from './civ';
+import { planetClimate, type Blight, type Planet } from './planets';
 import type { World } from './state';
 
 /**
@@ -26,16 +27,31 @@ export function surfaceInputOf(world: World, rules: Rules, p: Planet, host: Body
     tempK: Math.round(Number.isFinite(tempK) ? tempK : 0),
     water: Math.round(p.bars.water * 1e6) / 1e6,
     edits: p.surface,
+    ...(p.relief ? { relief: p.relief } : {}),
   };
+}
+
+/** Huella de las ediciones (cada pincelada crea un objeto nuevo: se calcula una vez por objeto). */
+const editHashes = new WeakMap<object, [number, number]>();
+
+function editsHash(edits: Record<string, string> | undefined): [number, number] {
+  if (!edits) return [0, 0];
+  const known = editHashes.get(edits);
+  if (known) return known;
+  const entries = Object.entries(edits);
+  let hash = 0;
+  for (const [k, v] of entries) {
+    for (const ch of `${k}=${v};`) hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) | 0;
+  }
+  const out: [number, number] = [entries.length, hash];
+  editHashes.set(edits, out);
+  return out;
 }
 
 /** Una clave que cambia cuando cambia algo de lo que sale el mapa. */
 export function surfaceKey(input: SurfaceInput): string {
-  const edits = input.edits ? Object.entries(input.edits) : [];
-  let editHash = 0;
-  for (const [k, v] of edits) {
-    for (const ch of `${k}=${v};`) editHash = (Math.imul(editHash, 31) + ch.charCodeAt(0)) | 0;
-  }
+  const [count, editHash] = editsHash(input.edits);
+  const [reliefCount, reliefHash] = editsHash(input.relief);
   return [
     input.seed,
     input.planetId,
@@ -43,8 +59,10 @@ export function surfaceKey(input: SurfaceInput): string {
     input.cls,
     input.tempK,
     input.water,
-    edits.length,
+    count,
     editHash,
+    reliefCount,
+    reliefHash,
   ].join('|');
 }
 
@@ -82,31 +100,65 @@ export function surfaceLifeInput(world: World, rules: Rules, p: Planet): LifeLay
     complex =
       checked(main?.stageYears ?? life.stageYears, rules) / lifeYears(L.complexFullMy, rules);
   }
+  // Tras una supernova o un rayo gamma no queda planta en pie hasta que pasa.
+  if (scorched(world, p)) complex = 0;
   const civFrom = stageIndex(rules.life.civFrom, rules);
+  // Si llegaron huyendo, hay menos gente (menos ciudades) hasta que se recuperan.
+  const s = life.survivors;
+  const share = s ? survivorShare(s.share, world.year - s.year, rules) : 1;
   const list =
     life.peoples ??
     (life.civId !== null ? [{ civId: life.civId, tile: null, since: life.since }] : []);
   const peoples = list.flatMap((pp) => {
     const civ = findCiv(world, pp.civId);
     if (!civ) return [];
-    const duration = stageDuration(civ, rules);
-    const progress = Number.isFinite(duration) ? checked(civ.stageYears, rules) / duration : 1;
+    const progress = civProgress(civ, rules);
+    const cities = citiesFor(civ.stage - civFrom, progress, rules.surface);
     return [
       {
         civId: civ.id,
         tile: pp.tile,
-        cities: citiesFor(civ.stage - civFrom, progress, rules.surface),
+        cities: Math.max(1, Math.round(cities * share)),
         domed: hasAbility(civ.stage, 'surviveClimate', rules),
       },
     ];
   });
+  const blocked = activeBlights(world, p);
   return {
     ...base,
     ...(life.tile !== undefined ? { origin: life.tile } : {}),
-    microbes: Math.min(1, Number.isFinite(microbes) ? microbes : 0),
-    complex: Math.min(1, Number.isFinite(complex) ? complex : 0),
+    ...(blocked.length > 0 ? { blocked } : {}),
+    microbes: visualStep(microbes, L.visualSteps),
+    complex: visualStep(complex, L.visualSteps),
     peoples,
   };
+}
+
+/** ¿Está la superficie arrasada (marrón, sin plantas) por una supernova o un rayo gamma? */
+export function scorched(world: World, p: Planet): boolean {
+  return p.scorchedUntil !== undefined && world.year < p.scorchedUntil;
+}
+
+/** Las zonas vaciadas por una plaga que aún duran. */
+export function activeBlights(world: World, p: Planet): Blight[] {
+  return (p.blights ?? []).filter((b) => world.year < b.until);
+}
+
+/** Lo que lleva la civilización de su etapa (0..1, a saltos de checkYears; 1 si no acaba). */
+export function civProgress(civ: Civ, rules: Rules): number {
+  const duration = stageDuration(civ, rules);
+  return Number.isFinite(duration) ? checked(civ.stageYears, rules) / duration : 1;
+}
+
+/**
+ * Una fracción de 0 a 1 redondeada hacia abajo a `steps` saltos: la vida se ve crecer a saltos y
+ * la escena no se rehace en cada comprobación. Lo que empieza ya se ve (el primer salto).
+ */
+export function visualStep(f: number, steps: number): number {
+  if (!Number.isFinite(f) || f <= 0) return 0;
+  if (f >= 1) return 1;
+  const n = Math.max(1, Math.floor(steps));
+  return Math.max(1, Math.floor(f * n)) / n;
 }
 
 /** Clave de la capa de vida: cambia cuando cambia algo que se ve. */
@@ -116,6 +168,7 @@ export function lifeKey(input: LifeLayerInput, map: Pick<SurfaceMap, 'seaCount' 
     Math.round(input.microbes * map.seaCount),
     Math.round(input.complex * land),
     `o${input.origin ?? '-'}`,
+    `b${(input.blocked ?? []).map((z) => z.tile).join(',')}`,
     ...input.peoples.map(
       (pp) => `${pp.civId}@${pp.tile ?? '-'}x${pp.cities}${pp.domed ? 'd' : ''}`,
     ),

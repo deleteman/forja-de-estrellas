@@ -64,6 +64,8 @@ describe('Sembrar vida donde no puede vivir', () => {
     const ok = { type: true, temperate: true, water: true, missing: [], clean: true };
     expect(unfitText({ ...ok, type: false })).toBe('este tipo de planeta no admite vida');
     expect(unfitText({ ...ok, temperate: false })).toBe('está fuera de la zona templada');
-    expect(unfitText({ ...ok, water: false, missing: [7] })).toBe('le falta agua · falta nitrógeno');
+    expect(unfitText({ ...ok, water: false, missing: [7] })).toBe(
+      'le falta agua · falta nitrógeno',
+    );
   });
 });

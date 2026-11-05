@@ -6,13 +6,23 @@
 // - Electrónica: detecta a las vecinas de su mismo sistema; se alían (`alliance`) o pelean.
 // La perdedora de una guerra pierde ese sistema (sus planetas pasan a la ganadora) o desaparece si
 // no le queda ninguno. Todo el azar sale del generador del mundo. Nada aquí dibuja.
-import { allianceChance, hasAbility, personalityOf, resolveWar } from '../rules/civs';
+import { allianceChance, civBias, hasAbility, resolveWar } from '../rules/civs';
+import { scorching } from '../rules/exodus';
+import { raceOf, raceTolerates } from '../rules/races';
 import type { Rules } from '../rules/config';
-import { isAliveStar, type Body } from './bodies';
+import { displayName, isAliveStar, type Body } from './bodies';
 import { civPlanets, killCiv, leavePlanet, planetCivIds, type Civ } from './civ';
 import { endLife } from './lifeState';
-import { inFallout, planetClimate, rememberPlanet, type Planet } from './planets';
+import {
+  findPlanet,
+  inFallout,
+  planetClimate,
+  planetName,
+  rememberPlanet,
+  type Planet,
+} from './planets';
 import { nextRandom } from './rng';
+import { meetPlanetmates, rollSettle, settle, settleTarget, sharePlanet } from './sharedPlanets';
 import { emit, findBody, type World } from './state';
 
 /** Planetas de la civilización alrededor de una estrella. */
@@ -53,6 +63,9 @@ export function colonize(world: World, civ: Civ, p: Planet, host: Body, kind: st
     planetId: p.id,
     name: civ.name,
     systems: civ.systems.length,
+    star: displayName(host),
+    planet: planetName(p),
+    how: 'colony',
     x: host.x,
     y: host.y,
   });
@@ -88,7 +101,9 @@ export function loseSystem(
 
 /**
  * Guerra por un sistema. Gana la favorita (etapa, luego sistemas) salvo sorpresa. Si gana la
- * atacante, se queda el sistema; si pierde y era una guerra entre vecinas, lo pierde ella.
+ * atacante, se queda el sistema; si pierde y era una guerra entre vecinas, lo pierde ella. Con
+ * `planetId` es una guerra por ese planeta (las dos viven en él): la perdedora solo lo pierde a
+ * él y, si era el último que tenía, desaparece.
  */
 export function war(
   world: World,
@@ -97,6 +112,7 @@ export function war(
   defender: Civ,
   starId: number,
   kind: 'interstellar' | 'neighbors',
+  planetId?: number,
 ): Civ {
   const a = { stage: attacker.stage, systems: attacker.systems.length };
   const b = { stage: defender.stage, systems: defender.systems.length };
@@ -104,6 +120,7 @@ export function war(
   const [winner, loser] = won === 'a' ? [attacker, defender] : [defender, attacker];
   const host = findBody(world, starId);
   const loserHadSystem = loser.systems.includes(starId);
+  const planet = planetId === undefined ? undefined : findPlanet(world, planetId);
   emit(world, {
     type: 'war',
     kind,
@@ -113,10 +130,21 @@ export function war(
     loserId: loser.id,
     starId,
     names: [attacker.name, defender.name],
+    winner: winner.name,
+    loser: loser.name,
+    star: host ? displayName(host) : undefined,
+    ...(planet ? { planetId: planet.id, planet: planetName(planet), onPlanet: true } : {}),
     x: host?.x,
     y: host?.y,
   });
-  if (loserHadSystem) loseSystem(world, rules, loser, starId, 'war', winner);
+  if (planet) {
+    leavePlanet(world, planet, loser.id, winner);
+    if (world.civs.includes(loser) && civPlanets(world, loser).length === 0) {
+      killCiv(world, rules, loser, 'war');
+    }
+  } else if (loserHadSystem) {
+    loseSystem(world, rules, loser, starId, 'war', winner);
+  }
   winner.stableYears = 0;
   return winner;
 }
@@ -129,11 +157,13 @@ function meetNeighbors(world: World, rules: Rules, civ: Civ): void {
     if (other === civ || civ.met.includes(other.id) || !world.civs.includes(civ)) continue;
     const shared = civPlanets(world, other).find((p) => mine.has(p.hostId))?.hostId;
     if (shared === undefined) continue;
+    // Las que comparten planeta lo resuelven en él (sharedPlanets.ts).
+    if (sharePlanet(world, civ, other)) continue;
     civ.met.push(other.id);
     other.met.push(civ.id);
     const chance = allianceChance(
-      personalityOf(civ.personality, rules),
-      personalityOf(other.personality, rules),
+      civBias(civ.personality, civ.race, rules),
+      civBias(other.personality, other.race, rules),
       rules,
     );
     if (nextRandom(world.rng) < chance) {
@@ -145,6 +175,7 @@ function meetNeighbors(world: World, rules: Rules, civ: Civ): void {
         ids: [civ.id, other.id],
         names: [civ.name, other.name],
         starId: shared,
+        star: host ? displayName(host) : undefined,
         x: host?.x,
         y: host?.y,
       });
@@ -159,15 +190,20 @@ function updateColonies(world: World, rules: Rules, civ: Civ, years: number): vo
   if (!hasAbility(civ.stage, 'colonize', rules)) return;
   const e = rules.life.expansion;
   civ.colonyYears += years;
-  const pace = personalityOf(civ.personality, rules).expansionPace;
+  const pace = civBias(civ.personality, civ.race, rules).expansionPace;
   if (civ.colonyYears < e.colonyEveryMy * 1e6 * pace) return;
   civ.colonyYears = 0;
   for (const starId of civ.systems) {
     const host = findBody(world, starId);
     if (!host || !isAliveStar(host)) continue;
-    const target = world.planets
-      .filter((p) => p.hostId === starId && colonizable(world, p, rules))
-      .sort((a, b) => a.distance - b.distance)[0];
+    const target = preferClimate(
+      civ,
+      host,
+      rules,
+      world.planets
+        .filter((p) => p.hostId === starId && colonizable(world, p, rules))
+        .sort((a, b) => a.distance - b.distance),
+    )[0];
     if (target) {
       colonize(world, civ, target, host, 'planet');
       return;
@@ -185,9 +221,16 @@ function reachTo(world: World, civ: Civ, star: Body): number {
   return best;
 }
 
-/** ¿Se puede poner una colonia en este planeta? Vacío, de un tipo de colonyTypes y sin radiación. */
-function colonizable(world: World, p: Planet, rules: Rules): boolean {
-  return !p.life && rules.life.expansion.colonyTypes.includes(p.type) && !inFallout(world, p);
+/**
+ * ¿Se puede poner una colonia en este planeta? Vacío, de un tipo de colonyTypes, sin radiación y
+ * sin abrasar (por encima de life.exodus.domeMaxK ni las cúpulas aguantan: moriría enseguida).
+ */
+export function colonizable(world: World, p: Planet, rules: Rules): boolean {
+  if (p.life || !rules.life.expansion.colonyTypes.includes(p.type) || inFallout(world, p)) {
+    return false;
+  }
+  const host = findBody(world, p.hostId);
+  return !host || !scorching(planetClimate(p, host, rules).tempK, rules);
 }
 
 /**
@@ -195,11 +238,16 @@ function colonizable(world: World, p: Planet, rules: Rules): boolean {
  * (antes uno habitable, luego el más cercano a la estrella; las colonias viven en cúpulas) o, si
  * no hay, uno con vida propia que se queda sin tocar. null si no tiene nada de eso.
  */
-export function claimTarget(world: World, star: Body, rules: Rules): Planet | null {
+export function claimTarget(world: World, star: Body, rules: Rules, civ?: Civ): Planet | null {
   const planets = world.planets
     .filter((p) => p.hostId === star.id)
     .sort((a, b) => a.distance - b.distance);
-  const empty = planets.filter((p) => colonizable(world, p, rules));
+  const empty = preferClimate(
+    civ,
+    star,
+    rules,
+    planets.filter((p) => colonizable(world, p, rules)),
+  );
   return (
     empty.find((p) => isHabitable(world, p, star, rules)) ??
     empty[0] ??
@@ -208,12 +256,28 @@ export function claimTarget(world: World, star: Body, rules: Rules): Planet | nu
   );
 }
 
+/**
+ * Los planetas en el clima de su raza (data/races.json) primero; el resto, en el mismo orden.
+ * Sin civilización, la lista tal cual.
+ */
+export function preferClimate(
+  civ: Civ | undefined,
+  host: Body,
+  rules: Rules,
+  planets: Planet[],
+): Planet[] {
+  if (!civ) return planets;
+  const race = raceOf(civ.race);
+  const fits = (p: Planet) => raceTolerates(race, planetClimate(p, host, rules).tempK);
+  return [...planets.filter(fits), ...planets.filter((p) => !fits(p))];
+}
+
 /** Interestelar: el sistema más cercano a su alcance con algo que reclamar, cada claimEveryMy. */
 function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void {
   if (!hasAbility(civ.stage, 'claim', rules)) return;
   const e = rules.life.expansion;
   civ.claimYears += years;
-  const pace = personalityOf(civ.personality, rules).expansionPace;
+  const pace = civBias(civ.personality, civ.race, rules).expansionPace;
   if (civ.claimYears < e.claimEveryMy * 1e6 * pace) return;
   civ.claimYears = 0;
   let best: { star: Body; planet: Planet; d: number } | null = null;
@@ -223,13 +287,16 @@ function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void
     if (owner && civ.allies.includes(owner.id)) continue;
     const d = reachTo(world, civ, star);
     if (d > e.reachCells || (best && d >= best.d)) continue;
-    const planet = claimTarget(world, star, rules);
+    const planet = claimTarget(world, star, rules, civ);
     if (planet) best = { star, planet, d };
   }
   if (!best) return;
   const owner = ownerOf(world, best.star.id);
   if (owner) {
-    war(world, rules, civ, owner, best.star.id, 'interstellar');
+    // A veces, en vez de pelear por el sistema, se asienta junto a la dueña en su planeta.
+    const home = settleTarget(world, owner, best.star.id);
+    if (home && rollSettle(world, rules, civ, best.star.id)) settle(world, civ, home, best.star);
+    else war(world, rules, civ, owner, best.star.id, 'interstellar');
     return;
   }
   if (best.planet.life) {
@@ -243,6 +310,8 @@ function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void
       planetId: null,
       name: civ.name,
       systems: civ.systems.length,
+      star: displayName(best.star),
+      how: 'native',
       x: best.star.x,
       y: best.star.y,
     });
@@ -278,8 +347,9 @@ export function tidySystems(world: World, civ: Civ): void {
   });
 }
 
-/** Cada comprobación de la vida: vecinas, colonias y reclamaciones de cada civilización. */
+/** Cada comprobación de la vida: las de un mismo planeta, vecinas, colonias y reclamaciones. */
 export function updateExpansion(world: World, rules: Rules, years: number): void {
+  meetPlanetmates(world, rules);
   for (const civ of [...world.civs]) {
     if (!world.civs.includes(civ)) continue;
     tidySystems(world, civ);

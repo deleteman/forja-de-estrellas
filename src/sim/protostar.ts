@@ -3,6 +3,7 @@
 // Comprimir encima de una estrella ya existente la alimenta en vez de crear otra.
 import type { Rules } from '../rules/config';
 import { ignitionMass } from '../rules/stars';
+import { feedWhiteDwarf } from './accretion';
 import { displayName, type Body } from './bodies';
 import { formBirthSystem, splitProtostar } from './multiples';
 import { startDisk } from './planets';
@@ -14,6 +15,7 @@ import {
   type Composition,
 } from './gas';
 import { retype } from './star';
+import { absorbSeeds, markSeeds, mergeSeeds, seedsIn } from './seeds';
 import { addStar, emit, type World } from './state';
 
 export interface Protostar {
@@ -23,6 +25,8 @@ export interface Protostar {
   mass: number;
   /** Gas recogido (en densidad, 8 grupos). */
   composition: Composition;
+  /** Elementos sembrados a mano en el gas recogido. */
+  seeded?: number[];
 }
 
 export function createProtostar(x: number, y: number): Protostar {
@@ -43,6 +47,7 @@ export function gatherGas(
 ): number {
   proto.x = x;
   proto.y = y;
+  proto.seeded = mergeSeeds(proto.seeded, seedsIn(world, x, y, rules.gas.compressRadius));
   let taken = 0;
   forEachInCircle(world.gas, x, y, rules.gas.compressRadius, (i, weight) => {
     taken += takeFraction(world.gas, i, fraction * weight, proto.composition);
@@ -69,12 +74,15 @@ export function feedStar(
   y: number,
   fraction: number,
 ): number {
+  absorbSeeds(world, star, x, y, rules.gas.compressRadius);
   let taken = 0;
   forEachInCircle(world.gas, x, y, rules.gas.compressRadius, (i, weight) => {
     taken += takeFraction(world.gas, i, fraction * weight, star.composition);
   });
   const solar = taken * rules.gas.gasToSolar;
   star.mass += solar;
+  // Alimentarla deprisa la calienta y la engorda sin novas (así se llega a la Ia).
+  feedWhiteDwarf(star, solar, rules, false);
   retype(star, rules);
   return solar;
 }
@@ -115,6 +123,8 @@ export function releaseProtostar(world: World, rules: Rules, proto: Protostar): 
     addComposition(world.gas, cy * world.gas.cols + cx, proto.composition);
     proto.mass = 0;
     proto.composition = emptyComposition();
+    markSeeds(world, proto.seeded ?? [], cx + 0.5, cy + 0.5, 0.5);
+    proto.seeded = undefined;
     return null;
   }
   const star = addStar(
@@ -125,6 +135,7 @@ export function releaseProtostar(world: World, rules: Rules, proto: Protostar): 
   // A veces la nube se parte y nacen dos o más estrellas que giran juntas.
   const family = splitProtostar(world, rules, star);
   for (const s of family) {
+    if (proto.seeded?.length) s.seeded = [...proto.seeded];
     emit(world, {
       type: 'star_born',
       id: s.id,
@@ -141,5 +152,6 @@ export function releaseProtostar(world: World, rules: Rules, proto: Protostar): 
   for (const s of family) startDisk(world, rules, s);
   proto.mass = 0;
   proto.composition = emptyComposition();
+  proto.seeded = undefined;
   return star;
 }

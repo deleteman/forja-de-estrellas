@@ -2,6 +2,7 @@
 // una guerra, cuánto quita la Plaga y a qué alcanzan un rayo gamma o un fogonazo.
 import type { LifeRules, Personality, Rules } from './config';
 import { stageIndex } from './life';
+import { raceOf } from './races';
 
 export type Ability = keyof LifeRules['abilities'];
 
@@ -81,6 +82,25 @@ export function flareEffect(roll: number, rules: Rules): FlareEffect {
 export function personalityOf(id: string | undefined, rules: Rules): Personality {
   const list = rules.life.personalities;
   return list.find((p) => p.id === id) ?? list[0]!;
+}
+
+/**
+ * Los ritmos de una civilización: los de su personalidad inclinados por su raza (data/races.json).
+ * Los ritmos se multiplican y la alianza se suma.
+ */
+export function civBias(
+  personality: string | undefined,
+  race: string | undefined,
+  rules: Rules,
+): Personality {
+  const p = personalityOf(personality, rules);
+  const r = raceOf(race).bias;
+  return {
+    ...p,
+    alliance: p.alliance + r.alliance,
+    expansionPace: p.expansionPace * r.expansionPace,
+    labPace: p.labPace * r.labPace,
+  };
 }
 
 /** Probabilidad de aliarse entre dos civilizaciones, con lo que suman sus personalidades. */

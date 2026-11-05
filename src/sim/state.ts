@@ -33,6 +33,8 @@ export interface World {
   rng: RngState;
   /** Elementos que ya existen en este universo, por número atómico. */
   discovered: Record<number, Discovery>;
+  /** Elementos sembrados a mano que recuerda cada casilla de gas (sim/seeds.ts). */
+  seeds: Record<number, number[]>;
   /** Parejas que el poder Atraer está juntando. */
   attractions: Array<[number, number]>;
   /** Parejas caníbales ya anunciadas (para no repetir el evento). */
@@ -93,6 +95,7 @@ export function createWorld(rules: Rules, seed = 1): World {
     pending: [],
     rng: { seed },
     discovered: {},
+    seeds: {},
     attractions: [],
     cannibals: [],
     planets: [],

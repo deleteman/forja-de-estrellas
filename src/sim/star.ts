@@ -83,6 +83,7 @@ export function die(
     composition: star.composition,
     generation: star.generation,
     names: [displayName(star)],
+    seeded: star.seeded,
   });
   star.mass = core;
   // La explosión arrasa su propio sistema (el colapso directo y la nebulosa, no).
@@ -113,6 +114,7 @@ export function explodeIa(world: World, rules: Rules, star: Body, cause: string)
     composition: star.composition,
     generation: star.generation,
     names: [displayName(star)],
+    seeded: star.seeded,
   });
   emit(world, {
     type: 'supernova_ia',

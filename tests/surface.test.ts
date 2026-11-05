@@ -115,7 +115,8 @@ describe('el mar sigue a la barra de agua', () => {
   it('hundir casillas añade justo ese mar y el resto del mapa no se mueve', () => {
     const base = generateSurface(ocean, s);
     const land: number[] = [];
-    for (let k = 0; k < base.rel.length && land.length < 30; k++) if (base.rel[k]! >= 0) land.push(k);
+    for (let k = 0; k < base.rel.length && land.length < 30; k++)
+      if (base.rel[k]! >= 0) land.push(k);
     const edits = Object.fromEntries(land.map((k) => [k, SEA]));
     // Con la barra de agua recalculada desde el mapa editado, el mar de fuera queda igual.
     const sunk = generateSurface({ ...ocean, edits }, s);
@@ -125,7 +126,7 @@ describe('el mar sigue a la barra de agua', () => {
     for (const k of land) expect(after.rel[k]).toBeLessThan(0);
     let changed = 0;
     for (let k = 0; k < base.rel.length; k++) {
-      if (!(k in edits) && (base.rel[k]! < 0) !== (after.rel[k]! < 0)) changed++;
+      if (!(k in edits) && base.rel[k]! < 0 !== after.rel[k]! < 0) changed++;
     }
     expect(changed).toBe(0);
     // Sin recalcular la barra, el mar total se mantiene y baja por otro lado.
@@ -160,7 +161,8 @@ describe('biomas por temperatura y latitud', () => {
     const map = generateSurface({ ...ocean, type: 'lava', tempK: 600, water: 0.1 }, s);
     const ids = idsIn(map);
     expect(ids.has('lava')).toBe(true);
-    for (const id of ['forest', 'grass', 'sea', 'deep_sea', 'snow']) expect(ids.has(id)).toBe(false);
+    for (const id of ['forest', 'grass', 'sea', 'deep_sea', 'snow'])
+      expect(ids.has(id)).toBe(false);
   });
 
   it('un planeta templado tiene casquetes en los polos y no en el ecuador', () => {

@@ -174,18 +174,18 @@ describe('vista de superficie', () => {
     expect(fills).toContain('#0a0c1c');
   });
 
-  it('el botón de zoom alterna ×1 y ×2', () => {
+  it('el botón de zoom pasa por los zooms de rules.json y vuelve al primero', () => {
     const { world, p } = withPlanet();
     const view = new SurfaceView();
     view.enter(p);
-    const ui = new UiFrame();
-    view.draw(fakeCtx().ctx, ui, world, rules, 0, 0, { close: () => undefined });
-    ui.buttons.find((b) => b.id === 'surface:zoom')!.onPress();
-    expect(view.zoom).toBe(1);
-    const ui2 = new UiFrame();
-    view.draw(fakeCtx().ctx, ui2, world, rules, 0, 0, { close: () => undefined });
-    ui2.buttons.find((b) => b.id === 'surface:zoom')!.onPress();
-    expect(view.zoom).toBe(0);
+    const levels = rules.surface.zoomCells.length;
+    expect(levels).toBeGreaterThan(1);
+    for (let i = 1; i <= levels; i++) {
+      const ui = new UiFrame();
+      view.draw(fakeCtx().ctx, ui, world, rules, 0, 0, { close: () => undefined });
+      ui.buttons.find((b) => b.id === 'surface:zoom')!.onPress();
+      expect(view.zoom).toBe(i % levels);
+    }
   });
 
   it('si el planeta desaparece, la vista se cierra sola', () => {

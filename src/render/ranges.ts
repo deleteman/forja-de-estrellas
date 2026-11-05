@@ -2,6 +2,7 @@
 // sus números de rules.json y decir desde qué cuerpos se mide). Añadir un rango es añadir una
 // entrada. Las funciones de aquí son puras: calculan qué celdas caen dentro, no dibujan.
 import type { Rules } from '../rules/config';
+import { reachScale } from '../rules/physics';
 import { LIVING_PHASES, type Body } from '../sim/bodies';
 
 /** `fill`: celdas pintadas. `outline`: solo el borde de la zona (para ver si coincide con otra). */
@@ -14,10 +15,17 @@ export interface RangeDef {
   style: RangeStyle;
   /** Encendido al abrir la grilla. */
   on: boolean;
-  /** Celdas [desde, hasta]: dentro si desde < d ≤ hasta (desde 0 incluye el centro). */
-  cells(rules: Rules): [number, number];
+  /**
+   * Celdas [desde, hasta]: dentro si desde < d ≤ hasta (desde 0 incluye el centro). Con `body`,
+   * las de ese cuerpo (la gravedad crece con su masa); sin él, las de una estrella de 1 sol.
+   */
+  cells(rules: Rules, body?: Body): [number, number];
+  /** Crece con la masa del cuerpo (la leyenda lo dice). */
+  byMass?: boolean;
   /** Desde qué cuerpos se mide. */
   from(b: Body): boolean;
+  /** Se usa con un poder (Órbita): que la gravedad junte antes a las sueltas no lo estorba. */
+  byHand?: boolean;
 }
 
 const living = (b: Body) => LIVING_PHASES.includes(b.phase);
@@ -30,8 +38,9 @@ export const RANGES: readonly RangeDef[] = [
     color: '#ff4a4a',
     style: 'fill',
     on: true,
-    cells: (r) => [0, r.physics.gravityRange],
+    cells: (r, b) => [0, r.physics.gravityRange * reachScale(b?.mass ?? 1, r)],
     from: any,
+    byMass: true,
   },
   {
     id: 'gravity_fade',
@@ -39,8 +48,12 @@ export const RANGES: readonly RangeDef[] = [
     color: '#ff9a3a',
     style: 'fill',
     on: true,
-    cells: (r) => [r.physics.gravityRange, r.physics.gravityRange + r.physics.gravityFade],
+    cells: (r, b) => {
+      const s = reachScale(b?.mass ?? 1, r);
+      return [r.physics.gravityRange * s, (r.physics.gravityRange + r.physics.gravityFade) * s];
+    },
     from: any,
+    byMass: true,
   },
   {
     id: 'panspermia',
@@ -78,6 +91,17 @@ export const RANGES: readonly RangeDef[] = [
     cells: (r) => [0, r.multiples.captureCells],
     from: any,
   },
+  {
+    // Con Órbita, a esta distancia o menos queda en pareja cerrada: se pasan gas.
+    id: 'close_pair',
+    label: 'pareja cerrada (gas)',
+    color: '#ffb07a',
+    style: 'outline',
+    on: false,
+    cells: (r) => [0, r.multiples.tightCells],
+    from: any,
+    byHand: true,
+  },
 ];
 
 /** Distancia (celdas) desde la que dos estrellas sueltas ya no se atraen y se quedan quietas. */
@@ -88,18 +112,20 @@ export function stableDistance(rules: Rules): number {
 /**
  * ¿El rango cae dentro de la gravedad? Entonces no alcanza a ninguna estrella suelta que se
  * quede quieta: antes de llegar, las dos ya están cayendo una sobre otra. Solo para los que
- * empiezan en la estrella (los de gravedad no cuentan).
+ * empiezan en la estrella (los de gravedad y los que se usan con un poder no cuentan).
  */
 export function insideGravity(def: RangeDef, rules: Rules): boolean {
   const [lo, hi] = def.cells(rules);
-  return !def.id.startsWith('gravity') && lo === 0 && hi <= stableDistance(rules);
+  if (def.byHand || def.id.startsWith('gravity')) return false;
+  return lo === 0 && hi <= stableDistance(rules);
 }
 
 /** Etiqueta de la leyenda con sus celdas: «panspermia: 6» o «gravedad se apaga: 6 a 10». */
 export function rangeLabel(def: RangeDef, rules: Rules): string {
   const [lo, hi] = def.cells(rules);
   const n = (v: number) => String(v).replace('.', ',');
-  return lo > 0 ? `${def.label}: ${n(lo)} a ${n(hi)}` : `${def.label}: ${n(hi)}`;
+  const text = lo > 0 ? `${def.label}: ${n(lo)} a ${n(hi)}` : `${def.label}: ${n(hi)}`;
+  return def.byMass ? `${text} (más con masa)` : text;
 }
 
 /**
@@ -114,12 +140,14 @@ export function rangeMask(
   rows: number,
 ): Uint8Array {
   const mask = new Uint8Array(cols * rows);
-  const [lo, hi] = def.cells(rules);
   // Un rango con borde interior (la gravedad que se apaga) es el anillo que no cubre el de
-  // dentro de ninguna otra estrella: se pinta hasta `hi` y luego se quita hasta `lo`.
-  const paint = (radius: number, value: 0 | 1) => {
+  // dentro de ninguna otra estrella: se pinta hasta `hi` y luego se quita hasta `lo`. Cada cuerpo
+  // con sus celdas (la gravedad de un agujero negro llega más lejos).
+  const paint = (side: 0 | 1, value: 0 | 1) => {
     for (const b of bodies) {
       if (!def.from(b)) continue;
+      const radius = def.cells(rules, b)[side];
+      if (side === 0 && radius <= 0) continue;
       const x0 = Math.max(0, Math.floor(b.x - radius));
       const x1 = Math.min(cols - 1, Math.ceil(b.x + radius));
       const y0 = Math.max(0, Math.floor(b.y - radius));
@@ -131,7 +159,7 @@ export function rangeMask(
       }
     }
   };
-  paint(hi, 1);
-  if (lo > 0) paint(lo, 0);
+  paint(1, 1);
+  paint(0, 0);
   return mask;
 }

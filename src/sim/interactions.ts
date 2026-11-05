@@ -6,12 +6,19 @@ import { resolveCollision, tidalDisruption, tidalRange, type Resolution } from '
 import { eject } from './ejecta';
 import { leaveSystem } from './multiples';
 import { retype } from './star';
+import { mergeSeeds } from './seeds';
 import { sameSystem } from './starSystems';
 import { emit, findBody, removeBody, type World } from './state';
 
 /** Aplica el resultado de un choque al mundo. */
 export function applyResolution(world: World, rules: Rules, a: Body, b: Body, r: Resolution): void {
   announceSwallowedSystems(world, a, b, r);
+  // Lo sembrado que llevaban pasa a lo que queda del choque (estrella o gas).
+  const seeded = mergeSeeds(a.seeded, b.seeded);
+  if (seeded.length > 0) {
+    for (const s of r.survivors) s.seeded = mergeSeeds(s.seeded, seeded);
+    for (const e of r.ejecta) e.seeded = mergeSeeds(e.seeded, seeded);
+  }
   removeBody(world, a.id);
   removeBody(world, b.id);
   for (const s of r.survivors) world.bodies.push(s);

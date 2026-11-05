@@ -1,0 +1,72 @@
+// Lo que se dibuja en cada fotograma encima del mapa: cada cosa de SURFACE_ENTITIES en su capa
+// (bajo la noche lo que vive y se mueve; encima, las luces y las ciudades). Y qué hay bajo un
+// toque, preguntando a cada una en orden. Solo dibuja (y describe).
+import { SURFACE_ENTITIES } from './surface/registry';
+import type { DescribeEnv, DrawEnv, DrawLayer } from './surface/types';
+import type { SceneFrame, SurfaceScene } from './surfaceScene';
+
+export interface DetailOptions {
+  layer: DrawLayer;
+  /** La miniatura de la ficha no enseña lo que se mueve (no se distinguiría). */
+  creatures: boolean;
+  shimmerShare: number;
+}
+
+/** Lo que solo es adorno vivo: se salta en la miniatura. */
+const CREATURES = new Set(['ports', 'fish', 'herds', 'shimmer', 'volcano']);
+
+export function drawLifeDetails(
+  ctx: CanvasRenderingContext2D,
+  scene: SurfaceScene,
+  f: SceneFrame,
+  time: number,
+  isNight: (col: number) => boolean,
+  opts: DetailOptions,
+): void {
+  const { map } = scene;
+  if (map.banded) return;
+  const unit = Math.max(1, Math.round(Math.min(f.cw, f.ch) / 4));
+  const rowY = (k: number) => f.y + Math.floor(k / map.cols) * f.ch;
+  const mapW = map.cols * f.cw;
+  const viewH = f.y + map.rows * f.ch;
+  const env: DrawEnv = {
+    ctx,
+    scene,
+    frame: f,
+    time,
+    isNight,
+    unit,
+    shimmerShare: opts.shimmerShare,
+    at(k, dx, dy, color, size = unit) {
+      const y = Math.round(rowY(k) + f.ch / 2 + dy * f.ch - size / 2);
+      if (y + size < 0 || y > viewH) return;
+      ctx.fillStyle = color;
+      // Las columnas donde cae (varias si el mapa se repite a lo ancho), sin crear listas.
+      let x = ((((k % map.cols) - f.scroll) % map.cols) + map.cols) % map.cols;
+      for (x *= f.cw; x < f.width; x += mapW) {
+        ctx.fillRect(Math.round(f.x + x + f.cw / 2 + dx * f.cw - size / 2), y, size, size);
+      }
+    },
+  };
+  for (const e of SURFACE_ENTITIES) {
+    if (!e.draw || (e.layer ?? 'under') !== opts.layer) continue;
+    if (!opts.creatures && CREATURES.has(e.id)) continue;
+    e.draw(env);
+  }
+}
+
+/** Qué hay en (x, y) (casillas con decimales): lo primero de SURFACE_ENTITIES que lo diga. */
+export function describeAt(
+  scene: SurfaceScene,
+  x: number,
+  y: number,
+  time: number,
+  env: DescribeEnv,
+): string | null {
+  if (scene.map.banded) return null;
+  for (const e of SURFACE_ENTITIES) {
+    const text = e.describe?.(scene, x, y, time, env);
+    if (text) return text;
+  }
+  return null;
+}

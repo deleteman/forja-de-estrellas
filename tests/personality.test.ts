@@ -36,6 +36,8 @@ function civIn(world: World, s: Body, stage: string, personality: string): Civ {
   civ.stage = stageIndex(stage, rules);
   civ.stageYears = -1e12;
   civ.personality = personality;
+  // Raza neutra (humanoides): aquí solo se mide la personalidad.
+  civ.race = 'human';
   p.life!.stage = civ.stage;
   drainEvents(world);
   return civ;
@@ -102,8 +104,14 @@ describe('personalidades', () => {
   });
 
   it('el diario cuenta su personalidad al nacer', () => {
-    const e: SimEvent = { type: 'civ_born', year: 0, name: 'Kanos', personality: 'scientific' };
-    expect(journalText(e, rules)).toBe('Nace la civilización Kanos, científica');
+    const e: SimEvent = {
+      type: 'civ_born',
+      year: 0,
+      name: 'Kanos',
+      planet: 'Tera',
+      personality: 'scientific',
+    };
+    expect(journalText(e, rules)).toBe('Nace la civilización Kanos en Tera, científica');
   });
 
   it('una partida de la versión 6 carga con personalidad', () => {

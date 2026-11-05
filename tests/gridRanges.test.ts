@@ -70,7 +70,9 @@ describe('rangos del modo grilla', () => {
       `panspermia: ${rules.life.panspermia.reachCells}`,
     );
     const [lo, hi] = byId('gravity_fade').cells(rules);
-    expect(rangeLabel(byId('gravity_fade'), rules)).toBe(`gravedad se apaga: ${lo} a ${hi}`);
+    expect(rangeLabel(byId('gravity_fade'), rules)).toBe(
+      `gravedad se apaga: ${lo} a ${hi} (más con masa)`,
+    );
     expect(rangeLabel(byId('capture'), rules)).toContain('2,5');
   });
 });
@@ -164,3 +166,23 @@ function fakeCtx(): CanvasRenderingContext2D {
     set: (t, k, v) => ((t[k] = v), true),
   }) as unknown as CanvasRenderingContext2D;
 }
+
+describe('la gravedad de cada cuerpo, con su masa', () => {
+  it('la zona de un agujero negro es más grande que la de una estrella', () => {
+    const world = createWorld(rules, 1);
+    const sun = addStar(world, { mass: 1, x: 20, y: 30 }, rules);
+    const hole = addStar(world, { mass: 25, x: 60, y: 30, phase: 'black_hole' }, rules);
+    expect(byId('gravity').cells(rules, sun)).toEqual([0, rules.physics.gravityRange]);
+    const [, big] = byId('gravity').cells(rules, hole);
+    // √25 = 5, con el tope de reachByMass.maxScale.
+    expect(big).toBeCloseTo(
+      rules.physics.gravityRange * Math.min(5, rules.physics.reachByMass.maxScale),
+    );
+    expect(big).toBeGreaterThan(rules.physics.gravityRange);
+    const { cols, rows } = world.gas;
+    const mask = rangeMask(byId('gravity'), [hole], rules, cols, rows);
+    expect(mask[30 * cols + 60 + Math.floor(big) - 1]).toBe(1);
+    const small = rangeMask(byId('gravity'), [sun], rules, cols, rows);
+    expect(small[30 * cols + 20 + rules.physics.gravityRange + 2]).toBe(0);
+  });
+});

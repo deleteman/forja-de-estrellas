@@ -158,6 +158,19 @@ describe('Tribu en una casilla', () => {
     expect(placeLife(world, rules, p, map, 'tribe', k).outcome).toBe('has_life');
   });
 
+  it('la tribu nace con la personalidad elegida en la barra (sin ella, al azar)', () => {
+    for (const kind of rules.life.personalities) {
+      const { world, p, map } = complexPlanet();
+      const r = placeLife(world, rules, p, map, 'tribe', landTile(map), { personality: kind.id });
+      expect(r.outcome).toBe('ok');
+      expect(findCiv(world, p.life?.civId)?.personality).toBe(kind.id);
+    }
+    const { world, p, map } = complexPlanet();
+    placeLife(world, rules, p, map, 'tribe', landTile(map));
+    const ids = rules.life.personalities.map((k) => k.id);
+    expect(ids).toContain(findCiv(world, p.life?.civId)?.personality);
+  });
+
   it('no se salta los elementos: sin cobre ni hierro se queda en Tribus', () => {
     const { world, p, map } = complexPlanet();
     placeLife(world, rules, p, map, 'tribe', landTile(map));

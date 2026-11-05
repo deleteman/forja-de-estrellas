@@ -53,6 +53,27 @@ const flare: Catastrophe = {
     stage < stageIndex(rules.life.civFrom, rules) ? flareEffect(roll(), rules) : 'none',
 };
 
+/**
+ * Nova de una enana blanca: alcanza a sus planetas a radiusAU o menos (y a los que giran alrededor
+ * de la pareja). A la vida temprana le hace lo mismo que un fogonazo; a una civilización sin
+ * cúpulas la mata con civKillChance.
+ */
+const nova: Catastrophe = {
+  id: 'nova',
+  matches: (e) => e.type === 'nova',
+  reaches: (e, planet, host) => {
+    const own = host.id === e.id;
+    const pair =
+      planet.circumbinary === true && Math.hypot(host.x - num(e.x), host.y - num(e.y)) < 1;
+    return (own || pair) && planet.distance <= num(e.radiusAU);
+  },
+  outcome: (stage, civStage, rules, roll) => {
+    if (stage < stageIndex(rules.life.civFrom, rules)) return flareEffect(roll(), rules);
+    if (civStage !== null && hasAbility(civStage, 'surviveClimate', rules)) return 'survive';
+    return roll() < rules.remnants.nova.civKillChance ? 'kill' : 'survive';
+  },
+};
+
 /** Estallido de rayos gamma: esteriliza todo lo que cruza. */
 const gammaRayBurst: Catastrophe = {
   id: 'grb',
@@ -70,7 +91,13 @@ const planetImpact: Catastrophe = {
   outcome: () => 'kill',
 };
 
-export const CATASTROPHES: Catastrophe[] = [nearbySupernova, flare, gammaRayBurst, planetImpact];
+export const CATASTROPHES: Catastrophe[] = [
+  nearbySupernova,
+  flare,
+  nova,
+  gammaRayBurst,
+  planetImpact,
+];
 
 /** La catástrofe de ese evento, si es una. */
 export function catastropheFor(event: SimEvent, rules: Rules): Catastrophe | undefined {

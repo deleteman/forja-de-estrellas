@@ -3,9 +3,12 @@
 // estrella desaparece. Lo que pasa entre las estrellas de un sistema está en multipleInteractions.ts.
 import type { Rules } from '../rules/config';
 import {
+  bindReach,
   closeSeparation,
   coreSeparation,
+  mapRadiusCells,
   orbitAllowed,
+  orbitFits,
   outerSeparation,
   splitMasses,
   starCount,
@@ -75,7 +78,9 @@ export function formBirthSystem(world: World, rules: Rules, stars: Body[]): Star
   const seps = [coreSeparation(roll(world), rules)];
   for (let i = 2; i < stars.length; i++) {
     const inner = seps[seps.length - 1]!;
-    seps.push(outerSeparation(inner, inner * rules.multiples.hierarchyFactor * (1 + roll(world)), rules));
+    seps.push(
+      outerSeparation(inner, inner * rules.multiples.hierarchyFactor * (1 + roll(world)), rules),
+    );
   }
   const angles = stars.map(() => roll(world) * Math.PI * 2);
   return createSystem(world, rules, stars, seps, 'birth', angles);
@@ -139,7 +144,28 @@ export function createSystem(
   return sys;
 }
 
-/** Suma una estrella por fuera de un sistema (un nivel más). False si ya está lleno. */
+export type AddOutcome = 'grew' | 'full' | 'off_map';
+
+/**
+ * ¿Cabe en el mapa la órbita de una estrella nueva por fuera de `sys`, pedida a `wantedAU`? Tiene
+ * que ir a hierarchyFactor veces la de dentro como poco, así que puede quedar más lejos.
+ */
+export function outerOrbitFits(
+  world: World,
+  rules: Rules,
+  sys: StarSystem,
+  wantedAU: number,
+): boolean {
+  if (sys.members.length < 2) return true;
+  const sepAU = outerSeparation(outermostAU(sys), wantedAU, rules);
+  const radius = mapRadiusCells(sepAU, maxLevel(sys) + 1, rules);
+  return orbitFits(sys.x, sys.y, radius, world.gas.cols, world.gas.rows);
+}
+
+/**
+ * Suma una estrella por fuera de un sistema (un nivel más). `full` si ya está lleno y `off_map`
+ * si su órbita se saldría del mapa (allí no se vería: mejor no ligarla).
+ */
 export function addToSystem(
   world: World,
   rules: Rules,
@@ -147,12 +173,13 @@ export function addToSystem(
   body: Body,
   wantedAU: number,
   origin: string,
-): boolean {
-  if (sys.members.length >= rules.multiples.maxStars) return false;
+): AddOutcome {
+  if (sys.members.length >= rules.multiples.maxStars) return 'full';
   const core = coreOf(sys);
   if (core.length === 1 && sys.members.length === 1) {
     sys.members.push({ id: body.id, level: 0, sepAU: wantedAU, angle: core[0]!.angle });
   } else {
+    if (!outerOrbitFits(world, rules, sys, wantedAU)) return 'off_map';
     sys.members.push({
       id: body.id,
       level: maxLevel(sys) + 1,
@@ -173,7 +200,7 @@ export function addToSystem(
     y: sys.y,
   });
   refreshPlanets(world, rules, sys);
-  return true;
+  return 'grew';
 }
 
 /** Saca una estrella de su sistema (con velocidad propia). Si quedan menos de dos, se deshace. */
@@ -222,7 +249,12 @@ export function refreshPlanets(world: World, rules: Rules, sys: StarSystem): voi
         continue;
       }
       // La pequeña de una pareja cerrada: sus planetas lejanos pasan a girar alrededor de las dos.
-      if (primary && primaryLimits && primary.id !== body.id && orbitAllowed(p.distance, primaryLimits)) {
+      if (
+        primary &&
+        primaryLimits &&
+        primary.id !== body.id &&
+        orbitAllowed(p.distance, primaryLimits)
+      ) {
         p.hostId = primary.id;
         p.circumbinary = true;
         continue;
@@ -232,7 +264,7 @@ export function refreshPlanets(world: World, rules: Rules, sys: StarSystem): voi
   }
 }
 
-export type BindOutcome = 'formed' | 'grew' | 'full' | 'too_far' | 'same';
+export type BindOutcome = 'formed' | AddOutcome | 'too_far' | 'same';
 
 /**
  * Órbita: `body` pasa a girar con `center`. Muy cerca, en pareja cerrada; si `center` ya tiene
@@ -242,12 +274,15 @@ export function bindStars(world: World, rules: Rules, body: Body, center: Body):
   if (body.id === center.id || sameSystem(body, center)) return 'same';
   const m = rules.multiples;
   const d = Math.hypot(body.x - center.x, body.y - center.y);
-  if (d > m.bindCells) return 'too_far';
+  // Un centro pesado (un agujero negro) liga desde más lejos, como su gravedad.
+  if (d > bindReach(Math.max(body.mass, center.mass), rules)) return 'too_far';
   const target = systemOf(world, center);
   if (target && target.members.length >= m.maxStars) return 'full';
   const sepAU = d <= m.tightCells ? closeSeparation(roll(world), rules) : d * rules.map.cellAU;
+  // Si no cabe, se queda como estaba (también en su sistema de antes).
+  if (target && !outerOrbitFits(world, rules, target, sepAU)) return 'off_map';
   if (body.systemId !== undefined) leaveSystem(world, rules, body);
-  if (target) return addToSystem(world, rules, target, body, sepAU, 'player') ? 'grew' : 'full';
+  if (target) return addToSystem(world, rules, target, body, sepAU, 'player');
   const [a, b] = center.mass >= body.mass ? [center, body] : [body, center];
   createSystem(world, rules, [a, b], [sepAU], 'player');
   return 'formed';
@@ -270,7 +305,15 @@ export function captureStars(world: World, rules: Rules): void {
       const host = a.systemId !== undefined ? a : b.systemId !== undefined ? b : null;
       if (host) {
         const sys = systemOf(world, host)!;
-        addToSystem(world, rules, sys, host === a ? b : a, d * rules.map.cellAU, 'capture');
+        const added = addToSystem(
+          world,
+          rules,
+          sys,
+          host === a ? b : a,
+          d * rules.map.cellAU,
+          'capture',
+        );
+        if (added !== 'grew') continue;
       } else {
         const [big, small] = a.mass >= b.mass ? [a, b] : [b, a];
         createSystem(world, rules, [big, small], [d * rules.map.cellAU], 'capture');

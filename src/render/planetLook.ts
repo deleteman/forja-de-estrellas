@@ -41,23 +41,25 @@ export function drawPlanet(
     ctx.fillRect(cx - w, cy + y, w * 2 + 1, 1);
   }
   if (r < 2) return;
+  // Los detalles crecen con el planeta (con zoom): un «píxel» del dibujo mide k.
+  const k = Math.max(1, Math.floor(r / 4));
   switch (p.type) {
     case 'ocean':
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(cx - 1, cy - 1, 1, 1);
+      ctx.fillRect(cx - k, cy - k, k, k);
       break;
     case 'lava':
       ctx.fillStyle = Math.floor(timeSec * 3) % 2 ? '#ffd27a' : '#ffa040';
-      ctx.fillRect(cx, cy, 1, 1);
+      ctx.fillRect(cx, cy, k, k);
       break;
     case 'carbon':
       ctx.fillStyle = Math.floor(timeSec * 2) % 2 ? '#ffffff' : '#8a8aff';
-      ctx.fillRect(cx + 1, cy - 1, 1, 1);
+      ctx.fillRect(cx + k, cy - k, k, k);
       break;
     case 'gas_giant':
       ctx.fillStyle = '#b06a30';
-      ctx.fillRect(cx - r + 1, cy - 1, r * 2 - 1, 1);
-      ctx.fillRect(cx - r + 1, cy + 2, r * 2 - 1, 1);
+      ctx.fillRect(cx - r + k, cy - k, r * 2 - 2 * k + 1, k);
+      ctx.fillRect(cx - r + k, cy + 2 * k, r * 2 - 2 * k + 1, k);
       break;
   }
 }

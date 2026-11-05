@@ -1,5 +1,6 @@
 // Fase 5: pinceles de terreno. Lo pintado se guarda, cambia solo las casillas pintadas y tiene
 // efecto real en el planeta (barra de agua, tipo, roca y gases del volcán, civilización ahogada).
+import { SURFACE_DISASTERS } from '../src/sim/surfaceDisasters';
 import { describe, expect, it } from 'vitest';
 import { LIFE_PLACERS } from '../src/sim/placeLife';
 import { rules } from '../src/rules/config';
@@ -13,6 +14,7 @@ import {
   type SurfaceMap,
 } from '../src/rules/surface';
 import { isFertile } from '../src/rules/surfaceLife';
+import { tileLevel } from '../src/rules/surface';
 import { PAN_TOOL, SURFACE_BUTTONS } from '../src/input/surfaceTools';
 import { SurfaceView } from '../src/render/screens/surfaceView';
 import { UiFrame } from '../src/render/ui/widgets';
@@ -49,6 +51,24 @@ const seaSet = (map: SurfaceMap) => {
 };
 const landTiles = (map: SurfaceMap) => seaSet(map).flatMap((sea, k) => (sea ? [] : [k]));
 const seaTiles = (map: SurfaceMap) => seaSet(map).flatMap((sea, k) => (sea ? [k] : []));
+/** Casillas de un nivel del relieve. */
+const levelTiles = (map: SurfaceMap, level: string) =>
+  [...map.rel.keys()].filter((k) => tileLevel(map.rel[k]!, rules.surface) === level);
+
+/** Hunde las casillas hasta que todas son mar (una montaña necesita dos pasadas). */
+function sinkToSea(world: World, p: Planet, star: Body, tiles: number[]) {
+  let last = paintSurface(world, rules, p, 'sink', tiles);
+  let typeChanged = last.typeChanged;
+  for (let i = 0; i < 3; i++) {
+    const map = planetSurface(world, rules, p, star);
+    const left = tiles.filter((k) => map.rel[k]! >= 0);
+    if (left.length === 0) break;
+    last = paintSurface(world, rules, p, 'sink', left);
+    typeChanged ||= last.typeChanged;
+  }
+  // Si alguna pasada le cambió el tipo, cuenta.
+  return { ...last, typeChanged };
+}
 
 describe('pinceles: reglas puras', () => {
   it('el pincel es un disco que da la vuelta a lo ancho y no pasa de los polos', () => {
@@ -80,13 +100,16 @@ describe('pinceles: reglas puras', () => {
   });
 
   it('cada pincel de la barra tiene su efecto, y cada efecto su botón', () => {
-    const ids = SURFACE_BUTTONS.filter((b) => !b.life)
+    const ids = SURFACE_BUTTONS.filter((b) => !b.life && !b.disaster)
       .map((b) => b.id)
       .filter((id) => id !== PAN_TOOL);
     expect(ids.sort()).toEqual(Object.keys(SURFACE_TOOLS).sort());
     // Los de vida, con los de sim/placeLife.ts.
     const life = SURFACE_BUTTONS.filter((b) => b.life).map((b) => b.id);
     expect(life.sort()).toEqual(Object.keys(LIFE_PLACERS).sort());
+    // Y los desastres, con los de sim/surfaceDisasters.ts.
+    const disasters = SURFACE_BUTTONS.filter((b) => b.disaster).map((b) => b.id);
+    expect(disasters.sort()).toEqual(Object.keys(SURFACE_DISASTERS).sort());
   });
 });
 
@@ -95,7 +118,7 @@ describe('pinceles: efecto en el planeta', () => {
     const { world, star, p } = setup();
     const before = planetSurface(world, rules, p, star);
     const water = p.bars.water;
-    const land = landTiles(before).slice(0, 40);
+    const land = levelTiles(before, 'plain').slice(0, 40);
     const r = paintSurface(world, rules, p, 'sink', land);
     expect(r.tiles).toBe(40);
     const after = planetSurface(world, rules, p, star);
@@ -112,14 +135,16 @@ describe('pinceles: efecto en el planeta', () => {
     const { world, star, p } = setup();
     const before = planetSurface(world, rules, p, star);
     const water = p.bars.water;
-    const sea = seaTiles(before).slice(0, 25);
+    const sea = levelTiles(before, 'coast').slice(0, 25);
     paintSurface(world, rules, p, 'raise', sea);
     const after = planetSurface(world, rules, p, star);
     expect(after.seaCount).toBe(before.seaCount - 25);
     for (const k of sea) expect(after.rel[k]!).toBeGreaterThanOrEqual(0);
     expect(p.bars.water).toBeLessThan(water);
-    // Subir donde ya hay tierra no hace nada.
-    expect(paintSurface(world, rules, p, 'raise', landTiles(after).slice(0, 5)).tiles).toBe(0);
+    // Subir la montaña no hace nada: ya está arriba del todo.
+    const peaks = levelTiles(after, 'mountain').slice(0, 5);
+    expect(peaks.length).toBeGreaterThan(0);
+    expect(paintSurface(world, rules, p, 'raise', peaks).tiles).toBe(0);
   });
 
   it('hundir la tierra de un rocoso lo vuelve oceánico; subirla lo devuelve', () => {
@@ -130,7 +155,7 @@ describe('pinceles: efecto en el planeta', () => {
     p.type = 'rocky';
     expect(p.bars.water).toBeLessThan(rules.planets.oceanWater);
     const map = planetSurface(world, rules, p, host);
-    const r = paintSurface(world, rules, p, 'sink', landTiles(map).slice(0, map.rel.length / 2));
+    const r = sinkToSea(world, p, host, landTiles(map).slice(0, map.rel.length / 2));
     expect(p.bars.water).toBeGreaterThanOrEqual(rules.planets.oceanWater);
     expect(p.type).toBe('ocean');
     expect(r.typeChanged).toBe(true);
@@ -199,10 +224,10 @@ describe('pinceles: efecto en el planeta', () => {
     drainEvents(world);
     const map = planetSurface(world, rules, p, star);
     const land = landTiles(map);
-    const r1 = paintSurface(world, rules, p, 'sink', land.slice(1));
+    const r1 = sinkToSea(world, p, star, land.slice(1));
     expect(r1.flooded).toBe(false);
     expect(p.life).not.toBeNull();
-    const r2 = paintSurface(world, rules, p, 'sink', land.slice(0, 1));
+    const r2 = sinkToSea(world, p, star, land.slice(0, 1));
     expect(r2.flooded).toBe(true);
     expect(p.life).toBeNull();
     expect(drainEvents(world).find((e) => e.type === 'life_ended')).toMatchObject({
@@ -298,12 +323,14 @@ describe('pinceles: en la vista de superficie', () => {
     const painted: Array<[string, number[]]> = [];
     let ui = drawView(view, world, painted);
     ui.draggables.find((d) => d.id === 'surface:map')!.onTap!(100, 120);
-    expect(painted[0]![1]).toHaveLength(1);
+    // Cuántas casillas toca un pincel de radio r en mitad del mapa.
+    const side = (r: number) => brushTiles(s.cols * 40 + 50, r, s.cols, s.rows).length;
+    expect(painted[0]![1]).toHaveLength(side(s.brushRadii[0]!));
     ui.buttons.find((b) => b.id === 'surface:tool:forest')!.onPress();
     expect(view.brush).toBe(1);
     ui = drawView(view, world, painted);
     ui.draggables.find((d) => d.id === 'surface:map')!.onTap!(100, 120);
-    expect(painted[1]![1]).toHaveLength(9);
+    expect(painted[1]![1]).toHaveLength(side(s.brushRadii[1]!));
     for (let i = 0; i < s.brushRadii.length; i++) {
       drawView(view, world, painted)
         .buttons.find((b) => b.id === 'surface:tool:forest')!

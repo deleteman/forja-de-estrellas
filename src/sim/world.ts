@@ -1,6 +1,7 @@
 // El paso de simulación y operaciones de alto nivel sobre el mundo. Nada de aquí dibuja ni
 // toca el DOM. El estado y sus operaciones básicas están en state.ts.
 import type { Rules } from '../rules/config';
+import { updateAccretion } from './accretion';
 import { diffuse, totalGas } from './gas';
 import { applyGravity, driftGas, moveBodies } from './gravity';
 import { applyAttractions, handleCannibals, handleCollisions } from './interactions';
@@ -69,6 +70,7 @@ export function step(
   updateMultiples(world, rules, years);
 
   driftGas(world.gas, world.bodies, rules);
+  updateAccretion(world, rules);
   diffuse(world.gas, rules.gas.diffusion);
 
   updateDisks(world, rules, seconds);

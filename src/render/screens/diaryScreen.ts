@@ -11,13 +11,10 @@ import { drawText } from '../font';
 import { formatYear } from '../format';
 import { VIEW_H, VIEW_W } from '../screen';
 import { MIN_BUTTON, THEME, drawButton, drawScreen, fitLabel, type UiFrame } from '../ui/widgets';
-import {
-  namedRows,
-  namedStatus,
-  namedTarget,
-  type NamedRow,
-  type NamedTarget,
-} from './namedList';
+import { namedRows, namedStatus, namedTarget, type NamedRow, type NamedTarget } from './namedList';
+import { diaryTarget } from './diaryTarget';
+import { findCiv } from '../../sim/civ';
+import { drawPortrait } from '../portrait/portrait';
 
 const TOP = 38;
 const ROW_H = 16;
@@ -30,7 +27,7 @@ export function diaryTabWidth(tabs: number): number {
   return Math.min(56, Math.floor((VIEW_W - MIN_BUTTON - 6) / Math.max(1, tabs)) - 1);
 }
 
-/** Lo que el diario necesita para la pestaña de nombres. */
+/** Lo que el diario necesita para escribir las entradas, la pestaña de nombres y navegar. */
 export interface NamedContext {
   index: NamedIndex;
   world: World;
@@ -63,14 +60,13 @@ export class DiaryScreen {
     chronicle: Chronicle,
     rules: Rules,
     onClose: () => void,
-    onGo: (x: number, y: number) => void,
-    named?: NamedContext,
+    named: NamedContext,
   ): void {
     drawScreen(ctx, ui, VIEW_W, VIEW_H);
     const tabs: Array<{ id: string | null; label: string }> = [
       { id: null, label: 'Todo' },
       ...JOURNAL.categories,
-      ...(named ? [{ id: NAMED_TAB, label: 'Nombres' }] : []),
+      { id: NAMED_TAB, label: 'Nombres' },
     ];
     const tabW = diaryTabWidth(tabs.length);
     tabs.forEach((t, i) => {
@@ -89,7 +85,7 @@ export class DiaryScreen {
     drawButton(ctx, close, { icon: 'close' });
     ui.button({ ...close, id: 'diary:close', onPress: onClose });
 
-    const showNamed = named !== undefined && this.filter === NAMED_TAB;
+    const showNamed = this.filter === NAMED_TAB;
     const entries = showNamed ? [] : chronicle.entries(this.filter);
     const rows = showNamed ? namedRows(named.index.entries()) : [];
     const count = showNamed ? rows.length : entries.length;
@@ -135,7 +131,7 @@ export class DiaryScreen {
     }
     entries.slice(this.page * perPage, (this.page + 1) * perPage).forEach((e, i) => {
       const y = TOP + i * ROW_H;
-      this.drawRow(ctx, ui, e, rules, y, listW, i, onGo);
+      this.drawRow(ctx, ui, e, rules, y, listW, i, named);
     });
   }
 
@@ -160,7 +156,17 @@ export class DiaryScreen {
     }
     const alive = e.gone === null;
     const nameW = Math.min(110, Math.floor(listW * 0.4));
-    drawText(ctx, fitLabel([e.name], nameW - 6), 14, y + 5, alive ? THEME.text : THEME.dim);
+    // Las civilizaciones que siguen vivas llevan su retrato pequeño delante del nombre.
+    const civ = e.kind === 'civ' && alive ? findCiv(named.world, e.id) : undefined;
+    if (civ) drawPortrait(ctx, civ, 5, y, true);
+    const nx = civ ? 24 : 14;
+    drawText(
+      ctx,
+      fitLabel([e.name], nameW - 6 - (nx - 14)),
+      nx,
+      y + 5,
+      alive ? THEME.text : THEME.dim,
+    );
     const status = alive
       ? namedStatus(named.world, rules, e)
       : `desapareció: ${shortYear(e.gone!)}`;
@@ -192,18 +198,18 @@ export class DiaryScreen {
     y: number,
     listW: number,
     i: number,
-    onGo: (x: number, y: number) => void,
+    nav: NamedContext,
   ): void {
     if (i % 2 === 0) {
       ctx.fillStyle = '#0e1128';
       ctx.fillRect(4, y, listW, ROW_H - 1);
     }
     const textX = 8 + YEAR_W;
-    const located = typeof e.x === 'number' && typeof e.y === 'number';
+    const target = diaryTarget(nav.world, e);
     drawText(ctx, fitLabel([shortYear(e.year)], YEAR_W - 4), 8, y + 5, THEME.dim);
-    const text = fitLabel([journalText(e, rules)], listW - YEAR_W - (located ? 12 : 4));
+    const text = fitLabel([journalText(e, rules, nav.world)], listW - YEAR_W - (target ? 12 : 4));
     drawText(ctx, text, textX, y + 5, THEME.text);
-    if (!located) return;
+    if (!target) return;
     drawText(ctx, '>', listW, y + 5, THEME.gold, 1, 'right');
     ui.button({
       x: 4,
@@ -211,7 +217,7 @@ export class DiaryScreen {
       w: listW,
       h: ROW_H - 1,
       id: `diary:row:${i}`,
-      onPress: () => onGo(Number(e.x), Number(e.y)),
+      onPress: () => nav.onTarget(target),
     });
   }
 }

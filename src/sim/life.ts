@@ -5,6 +5,8 @@
 import type { Rules } from '../rules/config';
 import { flareChance, hasAbility } from '../rules/civs';
 import { hashSeed, seededRandom } from '../rules/names';
+import { scorching } from '../rules/exodus';
+import { raceOf, raceTolerates } from '../rules/races';
 import {
   checkAdvance,
   flareActivity,
@@ -20,11 +22,14 @@ import { displayName, isAliveStar, type Body } from './bodies';
 import { catastropheFor } from './catastrophes';
 import { civPlanets, createCiv, findCiv, killCiv, updateCivs } from './civ';
 import type { SimEvent } from './events';
+import { updateExodus } from './exodus';
 import { updateExpansion } from './expansion';
 import { endLife, lifeFacts, startLife } from './lifeState';
 import { cometCarries, spreadLife } from './panspermia';
-import { inFallout, planetName, rememberPlanet, type Planet } from './planets';
+import { inFallout, planetClimate, planetName, rememberPlanet, type Planet } from './planets';
+import { samplePopulations } from './population';
 import { nextRandom } from './rng';
+import { bornTogether } from './sharedPlanets';
 import { emit, findBody, type World } from './state';
 
 export {
@@ -44,7 +49,7 @@ function advanceEarlyLife(world: World, rules: Rules, p: Planet, host: Body, yea
   if (!adv.ok) return;
   const next = life.stage + 1;
   if (next === stageIndex(rules.life.civFrom, rules)) {
-    createCiv(world, rules, p, host);
+    if (createCiv(world, rules, p, host)) bornTogether(world, rules, p, host);
     return;
   }
   life.stage = next;
@@ -101,11 +106,17 @@ function checkPlanet(world: World, rules: Rules, p: Planet, years: number): void
     endLife(world, rules, p, 'star_died');
     return;
   }
-  // Una civilización que ya coloniza vive en cúpulas: el clima no la mata (sí la estrella).
+  // Una civilización que ya coloniza vive en cúpulas: el clima no la mata (sí la estrella), salvo
+  // que el planeta abrase (life.exodus.domeMaxK: una gigante roja demasiado cerca).
   const civ = findCiv(world, p.life.civId);
-  const domed = !!civ && hasAbility(civ.stage, 'surviveClimate', rules);
-  if (!domed && !lifeConditions(facts, rules).habitable) {
-    endLife(world, rules, p, 'climate');
+  const { tempK } = planetClimate(p, host, rules);
+  const canDome = !!civ && hasAbility(civ.stage, 'surviveClimate', rules);
+  const domed = canDome && !scorching(tempK, rules);
+  // Una raza en su clima (data/races.json) aguanta aunque el planeta deje de ser templado.
+  const atHome = !!civ && raceTolerates(raceOf(civ.race), tempK);
+  const felt = atHome ? { ...facts, temperate: true } : facts;
+  if (!domed && !lifeConditions(felt, rules).habitable) {
+    endLife(world, rules, p, canDome ? 'scorched' : 'climate');
     return;
   }
   if (p.life?.civId === null && rules.laws.lifeEase > 0 && !radioactive) {
@@ -167,10 +178,13 @@ function planetLost(world: World, rules: Rules, e: SimEvent, cause: string): voi
 /** Una catástrofe alcanza a un planeta: reinicia su estabilidad y quizá acaba con su vida. */
 function strike(world: World, rules: Rules, e: SimEvent, p: Planet, cause: string): void {
   p.lastCatastrophe = e.year;
+  const kind = catastropheFor(e, rules)!;
+  // Una supernova o un rayo gamma dejan la superficie marrón y sin plantas un tiempo.
+  const d = rules.surface.disasters;
+  if (d.scorchKinds.includes(kind.id)) p.scorchedUntil = world.year + d.scorchMy * 1e6;
   if (!p.life) return;
   const civ = findCiv(world, p.life.civId);
   if (civ) civ.stableYears = 0;
-  const kind = catastropheFor(e, rules)!;
   const outcome = kind.outcome(p.life.stage, civ?.stage ?? null, rules, () =>
     nextRandom(world.rng),
   );
@@ -239,7 +253,7 @@ function mutate(
     y: host.y,
   });
   if (dir > 0 && next === stageIndex(rules.life.civFrom, rules)) {
-    createCiv(world, rules, p, host);
+    if (createCiv(world, rules, p, host)) bornTogether(world, rules, p, host);
     return true;
   }
   life.stage = next;
@@ -286,11 +300,13 @@ export function updateLife(world: World, rules: Rules, years: number): void {
   if (world.lifeClock < rules.life.checkYears) return;
   const dt = world.lifeClock;
   world.lifeClock = 0;
+  updateExodus(world, rules);
   for (const p of [...world.planets]) checkPlanet(world, rules, p, dt);
   rollFlares(world, rules, dt);
   spreadLife(world, rules, dt);
   updateCivs(world, rules, dt);
   updateExpansion(world, rules, dt);
   applyCatastrophes(world, rules);
+  samplePopulations(world, rules);
   world.lifeCheckedYear = world.year;
 }

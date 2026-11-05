@@ -14,7 +14,8 @@ export function applyGravity(bodies: Body[], rules: Rules): void {
       if (a.systemId !== undefined && a.systemId === b.systemId) continue;
       const dx = b.x - a.x;
       const dy = b.y - a.y;
-      const inv = gravityFactor(dx, dy, rules);
+      // El alcance lo pone el más pesado: un agujero negro atrae desde más lejos.
+      const inv = gravityFactor(dx, dy, rules, Math.max(a.mass, b.mass));
       if (inv === 0) continue;
       // a = G·m / r², en la dirección del otro cuerpo.
       a.vx += dx * inv * b.mass;
@@ -62,7 +63,7 @@ const field = { fx: new Float32Array(0), fy: new Float32Array(0), touched: [] as
  * cada celda y la celda pasa una fracción de su gas a la vecina en esa dirección (conserva masa).
  */
 export function driftGas(gas: GasGrid, bodies: Body[], rules: Rules): void {
-  const { drift, driftRadius } = rules.gas;
+  const { drift, driftRadius, hazeDensity } = rules.gas;
   if (drift <= 0 || bodies.length === 0) return;
   const { cols, rows, density } = gas;
   const n = cols * rows;
@@ -84,7 +85,8 @@ export function driftGas(gas: GasGrid, bodies: Body[], rules: Rules): void {
       const dy = b.y - (cy + 0.5);
       for (let cx = x0; cx <= x1; cx++) {
         const i = cy * cols + cx;
-        if (density[i]! <= 0) continue;
+        // El velo casi invisible no cae: si no, se juntaría junto a las estrellas y lo tragarían.
+        if (density[i]! <= hazeDensity) continue;
         const dx = b.x - (cx + 0.5);
         const d2 = dx * dx + dy * dy;
         if (d2 < 1 || d2 > r2max) continue;

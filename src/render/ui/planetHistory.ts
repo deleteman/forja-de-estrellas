@@ -38,11 +38,15 @@ const CAUSE_TEXT: Record<string, string> = {
   star_died: 'murió su estrella',
   supernova: 'una supernova',
   flare: 'un fogonazo de su estrella',
+  nova: 'una nova de su estrella',
+  scorched: 'la gigante roja lo abrasó',
+  exodus: 'se fueron todos huyendo del calor',
   grb: 'un estallido de rayos gamma',
   impact: 'un choque',
   hostile: 'no pudo vivir aquí',
   curse: 'una maldición',
   collapse: 'colapso',
+  meteor: 'un meteorito',
   no_planets: 'se quedó sin planetas',
 };
 
@@ -75,8 +79,22 @@ export function isCatastrophe(h: PlanetHistory): boolean {
     (h.kind === 'civ_stage' && h.from === 'down') ||
     (h.kind === 'mutation' && h.from === 'down') ||
     h.kind === 'nuclear' ||
+    h.kind === 'meteor' ||
+    h.kind === 'blight' ||
     (h.kind === 'impact' && h.value !== 'moon' && h.value !== 'rings')
   );
+}
+
+/** «1 ciudad», «3 ciudades». */
+function citiesText(n: number): string {
+  return n === 1 ? '1 ciudad' : `${n} ciudades`;
+}
+
+/** Lo que dejó un meteorito: ciudades arrasadas y, a veces, el fin de la vida compleja. */
+function meteorText(h: PlanetHistory): string {
+  const cities = Number(h.value) > 0 ? `: arrasa ${citiesText(Number(h.value))}` : '';
+  const end = h.cause === 'extinction' ? '; la vida compleja no sobrevive' : '';
+  return `cae un meteorito${cities}${end}`;
 }
 
 /** Una línea del historial en palabras. */
@@ -111,6 +129,10 @@ export function historyText(h: PlanetHistory): string {
       if (h.from === 'down') {
         if (h.cause === 'collapse') return `colapso: vuelve a ${String(h.value).toLowerCase()}`;
         if (h.cause === 'curse') return `maldición: vuelve a ${String(h.value).toLowerCase()}`;
+        if (h.cause === 'meteor')
+          return `el meteorito la hunde: vuelve a ${String(h.value).toLowerCase()}`;
+        if (h.cause === 'plague')
+          return `la plaga la hunde: vuelve a ${String(h.value).toLowerCase()}`;
         return `retrocede a ${String(h.value).toLowerCase()}`;
       }
       return `llega a ${String(h.value).toLowerCase()}`;
@@ -137,6 +159,22 @@ export function historyText(h: PlanetHistory): string {
       return `lo captura ${h.value}`;
     case 'impact':
       return IMPACT_TEXT[String(h.value)] ?? 'sufre un choque';
+    case 'steered':
+      return h.who
+        ? `${h.who} lo lleva a ${formatAU(Number(h.value))}`
+        : `lo llevan a ${formatAU(Number(h.value))}`;
+    case 'exodus':
+      return h.from
+        ? `llegan huyendo de ${h.from}: se perdió el ${h.value} %`
+        : `llegan huyendo: se perdió el ${h.value} %`;
+    case 'meteor':
+      return meteorText(h);
+    case 'blight':
+      return Number(h.value) > 0
+        ? `una plaga vacía ${citiesText(Number(h.value))}`
+        : 'una plaga vacía una región';
+    case 'drought':
+      return 'una sequía seca bosques y pastos';
   }
 }
 
@@ -154,6 +192,33 @@ const INDENT = 6;
  * corta entre dos páginas si cabe entera en una. Siempre hay al menos una página.
  */
 export function historyPages(
+  history: readonly PlanetHistory[],
+  width: number,
+  perPage: number,
+): HistoryLine[][] {
+  // La ficha pide las páginas varias veces por fotograma: se guardan mientras la historia no
+  // cambie (misma longitud y misma última entrada).
+  const last = history[history.length - 1];
+  let memo = PAGES.get(history);
+  if (!memo || memo.length !== history.length || memo.last !== last) {
+    memo = { length: history.length, last, byLayout: new Map() };
+    PAGES.set(history, memo);
+  }
+  const key = `${width}|${perPage}`;
+  let pages = memo.byLayout.get(key);
+  if (!pages) {
+    pages = buildHistoryPages(history, width, perPage);
+    memo.byLayout.set(key, pages);
+  }
+  return pages;
+}
+
+const PAGES = new WeakMap<
+  readonly PlanetHistory[],
+  { length: number; last: PlanetHistory | undefined; byLayout: Map<string, HistoryLine[][]> }
+>();
+
+function buildHistoryPages(
   history: readonly PlanetHistory[],
   width: number,
   perPage: number,
@@ -265,6 +330,8 @@ export function lifeOriginText(h: PlanetHistory): string {
       return 'le siembran vida';
     case 'colony':
       return h.who ? `llega una colonia de ${h.who}` : 'llega una colonia';
+    case 'settlers':
+      return h.who ? `se asientan colonos de ${h.who}` : 'se asientan colonos';
     case 'panspermia':
       return 'llega vida de otro planeta (panspermia)';
     case 'debris':

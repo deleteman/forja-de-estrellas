@@ -80,9 +80,9 @@ describe('la historia dice de dónde llegó la vida', () => {
 });
 
 describe('las colonias aguantan el clima', () => {
-  it('una colonia espacial en un planeta abrasado sigue viva', () => {
+  it('una colonia espacial en un planeta de lava sigue viva (si no pasa de domeMaxK)', () => {
     const { world, home, civ } = civWorld('space');
-    const hot = planetOf(world, home, 0.05);
+    const hot = planetOf(world, home, 0.4);
     hot.type = 'lava';
     colonize(world, civ, hot, home, 'planet');
     world.year += 1e6;
@@ -206,7 +206,8 @@ describe('qué sistemas reclama una interestelar', () => {
 
   it('reclama un sistema cuyo único planeta es hostil (lava): pone una colonia en cúpulas', () => {
     const { r, world, civ, far } = claimWorld();
-    const lava = planetOf(world, far, 0.05);
+    // Caliente (lava) pero sin pasar de life.exodus.domeMaxK: las cúpulas aguantan.
+    const lava = planetOf(world, far, 0.2);
     lava.type = 'lava';
     expect(claimTarget(world, far, r)).toBe(lava);
     world.year += 20e6;
@@ -221,7 +222,7 @@ describe('qué sistemas reclama una interestelar', () => {
     const native = planetOf(world, far, 1.2);
     startLife(world, native, far);
     expect(claimTarget(world, far, rules)).toBe(native);
-    const lava = planetOf(world, far, 0.05);
+    const lava = planetOf(world, far, 0.2);
     lava.type = 'lava';
     expect(claimTarget(world, far, rules)).toBe(lava);
     const ocean = planetOf(world, far, 1);
@@ -246,7 +247,7 @@ describe('qué sistemas reclama una interestelar', () => {
   it('una colonia sirve para saltar más lejos: desde ella llega al siguiente sistema', () => {
     const { r, world, civ, far } = claimWorld();
     const next = sun(world, 28 + r.life.expansion.reachCells - 1, 20);
-    const a = planetOf(world, far, 0.05);
+    const a = planetOf(world, far, 0.2);
     a.type = 'iron';
     const b = planetOf(world, next, 3);
     b.type = 'snowball';

@@ -7,7 +7,8 @@
 //   al entrar en una etapa con selfDestruct ──(atomSelfDestruct, una vez)──▶ desaparece (civ_died)
 //
 // En las etapas con laboratorio fabrica elementos sintéticos (lab_element). Nada aquí dibuja.
-import { personalityOf } from '../rules/civs';
+import { civBias } from '../rules/civs';
+import { pickRace } from '../rules/races';
 import type { Rules } from '../rules/config';
 import { elementByZ } from '../rules/elements';
 import { NAMES, hashSeed, makeFlag, makeName, seededRandom, type Flag } from '../rules/names';
@@ -20,9 +21,9 @@ import {
   stageAt,
   stageIndex,
 } from '../rules/life';
-import type { Body } from './bodies';
+import { displayName, type Body } from './bodies';
 import { nuclearWar } from './nuclear';
-import { findPlanet, rememberPlanet, type Planet } from './planets';
+import { findPlanet, planetClimate, planetName, rememberPlanet, type Planet } from './planets';
 import { nextRandom, randomRange } from './rng';
 import { emit, findBody, type World } from './state';
 
@@ -65,6 +66,9 @@ export interface Civ {
   flag: Flag;
   /** Personalidad (id de rules.life.personalities): pacífica, expansiva, científica... */
   personality: string;
+  /** Raza (id de data/races.json) y semilla de los rasgos de su retrato. */
+  race: string;
+  look: number;
 }
 
 export function findCiv(world: World, id: number | null | undefined): Civ | undefined {
@@ -134,8 +138,35 @@ export function stageLabel(index: number, rules: Rules): string {
   return stageAt(index, rules)?.label ?? '';
 }
 
-/** Nace una civilización en un planeta con vida (al llegar a la etapa civFrom). */
-export function createCiv(world: World, rules: Rules, planet: Planet, host: Body): Civ | null {
+/**
+ * Un pueblo más en el planeta. La primera vez se apunta también el de la que manda (sin casilla:
+ * su capital sigue donde estaba).
+ */
+export function addPeople(world: World, p: Planet, civId: number, tile: number | null): void {
+  const life = p.life;
+  if (!life) return;
+  if (!life.peoples) {
+    life.peoples =
+      life.civId !== null && life.civId !== civId
+        ? [{ civId: life.civId, tile: null, since: life.since }]
+        : [];
+  }
+  life.peoples.push({ civId, tile, since: world.year });
+}
+
+/**
+ * Nace una civilización en un planeta con vida (al llegar a la etapa civFrom). Con `join`, nace
+ * junto a la que ya manda en el planeta, como un pueblo más con capital en `join.tile` (o donde
+ * toque, si es null); la que manda sigue mandando.
+ */
+export function createCiv(
+  world: World,
+  rules: Rules,
+  planet: Planet,
+  host: Body,
+  join?: { tile: number | null },
+  opts: { personality?: string; placed?: boolean } = {},
+): Civ | null {
   if (!planet.life) return null;
   const civ: Civ = {
     id: world.nextCivId++,
@@ -160,6 +191,8 @@ export function createCiv(world: World, rules: Rules, planet: Planet, host: Body
     claimYears: 0,
     flag: { pattern: 0, colors: [0, 1] },
     personality: '',
+    race: '',
+    look: 0,
   };
   civ.color = civ.id - 1;
   // Nombre, bandera y nombre del planeta natal con un azar propio (no mueve el del mundo).
@@ -169,10 +202,20 @@ export function createCiv(world: World, rules: Rules, planet: Planet, host: Body
   if (!planet.name) planet.name = makeName(NAMES.planet, rnd);
   const kinds = rules.life.personalities;
   civ.personality = kinds[Math.floor(rnd() * kinds.length) % kinds.length]?.id ?? '';
+  // Elegida a mano (pincel Tribu): la tirada se hace igual, para no cambiar lo que sigue.
+  if (opts.personality && kinds.some((k) => k.id === opts.personality))
+    civ.personality = opts.personality;
+  // La raza, inclinada por el planeta donde nace; y la semilla de su retrato.
+  civ.race = pickRace(rnd(), planet.type, planetClimate(planet, host, rules).tempK).id;
+  civ.look = Math.floor(rnd() * 0x7fffffff);
   world.civs.push(civ);
-  planet.life.civId = civ.id;
-  planet.life.stage = civ.stage;
-  planet.life.stageYears = 0;
+  if (join && planet.life.civId !== null) {
+    addPeople(world, planet, civ.id, join.tile);
+  } else {
+    planet.life.civId = civ.id;
+    planet.life.stage = civ.stage;
+    planet.life.stageYears = 0;
+  }
   rememberPlanet(planet, { year: world.year, kind: 'civ', value: civ.name });
   // Vecinos: otra civilización ya vive en este mismo sistema.
   const neighbors = world.civs.some(
@@ -184,8 +227,14 @@ export function createCiv(world: World, rules: Rules, planet: Planet, host: Body
     planetId: planet.id,
     hostId: host.id,
     name: civ.name,
+    planet: planetName(planet),
+    star: displayName(host),
     neighbors,
     personality: civ.personality,
+    race: civ.race,
+    // Fundada a mano con el pincel Tribu, y en un planeta al que el jugador le hizo la tierra.
+    placed: !!opts.placed,
+    builtLand: !!planet.builtLand,
     x: host.x,
     y: host.y,
   });
@@ -354,7 +403,7 @@ function updateLab(world: World, rules: Rules, civ: Civ, years: number): void {
   if (z === null) return;
   const l = rules.life.lab;
   if (civ.labDue <= 0) {
-    const pace = personalityOf(civ.personality, rules).labPace;
+    const pace = civBias(civ.personality, civ.race, rules).labPace;
     civ.labDue = randomRange(world.rng, l.everyMyMin, l.everyMyMax) * 1e6 * pace;
   }
   civ.labYears += years;

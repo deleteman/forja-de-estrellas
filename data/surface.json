@@ -20,15 +20,21 @@
     { "id": "grass",     "label": "Pasto",         "color": "#5aa04a", "tile": "art/surface/grass.png",     "sea": false, "natural": false, "grows": true },
     { "id": "rock",      "label": "Roca",          "color": "#9a8a6a", "tile": "art/surface/rock.png",      "sea": false, "fertile": true }
   ],
-  "life": { "microbeTint": "#2ab08a", "tintShare": 0.45, "territoryShare": 0.22, "falloutTint": "#8a9a3a", "falloutShare": 0.45, "craterGlow": "#9aff5a" },
+  "life": {
+    "microbeTint": "#2ab08a", "tintShare": 0.45, "territoryShare": 0.22, "falloutTint": "#8a9a3a", "falloutShare": 0.45, "scorchTint": "#6a4a2a", "scorchShare": 0.55, "craterGlow": "#9aff5a",
+    "shimmer": "#8affd8", "fish": "#d8f0ff", "herd": "#f2e2b8", "treeDark": "#1f5a2a", "treeLight": "#5ab84a",
+    "field": "#c8b04a", "fieldDark": "#9a8a32", "road": "#8a7452", "urban": "#b8b0a0", "urbanDark": "#5a5650", "port": "#6a5a42", "boat": "#ffffff", "roadLight": "#fff4c0",
+    "volcanoRock": "#2a1e1c", "volcanoLava": "#ff5a1a", "volcanoGlow": "#ffb040", "smoke": "#a0a0a0",
+    "tent": "#c89a5a", "building": "#d8d0c0", "buildingDark": "#4a4650", "window": "#ffe080", "flag": "#ffd65a"
+  },
   "stages": {
-    "tribes":       { "light": "#ff9a3a", "size": 1 },
-    "metals":       { "light": "#ff9a3a", "size": 1 },
-    "industrial":   { "light": "#ffd65a", "size": 2, "smoke": true },
-    "electronic":   { "light": "#ffffff", "size": 2, "smoke": true, "satellites": true },
-    "atom":         { "light": "#ffffff", "size": 2, "smoke": true, "satellites": true },
-    "space":        { "light": "#ffffff", "size": 3, "smoke": true, "satellites": true, "ships": true },
-    "interstellar": { "light": "#ffffff", "size": 3, "satellites": true, "ships": true }
+    "tribes":       { "light": "#ff9a3a", "size": 1, "fields": true },
+    "metals":       { "light": "#ff9a3a", "size": 1, "fields": true, "roads": true, "ports": true },
+    "industrial":   { "light": "#ffd65a", "size": 2, "smoke": true, "roads": true, "ports": true },
+    "electronic":   { "light": "#ffffff", "size": 2, "smoke": true, "satellites": true, "roads": true, "ports": true, "roadLights": true },
+    "atom":         { "light": "#ffffff", "size": 2, "smoke": true, "satellites": true, "roads": true, "ports": true, "roadLights": true },
+    "space":        { "light": "#ffffff", "size": 3, "smoke": true, "satellites": true, "ships": true, "roads": true, "ports": true, "roadLights": true },
+    "interstellar": { "light": "#ffffff", "size": 3, "satellites": true, "ships": true, "roads": true, "ports": true, "roadLights": true }
   },
   "bands": {
     "gas_giant": ["#e0a050", "#b8743a", "#f0c890", "#c88a4a"],

@@ -9,6 +9,7 @@ import {
   type Body,
   type LifeInfo,
 } from '../../sim/bodies';
+import { elementByZ } from '../../rules/elements';
 import { metallicity, type GasGrid } from '../../sim/gas';
 import type { TimeControl } from '../../sim/time';
 import type { Power } from '../../input/powers/types';
@@ -270,6 +271,11 @@ export function milestoneText(info: LifeInfo, age: (years: number) => string = f
   }
 }
 
+/** Lo sembrado a mano, en símbolos: «P, Fe». */
+export function seededText(zs: readonly number[]): string {
+  return zs.map((z) => elementByZ(z)?.symbol ?? String(z)).join(', ');
+}
+
 export function drawStarSheet(
   ctx: CanvasRenderingContext2D,
   ui: UiFrame,
@@ -280,7 +286,8 @@ export function drawStarSheet(
 ): void {
   const life = lifeInfo(body, rules);
   const lines = wrapText(milestoneText(life), SHEET.w - 18);
-  const extra = system ? 1 : 0;
+  const seeded = body.seeded?.length ? seededText(body.seeded) : '';
+  const extra = (system ? 1 : 0) + (seeded ? 1 : 0);
   const rows = 7 + extra + lines.length;
   const h = 20 + rows * 9 + MIN_BUTTON + 6;
   const look = starLook(body.type);
@@ -297,6 +304,7 @@ export function drawStarSheet(
   row(ctx, tx, y + 45, 'Gen.', String(body.generation));
   row(ctx, tx, y + 54, 'Vida', life.lifeYears === null ? '-' : formatAge(life.lifeYears));
   if (system) row(ctx, tx, y + 63, 'Sist.', system);
+  if (seeded) row(ctx, tx, y + 63 + (system ? 9 : 0), 'Semb.', seeded);
   const textY = y + 63 + extra * 9;
   lines.forEach((line, i) => drawText(ctx, line, tx, textY + i * 9, THEME.gold));
 
@@ -318,14 +326,16 @@ export function drawGasSheet(
   cy: number,
   rules: Rules,
   onClose: () => void,
+  seeded: readonly number[] = [],
 ): void {
   const i = cy * gas.cols + cx;
   const d = gas.density[i] ?? 0;
-  const h = 20 + 3 * 9 + 2;
+  const h = 20 + (seeded.length ? 4 : 3) * 9 + 2;
   const { x, y } = sheetFrame(ctx, ui, 'Gas', h, onClose);
   row(ctx, x, y, 'Masa', d > 0 ? formatMass(d * rules.gas.gasToSolar) : 'vacío');
   row(ctx, x, y + 9, 'Metal', formatPercent(metallicity(gas, i)));
   row(ctx, x, y + 18, 'Celda', `${cx}, ${cy}`);
+  if (seeded.length) row(ctx, x, y + 27, 'Semb.', seededText(seeded));
 }
 
 export function drawDebug(ctx: CanvasRenderingContext2D, version: string, fps: number): void {

@@ -10,6 +10,7 @@ import {
   factoryShares,
 } from '../rules/nucleosynthesis';
 import { addComposition, forEachInCircle } from './gas';
+import { mergeSeeds } from './seeds';
 import { emit, type World } from './state';
 
 export interface Ejection {
@@ -23,6 +24,10 @@ export interface Ejection {
   generation: number;
   /** Estrellas responsables (para el registro de la tabla periódica). */
   names: string[];
+  /** Si está, el gas cae solo a esta distancia (celdas) o más: sale disparado lejos (nova). */
+  fromCells?: number;
+  /** Elementos sembrados que llevaba la estrella: la nube nueva los recuerda. */
+  seeded?: number[];
 }
 
 /** Reparte el gas expulsado en un círculo cuyo radio crece con la masa. */
@@ -34,12 +39,18 @@ export function depositEjecta(world: World, rules: Rules, e: Ejection): void {
   const radius = ejectaRadius(f, e.mass);
   const cells: Array<[number, number]> = [];
   let total = 0;
+  const inner = e.fromCells ?? 0;
+  const cols = world.gas.cols;
   forEachInCircle(world.gas, e.x, e.y, radius, (i, w) => {
+    if (inner > 0 && Math.hypot((i % cols) + 0.5 - e.x, Math.floor(i / cols) + 0.5 - e.y) < inner) {
+      return;
+    }
     cells.push([i, w]);
     total += w;
   });
   if (total <= 0) return;
   for (const [i, w] of cells) {
+    if (e.seeded?.length) world.seeds[i] = mergeSeeds(world.seeds[i], e.seeded);
     addComposition(
       world.gas,
       i,

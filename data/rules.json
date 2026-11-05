@@ -13,9 +13,11 @@
     "compressRate": 3,
     "diffusion": 0.002,
     "drift": 0.004,
-    "driftRadius": 6
+    "driftRadius": 6,
+    "hazeDensity": 0.35,
+    "accretion": { "radius": 1.5, "perStep": { "main_sequence": 0.002, "brown_dwarf": 0.002, "white_dwarf": 0.001, "neutron_star": 0.001 } }
   },
-  "physics": { "gravity": 0.005, "softening": 1.5, "gravityRange": 6, "gravityFade": 4, "maxSpeed": 0.4, "friction": 0.002, "edgeBounce": 0.5 },
+  "physics": { "gravity": 0.005, "softening": 1.5, "gravityRange": 6, "gravityFade": 4, "reachByMass": { "exponent": 0.5, "maxScale": 4 }, "maxSpeed": 0.4, "friction": 0.002, "edgeBounce": 0.5 },
   "powers": { "pushStrength": 0.01, "blackHoleMass": 10, "attractStrength": 0.004, "seedRate": 2, "igniteCost": 2, "eraseRadius": 3 },
   "remnants": {
     "whiteDwarf": { "base": 0.5, "perSolar": 0.08, "max": 1.3 },
@@ -23,7 +25,8 @@
     "neutronToBlackHole": 3,
     "blackHoleFraction": 0.5,
     "directCollapseFraction": 0.9,
-    "whiteDwarfFadeMy": 5000,
+    "whiteDwarfCooling": { "startL": 1, "endL": 0.0005, "coolMy": 5000, "heatMyPerSolar": 5000, "minBrightness": 0.15 },
+    "nova": { "fuel": 0.03, "keepShare": 0.03, "ejectFromCells": 7, "radiusAU": 1, "civKillChance": 0.2 },
     "whiteDwarfPx": 1.5,
     "neutronStarPx": 1.5,
     "blackHolePx": 1.5,
@@ -43,6 +46,7 @@
     "kilonova":         { "sources": ["kilonova"], "elements": [], "yields": { "heavy": 0.3, "co_sn": 0.05 }, "radius": { "base": 5, "perSolar": 0, "max": 5 } },
     "kilonova_weak":    { "sources": ["kilonova"], "elements": [], "yields": { "heavy": 0.1, "co_sn": 0.02 }, "radius": { "base": 4, "perSolar": 0, "max": 4 } },
     "tidal_disruption": { "sources": [], "elements": [], "yields": {}, "radius": { "base": 3, "perSolar": 0.1, "max": 6 } },
+    "nova":             { "sources": [], "elements": [], "yields": {}, "radius": { "base": 10, "perSolar": 0, "max": 10 } },
     "direct_collapse":  { "sources": [], "elements": [], "yields": {}, "radius": { "base": 2, "perSolar": 0.05, "max": 4 } },
     "cosmic_rays":      { "sources": ["cosmic_rays"], "elements": [], "yields": {}, "radius": { "base": 0, "perSolar": 0, "max": 0 } },
     "decay":            { "sources": ["decay"], "elements": [], "yields": {}, "radius": { "base": 0, "perSolar": 0, "max": 0 } }
@@ -79,7 +83,7 @@
     "innerAU": 0.3, "outerAU": 30, "spacingJitter": 0.15,
     "giantMinMass": 0.3, "iceGiantFactor": 4,
     "diskSeconds": 2,
-    "luminosityExponent": 3.5, "redGiantBrightness": 100, "whiteDwarfLuminosity": 0.0005, "remnantLuminosity": 0,
+    "luminosityExponent": 3.5, "redGiantBrightness": 100, "remnantLuminosity": 0,
     "equilibriumK": 278, "lavaK": 400, "snowK": 200,
     "oceanWater": 0.1, "ironRatio": 1.5, "rockyGasRetention": 0.002, "elementPresence": 0.005,
     "cometWater": 0.15, "heatStepK": 40, "asteroidAmount": 0.05,
@@ -119,7 +123,8 @@
     "dangerEvents": ["supernova", "supernova_ia", "kilonova"],
     "lab": { "everyMyMin": 10, "everyMyMax": 50 },
     "civFrom": "tribes",
-    "abilities": { "detect": "electronic", "colonize": "space", "claim": "interstellar", "surviveSupernova": "space", "surviveClimate": "space" },
+    "abilities": { "detect": "electronic", "colonize": "space", "claim": "interstellar", "surviveSupernova": "space", "surviveClimate": "space", "evacuate": "space", "steerPlanet": "interstellar" },
+    "exodus": { "domeMaxK": 800, "lossMin": 0.25, "lossMax": 0.6, "recoverMy": 300 },
     "expansion": {
       "colonyEveryMy": 10,
       "colonyTypes": ["rocky", "ocean", "snowball", "lava", "iron", "carbon"],
@@ -127,12 +132,21 @@
       "reachCells": 15
     },
     "war": { "surprise": 0.2, "allianceChance": 0.5 },
+    "sharedPlanet": { "birthChance": 0.3, "extraMax": 2, "meetAfterMy": 50, "settleChance": 0.5 },
     "personalities": [
       { "id": "peaceful",   "label": "pacífica",   "alliance": 0.3,  "expansionPace": 1.5, "labPace": 1 },
       { "id": "expansive",  "label": "expansiva",  "alliance": -0.2, "expansionPace": 0.5, "labPace": 1.2 },
       { "id": "scientific", "label": "científica", "alliance": 0,    "expansionPace": 1.2, "labPace": 0.5 }
     ],
     "plague": { "systemsLost": 0.5 },
+    "population": {
+      "perCity": [3000, 40000, 400000, 2000000, 8000000, 40000000, 300000000],
+      "firstCityShare": 0.3,
+      "animalsPerTile": 20000,
+      "microbesPerTile": 1e23,
+      "dropShare": 0.3,
+      "samples": 48
+    },
     "grb": { "widthCells": 1.5, "lengthCells": 200 },
     "panspermia": { 
       "chancePerMy": 0.002, 
@@ -152,17 +166,27 @@
     ]
   },
   "surface": {
-    "cols": 96, "rows": 48,
-    "octaves": [ { "cells": 6, "weight": 0.55 }, { "cells": 12, "weight": 0.27 }, { "cells": 24, "weight": 0.12 }, { "cells": 48, "weight": 0.06 } ],
+    "cols": 192, "rows": 96,
+    "octaves": [ { "cells": 6, "weight": 0.55 }, { "cells": 12, "weight": 0.27 }, { "cells": 24, "weight": 0.11 }, { "cells": 48, "weight": 0.05 }, { "cells": 96, "weight": 0.02 } ],
     "maxSea": 1, "seaPerWater": 10, "maxWaterBar": 0.95,
     "equatorK": 15, "poleK": 55, "altitudeK": 60,
     "raiseHeight": 0.03, "sinkDepth": 0.03,
+    "levels": { "deepBelow": -0.08, "mountainFrom": 0.22, "deepDepth": 0.12, "mountainHeight": 0.28 },
     "bandRows": 3, "bandWobble": 2, "bandSpeed": 0.02,
-    "zoomCells": [4, 8], "daySeconds": 40,
-    "brushRadii": [0, 1, 3], "craterRadius": 1, "volcanoBars": { "rock": 0.002, "gases": 0.001 },
+    "zoomCells": [2, 4, 8], "daySeconds": 40,
+    "brushRadii": [1, 2, 6], "craterRadius": 2, "minIslandTiles": 4, "volcanoBars": { "rock": 0.002, "gases": 0.001 },
+    "disasters": {
+      "meteor": { "radius": 5, "extinctionChance": 0.5 },
+      "plague": { "radius": 12, "my": 50 },
+      "drought": { "radius": 10 },
+      "cityLossForStageDown": 0.5,
+      "scorchMy": 100, "scorchKinds": ["supernova", "grb"]
+    },
     "life": {
-      "microbesFullMy": 300, "complexFullMy": 300, "seaCost": 3, "citySeaCost": 8,
-      "citySpacing": 4, "borderTiles": 5, "citiesPerStage": [2, 4, 6, 8, 9, 10, 12]
+      "microbesFullMy": 300, "complexFullMy": 300, "seaCost": 3, "citySeaCost": 8, "mountainCost": 6,
+      "citySpacing": 8, "capitalSpacing": 30, "borderTiles": 10, "citiesPerStage": [2, 4, 6, 8, 9, 10, 12],
+      "cityRadius": [1, 1, 2, 2, 3, 3, 4], "fieldRadius": 2,
+      "fishSchools": 10, "herds": 8, "decorSpacing": 12, "shimmerShare": 0.08, "visualSteps": 32
     }
   },
   "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false }

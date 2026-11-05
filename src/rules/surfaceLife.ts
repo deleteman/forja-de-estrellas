@@ -20,6 +20,11 @@ export interface StageLook {
   smoke?: boolean;
   satellites?: boolean;
   ships?: boolean;
+  /** Campos de cultivo alrededor, caminos entre sus ciudades, puertos y luces en los caminos. */
+  fields?: boolean;
+  roads?: boolean;
+  ports?: boolean;
+  roadLights?: boolean;
 }
 
 export interface SurfaceLifeLook {
@@ -31,6 +36,34 @@ export interface SurfaceLifeLook {
   falloutTint: string;
   falloutShare: number;
   craterGlow: string;
+  /** Tras una supernova o un rayo gamma: tono marrón de la superficie arrasada y cuánto. */
+  scorchTint: string;
+  scorchShare: number;
+  /** Lo que da vida al mapa: brillo del mar, peces, manadas, árboles, campos, caminos, ciudad. */
+  shimmer: string;
+  fish: string;
+  herd: string;
+  treeDark: string;
+  treeLight: string;
+  field: string;
+  fieldDark: string;
+  road: string;
+  urban: string;
+  urbanDark: string;
+  port: string;
+  boat: string;
+  roadLight: string;
+  /** Volcán: roca, grietas de lava, su brillo y el humo. */
+  volcanoRock: string;
+  volcanoLava: string;
+  volcanoGlow: string;
+  smoke: string;
+  /** Ciudades: tienda de las tribus, edificios, ventanas y bandera de la capital. */
+  tent: string;
+  building: string;
+  buildingDark: string;
+  window: string;
+  flag: string;
 }
 
 const data = surfaceJson as unknown as {
@@ -62,6 +95,8 @@ export interface LifeLayerInput {
   peoples: PeopleInput[];
   /** Casilla donde empezó la vida (puesta a mano); sin ella, una del mar al azar con semilla. */
   origin?: number;
+  /** Zonas donde no se funda ninguna ciudad (una plaga las vació). */
+  blocked?: ReadonlyArray<{ tile: number; radius: number }>;
 }
 
 export interface City {
@@ -262,9 +297,12 @@ export function lifeLayer(
     const count = Math.round(Math.min(1, input.microbes) * seaTiles.length);
     for (const k of firstOf(fromOrigin.order, count, isSea)) microbes[k] = 1;
   }
-  // La tierra se cubre desde la costa más cercana al origen, saltando al resto por el mar.
+  // La tierra se cubre desde la costa más cercana al origen, saltando al resto por el mar. Las
+  // montañas cuestan mountainCost veces más: una cordillera frena a la vida y separa fronteras.
+  const mountain = (k: number) => map.rel[k]! >= s.levels.mountainFrom;
+  const landCost = (k: number) => (mountain(k) ? w[k]! * L.mountainCost : w[k]!);
   const fertile = (k: number) => isFertile(map, k, biomes) && growthBiome(map, k, s, biomes) >= 0;
-  const fromLand = spread(map, [origin], (k) => (isSea(k) ? w[k]! * L.seaCost : w[k]!));
+  const fromLand = spread(map, [origin], (k) => (isSea(k) ? w[k]! * L.seaCost : landCost(k)));
   if (input.complex > 0) {
     const total = landTiles.filter(fertile).length;
     const count = Math.round(Math.min(1, input.complex) * total);
@@ -272,22 +310,36 @@ export function lifeLayer(
       growth[k] = growthBiome(map, k, s, biomes);
   }
 
-  const habitable = (k: number) => isFertile(map, k, biomes);
+  // Nadie funda en una zona vaciada por una plaga.
+  const blocked = input.blocked ?? [];
+  const open = (k: number) => blocked.every((z) => tileDistance(z.tile, k, map.cols) > z.radius);
+  // Ni ciudades ni campos en la montaña (con cúpulas, sí, si no queda otra).
+  const habitable = (k: number) => isFertile(map, k, biomes) && open(k) && !mountain(k);
   // Con cúpulas vale cualquier tierra; si el planeta no tiene, también el agua.
-  const domedOk = (k: number) => !isSea(k) || landTiles.length === 0;
+  const domedOk = (k: number) => (!isSea(k) || landTiles.length === 0) && open(k);
   const sitable = (pp: PeopleInput, k: number) => habitable(k) || (!!pp.domed && domedOk(k));
   const cities: City[] = [];
   const free = (k: number) => !cities.some((c) => c.tile === k);
+  // Varios pueblos: cada capital sin casilla se intenta poner lejos de las que ya hay.
+  const apart = (k: number) =>
+    cities.every((c) => tileDistance(c.tile, k, map.cols) >= L.capitalSpacing);
   const queues = input.peoples.map((pp) => {
     // Una capital puesta a mano (Tribu en una casilla) vale en cualquier tierra.
     const capital =
-      pp.tile !== null && pp.tile >= 0 && pp.tile < n && (sitable(pp, pp.tile) || !isSea(pp.tile))
+      pp.tile !== null &&
+      pp.tile >= 0 &&
+      pp.tile < n &&
+      open(pp.tile) &&
+      (sitable(pp, pp.tile) || !isSea(pp.tile))
         ? pp.tile
-        : (firstOf(fromLand.order, 1, (k) => habitable(k) && free(k))[0] ??
+        : (firstOf(fromLand.order, 1, (k) => habitable(k) && free(k) && apart(k))[0] ??
+          firstOf(fromLand.order, 1, (k) => habitable(k) && free(k))[0] ??
           firstOf(fromLand.order, 1, (k) => sitable(pp, k) && free(k))[0]);
     if (capital === undefined || pp.cities <= 0) return null;
     cities.push({ tile: capital, civId: pp.civId, capital: true });
-    const order = spread(map, [capital], (k) => (isSea(k) ? w[k]! * L.citySeaCost : w[k]!)).order;
+    const order = spread(map, [capital], (k) =>
+      isSea(k) ? w[k]! * L.citySeaCost : landCost(k),
+    ).order;
     return { pp, order, at: 0, made: 1 };
   });
   // Por turnos: cada pueblo funda su siguiente ciudad libre, lejos de las demás.
@@ -312,7 +364,7 @@ export function lifeLayer(
   const reach = spread(
     map,
     cities.map((c) => c.tile),
-    (k) => (isSea(k) ? Infinity : w[k]!),
+    (k) => (isSea(k) ? Infinity : landCost(k)),
     L.borderTiles,
   );
   for (const c of cities) owner[c.tile] = c.civId;

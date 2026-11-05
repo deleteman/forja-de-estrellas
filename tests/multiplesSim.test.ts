@@ -23,7 +23,15 @@ import {
 } from '../src/sim/planets';
 import { createProtostar, releaseProtostar } from '../src/sim/protostar';
 import { coreOf, moveSystems, orbitLimits, systemOf } from '../src/sim/starSystems';
-import { addStar, createWorld, drainEvents, emit, removeBody, step, type World } from '../src/sim/world';
+import {
+  addStar,
+  createWorld,
+  drainEvents,
+  emit,
+  removeBody,
+  step,
+  type World,
+} from '../src/sim/world';
 
 const m = rules.multiples;
 const types = (events: SimEvent[]) => events.map((e) => e.type);
@@ -237,7 +245,13 @@ describe('lo que pasa dentro de la pareja', () => {
 
   it('dos estrellas de neutrones caen en espiral y acaban en kilonova', () => {
     const world = createWorld(rules);
-    pair(world, rules, { phase: 'neutron_star', mass: 1.4 }, { phase: 'neutron_star', mass: 1.3 }, 1);
+    pair(
+      world,
+      rules,
+      { phase: 'neutron_star', mass: 1.4 },
+      { phase: 'neutron_star', mass: 1.3 },
+      1,
+    );
     updateMultiples(world, rules, 1000);
     const start = drainEvents(world).find((e) => e.type === 'inspiral')!;
     expect(start.yearsLeft).toBeCloseTo(inspiralYearsLeft(1, rules), -4);
@@ -265,7 +279,11 @@ describe('logros de estrellas múltiples', () => {
       count: () => 0,
       state: () => 0,
     });
-  const ev = (type: string, data: Record<string, unknown> = {}): SimEvent => ({ type, year: 0, ...data });
+  const ev = (type: string, data: Record<string, unknown> = {}): SimEvent => ({
+    type,
+    year: 0,
+    ...data,
+  });
 
   it.each([
     ['bailando_juntas', ev('system_formed', { stars: 2 })],
@@ -277,7 +295,11 @@ describe('logros de estrellas múltiples', () => {
     ['cuenta_atras_de_oro', ev('binary_merged', { combo: 'kilonova' })],
     ['doble_atardecer', ev('life_started', { circumbinary: true })],
   ])('%s', (id, event) => {
-    expect(tracker().onEvent(event).map((u) => u.def.id)).toContain(id);
+    expect(
+      tracker()
+        .onEvent(event)
+        .map((u) => u.def.id),
+    ).toContain(id);
   });
 
   it('una nova suelta o vida con un sol no cuentan', () => {
@@ -291,7 +313,8 @@ describe('logros de estrellas múltiples', () => {
 });
 
 describe('guardado', () => {
-  const emptyTracker = () => new AchievementTracker([], { count: () => 0, state: () => 0 }).toState();
+  const emptyTracker = () =>
+    new AchievementTracker([], { count: () => 0, state: () => 0 }).toState();
 
   it('los sistemas se guardan y se cargan', () => {
     const world = createWorld(rules);

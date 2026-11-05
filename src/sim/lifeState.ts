@@ -6,7 +6,7 @@ import type { Rules } from '../rules/config';
 import { checkAdvance, stageAt, type LifeFacts } from '../rules/life';
 import type { Flag } from '../rules/names';
 import { personalityOf } from '../rules/civs';
-import { isAliveStar, lifeInfo, type Body } from './bodies';
+import { isAliveStar, lifeInfo, shinesOnPlanets, type Body } from './bodies';
 import { civPlanets, findCiv, killCiv, planetCivIds } from './civ';
 import { planetClimate, planetName, rememberPlanet, type Planet } from './planets';
 import { emit, findBody, type World } from './state';
@@ -28,6 +28,11 @@ export interface PlanetLife {
   peoples?: People[];
   /** Casilla de la superficie donde se puso a mano: desde ahí se extiende (fase 5). */
   tile?: number;
+  /**
+   * Llegaron huyendo (sim/exodus.ts): solo `share` de la gente desde el año `year`; se recupera
+   * en life.exodus.recoverMy (menos ciudades mientras tanto).
+   */
+  survivors?: { share: number; year: number };
 }
 
 export interface People {
@@ -38,9 +43,9 @@ export interface People {
 
 /** Lo que decide si un planeta puede tener vida, con su estrella tal como está ahora. */
 export function lifeFacts(world: World, rules: Rules, p: Planet, host: Body): LifeFacts {
-  const alive = isAliveStar(host);
-  const info = alive ? lifeInfo(host, rules) : null;
-  const left = info?.lifeYears == null ? (alive ? Infinity : 0) : info.lifeYears - host.age;
+  // La enana blanca (y la nebulosa) siguen dando luz: la vida puede seguir o aparecer a su lado.
+  const alive = shinesOnPlanets(host);
+  const left = lightLeftYears(host, rules);
   return {
     planetType: p.type,
     temperate: planetClimate(p, host, rules).temperate,
@@ -53,6 +58,20 @@ export function lifeFacts(world: World, rules: Rules, p: Planet, host: Body): Li
     distanceAU: p.distance,
     catastrophe: p.lastCatastrophe !== null && p.lastCatastrophe >= world.lifeCheckedYear,
   };
+}
+
+/**
+ * Años de luz que le quedan a la estrella: lo que le queda de vida, o a una enana blanca lo que le
+ * falta para enfriarse del todo. 0 si ya no da luz.
+ */
+export function lightLeftYears(host: Body, rules: Rules): number {
+  if (host.phase === 'white_dwarf') {
+    return Math.max(0, rules.remnants.whiteDwarfCooling.coolMy * 1e6 - host.phaseYears);
+  }
+  if (host.phase === 'nebula') return 0;
+  if (!isAliveStar(host)) return 0;
+  const info = lifeInfo(host, rules);
+  return info.lifeYears == null ? Infinity : Math.max(0, info.lifeYears - host.age);
 }
 
 /** Aparece la vida (microbios) en un planeta. */
@@ -70,6 +89,7 @@ export function startLife(
     id: p.id,
     hostId: host.id,
     hostType: host.type,
+    hostPhase: host.phase,
     circumbinary: p.circumbinary === true,
     hostMass: host.mass,
     planetType: p.type,

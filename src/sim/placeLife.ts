@@ -31,8 +31,21 @@ export interface PlaceResult {
   unfit?: SeedCheck;
 }
 
+/** Lo que el jugador elige en la barra antes de poner la vida (la personalidad de la Tribu). */
+export interface PlaceOptions {
+  /** Id de rules.life.personalities; sin él, al azar. */
+  personality?: string;
+}
+
 export interface LifePlacer {
-  place(world: World, rules: Rules, p: Planet, map: SurfaceMap, tile: number): PlaceResult;
+  place(
+    world: World,
+    rules: Rules,
+    p: Planet,
+    map: SurfaceMap,
+    tile: number,
+    opts: PlaceOptions,
+  ): PlaceResult;
 }
 
 const isSea = (map: SurfaceMap, k: number) => map.rel[k]! < 0;
@@ -83,20 +96,30 @@ export const LIFE_PLACERS: Record<string, LifePlacer> = {
       return { outcome: 'ok' };
     },
   },
-  /** Tribu: nace la civilización con su capital en esta casilla de tierra. */
+  /**
+   * Tribu: nace una civilización con su capital en esta casilla de tierra. Se pueden poner todas
+   * las que se quiera: si el planeta ya tiene civilización, la nueva vive junto a ella y
+   * resolverán el territorio entre ellas (sharedPlanets.ts). La personalidad es la elegida en la
+   * barra (o al azar).
+   */
   tribe: {
-    place(world, rules, p, map, tile) {
+    place(world, rules, p, map, tile, opts) {
       const civFrom = stageIndex(rules.life.civFrom, rules);
-      if (p.life?.civId != null) return { outcome: 'has_life' };
       if (!p.life || p.life.stage < civFrom - 1) return { outcome: 'needs_complex' };
       if (isSea(map, tile)) return { outcome: 'needs_land' };
+      // Una capital por casilla.
+      if (p.life.peoples?.some((pp) => pp.tile === tile)) return { outcome: 'has_life' };
       const missing = missingElements(stageAt(civFrom, rules)?.requires, p.elements);
       if (missing.length > 0) return { outcome: 'missing', missing };
       const host = findBody(world, p.hostId);
       if (!host) return { outcome: 'no_star' };
-      const civ = createCiv(world, rules, p, host);
+      const joins = p.life.civId !== null;
+      const civ = createCiv(world, rules, p, host, joins ? { tile } : undefined, {
+        personality: opts.personality,
+        placed: true,
+      });
       if (!civ) return { outcome: 'needs_complex' };
-      p.life.peoples = [{ civId: civ.id, tile, since: world.year }];
+      if (!joins) p.life.peoples = [{ civId: civ.id, tile, since: world.year }];
       return { outcome: 'ok' };
     },
   },
@@ -110,8 +133,9 @@ export function placeLife(
   map: SurfaceMap,
   kind: string,
   tile: number,
+  opts: PlaceOptions = {},
 ): PlaceResult {
   const placer = LIFE_PLACERS[kind];
   if (!placer || map.banded || tile < 0 || tile >= map.rel.length) return { outcome: 'no_star' };
-  return placer.place(world, rules, p, map, tile);
+  return placer.place(world, rules, p, map, tile, opts);
 }

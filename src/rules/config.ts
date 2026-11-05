@@ -49,8 +49,7 @@ export interface PlanetRules {
   luminosityExponent: number;
   /** La gigante roja multiplica su brillo por esto. */
   redGiantBrightness: number;
-  /** Brillo fijo de una enana blanca y de los demás cadáveres. */
-  whiteDwarfLuminosity: number;
+  /** Brillo de las estrellas de neutrones y los agujeros negros (la enana blanca se enfría). */
   remnantLuminosity: number;
   /** T = equilibriumK × L ^ 0,25 / √d. */
   equilibriumK: number;
@@ -176,6 +175,15 @@ export interface Personality {
   labPace: number;
 }
 
+export interface PopulationRules {
+  perCity: number[];
+  firstCityShare: number;
+  animalsPerTile: number;
+  microbesPerTile: number;
+  dropShare: number;
+  samples: number;
+}
+
 /** Números de la vida y las civilizaciones (sección 7 del GDD). */
 export interface LifeRules {
   /** Millones de años seguidos cumpliendo las cinco condiciones para que aparezca la vida. */
@@ -219,7 +227,16 @@ export interface LifeRules {
     surviveSupernova: string;
     /** Vive en planetas que ya no son habitables (cúpulas): el clima no la mata. */
     surviveClimate: string;
+    /** Si su planeta se abrasa (gigante roja), se muda a otro de su sistema que aguante. */
+    evacuate: string;
+    /** Mueve sus planetas a la zona templada cuando su estrella cambia (gigante, enana blanca). */
+    steerPlanet: string;
   };
+  /**
+   * Por encima de domeMaxK ni las cúpulas aguantan. Quien se muda pierde entre lossMin y lossMax
+   * de su gente y la recupera en recoverMy.
+   */
+  exodus: { domeMaxK: number; lossMin: number; lossMax: number; recoverMy: number };
   expansion: {
     /** Cada cuánto coloniza un planeta de sus sistemas. */
     colonyEveryMy: number;
@@ -238,8 +255,26 @@ export interface LifeRules {
   personalities: Personality[];
   /** Guerras: probabilidad de que gane la menos favorita y de aliarse con un vecino. */
   war: { surprise: number; allianceChance: number };
+  /**
+   * Varias civilizaciones en un planeta (src/sim/sharedPlanets.ts): al llegar a civFrom, con
+   * birthChance nacen hasta extraMax más a la vez; las de un mismo planeta se alían o pelean
+   * (según su personalidad) tras meetAfterMy de convivir; y una interestelar que llega a un
+   * sistema ajeno se asienta en un planeta ocupado con settleChance (si no, hay guerra).
+   */
+  sharedPlanet: {
+    birthChance: number;
+    extraMax: number;
+    meetAfterMy: number;
+    settleChance: number;
+  };
   /** La Plaga quita esta fracción de sus sistemas (redondeando hacia abajo). */
   plague: { systemsLost: number };
+  /**
+   * Población (rules/population.ts): habitantes por ciudad en cada etapa desde Tribus (la primera
+   * etapa empieza en firstCityShare de la suya), animales por casilla con vida compleja, microbios
+   * por casilla de mar teñida, caída que sale en rojo (fracción) y muestras que guarda la gráfica.
+   */
+  population: PopulationRules;
   /**
    * Panspermia: cada millón de años, probabilidad de que un planeta con vida siembre otro
    * habitable a reachCells o menos; y de que un cometa lanzado a un planeta de un sistema con vida
@@ -300,6 +335,22 @@ export interface MultipleRules {
   circumbinaryLifePace: number;
 }
 
+/** Desastres que se sueltan en la superficie (radios en casillas, tiempos en millones de años). */
+export interface SurfaceDisasterRules {
+  /** Cráter de `radius`; si solo hay vida compleja (sin civilización), extinctionChance de
+   * devolverla a microbios, como los dinosaurios. */
+  meteor: { radius: number; extinctionChance: number };
+  /** Vacía las ciudades de la zona y nadie vuelve a fundar en ella durante `my`. */
+  plague: { radius: number; my: number };
+  /** El bosque y el pasto de la zona pasan a desierto. */
+  drought: { radius: number };
+  /** Si una civilización pierde al menos esta fracción de sus ciudades del planeta, baja una etapa. */
+  cityLossForStageDown: number;
+  /** Las catástrofes de `scorchKinds` (catastrophes.ts) dejan el mapa marrón y sin plantas `scorchMy`. */
+  scorchMy: number;
+  scorchKinds: string[];
+}
+
 /** Superficie de un planeta (fase 5, rules/surface.ts). Alturas relativas al nivel del mar. */
 export interface SurfaceRules {
   /** Casillas de la rejilla (da la vuelta en horizontal). */
@@ -319,6 +370,12 @@ export interface SurfaceRules {
   /** Altura a la que queda una casilla subida a mano y profundidad de una hundida. */
   raiseHeight: number;
   sinkDepth: number;
+  /**
+   * Niveles del relieve: mar profundo por debajo de deepBelow, costa hasta 0, llano hasta
+   * mountainFrom y montaña por encima. Subir o hundir una casilla a mano la deja en un nivel:
+   * costa a −sinkDepth, llano a raiseHeight, montaña a mountainHeight y fosa a −deepDepth.
+   */
+  levels: { deepBelow: number; mountainFrom: number; deepDepth: number; mountainHeight: number };
   /** Gigantes: filas de cada banda, cuánto ondulan (casillas) y vueltas por segundo de la más rápida. */
   bandRows: number;
   bandWobble: number;
@@ -329,10 +386,14 @@ export interface SurfaceRules {
   daySeconds: number;
   /** Radios de los tres tamaños de pincel, en casillas. */
   brushRadii: number[];
+  /** Una masa de tierra cuenta como isla (Pangea, Archipiélago) desde estas casillas. */
+  minIslandTiles: number;
   /** Radio (casillas) del cráter que deja cada ciudad en una guerra nuclear. */
   craterRadius: number;
   /** Lo que añade a las barras del planeta cada casilla de volcán. */
   volcanoBars: { rock: number; gases: number };
+  /** Desastres de superficie (sim/surfaceDisasters.ts). */
+  disasters: SurfaceDisasterRules;
   /** La vida en casillas (rules/surfaceLife.ts). */
   life: SurfaceLifeRules;
 }
@@ -349,12 +410,31 @@ export interface SurfaceLifeRules {
   seaCost: number;
   /** Lo que cuesta cruzar el mar para fundar ciudades al otro lado. */
   citySeaCost: number;
+  /** Cuántas veces más cuesta cruzar una montaña (para la vida, las ciudades y las fronteras). */
+  mountainCost: number;
   /** Casillas mínimas entre dos ciudades. */
   citySpacing: number;
+  /** Casillas que se intentan dejar entre las capitales de pueblos distintos de un planeta. */
+  capitalSpacing: number;
   /** Hasta cuántas casillas de su ciudad llega una frontera. */
   borderTiles: number;
   /** Ciudades al acabar cada etapa de civilización (la primera es Tribus). */
   citiesPerStage: number[];
+  /** Casillas de radio que ocupa cada ciudad en cada etapa (choza → metrópolis). */
+  cityRadius: number[];
+  /** Casillas de campos de cultivo alrededor de la ciudad (en las etapas con `fields`). */
+  fieldRadius: number;
+  /** Bancos de peces (con vida compleja) y manadas en un planeta, y casillas mínimas entre ellos. */
+  fishSchools: number;
+  herds: number;
+  decorSpacing: number;
+  /** Fracción del mar con microbios que brilla a la vez. */
+  shimmerShare: number;
+  /**
+   * Saltos en que se ve crecer la vida en la superficie (microbios y vida compleja): la escena
+   * solo se rehace en cada salto, no en cada comprobación de la vida.
+   */
+  visualSteps: number;
 }
 
 export interface Rules {
@@ -379,6 +459,16 @@ export interface Rules {
     diffusion: number;
     drift: number;
     driftRadius: number;
+    /**
+     * Cada estrella traga poco a poco el gas que tiene encima: en cada paso, `perStep[fase]` del
+     * gas a `radius` celdas o menos (las fases que no están no tragan).
+     */
+    /**
+     * Por debajo de esta densidad el gas es el velo casi invisible del mapa: la gravedad no lo
+     * arrastra y las estrellas no lo tragan (si no, vaciarían el mapa entero poco a poco).
+     */
+    hazeDensity: number;
+    accretion: { radius: number; perStep: Record<string, number> };
   };
   physics: {
     gravity: number;
@@ -387,6 +477,11 @@ export interface Rules {
     gravityRange: number;
     /** Casillas en que se apaga después, hasta 0. */
     gravityFade: number;
+    /**
+     * Los dos alcances (y el de Órbita) crecen con la masa del más pesado: × masa ^ exponent,
+     * entre 1 y maxScale.
+     */
+    reachByMass: { exponent: number; maxScale: number };
     maxSpeed: number;
     friction: number;
     edgeBounce: number;
@@ -409,7 +504,30 @@ export interface Rules {
     neutronToBlackHole: number;
     blackHoleFraction: number;
     directCollapseFraction: number;
-    whiteDwarfFadeMy: number;
+    /**
+     * La enana blanca nace con brillo startL y se enfría hasta endL en coolMy (en escala
+     * logarítmica). El gas que traga la calienta: cada sol le quita heatMyPerSolar de
+     * enfriamiento. En el mapa nunca baja de minBrightness.
+     */
+    whiteDwarfCooling: {
+      startL: number;
+      endL: number;
+      coolMy: number;
+      heatMyPerSolar: number;
+      minBrightness: number;
+    };
+    /**
+     * Nova de una enana blanca que traga gas: al juntar `fuel` soles, lo quema de golpe, se
+     * queda keepShare y lanza el resto como gas a ejectFromCells celdas o más. Alcanza a sus planetas a radiusAU o menos; a
+     * una civilización sin cúpulas la mata con civKillChance.
+     */
+    nova: {
+      fuel: number;
+      keepShare: number;
+      ejectFromCells: number;
+      radiusAU: number;
+      civKillChance: number;
+    };
     whiteDwarfPx: number;
     neutronStarPx: number;
     /** Píxeles por raíz cuadrada de la masa del agujero negro. */

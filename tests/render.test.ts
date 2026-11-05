@@ -1,6 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RateMeter } from '../src/render/fps';
-import { GLYPHS, GLYPH_H, GLYPH_W, glyphKey, glyphPixels, measureText } from '../src/render/font';
+import {
+  GLYPHS,
+  GLYPH_H,
+  GLYPH_W,
+  charsThatFit,
+  drawText,
+  glyphKey,
+  glyphPixels,
+  glyphRuns,
+  measureText,
+} from '../src/render/font';
+import { fitLabel } from '../src/render/ui/widgets';
 import { fitToViewport } from '../src/render/screen';
 
 describe('RateMeter', () => {
@@ -36,6 +47,95 @@ describe('fuente pixel', () => {
   it('el espacio no enciende píxeles y la I sí', () => {
     expect(glyphPixels(' ')).toHaveLength(0);
     expect(glyphPixels('I').length).toBeGreaterThan(0);
+  });
+
+  it('los tramos de cada glifo encienden exactamente sus píxeles, y se calculan una vez', () => {
+    for (const ch of Object.keys(GLYPHS)) {
+      const fromRuns = glyphRuns(ch)
+        .flatMap(([x, y, len]) => Array.from({ length: len }, (_, i) => `${x + i},${y}`))
+        .sort();
+      const pixels = glyphPixels(ch)
+        .map(([x, y]) => `${x},${y}`)
+        .sort();
+      expect(fromRuns, ch).toEqual(pixels);
+    }
+    expect(glyphRuns('E')).toBe(glyphRuns('E'));
+    // «###» arriba de la E es un solo tramo.
+    expect(glyphRuns('E')[0]).toEqual([0, 0, 3]);
+  });
+
+  it('drawText pinta un rectángulo por tramo y nada por los espacios', () => {
+    const rects: number[][] = [];
+    const ctx = {
+      fillStyle: '',
+      fillRect: (...r: number[]) => rects.push(r),
+    } as unknown as CanvasRenderingContext2D;
+    drawText(ctx, 'E E', 0, 0, '#fff');
+    expect(rects).toHaveLength(glyphRuns('E').length * 2);
+    expect(rects[0]).toEqual([0, 0, 3, 1]);
+    expect(rects.at(-1)![0]).toBeGreaterThanOrEqual(8);
+  });
+
+  it('un texto que se repite se pinta una vez y luego se copia como imagen', () => {
+    const painted: number[][] = [];
+    class FakeOffscreen {
+      constructor(
+        public width: number,
+        public height: number,
+      ) {}
+      getContext() {
+        return { fillStyle: '', fillRect: (...r: number[]) => painted.push(r) };
+      }
+    }
+    vi.stubGlobal('OffscreenCanvas', FakeOffscreen);
+    try {
+      const rects: number[][] = [];
+      const images: Array<{ img: FakeOffscreen; x: number; y: number }> = [];
+      const ctx = {
+        fillStyle: '',
+        fillRect: (...r: number[]) => rects.push(r),
+        drawImage: (img: FakeOffscreen, x: number, y: number) => images.push({ img, x, y }),
+      } as unknown as CanvasRenderingContext2D;
+      // Primera vez: rectángulos, sin caché.
+      drawText(ctx, 'CACHE 1', 10, 20, '#abc');
+      expect(rects.length).toBeGreaterThan(0);
+      expect(images).toHaveLength(0);
+      // Segunda: se pinta en su lienzo y se copia; tercera: solo se copia.
+      rects.length = 0;
+      drawText(ctx, 'CACHE 1', 10, 20, '#abc');
+      drawText(ctx, 'CACHE 1', 30, 40, '#abc', 1, 'right');
+      expect(rects).toHaveLength(0);
+      expect(images).toHaveLength(2);
+      expect(images[0]!.img).toBe(images[1]!.img);
+      expect(images[0]!.img.width).toBe(measureText('CACHE 1'));
+      expect(images[0]!.img.height).toBe(GLYPH_H);
+      expect(images[1]!.x).toBe(30 - measureText('CACHE 1'));
+      const once = painted.length;
+      expect(once).toBeGreaterThan(0);
+      drawText(ctx, 'CACHE 1', 0, 0, '#abc');
+      expect(painted).toHaveLength(once);
+      // Otro color es otra imagen.
+      drawText(ctx, 'CACHE 1', 0, 0, '#fff');
+      drawText(ctx, 'CACHE 1', 0, 0, '#fff');
+      expect(images.at(-1)!.img).not.toBe(images[0]!.img);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('charsThatFit es lo contrario de measureText', () => {
+    for (let n = 0; n < 50; n++) {
+      const w = measureText('A'.repeat(n));
+      expect(charsThatFit(w)).toBe(n);
+      if (n > 0) expect(charsThatFit(w - 1)).toBe(n - 1);
+    }
+    expect(charsThatFit(14, 2)).toBe(2);
+  });
+
+  it('fitLabel recorta de una vez a lo que cabe', () => {
+    expect(fitLabel(['hola mundo'], measureText('hola'))).toBe('hola');
+    expect(fitLabel(['larguisimo', 'corto'], measureText('corto'))).toBe('corto');
+    expect(fitLabel(['abc'], 0)).toBe('');
   });
 
   it('mide el ancho con separación entre letras', () => {

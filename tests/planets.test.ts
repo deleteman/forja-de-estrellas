@@ -29,13 +29,13 @@ const jupiterBars: Bars = { iron: 0.01, rock: 0.02, water: 0.02, gases: 0.94, ca
 function facts(
   mass: number,
   distanceAU: number,
-  opts: { cls?: PlanetClass; phase?: string; bars?: Bars; heat?: number } = {},
+  opts: { cls?: PlanetClass; phase?: string; phaseYears?: number; bars?: Bars; heat?: number } = {},
 ): PlanetFacts {
   const cls = opts.cls ?? planetClassAt(distanceAU, luminosityForMass(mass, rules), mass, rules);
   return {
     cls,
     distanceAU,
-    luminosity: luminosityForPhase(opts.phase ?? 'main_sequence', mass, rules),
+    luminosity: luminosityForPhase(opts.phase ?? 'main_sequence', mass, rules, opts.phaseYears),
     baseLuminosity: luminosityForMass(mass, rules),
     heat: opts.heat ?? 0,
     bars: opts.bars ?? (cls === 'giant' ? jupiterBars : earthBars),
@@ -79,7 +79,9 @@ describe('brillo, zonas y temperatura', () => {
 
   it('la gigante roja multiplica el brillo por redGiantBrightness y la enana blanca casi no brilla', () => {
     expect(luminosityForPhase('red_giant', 1, rules)).toBe(rules.planets.redGiantBrightness);
-    expect(luminosityForPhase('white_dwarf', 1, rules)).toBe(rules.planets.whiteDwarfLuminosity);
+    expect(luminosityForPhase('white_dwarf', 1, rules)).toBe(
+      rules.remnants.whiteDwarfCooling.startL,
+    );
     expect(luminosityForPhase('black_hole', 10, rules)).toBe(rules.planets.remnantLuminosity);
   });
 
@@ -167,10 +169,10 @@ describe('más tipos', () => {
     expect(classifyPlanet(facts(1, 1, { heat: -3 }), rules)).toBe('snowball');
   });
 
-  it('la enana blanca deja todo rocoso congelado', () => {
-    expect(classifyPlanet(facts(1, 1, { cls: 'rocky', phase: 'white_dwarf' }), rules)).toBe(
-      'snowball',
-    );
+  it('la enana blanca fría deja todo rocoso congelado', () => {
+    const cold = rules.remnants.whiteDwarfCooling.coolMy * 1e6;
+    const f = facts(1, 1, { cls: 'rocky', phase: 'white_dwarf', phaseYears: cold });
+    expect(classifyPlanet(f, rules)).toBe('snowball');
   });
 
   it('cada tipo de la tabla tiene nombre y color en data/planets.json', () => {

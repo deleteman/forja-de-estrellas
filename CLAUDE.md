@@ -46,7 +46,9 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   tabla de combos; interactions.ts los aplica (más desgarros, caníbales y Atraer).
 - Gravedad entre cuerpos: reglas puras en src/rules/physics.ts (`gravityReach`, `gravityFactor`);
   llega entera hasta `physics.gravityRange` casillas y se apaga en `gravityFade`. Fuera de alcance
-  no hay atracción ni órbita posible.
+  no hay atracción ni órbita posible. Los dos alcances crecen con la masa del más pesado de la
+  pareja (`reachScale`, `physics.reachByMass`, con tope); también el de Órbita (`bindReach` en
+  rules/multiples.ts) y las zonas de gravedad del modo grilla (`RangeDef.cells(rules, body)`).
 - Nucleosíntesis: fábricas en rules.json (`nucleosynthesis`), funciones puras en
   src/rules/nucleosynthesis.ts; src/sim/ejecta.ts reparte el gas y descubre elementos.
 - Las composiciones tienen 9 posiciones: 8 grupos + el linaje (rules/groups.ts), que sirve para
@@ -125,7 +127,10 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   src/sim/multiples.ts; interacciones de pareja como tabla en src/sim/multipleInteractions.ts (lee
   el diario por `world.systemSeq`); reglas puras en src/rules/multiples.ts (`rules.multiples`).
   Las de un mismo sistema no se atraen ni chocan. Planetas con `circumbinary` reciben la luz de la
-  compañera (`body.companionL`). Vista: src/render/screens/systemCompanions.ts; mapa:
+  compañera (`body.companionL`). Vista: src/render/screens/systemCompanions.ts (sigue los ángulos
+  del mapa, sin reloj propio: `pairOffsets`, `farAngle` desde el centro de la pareja, `farPoint`
+  en una elipse que cabe en pantalla). Ninguna órbita sale del mapa: el centro rebota antes
+  (`systemRadiusCells`, `fitCenter`) y Órbita no liga si no cabe (`outerOrbitFits`, `off_map`); mapa:
   src/render/systemLayer.ts. Eventos `system_formed`, `system_grew`, `mass_transfer`, `nova`,
   `inspiral`, `binary_merged`, `runaway_star`.
 - Formación de sistemas con azar (`planets.formation`, funciones puras en rules/planets.ts): escala
@@ -186,7 +191,8 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   números de rules.json); la leyenda enciende/apaga cada uno y marca con `*` los que quedan dentro
   de la gravedad (`insideGravity`, `stableDistance`). Con una estrella elegida, solo los suyos.
 - Zoom de la vista de sistema: src/render/systemZoom.ts escala el marco (rMin/rMax) desde la
-  estrella; el pellizco y la rueda van a `zoomTarget()` (cámara del mapa o la vista de sistema) y
+  estrella y agranda planetas y estrella con `bodyScale` (zoom^BODY_GROWTH, más despacio que las
+  órbitas; radio de planeta con `planetPx(p, f)` de systemGeometry.ts); el pellizco y la rueda van a `zoomTarget()` (cámara del mapa o la vista de sistema) y
   un panel con `onPan` se arrastra con un dedo.
 - Colonias: la entrada `life` de la historia lleva el origen (`lifeOriginText`; la colonia con
   `who`, el nombre de la civilización). Desde `life.abilities.surviveClimate` el clima no mata la
@@ -204,3 +210,95 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   Animales emite `civ_stage` con causa `placed`.
 - Logro Colonos de las estrellas: recuento `colonized_systems_of_biggest_civ` (sistemas que no son
   el natal donde la civilización tiene algún planeta, `colonizedSystems` en expansion.ts).
+- Vida más visible: src/rules/surfaceDecor.ts (puro: ciudades con radio por etapa `cityRadius`,
+  campos, caminos, puertos, peces y manadas con semilla; `fishDots`/`herdDots`/`shimmerOn`).
+  La escena lleva `decor` y sus colores. Cada cosa que se ve (volcán, bosque, campos, ciudad,
+  caminos, puertos, peces, manadas, brillo, iconos de ciudad) es un módulo en src/render/surface/
+  (`SurfaceEntity`: `paintTile` para la textura, `draw` por capa `under`/`over`, `describe` para
+  el toque) registrado en registry.ts. surfaceTexture.ts y surfaceCreatures.ts solo recorren la
+  tabla; render/surfaceTip.ts dice qué hay donde se toca (también lo que se mueve). Qué tiene cada etapa (`fields`, `roads`, `ports`, `roadLights`) en
+  data/surface.json `stages`; colores en `life`.
+- Superficie a 192 × 96 casillas (SAVE_VERSION 12: la migración 11 → 12 pasa cada casilla vieja a
+  cuatro con `upscaleTile`). Tres zooms (`zoomCells` 2, 4, 8). Ciudades y campos con forma
+  irregular (`blobTiles`).
+- Rendimiento de la superficie: la vida se ve crecer a saltos (`surface.life.visualSteps`,
+  `visualStep` en sim/surface.ts), así que la escena no se rehace en cada comprobación; la imagen
+  se escribe en un ImageData (surfaceTexture.ts) y la huella de las ediciones se recuerda por
+  objeto. Prueba de regresión en tests/surfacePerf.test.ts.
+- APK de prueba (Capacitor, android/): `npm run apk` construye la web, sincroniza y deja
+  apk/forja-de-estrellas-debug.apk (firmada con la clave de depuración). Necesita Java 21
+  (Homebrew openjdk@21) y el SDK de Android (/opt/homebrew/share/android-commandlinetools,
+  apuntado en android/local.properties). La app va en horizontal (`sensorLandscape`).
+- Varias civilizaciones en un planeta: src/sim/sharedPlanets.ts (`rules.life.sharedPlanet`). Nacen
+  a la vez al llegar a civFrom (`bornTogether`, azar propio), el pincel Tribu pone todas las que se
+  quiera (`createCiv` con `join`, `addPeople`) y una interestelar puede asentarse en un planeta
+  ocupado de un sistema ajeno (`settle`, `civ_claimed` con `how: settled`) en vez de pelear. Tras
+  `meetAfterMy` de convivir, `meetPlanetmates` se alía (allianceChance con sus personalidades) o
+  pelea por ese planeta (`war` con `planetId`, evento con `onPlanet`). Las capitales sin casilla se
+  separan `surface.life.capitalSpacing`.
+- Diario: las plantillas usan `{star}`, `{planet}`, `{winner}`, `{loser}` (si el evento no los
+  trae, journal/text.ts los saca de sus ids con el mundo) y `{cause}` («: una plaga»). Tocar una
+  entrada va a lo más concreto que siga existiendo (render/screens/diaryTarget.ts, tabla `ID_IS`):
+  ficha del planeta en su sistema, vista del sistema, estrella con su ficha o punto del mapa.
+- Rendimiento del texto: drawText guarda cada glifo en tramos y cada texto repetido en un lienzo
+  (caché en font.ts); las pantallas modales no dibujan el mapa de debajo (game.ts `drawScene`).
+- Razas (data/races.json): reglas puras en src/rules/races.ts (`pickRace` con pesos por tipo de
+  planeta y `climateBias` en su `climateK`, `makeTraits` con semilla `civ.look`). `civ.race`; los
+  ritmos salen de `civBias` (personalidad × raza) en rules/civs.ts. En su clima el clima no mata a
+  la vida (sim/life.ts) y `preferClimate` (expansion.ts) ordena dónde colonizar. SAVE_VERSION 13.
+- Retrato 32 × 32: src/render/portrait/ (cabezas, ojos, pelo y detalles en tablas; `portraitPixels`
+  puro, `drawPortrait` con caché, `small` = 16 px). Se ve en la pestaña Vida, al tocar una ciudad
+  (`decor.urban`), en Nombres y en el aviso `civ_born` (`birthNotice`, Notices.say con imagen).
+- Pincel Tribu: fila de personalidades (render/screens/tribeOptions.ts); `placeLife(..., opts)` y
+  `createCiv(..., join, { personality })` (la tirada al azar se hace igual).
+- Población: puras en src/rules/population.ts (`life.population` de rules.json, `shortCount`,
+  `addSample`); puente en src/sim/population.ts (con la capa de la superficie cuenta lo que se ve,
+  sin ella estima). `planet.stats` (muestras cada vez más espaciadas) en cada comprobación de la
+  vida. Contador animado en render/ui/popCounter.ts. Pestaña Vida de la ficha y botón Vida en la
+  superficie: render/ui/lifeTab.ts (estadísticas puras en src/rules/lifeStats.ts, `HISTORY_COUNTS`).
+- Acreción: src/sim/accretion.ts (`updateAccretion` en cada paso, tras driftGas): cada fase de
+  `gas.accretion.perStep` traga el gas de su zona por encima de `gas.hazeDensity`
+  (el velo: ni se traga ni lo arrastra driftGas, así no vacían el mapa; sin tope) (el agujero negro, en fates/remnants.ts).
+  `feedWhiteDwarf` calienta a la enana blanca (le resta `phaseYears`) y junta `novaFuel`; con
+  `remnants.nova.fuel` estalla (`novaBurst` en fates/remnants.ts, evento `nova` con `alone`) y lanza
+  el gas a `ejectFromCells` o más (`Ejection.fromCells`). Comprimir encima no junta combustible.
+- Enana blanca que se enfría: `whiteDwarfLuminosity(phaseYears)` (`luminosityForPhase` recibe
+  `phaseYears`). Da luz para la vida (`SHINING_PHASES`, `shinesOnPlanets`; `lightLeftYears` en
+  lifeState.ts). Catástrofe `nova` en catastrophes.ts. `life_started` lleva `hostPhase`.
+- Huida: src/sim/exodus.ts (`updateExodus` antes de mirar los planetas en cada comprobación);
+  reglas puras en src/rules/exodus.ts (`life.exodus`, `domeMaxK`: por encima ni las cúpulas
+  aguantan, causa `scorched`; tampoco se colonizan: `colonizable` en expansion.ts). Habilidades `steerPlanet` (interestelar, `planet_steered`) y
+  `evacuate` (espacial, `civ_exodus`, `planet.life.survivors` reduce las ciudades hasta
+  `recoverMy`). Historia `steered` y `exodus`; avisos `exodusNotice` en lifeNotices.ts.
+- Ficha del sistema: src/render/ui/systemSheet.ts (`pairState` con `gasFlow` de
+  multipleInteractions.ts, `whiteDwarfLines`); se abre tocando los datos del sistema en la vista
+  de sistema (`openSystemSheet`). Órbita dibuja `orbitRanges`; rango `close_pair` en ranges.ts
+  (`byHand`). Las filas de ficha `textRow`/`headerRow`/`drawLifeTab` están en lifeTab.ts.
+- Sembrar elemento (`seedElement` en godPowers.ts): el carbono y el hierro llevan su marca. La nube
+  recuerda el elemento concreto: src/sim/seeds.ts (`world.seeds`, casilla → números atómicos; se
+  olvida al vaciarse la casilla). Lo recogen la protoestrella, Comprimir y la acreción
+  (`body.seeded`); los planetas lo tienen seguro (`seededElements` en formPlanets); vuelve al gas
+  al morir (`Ejection.seeded`), pasa al choque (applyResolution) y se ve en las fichas («Semb.»).
+- Desastres de superficie: src/sim/surfaceDisasters.ts (`SURFACE_DISASTERS`: meteor, plague,
+  drought; `strikeSurface`, `rules.surface.disasters`). Botones con `disaster: true` en
+  input/surfaceTools.ts (un toque, radio propio; `requires` con candado como los poderes: Cinturón,
+  Chimeneas y Jardín dan `power:meteor`, `power:surface_plague`, `power:drought`). Meteorito = cráteres (ediciones) y, sin
+  civilización, `extinctionChance` de devolver la vida compleja a microbios; Plaga =
+  `planet.blights` (zonas sin ciudades hasta `until`, `blocked` del LifeLayerInput); Sequía = lo
+  verde pasa a desierto. Perder `cityLossForStageDown` de las ciudades baja una etapa
+  (`regressCiv` con causa). Eventos `meteor_impact` (`extinction`), `surface_plague`, `drought`;
+  historia `meteor`, `blight`, `drought`. Las catástrofes de `scorchKinds` ponen
+  `planet.scorchedUntil` (mapa marrón y sin plantas: `scorched` en sim/surface.ts).
+- Relieve (fase 5): cuatro niveles `LEVELS` (deep, coast, plain, mountain) en rules/surface.ts
+  (`tileLevel`, `levelHeight`, `nextLevel`; umbrales y alturas en `surface.levels`, iguales a los
+  de los biomas deep_sea y mountain). Subir y Hundir son pinceles de relieve (`step` en
+  SURFACE_TOOLS): escriben `planet.relief` (casilla → nivel, aparte de los biomas pintados, que no
+  lo aplanan) y quitan lo pintado que lo contradiga (`editedHeight`). En una pasada cada casilla
+  cambia un nivel (`stroke` en surfaceView). La montaña cuesta `surface.life.mountainCost` en la
+  vida, ciudades y fronteras y no admite ciudades ni campos; el mar profundo no tiene peces ni
+  puertos y los caminos la rodean (`roadPath`); el meteorito la deja en llano.
+- Logros de superficie: `surface_edited` lleva `islands`, `landTiles`, `landShare` (rules/
+  landmasses.ts, islas desde `surface.minIslandTiles`): Pangea y Archipiélago. `civ_born` lleva
+  `placed` (pincel Tribu: Primera ciudad) y `builtLand` (`planet.builtLand`, tierra subida en un
+  planeta sin ella: Arquitecto de continentes). Como los dinosaurios: `meteor_impact` con
+  `extinction`.

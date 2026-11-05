@@ -30,9 +30,14 @@ export function namedRows(entries: readonly NamedEntry[]): NamedRow[] {
   return rows;
 }
 
-/** Adónde lleva tocar una entrada: un punto del mapa o la ficha de un planeta. */
+/**
+ * Adónde lleva tocar una entrada (del índice o del diario): un punto del mapa, una estrella en el
+ * mapa con su ficha, la vista de un sistema o la ficha de un planeta en su sistema.
+ */
 export type NamedTarget =
   | { kind: 'point'; x: number; y: number }
+  | { kind: 'star'; starId: number }
+  | { kind: 'system'; starId: number }
   | { kind: 'planet'; planetId: number; hostId: number };
 
 export function namedTarget(world: World, e: NamedEntry): NamedTarget | null {

@@ -1,5 +1,6 @@
 // Une simulación, entrada, logros, guardado y dibujo. La simulación no sabe nada de lo demás:
 // aquí se le piden pasos y se reparten sus eventos por el bus.
+import { seedsIn } from './sim/seeds';
 import { NamedIndex } from './journal/named';
 import type { NamedTarget } from './render/screens/namedList';
 import { systemViewHost } from './render/screens/systemCompanions';
@@ -17,7 +18,9 @@ import { EventBus, type SimEvent } from './sim/events';
 import { lifeStatus } from './sim/life';
 import { findPlanet, namePlanet, type Planet } from './sim/planets';
 import { paintSurface } from './sim/surfaceEdit';
-import { placeLife } from './sim/placeLife';
+import { strikeSurface } from './sim/surfaceDisasters';
+import { SURFACE_BUTTONS } from './input/surfaceTools';
+import { placeLife, type PlaceOptions } from './sim/placeLife';
 import { planetSurface } from './sim/surface';
 import { planetLook } from './render/planetLook';
 import { touchBody } from './sim/star';
@@ -57,16 +60,26 @@ import {
 import { NameDialog } from './render/ui/nameDialog';
 import { drawPlanetSheet } from './render/ui/planetSheet';
 import { Notices } from './render/ui/notices';
-import { COLONY_NOTICE_SECONDS, colonyNotice, placeLifeText } from './render/ui/lifeNotices';
+import {
+  COLONY_NOTICE_SECONDS,
+  birthNotice,
+  colonyNotice,
+  exodusNotice,
+  placeLifeText,
+  strikeText,
+} from './render/ui/lifeNotices';
+import { drawPortrait } from './render/portrait/portrait';
 import { UiFrame } from './render/ui/widgets';
 import { deserialize, serialize } from './save/serialize';
 import { clearSave, readSave, startAutosave, writeSave } from './save/storage';
+import { drawSystemSheet } from './render/ui/systemSheet';
 import { VERSION } from './version';
 
 type Sheet =
   | { kind: 'star'; id: number }
   | { kind: 'gas'; cx: number; cy: number }
   | { kind: 'planet'; id: number }
+  | { kind: 'system'; id: number }
   | null;
 
 /** Medio segundo de pausa al forjar un elemento nuevo (sección 5 del GDD). */
@@ -108,6 +121,8 @@ export class Game {
   private powerPage = 0;
   private brushSize = 1;
   private sheet: Sheet = null;
+  /** Página de la ficha del sistema. */
+  private systemSheetView = { page: 0 };
   private clock = 0;
   /** Reloj de las órbitas de la vista de sistema: solo avanza si el tiempo corre. */
   private orbitClock = 0;
@@ -288,9 +303,24 @@ export class Game {
       case 'black_hole_merge':
         vibrate(400);
         break;
+      case 'civ_born': {
+        // Aviso con el retrato de la nueva civilización.
+        const text = birthNotice(this.world, this.rules, e);
+        const civ = findCiv(this.world, Number(e.id));
+        if (text && civ) {
+          this.notices.say(text, COLONY_NOTICE_SECONDS, (c, x, y) => drawPortrait(c, civ, x, y));
+        }
+        break;
+      }
       case 'civ_claimed': {
         // Aviso general, en cualquier pantalla.
         const text = colonyNotice(this.world, e);
+        if (text) this.notices.say(text, COLONY_NOTICE_SECONDS);
+        break;
+      }
+      case 'planet_steered':
+      case 'civ_exodus': {
+        const text = exodusNotice(e);
         if (text) this.notices.say(text, COLONY_NOTICE_SECONDS);
         break;
       }
@@ -302,7 +332,9 @@ export class Game {
       this.notices.medal(u.def.name, u.def.lesson);
       this.sound.play('medal');
       for (const reward of u.def.unlocks) {
-        const power = POWERS.find((p) => p.requires === reward);
+        const power =
+          POWERS.find((p) => p.requires === reward) ??
+          SURFACE_BUTTONS.find((b) => b.requires === reward);
         if (power) this.notices.say(`Nuevo poder: ${power.label}`);
       }
     }
@@ -313,7 +345,11 @@ export class Game {
   }
 
   private sayLocked(p: Power): void {
-    const source = this.tracker.sourceOf(p.requires!);
+    this.sayLockedReward(p.requires!);
+  }
+
+  private sayLockedReward(reward: string): void {
+    const source = this.tracker.sourceOf(reward);
     this.notices.say(source ? `Se desbloquea con «${source.name}»` : 'Todavía no disponible');
   }
 
@@ -429,20 +465,32 @@ export class Game {
     this.camera.centerOn(x, y);
   }
 
-  /** Desde el índice de nombrados: a la estrella, o a la ficha del planeta en su sistema. */
+  /**
+   * Desde el diario o el índice de nombrados: a un punto del mapa, a una estrella (con su ficha),
+   * a la vista de su sistema o a la ficha del planeta en su sistema.
+   */
   private goToNamed(t: NamedTarget): void {
     if (t.kind === 'point') {
       this.goTo(t.x, t.y);
       return;
     }
-    const host = findBody(this.world, t.hostId);
-    const planet = findPlanet(this.world, t.planetId);
-    if (!host || !planet) return;
+    const star = findBody(this.world, t.kind === 'planet' ? t.hostId : t.starId);
+    if (!star) return;
+    if (t.kind === 'star') {
+      this.goTo(star.x, star.y);
+      this.sheet = { kind: 'star', id: star.id };
+      return;
+    }
+    const planet = t.kind === 'planet' ? findPlanet(this.world, t.planetId) : undefined;
+    if (t.kind === 'planet' && !planet) return;
     this.closeModals();
     if (this.surface.open) this.closeSurface();
-    this.openSystem(host);
+    // Al salir del sistema, el mapa queda mirando a esa estrella.
+    this.camera.centerOn(star.x, star.y);
+    this.openSystem(star);
     // En una pareja cerrada la vista es la de la mayor, que es la que lleva el planeta.
-    this.openPlanetSheet(planet);
+    if (planet) this.openPlanetSheet(planet);
+    else this.system.selectedPlanet = null;
   }
 
   private closeModals(): void {
@@ -478,13 +526,18 @@ export class Game {
 
   /** Un pincel de terreno: pinta y cuenta lo que cambió en el planeta. */
   /** Un pincel de vida: Microbios, Animales o Tribu en esa casilla, y lo que pasó. */
-  private placeLife(planet: Planet, kind: string, tile: number): void {
+  private placeLife(planet: Planet, kind: string, tile: number, opts: PlaceOptions): void {
     const host = findBody(this.world, planet.hostId);
     if (!host) return;
     const map = planetSurface(this.world, this.rules, planet, host);
     this.notices.say(
-      placeLifeText(kind, placeLife(this.world, this.rules, planet, map, kind, tile)),
+      placeLifeText(kind, placeLife(this.world, this.rules, planet, map, kind, tile, opts)),
     );
+  }
+
+  /** Un desastre de superficie: lo suelta y cuenta lo que hizo. */
+  private strikeSurface(planet: Planet, kind: string, tile: number): void {
+    this.notices.say(strikeText(kind, strikeSurface(this.world, this.rules, planet, kind, tile)));
   }
 
   private paintSurface(planet: Planet, tool: string, tiles: number[]): void {
@@ -494,15 +547,43 @@ export class Game {
   }
 
   private draw(): void {
-    const { ctx, camera, world, rules } = this;
+    const { ctx, world, rules } = this;
     this.ui.reset();
-    const [shx, shy] = this.effects.shakeOffset(this.clock);
     const selected = this.sheet?.kind === 'star' ? findBody(world, this.sheet.id) : undefined;
+    // Las pantallas modales tapan todo con un fondo opaco: lo de debajo no se dibuja.
+    if (!this.isModal()) {
+      this.drawScene(selected);
+      this.drawHud(selected);
+    }
+
+    if (this.table.open) {
+      this.table.draw(ctx, this.ui, world, this.clock, () => this.closeModals());
+    } else if (this.achievements.open) {
+      this.achievements.draw(ctx, this.ui, this.tracker, () => this.closeModals());
+    } else if (this.picker.open) {
+      this.picker.draw(ctx, this.ui, world, () => this.closeModals());
+    } else if (this.diary.open) {
+      this.diary.draw(ctx, this.ui, this.chronicle, rules, () => this.closeModals(), {
+        index: this.named,
+        world,
+        onTarget: (t) => this.goToNamed(t),
+      });
+    }
+    this.notices.draw(ctx);
+  }
+
+  /** El mapa, la vista de sistema o la superficie, según lo que esté abierto. */
+  private drawScene(selected: Body | undefined): void {
+    const { ctx, camera, world, rules } = this;
+    const [shx, shy] = this.effects.shakeOffset(this.clock);
     if (this.surface.open) {
       this.surface.draw(ctx, this.ui, world, rules, this.clock, this.orbitClock, {
         close: () => this.closeSurface(),
         paint: (planet, tool, tiles) => this.paintSurface(planet, tool, tiles),
-        placeLife: (planet, kind, tile) => this.placeLife(planet, kind, tile),
+        placeLife: (planet, kind, tile, opts) => this.placeLife(planet, kind, tile, opts),
+        strike: (planet, kind, tile) => this.strikeSurface(planet, kind, tile),
+        isLocked: (reward) => !this.tracker.hasReward(reward),
+        sayLocked: (reward) => this.sayLockedReward(reward),
       });
     } else if (this.system.open) {
       this.drawSystem();
@@ -528,27 +609,6 @@ export class Game {
       const power = this.input.activePower ?? powerById(this.powerId);
       power?.draw?.({ ctx, camera, env: this.env, timeSec: this.clock }, this.input.activeGesture);
     }
-
-    this.drawHud(selected);
-
-    if (this.table.open) {
-      this.table.draw(ctx, this.ui, world, this.clock, () => this.closeModals());
-    } else if (this.achievements.open) {
-      this.achievements.draw(ctx, this.ui, this.tracker, () => this.closeModals());
-    } else if (this.picker.open) {
-      this.picker.draw(ctx, this.ui, world, () => this.closeModals());
-    } else if (this.diary.open) {
-      this.diary.draw(
-        ctx,
-        this.ui,
-        this.chronicle,
-        rules,
-        () => this.closeModals(),
-        (x, y) => this.goTo(x, y),
-        { index: this.named, world, onTarget: (t) => this.goToNamed(t) },
-      );
-    }
-    this.notices.draw(ctx);
   }
 
   private drawSystem(): void {
@@ -570,6 +630,11 @@ export class Game {
         openStar: (body) => {
           this.system.enter(systemViewHost(this.world, this.rules, body));
           this.sheet = null;
+        },
+        openSystemSheet: (host) => {
+          this.sheet = { kind: 'system', id: host.id };
+          this.systemSheetView.page = 0;
+          this.system.selectedPlanet = null;
         },
         dropPlanet: (p, d) => this.power.dropPlanet?.(this.env, p, d),
         canDrag: () => !!this.power.dropPlanet && !this.isLocked(this.power),
@@ -656,14 +721,24 @@ export class Game {
             },
             onSurface: () => this.openSurface(planet),
           },
+          this.world,
         );
       } else {
         this.sheet = null;
       }
-    } else if (this.sheet?.kind === 'gas') {
-      drawGasSheet(ctx, this.ui, world.gas, this.sheet.cx, this.sheet.cy, rules, () => {
+    } else if (this.sheet?.kind === 'system') {
+      const host = findBody(world, this.sheet.id);
+      if (host) {
+        drawSystemSheet(ctx, this.ui, world, rules, host, this.systemSheetView, () => {
+          this.sheet = null;
+        });
+      } else {
         this.sheet = null;
-      });
+      }
+    } else if (this.sheet?.kind === 'gas') {
+      const { cx, cy } = this.sheet;
+      const seeded = seedsIn(world, cx + 0.5, cy + 0.5, 0.5);
+      drawGasSheet(ctx, this.ui, world.gas, cx, cy, rules, () => (this.sheet = null), seeded);
     }
     this.banner.draw(ctx, this.ui, () => this.openModal(() => (this.table.open = true)));
     drawDebug(ctx, VERSION, this.fps.rate);

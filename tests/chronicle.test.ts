@@ -136,9 +136,11 @@ describe('el diario del dios', () => {
     const c = new Chronicle();
     expect(c.add(ev('star_born', { name: 'Sol' }))).toBe(true);
     expect(c.add(ev('gas_painted'))).toBe(false);
-    expect(c.add(ev('civ_claimed', { kind: 'planet' }))).toBe(false);
+    expect(c.add(ev('civ_claimed', { kind: 'other' }))).toBe(false);
     expect(c.add(ev('civ_claimed', { kind: 'system' }))).toBe(true);
-    expect(c.size).toBe(2);
+    // Las colonias dentro de sus sistemas también se apuntan (con planeta y sistema).
+    expect(c.add(ev('civ_claimed', { kind: 'planet' }))).toBe(true);
+    expect(c.size).toBe(3);
   });
 
   it('de lo más nuevo a lo más viejo, y filtra por categoría', () => {

@@ -6,7 +6,9 @@ import { gravityFactor } from '../rules/physics';
 import { ignitionMass } from '../rules/stars';
 import { displayName, type Body } from './bodies';
 import { forceSupernova } from './fates/massive';
-import { addGasAt, forEachInCircle, takeFraction, GROUP_COUNT } from './gas';
+import { CARBON, CARBON_ELEMENTS, COMPOSITION_LENGTH, IRON, IRON_ELEMENTS } from '../rules/groups';
+import { addGasAt, forEachInCircle, takeFraction } from './gas';
+import { markSeeds } from './seeds';
 import { retype } from './star';
 import { addStar, emit, findBody, type World } from './state';
 
@@ -83,8 +85,12 @@ export function seedElement(
   dtSec: number,
 ): number {
   if (!world.discovered[z]) return 0;
-  const fractions = new Array<number>(GROUP_COUNT).fill(0);
+  const fractions = new Array<number>(COMPOSITION_LENGTH).fill(0);
   fractions[groupForZ(z)] = 1;
+  // El carbono y el hierro llevan su marca: así dan planetas de carbono y de hierro.
+  if (CARBON_ELEMENTS.includes(z)) fractions[CARBON] = 1;
+  if (IRON_ELEMENTS.includes(z)) fractions[IRON] = 1;
+  markSeeds(world, [z], x, y, radius);
   let added = 0;
   forEachInCircle(world.gas, x, y, radius, (i, w) => {
     added += addGasAt(
@@ -109,7 +115,8 @@ export function setCircularOrbit(world: World, rules: Rules, body: Body, center:
   const r = Math.hypot(dx, dy);
   if (r <= 0) return false;
   // Aceleración hacia el centro = G·M·r / (r² + ε²)^1,5 × alcance = v² / r.
-  const accel = gravityFactor(dx, dy, rules) * center.mass * r;
+  const heavier = Math.max(body.mass, center.mass);
+  const accel = gravityFactor(dx, dy, rules, heavier) * center.mass * r;
   // Fuera del alcance de su gravedad no hay órbita posible.
   if (accel <= 0) return false;
   const v = Math.min(Math.sqrt(accel * r), rules.physics.maxSpeed);

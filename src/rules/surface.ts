@@ -45,6 +45,50 @@ export const SURFACE = surfaceJson as unknown as SurfaceData;
 export const LAND = 'land';
 export const SEA = 'sea';
 
+/** Niveles del relieve, de abajo arriba. */
+export const LEVELS = ['deep', 'coast', 'plain', 'mountain'] as const;
+export type SurfaceLevel = (typeof LEVELS)[number];
+
+/** Cómo se llama cada nivel (para el toque). */
+export const LEVEL_LABEL: Record<SurfaceLevel, string> = {
+  deep: 'mar profundo',
+  coast: 'costa',
+  plain: 'llano',
+  mountain: 'montaña',
+};
+
+/** El nivel de una casilla por su altura. */
+export function tileLevel(rel: number, s: SurfaceRules): SurfaceLevel {
+  if (rel < s.levels.deepBelow) return 'deep';
+  if (rel < 0) return 'coast';
+  if (rel < s.levels.mountainFrom) return 'plain';
+  return 'mountain';
+}
+
+/** La altura a la que queda una casilla puesta a mano en ese nivel. */
+export function levelHeight(level: SurfaceLevel, s: SurfaceRules): number {
+  switch (level) {
+    case 'deep':
+      return -s.levels.deepDepth;
+    case 'coast':
+      return -s.sinkDepth;
+    case 'plain':
+      return s.raiseHeight;
+    case 'mountain':
+      return s.levels.mountainHeight;
+  }
+}
+
+/** El nivel de al lado: +1 sube, −1 baja (null si ya no hay más). */
+export function nextLevel(level: SurfaceLevel, step: 1 | -1): SurfaceLevel | null {
+  return LEVELS[LEVELS.indexOf(level) + step] ?? null;
+}
+
+export const isSeaLevel = (level: SurfaceLevel) => level === 'deep' || level === 'coast';
+
+/** El relieve puesto a mano: casilla → nivel (planet.relief). Va aparte de los biomes pintados. */
+export type SurfaceRelief = Record<string, SurfaceLevel>;
+
 /**
  * Lo que el jugador cambió en la superficie: casilla (índice j × cols + i) → `land`, `sea` o el
  * id de un bioma pintado. Es lo único que se guarda (planet.surface).
@@ -62,6 +106,8 @@ export interface SurfaceInput {
   /** Barra de agua (0..1). */
   water: number;
   edits?: SurfaceEdits;
+  /** Niveles puestos a mano (Subir y Hundir): la casilla queda a la altura de su nivel. */
+  relief?: SurfaceRelief;
 }
 
 export interface SurfaceMap {
@@ -123,6 +169,8 @@ export function surfaceHeights(
 
 /** Fracción de la superficie bajo el mar con esta barra de agua: maxSea × (1 − e^(−agua × k)). */
 export function seaFractionForWater(water: number, s: SurfaceRules): number {
+  // Con la barra al máximo, todo el mar que permite maxSea (la curva solo se acerca).
+  if (water >= s.maxWaterBar) return s.maxSea;
   return s.maxSea * (1 - Math.exp(-Math.max(0, water) * s.seaPerWater));
 }
 
@@ -132,8 +180,11 @@ export function seaFractionForWater(water: number, s: SurfaceRules): number {
  */
 export function waterForSeaFraction(fraction: number, s: SurfaceRules): number {
   if (fraction <= 0) return 0;
-  if (fraction >= seaFractionForWater(s.maxWaterBar, s)) return s.maxWaterBar;
-  return -Math.log(1 - fraction / s.maxSea) / s.seaPerWater;
+  if (fraction >= s.maxSea) return s.maxWaterBar;
+  // Por debajo de todo el mar, nunca la barra máxima (con ella ya no queda tierra).
+  const water = -Math.log(1 - fraction / s.maxSea) / s.seaPerWater;
+  // (El margen sobrevive al redondeo a millonésimas con que se genera el mapa.)
+  return Math.min(water, s.maxWaterBar - 1e-5);
 }
 
 /** Las casillas de un pincel de radio `radius` alrededor de `center` (da la vuelta a lo ancho). */
@@ -218,6 +269,23 @@ function seaLevel(heights: Float32Array, edited: Uint8Array, target: number, sea
   return (free[need - 1]! + free[need]!) / 2;
 }
 
+/**
+ * La altura de una casilla de altura `r` con la edición `code` encima: el mar la hunde al menos
+ * hasta la costa, la tierra (y un bioma de tierra) la sube al menos al llano o a su `liftTo`.
+ */
+export function editedHeight(
+  r: number,
+  code: string,
+  s: SurfaceRules,
+  biomes: readonly BiomeDef[] = SURFACE.biomes,
+): number {
+  if (code === SEA) return Math.min(r, -s.sinkDepth);
+  if (code === LAND) return Math.max(r, s.raiseHeight);
+  const b = biomes[biomeIndex(code, biomes)];
+  if (b?.sea) return Math.min(r, -s.sinkDepth);
+  return Math.max(r, b?.liftTo ?? s.raiseHeight);
+}
+
 /** Las bandas de un gigante: filas de color que ondulan con el ruido. */
 function bandedMap(heights: Float32Array, input: SurfaceInput, s: SurfaceRules): SurfaceMap {
   const colors = SURFACE.bands[input.type] ?? SURFACE.bands.gas_giant ?? ['#e0a050'];
@@ -256,8 +324,17 @@ export function generateSurface(
   if (input.cls === 'giant') return bandedMap(heights, input, s);
   const n = heights.length;
   const edits = input.edits ?? {};
+  const relief = input.relief ?? {};
   const edited = new Uint8Array(n);
   let seaEdits = 0;
+  // El relieve a mano decide si es mar; un bioma pintado encima no lo cambia (el pincel ya los
+  // dejó de acuerdo).
+  for (const [key, level] of Object.entries(relief)) {
+    const k = Number(key);
+    if (!(k >= 0 && k < n) || edited[k]) continue;
+    edited[k] = 1;
+    if (isSeaLevel(level)) seaEdits++;
+  }
   for (const [key, code] of Object.entries(edits)) {
     const k = Number(key);
     if (!(k >= 0 && k < n) || edited[k]) continue;
@@ -271,16 +348,13 @@ export function generateSurface(
   const biome = new Uint8Array(n);
   let seaCount = 0;
   for (let k = 0; k < n; k++) {
-    let r = heights[k]! - level;
+    const lifted = relief[k];
+    let r = lifted ? levelHeight(lifted, s) : heights[k]! - level;
     const code = edited[k] ? edits[k] : undefined;
     let forced = -1;
-    if (code === SEA) r = Math.min(r, -s.sinkDepth);
-    else if (code === LAND) r = Math.max(r, s.raiseHeight);
-    else if (code !== undefined) {
-      forced = biomeIndex(code, biomes);
-      const b = biomes[forced];
-      if (b?.sea) r = Math.min(r, -s.sinkDepth);
-      else r = Math.max(r, b?.liftTo ?? s.raiseHeight);
+    if (code !== undefined) {
+      r = editedHeight(r, code, s, biomes);
+      if (code !== SEA && code !== LAND) forced = biomeIndex(code, biomes);
     }
     rel[k] = r;
     const sea = r < 0;

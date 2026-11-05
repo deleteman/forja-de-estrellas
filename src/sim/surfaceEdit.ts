@@ -5,7 +5,17 @@
 // ahoga. Cada herramienta es una entrada de SURFACE_TOOLS: añadir una no toca nada más.
 import type { Rules } from '../rules/config';
 import { BAR_KEYS, normalizeBars, type Bars } from '../rules/planets';
-import { LAND, SEA, editIsSea, waterForSeaFraction, type SurfaceMap } from '../rules/surface';
+import {
+  editIsSea,
+  editedHeight,
+  isSeaLevel,
+  levelHeight,
+  nextLevel,
+  tileLevel,
+  waterForSeaFraction,
+  type SurfaceMap,
+} from '../rules/surface';
+import { landmasses } from '../rules/landmasses';
 import { planetCivIds } from './civ';
 import { endLife } from './lifeState';
 import { reclassify, type Planet } from './planets';
@@ -14,8 +24,10 @@ import { planetSurface } from './surface';
 
 /** Una herramienta de terreno: qué deja en cada casilla y qué añade al planeta. */
 export interface SurfaceTool {
-  /** El código nuevo de la casilla k (LAND, SEA o un bioma), o null si ahí no hace nada. */
-  edit(map: SurfaceMap, k: number): string | null;
+  /** El código nuevo de la casilla k (un bioma), o null si ahí no hace nada. */
+  edit?(map: SurfaceMap, k: number): string | null;
+  /** Relieve: sube (+1) o baja (−1) un nivel cada casilla (llano → montaña, costa → fosa...). */
+  step?: 1 | -1;
   /** Lo que suma a las barras por cada casilla cambiada (de rules.json). */
   bars?(rules: Rules): Partial<Bars>;
 }
@@ -25,10 +37,10 @@ const isSea = (map: SurfaceMap, k: number) => map.rel[k]! < 0;
 const onLand = (id: string) => (map: SurfaceMap, k: number) => (isSea(map, k) ? null : id);
 
 export const SURFACE_TOOLS: Record<string, SurfaceTool> = {
-  /** Subir tierra: el mar se vuelve costa. */
-  raise: { edit: (map, k) => (isSea(map, k) ? LAND : null) },
-  /** Hundir en el mar: la tierra se inunda. */
-  sink: { edit: (map, k) => (isSea(map, k) ? null : SEA) },
+  /** Subir: fosa → costa → llano → montaña, un nivel por pasada. */
+  raise: { step: 1 },
+  /** Hundir: montaña → llano → costa → fosa. */
+  sink: { step: -1 },
   forest: { edit: onLand('forest') },
   desert: { edit: onLand('desert') },
   /** Hielo: nieve en tierra y mar helado en el mar. */
@@ -75,18 +87,47 @@ export function paintSurface(
   const map = planetSurface(world, rules, p, host);
   const n = map.rel.length;
   const edits = { ...(p.surface ?? {}) };
+  const relief = { ...(p.relief ?? {}) };
+  const s = rules.surface;
   let changed = 0;
   let sea = map.seaCount;
+  // Qué es tierra después de pintar (el resto del mapa no cambia: el nivel del mar se queda).
+  const land = new Uint8Array(n);
+  for (let k = 0; k < n; k++) land[k] = map.rel[k]! >= 0 ? 1 : 0;
   for (const k of tiles) {
     if (!(k >= 0 && k < n)) continue;
-    const code = tool.edit(map, k);
+    if (tool.step) {
+      const next = nextLevel(tileLevel(map.rel[k]!, s), tool.step);
+      if (!next) continue;
+      relief[k] = next;
+      // Lo pintado que la sacaría de su nivel (un volcán, mar sobre tierra...) se va.
+      const code = edits[k];
+      if (
+        code !== undefined &&
+        tileLevel(editedHeight(levelHeight(next, s), code, s), s) !== next
+      ) {
+        delete edits[k];
+      }
+      changed++;
+      sea += (isSeaLevel(next) ? 1 : 0) - (isSea(map, k) ? 1 : 0);
+      land[k] = isSeaLevel(next) ? 0 : 1;
+      continue;
+    }
+    const code = tool.edit?.(map, k) ?? null;
     if (code === null || edits[k] === code) continue;
     edits[k] = code;
+    // Un bioma de mar en tierra subida a mano (o al revés): el relieve deja de mandar.
+    if (relief[k] && isSeaLevel(relief[k]) !== editIsSea(code)) delete relief[k];
     changed++;
     sea += (editIsSea(code) ? 1 : 0) - (isSea(map, k) ? 1 : 0);
+    land[k] = editIsSea(code) ? 0 : 1;
   }
   if (changed === 0) return NOTHING;
+  // Un planeta sin tierra al que se le sube tierra (para Arquitecto de continentes).
+  if (map.seaCount >= n && sea < n) p.builtLand = true;
   p.surface = edits;
+  if (Object.keys(relief).length > 0) p.relief = relief;
+  else delete p.relief;
 
   // Lo que añade la herramienta, y luego el agua justa para el mar que ha quedado: así el nivel
   // del mar no se mueve y solo cambia lo pintado.
@@ -108,6 +149,8 @@ export function paintSurface(
     hostId: p.hostId,
     tool: toolId,
     tiles: changed,
+    // Masas de tierra que quedan (Pangea, Archipiélago).
+    ...landmasses(land, map.cols, map.rows, rules.surface.minIslandTiles),
     x: host.x,
     y: host.y,
   });

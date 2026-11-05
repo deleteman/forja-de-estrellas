@@ -1,30 +1,32 @@
 // La superficie de un planeta lista para dibujar: terreno, mar teñido por los microbios, pastos y
 // bosques, territorios con su frontera y las ciudades. La usan la vista de superficie y el mini
 // mapa de la ficha (su miniatura). Se guarda en caché: el terreno solo se rehace si cambia el
-// planeta y la vida solo si cambia algo que se ve. Encima, cada fotograma, van las ciudades, sus
-// luces de noche, el humo, los satélites y las naves.
+// planeta y la vida solo si cambia algo que se ve. Lo que se dibuja encima en cada fotograma está
+// en render/surface/ (una cosa por módulo).
 import type { Rules } from '../rules/config';
-import { stageAt } from '../rules/life';
+import { stageAt, stageIndex } from '../rules/life';
+import { surfaceDecor, type SurfaceDecor } from '../rules/surfaceDecor';
 import { SURFACE, generateSurface, type SurfaceMap } from '../rules/surface';
 import {
   LIFE_LOOK,
   STAGE_LOOKS,
   isBorder,
   lifeLayer,
-  type City,
   type LifeLayer,
   type StageLook,
 } from '../rules/surfaceLife';
 import { findCiv } from '../sim/civ';
 import { inFallout, type Planet } from '../sim/planets';
 import { findBody, type World } from '../sim/state';
-import { lifeKey, surfaceInputOf, surfaceKey, surfaceLifeInput } from '../sim/surface';
+import { lifeKey, scorched, surfaceInputOf, surfaceKey, surfaceLifeInput } from '../sim/surface';
 import { paletteColor } from './civLayer';
 
 /** Una civilización vista en la superficie: su color y cómo son sus ciudades. */
 export interface SceneCiv {
   color: string;
   look: StageLook | null;
+  /** Etapas desde Tribus (0: Tribus). */
+  rel: number;
 }
 
 export interface SurfaceScene {
@@ -36,6 +38,10 @@ export interface SurfaceScene {
   civs: Map<number, SceneCiv>;
   /** Radiactivo tras una guerra nuclear. */
   fallout: boolean;
+  /** Ciudades con su tamaño, campos, caminos, puertos, peces y manadas. */
+  decor: SurfaceDecor;
+  /** Casillas de mar con microbios (las que brillan). */
+  microbeTiles: number[];
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -57,6 +63,8 @@ export function sceneColors(
   layer: LifeLayer,
   civs: Map<number, SceneCiv>,
   fallout = false,
+  decor?: SurfaceDecor,
+  scorched = false,
 ): string[] {
   const palette = map.banded
     ? (SURFACE.bands[map.type] ?? SURFACE.bands.gas_giant ?? ['#e0a050'])
@@ -69,24 +77,32 @@ export function sceneColors(
       const g = layer.growth[k]!;
       if (g >= 0) color = SURFACE.biomes[g]?.color ?? color;
       const civ = layer.owner[k] ? civs.get(layer.owner[k]!) : undefined;
-      if (civ) {
-        color = isBorder(layer, map, k)
-          ? civ.color
-          : mixColor(color, civ.color, LIFE_LOOK.territoryShare);
+      const border = !!civ && isBorder(layer, map, k);
+      if (civ) color = border ? civ.color : mixColor(color, civ.color, LIFE_LOOK.territoryShare);
+      // Lo que construyen (la frontera sigue viéndose encima).
+      if (decor && !border) {
+        const town = decor.urban[k] ? civs.get(decor.urban[k]!) : undefined;
+        if (decor.urban[k]) color = mixColor(LIFE_LOOK.urban, town?.color ?? LIFE_LOOK.urban, 0.3);
+        else if (decor.roads[k]) color = LIFE_LOOK.road;
+        else if (decor.fields[k]) color = LIFE_LOOK.field;
       }
       // Tras una guerra nuclear, la tierra queda de un tono enfermizo mientras dura la radiación.
       if (fallout && map.rel[k]! >= 0) {
         color = mixColor(color, LIFE_LOOK.falloutTint, LIFE_LOOK.falloutShare);
       }
+      // Tras una supernova o un rayo gamma, todo queda marrón y quemado (también el mar).
+      if (scorched) color = mixColor(color, LIFE_LOOK.scorchTint, LIFE_LOOK.scorchShare);
     }
     out.push(color);
   }
+  if (decor) for (const port of decor.ports) out[port.tile] = LIFE_LOOK.port;
   return out;
 }
 
 /** Colores y aspecto de cada civilización que vive en el planeta. */
 function civsOf(world: World, rules: Rules, layer: LifeLayer): Map<number, SceneCiv> {
   const out = new Map<number, SceneCiv>();
+  const civFrom = stageIndex(rules.life.civFrom, rules);
   for (const c of layer.cities) {
     if (out.has(c.civId)) continue;
     const civ = findCiv(world, c.civId);
@@ -94,6 +110,7 @@ function civsOf(world: World, rules: Rules, layer: LifeLayer): Map<number, Scene
     out.set(c.civId, {
       color: civ ? paletteColor(civ.flag.colors[0]) : '#c8c8c8',
       look: (stage && STAGE_LOOKS[stage]) || null,
+      rel: civ ? civ.stage - civFrom : 0,
     });
   }
   return out;
@@ -132,14 +149,28 @@ export function sceneOf(world: World, rules: Rules, p: Planet): SurfaceScene | n
     )
     .join(',');
   const fallout = inFallout(world, p);
-  const key = `${mapKey}#${lifeKey(lifeIn, base.map)}#${civStages}#${fallout ? 'F' : ''}`;
+  const burnt = scorched(world, p);
+  const key = `${mapKey}#${lifeKey(lifeIn, base.map)}#${civStages}#${fallout ? 'F' : ''}${burnt ? 'S' : ''}`;
   const cached = cache.get(p.id);
   if (cached?.key === key) return cached;
   sceneBuilds++;
   const layer = lifeLayer(base.map, lifeIn, rules.surface);
   const civs = civsOf(world, rules, layer);
-  const colors = sceneColors(base.map, layer, civs, fallout);
-  const scene = { key, map: base.map, layer, colors, civs, fallout };
+  const decor = surfaceDecor(
+    base.map,
+    layer,
+    (id) => civs.get(id) ?? null,
+    world.mapSeed,
+    p.id,
+    rules.surface.life,
+    lifeIn.complex > 0,
+    SURFACE.biomes,
+    rules.surface.levels,
+  );
+  const colors = sceneColors(base.map, layer, civs, fallout, decor, burnt);
+  const microbeTiles: number[] = [];
+  for (let k = 0; k < layer.microbes.length; k++) if (layer.microbes[k]) microbeTiles.push(k);
+  const scene = { key, map: base.map, layer, colors, civs, fallout, decor, microbeTiles };
   remember(cache, p.id, scene);
   return scene;
 }
@@ -157,7 +188,7 @@ export interface SceneFrame {
 }
 
 /** La columna de pantalla de la casilla k (o las varias, si el mapa se repite a lo ancho). */
-function columnsOf(k: number, map: SurfaceMap, f: SceneFrame): number[] {
+export function columnsOf(k: number, map: SurfaceMap, f: SceneFrame): number[] {
   const i = k % map.cols;
   const mapW = map.cols * f.cw;
   let x = (((i - f.scroll) % map.cols) + map.cols) % map.cols;
@@ -165,74 +196,4 @@ function columnsOf(k: number, map: SurfaceMap, f: SceneFrame): number[] {
   const out: number[] = [];
   for (; x < f.width; x += mapW) out.push(Math.round(f.x + x));
   return out;
-}
-
-/**
- * Ciudades y lo que hacen, encima de la superficie: un punto del color de su civilización (más
- * grande cuanto más avanzada), luces en la cara de noche, humo, satélites y naves.
- */
-export function drawCities(
-  ctx: CanvasRenderingContext2D,
-  scene: SurfaceScene,
-  f: SceneFrame,
-  time: number,
-  isNight: (col: number) => boolean,
-): void {
-  const { map } = scene;
-  const unit = Math.max(1, Math.round(Math.min(f.cw, f.ch) / 4));
-  scene.layer.cities.forEach((c: City, n) => {
-    const civ = scene.civs.get(c.civId);
-    const look = civ?.look;
-    const size = Math.max(1, Math.min(3, look?.size ?? 1));
-    const px = Math.max(1, Math.round(Math.min(f.cw, f.ch) * (0.3 + size * 0.23)));
-    const y = Math.round(f.y + Math.floor(c.tile / map.cols) * f.ch + (f.ch - px) / 2);
-    for (const sx of columnsOf(c.tile, map, f)) {
-      const x = Math.round(sx + (f.cw - px) / 2);
-      // Un borde oscuro para que se vea sobre su propio territorio (si hay sitio).
-      if (px >= 2) {
-        ctx.fillStyle = '#10121e';
-        ctx.fillRect(x - 1, y - 1, px + 2, px + 2);
-      }
-      ctx.fillStyle = civ?.color ?? '#c8c8c8';
-      ctx.fillRect(x, y, px, px);
-      if (c.capital && px >= 3) {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(x + Math.floor(px / 2), y + Math.floor(px / 2), 1, 1);
-      }
-      if (look && isNight(c.tile % map.cols)) {
-        ctx.fillStyle = look.light;
-        ctx.fillRect(x, y, unit, unit);
-        if (size >= 2) ctx.fillRect(x + px - unit, y + px - unit, unit, unit);
-      }
-      if (look?.smoke) {
-        const rise = ((time * 2 + n) % 3) * unit;
-        ctx.fillStyle = 'rgba(170, 170, 170, 0.7)';
-        ctx.fillRect(x + px - unit, y - unit - Math.round(rise), unit, unit);
-      }
-    }
-  });
-  const looks = [...scene.civs.values()].map((c) => c.look);
-  const mapH = map.rows * f.ch;
-  if (looks.some((l) => l?.satellites)) {
-    ctx.fillStyle = '#ffffff';
-    for (let s = 0; s < 2; s++) {
-      const u = (time * (0.15 + s * 0.07) + s * 0.5) % 1;
-      ctx.fillRect(
-        Math.round(f.x + u * f.width),
-        Math.round(f.y + (s ? mapH - 2 * unit : unit)),
-        unit,
-        unit,
-      );
-    }
-  }
-  const shipper = scene.layer.cities.filter((c) => scene.civs.get(c.civId)?.look?.ships);
-  if (shipper.length > 0) {
-    const c = shipper[Math.floor(time) % shipper.length]!;
-    const up = (time % 1) * mapH;
-    const y = f.y + Math.floor(c.tile / map.cols) * f.ch - up;
-    ctx.fillStyle = scene.civs.get(c.civId)?.color ?? '#ffffff';
-    for (const x of columnsOf(c.tile, map, f)) {
-      if (y >= f.y) ctx.fillRect(x + Math.floor(f.cw / 2), Math.round(y), unit, unit * 2);
-    }
-  }
 }

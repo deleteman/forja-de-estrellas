@@ -12,9 +12,8 @@ import { elementByZ } from '../rules/elements';
 import { bolideProgress, type Bolide } from '../sim/bolides';
 import { findPlanet } from '../sim/planets';
 import type { World } from '../sim/state';
-import { planetRadiusPx } from './planetLook';
 import { mixColor } from './surfaceScene';
-import { planetPosition, type SystemFrame } from './systemGeometry';
+import { planetPosition, planetPx, type SystemFrame } from './systemGeometry';
 
 const FAMILIES = familiesJson as Record<string, { color: string }>;
 
@@ -269,7 +268,7 @@ export function drawBolides(
       at: bolidePoint(start, planet, travel),
       before: bolidePoint(start, planet, Math.max(0, travel - 0.05)),
       planet,
-      planetR: planetRadiusPx(p),
+      planetR: planetPx(p, f),
       star: [f.cx, f.cy],
       travel,
       clock,

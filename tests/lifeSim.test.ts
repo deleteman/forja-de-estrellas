@@ -32,6 +32,8 @@ function calm(change: (r: Rules) => void = () => {}): Rules {
     expansionPace: 1,
     labPace: 1,
   }));
+  // Una civilización por planeta: compartirlo se prueba en sharedPlanets.test.ts.
+  r.life.sharedPlanet = { ...r.life.sharedPlanet, birthChance: 0, settleChance: 0 };
   change(r);
   return r;
 }
@@ -320,11 +322,11 @@ describe('laboratorio', () => {
 });
 
 describe('el final de la vida', () => {
-  it('si su estrella muere, se acaba la vida y la civilización', () => {
+  it('si su estrella muere (y no deja luz), se acaba la vida y la civilización', () => {
     const r = calm();
     const { world, p } = withCiv(r);
     const star = world.bodies[0]!;
-    star.phase = 'white_dwarf';
+    star.phase = 'neutron_star';
     const events = pass(world, r, 10);
     expect(events.find((e) => e.type === 'life_ended')).toMatchObject({ cause: 'star_died' });
     expect(events.find((e) => e.type === 'civ_died')).toMatchObject({ cause: 'star_died' });

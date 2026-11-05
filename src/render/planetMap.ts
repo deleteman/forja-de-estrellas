@@ -2,7 +2,8 @@
 // vida y territorios salen de la misma escena que la vista de superficie (surfaceScene.ts); aquí
 // se reducen a cols × rows casillas de MAP_CELL píxeles. Encima, la noche que avanza y las
 // ciudades con sus luces, humo, satélites y naves. Solo dibuja.
-import { drawCities, type SurfaceScene } from './surfaceScene';
+import { drawLifeDetails } from './surfaceCreatures';
+import type { SurfaceScene } from './surfaceScene';
 
 /** Tamaño de cada casilla del mini mapa en píxeles. */
 export const MAP_CELL = 2;
@@ -93,5 +94,11 @@ export function drawPlanetMap(
     const px = col * cw;
     return px >= start ? px < start + half : px + w < start + half;
   };
-  drawCities(ctx, scene, { x, y, cw, ch: h / map.rows, scroll: 0, width: w }, time, isNight);
+  const frame = { x, y, cw, ch: h / map.rows, scroll: 0, width: w };
+  // En la miniatura solo la red de luces de noche (lo que se mueve no se distinguiría).
+  drawLifeDetails(ctx, scene, frame, time, isNight, {
+    layer: 'over',
+    creatures: false,
+    shimmerShare: 0,
+  });
 }

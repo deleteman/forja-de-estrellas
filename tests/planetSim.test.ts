@@ -142,7 +142,11 @@ describe('disco y formación', () => {
       r.planets.formation.rockyBeyondIceChance = 0;
     });
     const world = createWorld(strict, 7);
-    const star = addStar(world, { mass: 1, x: 40, y: 30, composition: enrichedComposition() }, strict);
+    const star = addStar(
+      world,
+      { mass: 1, x: 40, y: 30, composition: enrichedComposition() },
+      strict,
+    );
     for (const p of formPlanets(world, strict, star, 8)) {
       expect(p.cls).toBe(p.distance < rules.planets.iceLine ? 'rocky' : 'giant');
     }
@@ -191,11 +195,14 @@ describe('cambios de fase de la estrella', () => {
     expect(p.type).toBe('lava');
   });
 
-  it('la enana blanca deja todo congelado', () => {
+  it('la enana blanca recién nacida aún calienta; al enfriarse deja todo congelado', () => {
     const world = createWorld(rules);
     const { star } = sunWithPlanets(world, 0);
     const p = rocky(world, star, 1);
     enterPhase(world, star, 'white_dwarf');
+    updatePlanets(world, rules);
+    expect(p.type).toBe('ocean');
+    star.phaseYears = rules.remnants.whiteDwarfCooling.coolMy * 1e6;
     updatePlanets(world, rules);
     expect(p.type).toBe('snowball');
   });

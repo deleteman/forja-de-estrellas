@@ -10,6 +10,7 @@ import type { Rules } from '../rules/config';
 import { GROUP_COUNT } from '../rules/groups';
 import { displayName, type Body } from './bodies';
 import { addComposition, forEachInCircle } from './gas';
+import { markSeeds } from './seeds';
 import { destroyPlanet, ejectPlanet, planetsOf, removeBeltsOf, type Planet } from './planets';
 import { emit, findBody, removeBody, type World } from './state';
 
@@ -59,6 +60,7 @@ export function eraseBody(world: World, rules: Rules, body: Body): void {
     cells.push([i, w]);
     weight += w;
   });
+  markSeeds(world, body.seeded ?? [], body.x, body.y, rules.powers.eraseRadius);
   if (weight > 0) {
     for (const [i, w] of cells)
       addComposition(

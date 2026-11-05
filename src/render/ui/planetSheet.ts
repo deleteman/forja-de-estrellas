@@ -16,6 +16,11 @@ import { drawIcon } from './icons';
 import { row, sheetFrame, sheetMaxH, SHEET } from './hud';
 import { THEME, drawButton, fitLabel, type UiFrame } from './widgets';
 import { HISTORY_LINE, drawPlanetHistory, historyPages, type HistoryView } from './planetHistory';
+import { drawLifeTab, lifeRows, type LifeView } from './lifeTab';
+import { POP_COUNTER } from './popCounter';
+import { shortCount } from '../../rules/population';
+import { populationOf } from '../../sim/population';
+import type { World } from '../../sim/state';
 
 const LINE = 7;
 const BAR_W = 70;
@@ -137,11 +142,12 @@ export function historySheetH(
 }
 
 /** Pestaña abierta en la ficha de planeta (vuelve a «Ficha» al cambiar de planeta). */
-export type PlanetTab = 'data' | 'history';
-let tabs: { planetId: number; tab: PlanetTab; history: HistoryView } | null = null;
+export type PlanetTab = 'data' | 'history' | 'life';
+let tabs: { planetId: number; tab: PlanetTab; history: HistoryView; life: LifeView } | null = null;
 
 function tabsFor(planetId: number) {
-  if (tabs?.planetId !== planetId) tabs = { planetId, tab: 'data', history: { page: 0 } };
+  if (tabs?.planetId !== planetId)
+    tabs = { planetId, tab: 'data', history: { page: 0 }, life: { page: 0 } };
   return tabs;
 }
 
@@ -150,6 +156,7 @@ export function setPlanetTab(planetId: number, tab: PlanetTab): void {
   const t = tabsFor(planetId);
   t.tab = tab;
   t.history.page = 0;
+  t.life.page = 0;
 }
 
 export function planetTab(planetId: number): PlanetTab {
@@ -166,16 +173,24 @@ export function drawPlanetSheet(
   scene: SurfaceScene | null,
   time: number,
   actions: { onClose(): void; onName(): void; onNameCiv(): void; onSurface?(): void },
+  /** Con el mundo, la ficha enseña la población y la pestaña Vida. */
+  world?: World,
 ): void {
   const textW = SHEET.w - 12;
   const lifeText = lifeLines(life);
-  const rows = lifeText.civ ? 6 : 5;
+  const pop = world && planet.life ? populationLine(world, rules, planet, scene, time) : null;
+  const rows = (lifeText.civ ? 6 : 5) + (pop ? 1 : 0);
   const stuckLines = lifeText.stuck ? wrapText(lifeText.stuck, textW).slice(0, 2) : [];
   const elementCount = Math.max(1, elementRows(planet.elements.length, textW));
   const fit = planetSheetFit(rows, stuckLines.length, elementCount, sheetMaxH());
   const state = tabsFor(planet.id);
   const showHistory = state.tab === 'history';
-  const h = showHistory ? historySheetH(planet.history, fit.h, sheetMaxH()) : fit.h;
+  const showLife = state.tab === 'life' && !!world;
+  const h = showHistory
+    ? historySheetH(planet.history, fit.h, sheetMaxH())
+    : showLife
+      ? sheetMaxH()
+      : fit.h;
   const chips = elementGrid(planet.elements, textW, fit.elements);
   const frame = sheetFrame(ctx, ui, planetName(planet), h, actions.onClose, {
     icon: 'name',
@@ -183,11 +198,17 @@ export function drawPlanetSheet(
     onPress: actions.onName,
   });
   const x = frame.x;
-  drawTabs(ctx, ui, planet, x, frame.y, textW);
+  drawTabs(ctx, ui, planet, x, frame.y, textW, !!world);
   const y = frame.y + TAB_ROW;
   if (showHistory) {
     const bottom = SHEET.y + Math.min(h, sheetMaxH()) - 4;
     drawPlanetHistory(ctx, ui, planet.history, state.history, x, y, textW, bottom - y);
+    return;
+  }
+  if (showLife && world) {
+    const bottom = SHEET.y + Math.min(h, sheetMaxH()) - 4;
+    const rows = lifeRows(world, rules, planet, scene, time);
+    drawLifeTab(ctx, ui, rows, state.life, x, y, textW, bottom - y);
     return;
   }
   const look = planetLook(planet.type);
@@ -217,6 +238,11 @@ export function drawPlanetSheet(
       id: 'sheet:civ-name',
       onPress: actions.onNameCiv,
     });
+  }
+  if (pop) {
+    const py = y + (lifeText.civ ? 54 : 45);
+    drawText(ctx, 'Pobl.', tx, py, THEME.dim);
+    drawText(ctx, fitLabel([pop.text], SHEET.w - 50), tx + 24, py, pop.color);
   }
 
   let cy = y + rows * 9;
@@ -256,12 +282,14 @@ function drawTabs(
   x: number,
   y: number,
   w: number,
+  withLife: boolean,
 ): void {
   const n = planet.history.length;
   const list: Array<{ id: PlanetTab; label: string; short: string }> = [
     { id: 'data', label: 'Ficha', short: 'Ficha' },
     { id: 'history', label: n > 0 ? `Historia (${n})` : 'Historia', short: 'Historia' },
   ];
+  if (withLife) list.push({ id: 'life', label: 'Vida', short: 'Vida' });
   const tw = Math.floor((w - 2) / list.length);
   list.forEach((t, i) => {
     const r = { x: x + i * (tw + 2), y, w: tw, h: TAB_H };
@@ -276,6 +304,25 @@ function drawTabs(
       onPress: () => setPlanetTab(planet.id, t.id),
     });
   });
+}
+
+/** La línea de población de la ficha: inteligentes si hay, si no animales o microbios. */
+function populationLine(
+  world: World,
+  rules: Rules,
+  planet: Planet,
+  scene: SurfaceScene | null,
+  time: number,
+): { text: string; color: string } {
+  const layer = scene && !scene.map.banded ? scene.layer : undefined;
+  const pop = populationOf(world, rules, planet, layer);
+  if (pop.intelligent > 0)
+    return POP_COUNTER.read(`sheet:${planet.id}`, pop.intelligent, time, rules);
+  if (pop.animals > 0) {
+    const n = POP_COUNTER.read(`sheet:${planet.id}`, pop.animals, time, rules);
+    return { ...n, text: `${n.text} animales` };
+  }
+  return { text: `${shortCount(pop.microbes)} microbios`, color: THEME.text };
 }
 
 /** El mini mapa entero es el botón Superficie, con su etiqueta en la esquina. */

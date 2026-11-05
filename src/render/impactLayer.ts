@@ -5,8 +5,14 @@ import type { Rules } from '../rules/config';
 import { impactProgress } from '../sim/impacts';
 import { findPlanet, type Belt, type Impact, type Planet } from '../sim/planets';
 import type { World } from '../sim/state';
-import { drawPlanet, planetRadiusPx } from './planetLook';
-import { planetAngle, planetPosition, radiusForDistance, type SystemFrame } from './systemGeometry';
+import { drawPlanet } from './planetLook';
+import {
+  planetAngle,
+  planetPosition,
+  planetPx,
+  radiusForDistance,
+  type SystemFrame,
+} from './systemGeometry';
 
 const BELT_DOTS = 90;
 const RING_DOTS = 28;
@@ -106,7 +112,7 @@ export function drawImpact(
   const target = findPlanet(world, impact.targetId);
   const targetPoint = target ?? orbitPoint(impact.toDistance, impact.targetAngle);
   const [tx, ty] = planetPosition(targetPoint, orbitClock, f, rules);
-  const tr = target ? planetRadiusPx(target) : 2;
+  const tr = target ? planetPx(target, f) : Math.round(2 * (f.bodyScale ?? 1));
 
   if (aftermath === null) {
     // El viaje: acelera hacia el otro planeta, dejando una estela.
@@ -129,7 +135,7 @@ export function drawImpact(
     }
     ctx.globalAlpha = 1;
     const [sx, sy] = at(k);
-    drawPlanet(ctx, striker, sx, sy, planetRadiusPx(striker), clock);
+    drawPlanet(ctx, striker, sx, sy, planetPx(striker, f), clock);
     return;
   }
 
@@ -188,7 +194,8 @@ export function drawImpact(
       const a = Math.atan2(ty - f.cy, tx - f.cx);
       for (let i = 0; i < 8; i++) {
         const d = tr + 4 + aftermath * 60 - i * 3;
-        if (d > tr) dot(ctx, tx + Math.cos(a) * d, ty + Math.sin(a) * d, i === 0 ? '#ffffff' : '#ffd65a');
+        if (d > tr)
+          dot(ctx, tx + Math.cos(a) * d, ty + Math.sin(a) * d, i === 0 ? '#ffffff' : '#ffd65a');
       }
       break;
     }

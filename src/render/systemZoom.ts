@@ -1,10 +1,17 @@
 // Zoom de la vista de sistema: agranda las órbitas alrededor de un punto (pellizco o rueda) y deja
-// moverse arrastrando. Los planetas y la estrella conservan su tamaño en píxeles: lo que crece es
-// la separación entre órbitas. Puro: transforma el marco de la vista, no dibuja.
+// moverse arrastrando. Los planetas y la estrella también crecen, pero más despacio que las órbitas
+// (zoom^BODY_GROWTH) para que no se pisen. Puro: transforma el marco de la vista, no dibuja.
 import type { SystemFrame } from './systemGeometry';
 
 export const SYSTEM_MIN_ZOOM = 1;
 export const SYSTEM_MAX_ZOOM = 8;
+/** Exponente con que crecen los cuerpos: a ×8, un planeta se ve unas 4,8 veces más grande. */
+export const BODY_GROWTH = 0.75;
+
+/** Cuánto se agrandan planetas y estrella con ese zoom. */
+export function bodyScale(zoom: number): number {
+  return Math.pow(Math.max(1, zoom), BODY_GROWTH);
+}
 
 export class SystemZoom {
   zoom = 1;
@@ -30,6 +37,7 @@ export class SystemZoom {
       cy: f.cy + this.panY,
       rMin: f.rMin * this.zoom,
       rMax: f.rMax * this.zoom,
+      bodyScale: bodyScale(this.zoom),
     };
   }
 

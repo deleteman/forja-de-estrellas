@@ -2,6 +2,7 @@
 // a qué separación giran, dónde caben planetas y cómo se pasan gas o se acercan en espiral.
 // Los números al azar (0..1) los pone quien llama, con el generador del mundo.
 import type { Rules } from './config';
+import { reachScale } from './physics';
 
 /**
  * Cuántas estrellas salen de una protoestrella de `mass` soles: 1, o 2 con splitChance (si llega
@@ -113,8 +114,36 @@ export function inspiralYearsLeft(sepAU: number, rules: Rules): number {
   return (Math.log(sepAU / m.mergeAU) / m.inspiralPerMy) * 1e6;
 }
 
+/**
+ * Centro de un sistema de `radius` casillas metido en un lado del mapa de `size`: que ninguna
+ * órbita se salga. Si el sistema es más grande que el mapa, queda en medio.
+ */
+export function fitCenter(center: number, radius: number, size: number): number {
+  if (radius * 2 >= size) return size / 2;
+  return Math.min(size - radius, Math.max(radius, center));
+}
+
+/** ¿Cabe en el mapa una órbita de `radius` casillas alrededor de (cx, cy)? */
+export function orbitFits(
+  cx: number,
+  cy: number,
+  radius: number,
+  cols: number,
+  rows: number,
+): boolean {
+  return cx - radius >= 0 && cx + radius <= cols && cy - radius >= 0 && cy + radius <= rows;
+}
+
 /** Nombre del sistema según cuántas estrellas tiene. */
 export function systemLabel(stars: number): string {
   const names = ['', 'Estrella sola', 'Estrella doble', 'Sistema triple', 'Sistema cuádruple'];
   return names[stars] ?? `Sistema de ${stars} estrellas`;
+}
+
+/**
+ * Hasta dónde (casillas) puede Órbita ligar dos estrellas: bindCells por el alcance de la gravedad
+ * del más pesado (`heavierMass`), para poner estrellas a girar alrededor de un agujero negro enorme.
+ */
+export function bindReach(heavierMass: number, rules: Rules): number {
+  return rules.multiples.bindCells * reachScale(heavierMass, rules);
 }

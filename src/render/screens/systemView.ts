@@ -15,12 +15,13 @@ import { PlanetAlarms } from '../planetAlarms';
 import { FlareFx } from '../flareLayer';
 import type { SimEvent } from '../../sim/events';
 import { drawLifeMarks, lifeLegend, type LifeLegendEntry } from '../lifeMarks';
-import { drawPlanet, planetRadiusPx } from '../planetLook';
+import { drawPlanet } from '../planetLook';
 import { VIEW_H, VIEW_W } from '../screen';
 import { drawRing, drawStar, phaseLabel, starLook } from '../starLayer';
 import {
   EJECT_MARGIN_PX,
   distanceForRadius,
+  planetPx,
   planetPosition,
   radiusForDistance,
   type SystemFrame,
@@ -30,6 +31,7 @@ import { SystemZoom } from '../systemZoom';
 import { orbitAllowed, type OrbitLimits } from '../../rules/multiples';
 import { companionView, drawFarCompanions, drawForbidden, pairOffsets } from './systemCompanions';
 import { milestoneText } from '../ui/hud';
+import { whiteDwarfLines } from '../ui/systemSheet';
 import { MIN_BUTTON, THEME, drawButton, fitLabel, type UiFrame } from '../ui/widgets';
 
 /** Lo que la vista necesita del juego para reaccionar a los toques. */
@@ -41,6 +43,8 @@ export interface SystemActions {
   tapStar(host: Body): void;
   /** Tocar una compañera lejana: su vista de sistema. */
   openStar(body: Body): void;
+  /** Tocar los datos del sistema (la pareja): abre la ficha del sistema. */
+  openSystemSheet?(host: Body): void;
   /** Soltar un planeta arrastrado a `distanceAU` (Infinity = fuera del sistema). */
   dropPlanet(p: Planet, distanceAU: number): void;
   /** ¿Arrastra planetas el poder activo? */
@@ -69,6 +73,8 @@ export function starInfoLines(host: Body, rules: Rules, maxW = INFO_W): string[]
   const lines = [starKindLabel(host), formatMass(host.mass), `Edad ${formatAgeShort(host.age)}`];
   const next = milestoneText(lifeInfo(host, rules), formatAgeShort);
   if (next) lines.push(...wrapText(next, maxW));
+  // Una enana blanca: cuánto se ha enfriado y lo cerca que está de la supernova Ia.
+  lines.push(...whiteDwarfLines(host, rules));
   return lines;
 }
 
@@ -154,18 +160,19 @@ export class SystemView {
       drawRing(ctx, f.cx, f.cy, radiusForDistance(p.distance, f, rules), '#1c2244', 40);
     }
     // Con pareja cerrada, las dos bailan en el centro; cada una se toca para ver su ficha.
-    const [hx, hy, px, py] = view.partner ? pairOffsets(host, view.partner, clock) : [0, 0, 0, 0];
+    const [hx, hy, px, py] = view.partner ? pairOffsets(host, view.partner) : [0, 0, 0, 0];
     const stars: Array<[Body, number, number, string]> = [[host, hx, hy, 'system:star']];
     if (view.partner) stars.push([view.partner, px, py, 'system:partner']);
+    const starPx = STAR_PX * (f.bodyScale ?? 1);
     for (const [star, ox, oy, id] of stars) {
       this.drawHost(ctx, star, rules, f, clock, ox, oy);
       const flare = this.flares.current(star.id, clock);
       if (flare) {
         const reach = radiusForDistance(flare.reachAU, f, rules);
-        this.flares.draw(ctx, star.id, f.cx + ox, f.cy + oy, STAR_PX, reach, clock);
-        this.flares.drawWarning(ctx, star.id, f.cx + ox, f.cy + oy + STAR_PX + 4, clock);
+        this.flares.draw(ctx, star.id, f.cx + ox, f.cy + oy, starPx, reach, clock);
+        this.flares.drawWarning(ctx, star.id, f.cx + ox, f.cy + oy + starPx + 4, clock);
       }
-      const hit = view.partner ? HIT : HIT + 4;
+      const hit = Math.max(view.partner ? HIT : HIT + 4, starPx + 2);
       ui.draggable({
         x: f.cx + ox - hit,
         y: f.cy + oy - hit,
@@ -190,7 +197,8 @@ export class SystemView {
       // El que va de camino a chocar se dibuja en su viaje (abajo), no en su órbita.
       if (isTravelling(world, p)) continue;
       const [sx, sy] = planetPosition(p, orbitClock, f, rules);
-      const r = planetRadiusPx(p);
+      const r = planetPx(p, f);
+      const hit = Math.max(HIT, r + 2);
       drawPlanet(ctx, p, sx, sy, r, clock);
       if (p.rings) drawRings(ctx, sx, sy, r);
       drawLifeMarks(ctx, world, rules, p, sx, sy, r, f.cx, f.cy, clock);
@@ -213,10 +221,10 @@ export class SystemView {
       const alarm = this.alarms.alarm(p.id, clock);
       if (alarm !== null) this.alarms.draw(ctx, sx, sy, r, alarm, clock);
       ui.draggable({
-        x: sx - HIT,
-        y: sy - HIT,
-        w: HIT * 2,
-        h: HIT * 2,
+        x: sx - hit,
+        y: sy - hit,
+        w: hit * 2,
+        h: hit * 2,
         id: `planet:${p.id}`,
         onTap: () => {
           const double = this.lastTap.id === p.id && clock - this.lastTap.at < DOUBLE_TAP_S;
@@ -253,6 +261,8 @@ export class SystemView {
       view.lines,
       lifeLegend(world, rules, planets),
       clock,
+      ui,
+      actions.openSystemSheet && (() => actions.openSystemSheet!(host)),
     );
 
     // Abajo a la izquierda: arriba a la derecha lo tapan los avisos de medalla.
@@ -277,7 +287,8 @@ export class SystemView {
   ) {
     // Con pareja cerrada la zona templada sale del brillo de las dos.
     const L =
-      luminosityForPhase(host.phase, host.mass, rules) + (twoSuns ? (host.companionL ?? 0) : 0);
+      luminosityForPhase(host.phase, host.mass, rules, host.phaseYears) +
+      (twoSuns ? (host.companionL ?? 0) : 0);
     if (L <= 0) return;
     const [inner, outer] = habitableZone(L, rules);
     const r0 = radiusForDistance(inner, f, rules);
@@ -306,7 +317,8 @@ export class SystemView {
     ox = 0,
     oy = 0,
   ) {
-    const px = host.phase === 'red_giant' ? STAR_PX * 1.6 : STAR_PX;
+    const base = STAR_PX * (f.bodyScale ?? 1);
+    const px = host.phase === 'red_giant' ? base * 1.6 : base;
     // Una cámara fija que pone la estrella en el centro con el tamaño de la vista.
     const camera = {
       toScreen: () => [f.cx + ox, f.cy + oy] as [number, number],
@@ -382,6 +394,8 @@ export class SystemView {
     systemLines: string[] = [],
     legend: LifeLegendEntry[] = [],
     clock = 0,
+    ui?: UiFrame,
+    onSystem?: () => void,
   ) {
     const x = 4;
     let y = 50;
@@ -392,9 +406,19 @@ export class SystemView {
       const color = i === 0 ? (flash ? THEME.gold : THEME.text) : THEME.dim;
       drawText(ctx, line, x, y, color);
     });
+    const sysTop = y + 8;
     for (const line of systemLines) {
+      for (const part of wrapText(line, INFO_W)) {
+        y += 8;
+        drawText(ctx, part, x, y, '#9affb0');
+      }
+    }
+    // Los datos del sistema se tocan para abrir su ficha.
+    if (systemLines.length > 0 && ui && onSystem) {
       y += 8;
-      drawText(ctx, fitLabel([line], INFO_W), x, y, '#9affb0');
+      drawText(ctx, 'ver ficha >', x, y, THEME.gold);
+      const h = Math.max(MIN_BUTTON, y + 8 - sysTop);
+      ui.button({ x: 0, y: sysTop - 2, w: INFO_W + 6, h, id: 'system:sheet', onPress: onSystem });
     }
     if (compact) return;
     y += 10;

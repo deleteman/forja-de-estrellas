@@ -3,25 +3,26 @@
 // terminador día/noche que avanza con el tiempo. El mapa se pinta en un lienzo aparte que solo se
 // rehace cuando cambian sus casillas; cada fotograma solo se copia y se oscurece la noche.
 import type { Rules } from '../../rules/config';
-import {
-  SURFACE,
-  biomeIndex,
-  brushTiles,
-  latitude,
-  seaShare,
-  tileTemp,
-  type SurfaceMap,
-} from '../../rules/surface';
-import { PAN_TOOL, isLifeTool } from '../../input/surfaceTools';
+import { biomeIndex, brushTiles, seaShare, type SurfaceMap } from '../../rules/surface';
+import { PAN_TOOL, isDisasterTool, isLifeTool } from '../../input/surfaceTools';
+import { disasterRadius } from '../../sim/surfaceDisasters';
 import { drawSurfaceToolbar } from './surfaceToolbar';
+import { RANDOM_PERSONALITY, drawTribeOptions } from './tribeOptions';
+import type { PlaceOptions } from '../../sim/placeLife';
 import { FADE_SECONDS, SurfaceFx } from '../surfaceFx';
 import { drawHistorySheet, type HistoryView } from '../ui/planetHistory';
-import { findCiv } from '../../sim/civ';
+import { drawLifeSheet, type LifeView } from '../ui/lifeTab';
+import { POP_COUNTER } from '../ui/popCounter';
+import { populationOf } from '../../sim/population';
 import { findPlanet, planetClimate, planetName, type Planet } from '../../sim/planets';
 import { findBody, type World } from '../../sim/state';
 import { drawText, measureText } from '../font';
-import { LIFE_LOOK, cityName } from '../../rules/surfaceLife';
-import { drawCities, sceneOf, type SurfaceScene } from '../surfaceScene';
+import { LIFE_LOOK } from '../../rules/surfaceLife';
+import { sceneOf, type SurfaceScene } from '../surfaceScene';
+import { TEXTURE_PX, paintScene } from '../surfaceTexture';
+import { drawLifeDetails } from '../surfaceCreatures';
+import { drawTipLabel, drawTipPortrait, tipText } from '../surfaceTip';
+import { findCiv } from '../../sim/civ';
 import { formatTemp } from '../format';
 import { planetLook } from '../planetLook';
 import { VIEW_H, VIEW_W } from '../screen';
@@ -33,8 +34,13 @@ export interface SurfaceActions {
   close(): void;
   /** Pinta con un pincel de terreno esas casillas del planeta. */
   paint?(planet: Planet, tool: string, tiles: number[]): void;
-  /** Pone vida (Microbios, Animales, Tribu) en la casilla tocada. */
-  placeLife?(planet: Planet, kind: string, tile: number): void;
+  /** Pone vida (Microbios, Animales, Tribu) en la casilla tocada, con lo elegido en la barra. */
+  placeLife?(planet: Planet, kind: string, tile: number, opts: PlaceOptions): void;
+  /** Suelta un desastre (Meteorito, Plaga, Sequía) con centro en la casilla tocada. */
+  strike?(planet: Planet, kind: string, tile: number): void;
+  /** ¿Falta el logro de esta recompensa? Y avisar de cuál es. */
+  isLocked?(reward: string): boolean;
+  sayLocked?(reward: string): void;
 }
 
 /** Segundos que se sigue viendo un planeta que ya no está, y lo que se funde un cambio grande. */
@@ -95,6 +101,20 @@ export function isNightAt(i: number, start: number, cols: number): boolean {
   return wrapCols(i - start, cols) < cols / 2;
 }
 
+/** El punto del mapa (casillas con decimales) bajo un punto de la pantalla, o null si fuera. */
+export function tilePoint(
+  sx: number,
+  sy: number,
+  layout: SurfaceLayout,
+  scroll: number,
+  cols: number,
+  rows: number,
+): [number, number] | null {
+  const y = (sy - layout.top) / layout.cell;
+  if (y < 0 || y >= rows) return null;
+  return [wrapCols(sx / layout.cell + scroll, cols), y];
+}
+
 /** La casilla bajo un punto de la pantalla (null si cae fuera del mapa). */
 export function tileAt(
   sx: number,
@@ -129,7 +149,7 @@ interface Painted {
   map: SurfaceMap;
   scene: SurfaceScene;
   colors: string[];
-  /** Una casilla = un píxel; se amplía al copiarla. Null si no hay lienzos. */
+  /** TEXTURE_PX píxeles por casilla (con árboles, campos y casas); se amplía al copiarla. */
   image: OffscreenCanvas | HTMLCanvasElement | null;
   /** Casillas de cráter (se calculan la primera vez que hacen falta). */
   craters?: number[];
@@ -147,13 +167,18 @@ export class SurfaceView {
   panY = 0;
   private dragLast: [number, number] | null = null;
   private painted: Painted | null = null;
-  private tip: { k: number; at: number } | null = null;
+  /** Lo que se tocó con Mover y qué es (se calcula al tocar: lo que se mueve sigue su camino). */
+  private tip: { at: number; text: string; civId?: number } | null = null;
   /** Herramienta elegida en la barra (Mover o un pincel) y tamaño del pincel. */
   tool = PAN_TOOL;
   brush = 1;
+  /** Personalidad para el pincel Tribu (RANDOM_PERSONALITY: al azar). Se recuerda. */
+  personality = RANDOM_PERSONALITY;
   toolPage = 0;
   /** Casilla central de la última pincelada (para no repintar la misma al arrastrar). */
   private lastBrush: number | null = null;
+  /** Casillas ya pintadas en esta pasada: Subir y Hundir mueven cada una un solo nivel. */
+  private stroke = new Set<number>();
   private cursor: { k: number; at: number } | null = null;
   /** Efectos de los cambios bruscos, el mapa de antes mientras se funde y la historia abierta. */
   private fx = new SurfaceFx();
@@ -163,6 +188,9 @@ export class SurfaceView {
   private ending: { at: number } | null = null;
   historyOpen = false;
   private historyView: HistoryView = { page: 0 };
+  /** Pestaña Vida abierta (estadísticas y población del planeta). */
+  lifeOpen = false;
+  private lifeView: LifeView = { page: 0 };
 
   get open(): boolean {
     return this.planetId !== null;
@@ -180,6 +208,8 @@ export class SurfaceView {
       this.fading = null;
       this.historyOpen = false;
       this.historyView = { page: 0 };
+      this.lifeOpen = false;
+      this.lifeView = { page: 0 };
     }
     this.planetId = p.id;
     this.dragLast = null;
@@ -195,6 +225,7 @@ export class SurfaceView {
     this.ending = null;
     this.fading = null;
     this.historyOpen = false;
+    this.lifeOpen = false;
   }
 
   /** El mapa del planeta, repintado solo si ha cambiado algo que se ve. */
@@ -204,9 +235,9 @@ export class SurfaceView {
     if (this.painted?.key === scene.key) return this.painted;
     surfacePaints++;
     const { map, colors } = scene;
-    const image = offscreen(map.cols, map.rows);
+    const image = offscreen(map.cols * TEXTURE_PX, map.rows * TEXTURE_PX);
     const c = image?.getContext('2d') as Canvas2D | null | undefined;
-    if (c) paintTiles(c, colors, map.cols, 0, 0, 1);
+    if (c) paintScene(c, scene, TEXTURE_PX);
     this.previous = this.painted;
     this.painted = { key: scene.key, map, scene, colors, image: c ? image : null };
     return this.painted;
@@ -250,16 +281,20 @@ export class SurfaceView {
     // un pincel, tocar o arrastrar pinta. Los gigantes no tienen suelo: solo se giran.
     // Los de vida se ponen con un toque en una casilla; arrastrar con ellos no hace nada.
     const placing = isLifeTool(this.tool) && !map.banded && !!actions.placeLife;
-    const painting = this.tool !== PAN_TOOL && !placing && !map.banded && !!actions.paint;
+    const striking = isDisasterTool(this.tool) && !map.banded && !!actions.strike;
+    const painting =
+      this.tool !== PAN_TOOL && !placing && !striking && !map.banded && !!actions.paint;
     const radii = rules.surface.brushRadii;
     const paintAt = (k: number | null) => {
       if (k === null || k === this.lastBrush) return;
       this.lastBrush = k;
       this.cursor = { k, at: clock };
       const radius = radii[Math.min(this.brush, radii.length - 1)] ?? 0;
-      actions.paint?.(planet, this.tool, brushTiles(k, radius, map.cols, map.rows));
+      const tiles = brushTiles(k, radius, map.cols, map.rows).filter((t) => !this.stroke.has(t));
+      for (const t of tiles) this.stroke.add(t);
+      if (tiles.length > 0) actions.paint?.(planet, this.tool, tiles);
     };
-    if (!this.historyOpen)
+    if (!this.historyOpen && !this.lifeOpen)
       ui.draggable({
         x: 0,
         y: 0,
@@ -268,16 +303,44 @@ export class SurfaceView {
         id: 'surface:map',
         onTap: (sx = 0, sy = 0) => {
           const k = tileAt(sx, sy, layout, this.scroll, map.cols, map.rows);
-          if (placing) {
+          if (striking) {
             if (k !== null) {
               this.cursor = { k, at: clock };
-              actions.placeLife?.(planet, this.tool, k);
+              actions.strike?.(planet, this.tool, k);
+            }
+          } else if (placing) {
+            if (k !== null) {
+              this.cursor = { k, at: clock };
+              const chosen = this.personality;
+              actions.placeLife?.(planet, this.tool, k, {
+                ...(chosen !== RANDOM_PERSONALITY ? { personality: chosen } : {}),
+              });
             }
           } else if (painting) {
             this.lastBrush = null;
+            this.stroke.clear();
             paintAt(k);
             this.lastBrush = null;
-          } else this.tip = k === null ? null : { k, at: clock };
+            this.stroke.clear();
+          } else {
+            const pt = tilePoint(sx, sy, layout, this.scroll, map.cols, map.rows);
+            // Una ciudad tocada enseña además el retrato de su gente.
+            const town = k !== null ? painted.scene.decor.urban[k] : 0;
+            this.tip = pt && {
+              ...(town ? { civId: town } : {}),
+              at: clock,
+              text: tipText(
+                world,
+                rules,
+                painted.scene,
+                planet,
+                pt[0],
+                pt[1],
+                dayClock,
+                layout.cell,
+              ),
+            };
+          }
         },
         onDrag: (sx, sy) => {
           if (painting) {
@@ -294,18 +357,20 @@ export class SurfaceView {
         onDrop: () => {
           this.dragLast = null;
           this.lastBrush = null;
+          this.stroke.clear();
         },
       });
     this.drawCursor(ctx, layout, map, rules, clock);
 
-    this.drawInfo(ctx, world, rules, planet, map);
-    this.drawTip(ctx, world, painted, rules, planet, clock);
+    this.drawInfo(ctx, world, rules, planet, painted.scene, clock);
+    this.drawTip(ctx, world, clock);
 
     const back = { x: 2, y: VIEW_H - 2 * MIN_BUTTON - 6, w: 50, h: MIN_BUTTON };
     drawButton(ctx, back, { icon: 'back', label: 'Atrás' });
     ui.button({ ...back, id: 'surface:back', onPress: () => actions.close() });
     const openHistory = () => {
       this.historyOpen = true;
+      this.lifeOpen = false;
       this.historyView.page = 0;
     };
     const history = { x: 2, y: back.y - MIN_BUTTON - 2, w: 50, h: MIN_BUTTON };
@@ -314,6 +379,17 @@ export class SurfaceView {
       ...history,
       id: 'surface:history',
       onPress: () => (this.historyOpen ? (this.historyOpen = false) : openHistory()),
+    });
+    const life = { x: 2, y: history.y - MIN_BUTTON - 2, w: 50, h: MIN_BUTTON };
+    drawButton(ctx, life, { icon: 'leaf', label: 'Vida', active: this.lifeOpen });
+    ui.button({
+      ...life,
+      id: 'surface:life',
+      onPress: () => {
+        this.lifeOpen = !this.lifeOpen;
+        this.historyOpen = false;
+        this.lifeView.page = 0;
+      },
     });
     this.fx.drawBanner(ctx, ui, clock, 46, openHistory);
     if (!map.banded && actions.paint) {
@@ -325,10 +401,13 @@ export class SurfaceView {
         onTool: (id) => (this.tool = id),
         onBrush: (i) => (this.brush = i),
         onPage: (page) => (this.toolPage = page),
+        ...(actions.isLocked && { isLocked: (r: string) => actions.isLocked!(r) }),
+        ...(actions.sayLocked && { onLocked: (r: string) => actions.sayLocked!(r) }),
       });
     }
     const zoom = { x: back.x + back.w + 2, y: back.y, w: 36, h: MIN_BUTTON };
-    drawButton(ctx, zoom, { icon: 'lens', label: `×${this.zoom + 1}` });
+    const factor = (cells[this.zoom] ?? 1) / (cells[0] ?? 1);
+    drawButton(ctx, zoom, { icon: 'lens', label: `×${factor}` });
     ui.button({
       ...zoom,
       id: 'surface:zoom',
@@ -341,8 +420,18 @@ export class SurfaceView {
         this.panY = (VIEW_H - map.rows * cell) / 2;
       },
     });
+    if (this.tool === 'tribe' && !map.banded && actions.placeLife) {
+      drawTribeOptions(ctx, ui, rules, zoom.x + zoom.w + 4, this.personality, (id) => {
+        this.personality = id;
+      });
+    }
     if (this.historyOpen) {
       drawHistorySheet(ctx, ui, planet, this.historyView, () => (this.historyOpen = false));
+    }
+    if (this.lifeOpen) {
+      drawLifeSheet(ctx, ui, world, rules, planet, painted.scene, this.lifeView, clock, () => {
+        this.lifeOpen = false;
+      });
     }
   }
 
@@ -368,14 +457,26 @@ export class SurfaceView {
     } else this.fading = null;
     ctx.imageSmoothingEnabled = prevSmoothing;
     const night = nightStart(dayClock, rules, map.cols);
+    const frame = {
+      x: 0,
+      y: layout.top,
+      cw: layout.cell,
+      ch: layout.cell,
+      scroll: this.scroll,
+      width: VIEW_W,
+    };
+    const isNight = (col: number) => isNightAt(col, night, map.cols);
+    const shimmerShare = rules.surface.life.shimmerShare;
+    // Lo que vive y se mueve bajo la noche; las luces y las ciudades encima.
+    const details = (layer: 'under' | 'over', night: (col: number) => boolean) =>
+      drawLifeDetails(ctx, painted.scene, frame, dayClock, night, {
+        layer,
+        creatures: true,
+        shimmerShare,
+      });
+    details('under', () => false);
     this.drawNight(ctx, layout, map, night);
-    drawCities(
-      ctx,
-      painted.scene,
-      { x: 0, y: layout.top, cw: layout.cell, ch: layout.cell, scroll: this.scroll, width: VIEW_W },
-      dayClock,
-      (col) => isNightAt(col, night, map.cols),
-    );
+    details('over', isNight);
     const fxFrame = {
       top: layout.top,
       cell: layout.cell,
@@ -475,9 +576,9 @@ export class SurfaceView {
         ctx.drawImage(
           painted.image,
           0,
-          j0,
-          map.cols,
-          j1 - j0,
+          j0 * TEXTURE_PX,
+          map.cols * TEXTURE_PX,
+          (j1 - j0) * TEXTURE_PX,
           x,
           y,
           layout.mapW,
@@ -507,7 +608,9 @@ export class SurfaceView {
     if (!this.cursor || clock - this.cursor.at > CURSOR_SECONDS) return;
     const radii = rules.surface.brushRadii;
     // Los de vida marcan una sola casilla.
-    const r = isLifeTool(this.tool) ? 0 : (radii[Math.min(this.brush, radii.length - 1)] ?? 0);
+    const r = isLifeTool(this.tool)
+      ? 0
+      : (disasterRadius(this.tool, rules) ?? radii[Math.min(this.brush, radii.length - 1)] ?? 0);
     const i = this.cursor.k % map.cols;
     const j = Math.floor(this.cursor.k / map.cols);
     const size = (2 * r + 1) * layout.cell;
@@ -567,55 +670,45 @@ export class SurfaceView {
     world: World,
     rules: Rules,
     planet: Planet,
-    map: SurfaceMap,
+    scene: SurfaceScene,
+    clock: number,
   ): void {
+    const { map } = scene;
     const host = findBody(world, planet.hostId);
     const x = 4;
     const y = 50;
-    const lines = [planetLook(planet.type).label];
-    if (host) lines.push(formatTemp(planetClimate(planet, host, rules).tempK));
-    if (!map.banded) lines.push(`Mar ${Math.round(seaShare(map) * 100)} %`);
-    const w = Math.max(measureText(planetName(planet)), ...lines.map((l) => measureText(l))) + 6;
+    const lines: Array<{ text: string; color: string }> = [
+      { text: planetLook(planet.type).label, color: THEME.text },
+    ];
+    const add = (text: string, color: string = THEME.text) => lines.push({ text, color });
+    if (host) add(formatTemp(planetClimate(planet, host, rules).tempK));
+    if (!map.banded) add(`Mar ${Math.round(seaShare(map) * 100)} %`);
+    // Población: inteligentes si hay; si no, animales.
+    if (planet.life && !map.banded) {
+      const pop = populationOf(world, rules, planet, scene.layer);
+      const who = pop.intelligent > 0 ? 'Pobl.' : 'Animales';
+      const n = POP_COUNTER.read(
+        `surface:${planet.id}`,
+        pop.intelligent > 0 ? pop.intelligent : pop.animals,
+        clock,
+        rules,
+      );
+      if (pop.intelligent > 0 || pop.animals > 0) add(`${who} ${n.text}`, n.color);
+    }
+    const w =
+      Math.max(measureText(planetName(planet)), ...lines.map((l) => measureText(l.text))) + 6;
     ctx.fillStyle = 'rgba(4, 5, 12, 0.7)';
     ctx.fillRect(x - 2, y - 2, w, 10 + lines.length * 8);
     drawText(ctx, planetName(planet), x, y, THEME.gold);
-    lines.forEach((line, i) => drawText(ctx, line, x, y + 10 + i * 8, THEME.text));
+    lines.forEach((line, i) => drawText(ctx, line.text, x, y + 10 + i * 8, line.color));
   }
 
   /** El nombre de la casilla tocada, junto al borde de abajo. */
-  private drawTip(
-    ctx: CanvasRenderingContext2D,
-    world: World,
-    painted: Painted,
-    rules: Rules,
-    planet: Planet,
-    clock: number,
-  ): void {
+  private drawTip(ctx: CanvasRenderingContext2D, world: World, clock: number): void {
     if (!this.tip || clock - this.tip.at > TIP_SECONDS) return;
-    const { map } = painted;
-    const k = this.tip.k;
-    const lat = latitude(Math.floor(k / map.cols), map.rows);
-    const temp = formatTemp(tileTemp(map.tempK, lat, map.rel[k]!, rules.surface));
-    const { layer } = painted.scene;
-    const grown = layer.growth[k]!;
-    const biome = SURFACE.biomes[grown >= 0 ? grown : map.biome[k]!]?.label ?? '?';
-    const city = layer.cities.find((c) => c.tile === k);
-    const owner = findCiv(world, layer.owner[k] || null)?.name;
-    let text = `${biome} · ${temp}`;
-    if (map.banded) text = `${planetLook(planet.type).label}: nubes`;
-    else if (city) {
-      const name = cityName(world.mapSeed, planet.id, k);
-      text = `${name}${city.capital ? ' (capital)' : ''} · ${owner ?? '?'}`;
-    } else if (owner) text = `${biome} · ${owner}`;
-    else if (layer.microbes[k]) text = `${biome} con microbios · ${temp}`;
-    const w = measureText(text) + 8;
-    const x = Math.round(VIEW_W / 2 - w / 2);
-    const y = VIEW_H - 2 * MIN_BUTTON - 18;
-    ctx.fillStyle = THEME.panelBorder;
-    ctx.fillRect(x - 1, y - 1, w + 2, 11);
-    ctx.fillStyle = '#0a0c1c';
-    ctx.fillRect(x, y, w, 9);
-    drawText(ctx, text, x + 4, y + 2, THEME.gold);
+    drawTipLabel(ctx, this.tip.text);
+    const civ = findCiv(world, this.tip.civId);
+    if (civ) drawTipPortrait(ctx, civ);
   }
 }
 

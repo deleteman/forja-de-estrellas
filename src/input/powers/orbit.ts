@@ -1,6 +1,10 @@
 // Poner en órbita: toca un cuerpo y después aquel alrededor del que debe girar. Los dos quedan
 // ligados en un sistema múltiple (sim/multiples.ts): muy cerca, en pareja cerrada; si el centro
-// ya tiene sistema, el primero entra por fuera.
+// ya tiene sistema, el primero entra por fuera. Mientras se elige el centro se ven los dos
+// alcances: el de la pareja cerrada (se pasan gas) y el máximo de la gravedad.
+import type { Rules } from '../../rules/config';
+import { bindReach } from '../../rules/multiples';
+import { drawText } from '../../render/font';
 import { currentRadius } from '../../sim/bodies';
 import { bindStars, type BindOutcome } from '../../sim/multiples';
 import { findBody } from '../../sim/world';
@@ -9,10 +13,30 @@ import type { Power } from './types';
 
 let firstId: number | null = null;
 
+/** Un alcance que se dibuja alrededor de la primera estrella elegida. */
+export interface OrbitRange {
+  cells: number;
+  label: string;
+  color: string;
+}
+
+/**
+ * Los alcances de Órbita alrededor de una estrella de `mass` soles: a tightCells o menos queda en
+ * pareja cerrada (las dos se pasan gas si una es gigante roja o enana blanca); hasta bindReach,
+ * pareja lejana, que no se toca. Si el centro pesa más, liga desde más lejos.
+ */
+export function orbitRanges(rules: Rules, mass = 1): OrbitRange[] {
+  return [
+    { cells: rules.multiples.tightCells, label: 'Cerrada: se pasan gas', color: '#ffb07a' },
+    { cells: bindReach(mass, rules), label: 'Lejana', color: '#7a9aff' },
+  ];
+}
+
 /** Lo que se avisa según cómo acabe (los éxitos los cuenta el diario). */
 const BIND_TEXT: Partial<Record<BindOutcome, string>> = {
   too_far: 'Demasiado lejos: su gravedad no llega',
   full: 'Ese sistema ya no admite más estrellas',
+  off_map: 'Esa órbita se saldría del mapa: aleja el centro del borde',
   same: 'Ya giran juntas',
 };
 
@@ -26,7 +50,10 @@ export const orbit: Power = {
     const first = firstId === null ? undefined : findBody(env.world, firstId);
     if (!first || first.id === body.id) {
       firstId = body.id;
-      env.notify('Ahora toca el centro de la órbita');
+      const close = env.rules.multiples.tightCells;
+      env.notify(
+        `Ahora toca el centro. A ${close} casillas o menos, se pasan gas; un centro pesado liga desde más lejos`,
+      );
       return;
     }
     const said = BIND_TEXT[bindStars(env.world, env.rules, first, body)];
@@ -46,5 +73,10 @@ export const orbit: Power = {
     const [sx, sy] = camera.toScreen(body.x, body.y);
     const r = currentRadius(body, env.rules) * camera.cellPx + 4 + Math.sin(timeSec * 6);
     drawRing(ctx, sx, sy, r, '#9affb0');
+    for (const range of orbitRanges(env.rules, body.mass)) {
+      const rr = range.cells * camera.cellPx;
+      drawRing(ctx, sx, sy, rr, range.color);
+      drawText(ctx, range.label, Math.round(sx), Math.round(sy - rr - 7), range.color, 1, 'center');
+    }
   },
 };

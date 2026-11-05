@@ -3,11 +3,8 @@
 // nueva es una entrada más en PAIR_RULES. Además, la supernova de una estrella del sistema puede
 // lanzar a su compañera como estrella fugitiva (se entera leyendo el diario, como la vida).
 import type { Rules } from '../rules/config';
-import {
-  inspiralSeparation,
-  inspiralYearsLeft,
-  transferAmount,
-} from '../rules/multiples';
+import { inspiralSeparation, inspiralYearsLeft, transferAmount } from '../rules/multiples';
+import { feedWhiteDwarf } from './accretion';
 import { displayName, isLiving, isRemnant, type Body } from './bodies';
 import { resolveCollision } from './collisions';
 import type { SimEvent } from './events';
@@ -37,26 +34,34 @@ const isCompact = (b: Body) => isRemnant(b);
 
 /** ¿Pasa gas de `donor` a `receiver`? Una gigante roja suelta sus capas; una enana blanca
  * se lo roba a cualquier estrella viva cercana. */
-function feeds(donor: Body, receiver: Body): boolean {
+export function feeds(donor: Body, receiver: Body): boolean {
   if (!isLiving(donor)) return false;
   return donor.phase === 'red_giant' || isWD(receiver);
+}
+
+/**
+ * Si la pareja central (a `sepAU`) se está pasando gas ahora: [donante, receptora]. null si no
+ * (lejos, o ninguna es gigante roja ni enana blanca).
+ */
+export function gasFlow(a: Body, b: Body, sepAU: number, rules: Rules): [Body, Body] | null {
+  if (sepAU > rules.multiples.transferAU) return null;
+  if (feeds(a, b)) return [a, b];
+  if (feeds(b, a)) return [b, a];
+  return null;
 }
 
 const PAIR_RULES: PairRule[] = [
   {
     id: 'mass_transfer',
-    match(a, b, { sys, rules }) {
-      if (coreOf(sys)[0]!.sepAU > rules.multiples.transferAU) return null;
-      if (feeds(a, b)) return [a, b];
-      if (feeds(b, a)) return [b, a];
-      return null;
-    },
+    match: (a, b, { sys, rules }) => gasFlow(a, b, coreOf(sys)[0]!.sepAU, rules),
     update(donor, receiver, { world, rules, sys, years }) {
       const amount = transferAmount(years, donor.mass, rules);
       if (amount <= 0) return;
       sys.donorId = donor.id;
       donor.mass -= amount;
       receiver.mass += amount;
+      // Lo robado calienta a la enana blanca (sus novas las lleva la pareja, más abajo).
+      feedWhiteDwarf(receiver, amount, rules, false);
       retype(donor, rules);
       retype(receiver, rules);
       if (!sys.transferring) {
@@ -81,6 +86,8 @@ const PAIR_RULES: PairRule[] = [
         type: 'nova',
         id: receiver.id,
         count: sys.novas,
+        alone: false,
+        radiusAU: rules.remnants.nova.radiusAU,
         name: displayName(receiver),
         x: receiver.x,
         y: receiver.y,

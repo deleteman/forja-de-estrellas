@@ -16,14 +16,24 @@ interface Medal {
 
 export class Notices {
   private medals: Medal[] = [];
-  private toast: { text: string; t: number; seconds: number } | null = null;
+  private toast: {
+    text: string;
+    t: number;
+    seconds: number;
+    /** Dibuja una imagen de 32 × 32 a la izquierda del texto (el retrato de una civilización). */
+    picture?: (ctx: CanvasRenderingContext2D, x: number, y: number) => void;
+  } | null = null;
 
   medal(title: string, lesson: string): void {
     this.medals.push({ title, lesson, t: 0 });
   }
 
-  say(text: string, seconds = TOAST_SECONDS): void {
-    this.toast = { text, t: 0, seconds };
+  say(
+    text: string,
+    seconds = TOAST_SECONDS,
+    picture?: (ctx: CanvasRenderingContext2D, x: number, y: number) => void,
+  ): void {
+    this.toast = { text, t: 0, seconds, ...(picture ? { picture } : {}) };
   }
 
   update(dtSec: number): void {
@@ -58,7 +68,17 @@ export class Notices {
       drawText(ctx, `¡Logro! ${m.title}`, x + 6, y + 4, THEME.gold);
       lines.forEach((line, i) => drawText(ctx, line, x + 6, y + 13 + i * 7, THEME.text));
     }
-    if (this.toast) {
+    if (this.toast?.picture) {
+      const lines = wrapText(this.toast.text, 180);
+      const h = Math.max(36, 6 + lines.length * 7);
+      const w = Math.max(...lines.map((l) => l.length * 4)) + 48;
+      const x = Math.round((VIEW_W - w) / 2);
+      const y = VIEW_H - 40 - h;
+      drawPanel(ctx, { x, y, w, h });
+      this.toast.picture(ctx, x + 2, y + Math.round((h - 32) / 2));
+      const ty = y + Math.round((h - lines.length * 7) / 2) + 1;
+      lines.forEach((line, i) => drawText(ctx, line, x + 40, ty + i * 7, THEME.text));
+    } else if (this.toast) {
       const lines = wrapText(this.toast.text, 220);
       const h = 6 + lines.length * 7;
       const w = Math.max(...lines.map((l) => l.length * 4)) + 12;

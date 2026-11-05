@@ -23,15 +23,38 @@ export function luminosityForMass(mass: number, rules: Rules): number {
   return Math.pow(Math.max(mass, 0), rules.planets.luminosityExponent) * rules.laws.fusion;
 }
 
-/** Brillo según la fase: la gigante roja lo multiplica, los cadáveres casi no brillan. */
-export function luminosityForPhase(phase: string, mass: number, rules: Rules): number {
+/** Lo que lleva enfriándose una enana blanca, de 0 (recién nacida) a 1 (fría del todo). */
+export function coolingProgress(coolYears: number, rules: Rules): number {
+  const c = rules.remnants.whiteDwarfCooling;
+  return Math.min(1, Math.max(0, coolYears / (c.coolMy * 1e6)));
+}
+
+/**
+ * Brillo de una enana blanca que lleva `coolYears` enfriándose: de startL a endL en escala
+ * logarítmica (al principio se apaga deprisa a ojos de sus planetas; al final casi no cambia).
+ */
+export function whiteDwarfLuminosity(coolYears: number, rules: Rules): number {
+  const c = rules.remnants.whiteDwarfCooling;
+  return c.startL * Math.pow(c.endL / c.startL, coolingProgress(coolYears, rules));
+}
+
+/**
+ * Brillo según la fase: la gigante roja lo multiplica, la enana blanca se enfría con los años de
+ * su fase (`phaseYears`) y los demás cadáveres no brillan.
+ */
+export function luminosityForPhase(
+  phase: string,
+  mass: number,
+  rules: Rules,
+  phaseYears = 0,
+): number {
   const p = rules.planets;
   switch (phase) {
     case 'red_giant':
     case 'nebula':
       return luminosityForMass(mass, rules) * p.redGiantBrightness;
     case 'white_dwarf':
-      return p.whiteDwarfLuminosity;
+      return whiteDwarfLuminosity(phaseYears, rules);
     case 'neutron_star':
     case 'black_hole':
       return p.remnantLuminosity;

@@ -32,6 +32,8 @@ function calm(change: (r: Rules) => void = () => {}): Rules {
     expansionPace: 1,
     labPace: 1,
   }));
+  // Una civilización por planeta: compartirlo se prueba en sharedPlanets.test.ts.
+  r.life.sharedPlanet = { ...r.life.sharedPlanet, birthChance: 0, settleChance: 0 };
   change(r);
   return r;
 }
@@ -61,6 +63,8 @@ function civAt(world: World, host: Body, stage: string, distance = 1): { civ: Ci
   const p = planet(world, host, distance);
   startLife(world, p, host);
   const civ = createCiv(world, rules, p, host)!;
+  // Raza neutra (humanoides): sus sesgos se prueban en races.test.ts.
+  civ.race = 'human';
   civ.stage = stageIndex(stage, rules);
   civ.stageYears = -1e12;
   p.life!.stage = civ.stage;
@@ -536,12 +540,16 @@ describe('logros de la sesión', () => {
     expect(unlocked(born, { stars_alive: 1 })).not.toContain('silencio');
   });
 
-  it('hay 20 logros E (Panspermia y Arca de piedra, ocultos; Doble atardecer; Colonos de las estrellas) y 8 F, Silencio oculto', () => {
+  it('hay 26 logros E (Panspermia, Calor prestado y Arca de piedra, ocultos; Doble atardecer; Colonos de las estrellas; Éxodo; Primera ciudad; Arquitecto de continentes...) y 9 F, Silencio oculto', () => {
     const e = defs.filter((d) => d.category === 'E');
-    expect(e).toHaveLength(20);
-    expect(e.filter((d) => d.hidden).map((d) => d.id)).toEqual(['panspermia', 'arca_de_piedra']);
+    expect(e).toHaveLength(26);
+    expect(e.filter((d) => d.hidden).map((d) => d.id)).toEqual([
+      'panspermia',
+      'calor_prestado',
+      'arca_de_piedra',
+    ]);
     const f = defs.filter((d) => d.category === 'F');
-    expect(f).toHaveLength(8);
+    expect(f).toHaveLength(9);
     expect(f.filter((d) => d.hidden).map((d) => d.id)).toEqual(['silencio']);
   });
 });

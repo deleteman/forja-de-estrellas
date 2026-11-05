@@ -9,6 +9,7 @@
 import type { Rules } from '../rules/config';
 import {
   circumbinaryLimits,
+  fitCenter,
   isClosePair,
   mapRadiusCells,
   pairRadii,
@@ -143,7 +144,39 @@ export function companionLight(world: World, rules: Rules, star: Body, base = fa
   if (!sys || !hasCloseCore(sys, rules) || primaryOf(world, sys)?.id !== star.id) return 0;
   const other = partnerOf(world, sys, star.id);
   if (!other) return 0;
-  return base ? luminosityForMass(other.mass, rules) : luminosityForPhase(other.phase, other.mass, rules);
+  return base
+    ? luminosityForMass(other.mass, rules)
+    : luminosityForPhase(other.phase, other.mass, rules, other.phaseYears);
+}
+
+/** Hasta dónde llegan (casillas desde el centro) las estrellas del sistema en el mapa. */
+export function systemRadiusCells(world: World, rules: Rules, sys: StarSystem): number {
+  const core = coreOf(sys);
+  const a = core[0] ? findBody(world, core[0].id) : undefined;
+  const b = core[1] ? findBody(world, core[1].id) : undefined;
+  let radius = 0;
+  if (a && b) {
+    radius = Math.max(...pairRadii(mapRadiusCells(core[0]!.sepAU, 0, rules), a.mass, b.mass));
+  }
+  for (const m of sys.members) {
+    if (m.level > 0) radius = Math.max(radius, mapRadiusCells(m.sepAU, m.level, rules));
+  }
+  return radius;
+}
+
+/**
+ * El centro no deja que ninguna órbita se salga del mapa: rebota antes de que la estrella de
+ * fuera cruce el borde (donde no se vería).
+ */
+function keepInside(world: World, rules: Rules, sys: StarSystem): void {
+  const radius = systemRadiusCells(world, rules, sys);
+  const bounce = rules.physics.edgeBounce;
+  const x = fitCenter(sys.x, radius, world.gas.cols);
+  const y = fitCenter(sys.y, radius, world.gas.rows);
+  if (x !== sys.x) sys.vx = Math.sign(x - sys.x) * Math.abs(sys.vx) * bounce;
+  if (y !== sys.y) sys.vy = Math.sign(y - sys.y) * Math.abs(sys.vy) * bounce;
+  sys.x = x;
+  sys.y = y;
 }
 
 /** Pone cada estrella del sistema en su sitio sobre los raíles, con la velocidad del centro. */
@@ -185,8 +218,9 @@ export function moveSystems(world: World, rules: Rules, seconds: number): void {
       sys.vx = bodies.reduce((s, b) => s + b.vx * b.mass, 0) / mass;
       sys.vy = bodies.reduce((s, b) => s + b.vy * b.mass, 0) / mass;
     }
-    sys.x = Math.min(world.gas.cols, Math.max(0, sys.x + sys.vx));
-    sys.y = Math.min(world.gas.rows, Math.max(0, sys.y + sys.vy));
+    sys.x += sys.vx;
+    sys.y += sys.vy;
+    keepInside(world, rules, sys);
     for (const m of sys.members) m.angle += turnRate(m.level, rules) * seconds;
     // La pareja central gira junta: las dos llevan el ángulo de la primera.
     const core = coreOf(sys);

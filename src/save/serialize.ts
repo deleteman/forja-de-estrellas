@@ -1,6 +1,8 @@
 // Partida guardada ↔ texto JSON. Lleva número de versión desde el primer día: si el formato
 // cambia, se añade una migración en MIGRATIONS y las partidas viejas siguen cargando.
 import type { Rules } from '../rules/config';
+import { hashSeed, seededRandom } from '../rules/names';
+import { pickRace } from '../rules/races';
 import type { TrackerState } from '../achievements/tracker';
 import type { Body } from '../sim/bodies';
 import type { Civ } from '../sim/civ';
@@ -12,7 +14,7 @@ import type { Bolide } from '../sim/bolides';
 import type { LateEvent, World } from '../sim/state';
 import type { StarSystem } from '../sim/starSystems';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 13;
 
 export interface SaveData {
   version: number;
@@ -37,6 +39,8 @@ interface SavedWorld {
   journal: World['journal'];
   seed: number;
   discovered: World['discovered'];
+  /** Opcional: las partidas de antes no lo traen (se empieza sin nada sembrado). */
+  seeds?: World['seeds'];
   attractions: World['attractions'];
   cannibals: string[];
   planets: Planet[];
@@ -170,7 +174,59 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
     world.nextBolideId = 1;
     return { ...old, version: 11, world };
   },
+  // 11 → 12: la superficie pasa de 96 × 48 a 192 × 96 casillas. Cada casilla vieja son cuatro:
+  // las ediciones se copian a las cuatro; el origen de la vida y las capitales van a la primera.
+  11: (old) => {
+    const world = { ...(old.world as RawSave) };
+    const planets = (world.planets as RawSave[] | undefined) ?? [];
+    world.planets = planets.map((p) => {
+      const out: RawSave = { ...p };
+      const edits = p.surface as Record<string, string> | undefined;
+      if (edits) {
+        const scaled: Record<string, string> = {};
+        for (const [k, code] of Object.entries(edits)) {
+          for (const nk of upscaleTile(Number(k))) scaled[String(nk)] = code;
+        }
+        out.surface = scaled;
+      }
+      const life = p.life as RawSave | null | undefined;
+      if (life) {
+        const l: RawSave = { ...life };
+        if (typeof l.tile === 'number') l.tile = upscaleTile(l.tile)[0];
+        const peoples = l.peoples as RawSave[] | undefined;
+        if (peoples) {
+          l.peoples = peoples.map((pp) =>
+            typeof pp.tile === 'number' ? { ...pp, tile: upscaleTile(pp.tile)[0] } : pp,
+          );
+        }
+        out.life = l;
+      }
+      return out;
+    });
+    return { ...old, version: 12, world };
+  },
+  // 12 → 13: raza y retrato de las civilizaciones (data/races.json). Las viejas reciben una raza
+  // al azar con semilla de su id (sin mirar su planeta: puede que ya no exista). Las muestras de
+  // población (planet.stats) empiezan vacías.
+  12: (old) => {
+    const world = { ...(old.world as RawSave) };
+    const civs = (world.civs as RawSave[] | undefined) ?? [];
+    world.civs = civs.map((c) => {
+      const rnd = seededRandom(hashSeed(Number(c.id) || 0, 0x2ace));
+      return { ...c, race: pickRace(rnd(), '', 0).id, look: Math.floor(rnd() * 0x7fffffff) };
+    });
+    return { ...old, version: 13, world };
+  },
 };
+
+/** Las cuatro casillas de 192 × 96 que ocupa una de 96 × 48. */
+export function upscaleTile(k: number, oldCols = 96): number[] {
+  const i = k % oldCols;
+  const j = Math.floor(k / oldCols);
+  const cols = oldCols * 2;
+  const a = 2 * j * cols + 2 * i;
+  return [a, a + 1, a + cols, a + cols + 1];
+}
 
 /** Cuántos eventos del diario se guardan (el diario completo puede ser grande). */
 const JOURNAL_SAVED = 300;
@@ -216,6 +272,7 @@ export function serialize(
       journal: world.journal.slice(-JOURNAL_SAVED),
       seed: world.rng.seed,
       discovered: world.discovered,
+      seeds: world.seeds,
       attractions: world.attractions,
       cannibals: world.cannibals,
       planets: world.planets,
@@ -292,6 +349,7 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       pending: [],
       rng: { seed: w.seed },
       discovered: w.discovered ?? {},
+      seeds: w.seeds ?? {},
       attractions: w.attractions ?? [],
       cannibals: w.cannibals ?? [],
       planets: w.planets ?? [],

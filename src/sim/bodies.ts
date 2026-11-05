@@ -1,6 +1,7 @@
 // Cuerpos del mapa (estrellas y sus cadáveres) y la fábrica que los crea.
 import type { Rules } from '../rules/config';
 import { generationFromComposition } from '../rules/nucleosynthesis';
+import { coolingProgress } from '../rules/planets';
 import {
   CELL_PX,
   deathKindForMass,
@@ -27,6 +28,11 @@ export type Phase =
 
 export const LIVING_PHASES: readonly Phase[] = ['main_sequence', 'red_giant', 'iron_flash'];
 export const REMNANT_PHASES: readonly Phase[] = ['white_dwarf', 'neutron_star', 'black_hole'];
+/**
+ * Fases que dan luz y calor a sus planetas, y por eso pueden sostener vida: las vivas, la
+ * nebulosa (la estrella sigue ahí mientras suelta sus capas) y la enana blanca que se enfría.
+ */
+export const SHINING_PHASES: readonly Phase[] = [...LIVING_PHASES, 'nebula', 'white_dwarf'];
 
 export interface Body {
   id: number;
@@ -58,6 +64,12 @@ export interface Body {
   systemId?: number;
   /** Brillo de la compañera que también ilumina sus planetas (pareja cerrada). */
   companionL?: number;
+  /** Enana blanca: hidrógeno tragado que aún no ha estallado en nova (soles). */
+  novaFuel?: number;
+  /** Enana blanca: novas que lleva por el gas que traga ella sola. */
+  novas?: number;
+  /** Elementos sembrados a mano en el gas del que nació o que tragó (sim/seeds.ts). */
+  seeded?: number[];
 }
 
 export interface StarSpec {
@@ -128,9 +140,15 @@ export function brightness(body: Body, rules: Rules): number {
     return Math.max(0, 1 - body.age / (rules.stars.brownDwarfFadeMy * 1e6));
   }
   if (body.phase === 'white_dwarf') {
-    return Math.max(0.15, 1 - body.phaseYears / (rules.remnants.whiteDwarfFadeMy * 1e6));
+    const c = rules.remnants.whiteDwarfCooling;
+    return Math.max(c.minBrightness, 1 - coolingProgress(body.phaseYears, rules));
   }
   return 1;
+}
+
+/** ¿Da luz y calor a sus planetas? (SHINING_PHASES) */
+export function shinesOnPlanets(body: Body): boolean {
+  return SHINING_PHASES.includes(body.phase);
 }
 
 /** Progreso (0..1) dentro de la fase de gigante roja, que dura el resto de la vida. */

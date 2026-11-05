@@ -29,7 +29,12 @@ function sun(world: World): Body {
   return addStar(world, { mass: 1, x: 40, y: 30, composition }, rules);
 }
 
-function planet(world: World, host: Body, distance: number, cls: 'rocky' | 'giant' = 'rocky'): Planet {
+function planet(
+  world: World,
+  host: Body,
+  distance: number,
+  cls: 'rocky' | 'giant' = 'rocky',
+): Planet {
   const p = formPlanets(world, rules, host, 1)[0]!;
   p.cls = cls;
   p.distance = distance;
@@ -45,7 +50,13 @@ function planet(world: World, host: Body, distance: number, cls: 'rocky' | 'gian
 }
 
 /** Lanza `striker` contra `target` con fuerza |ln(target / desde)| y deja que llegue. */
-function crash(world: World, r: Rules, striker: Planet, target: Planet, fromAU: number): SimEvent[] {
+function crash(
+  world: World,
+  r: Rules,
+  striker: Planet,
+  target: Planet,
+  fromAU: number,
+): SimEvent[] {
   striker.distance = fromAU;
   expect(movePlanet(world, r, striker, target.distance)).toBe('impact');
   advanceImpacts(world, r, r.planets.impacts.travelSeconds);
@@ -82,7 +93,10 @@ describe('expulsión rasante', () => {
     const small = planet(world, s, 1);
     const ev = crash(world, r, small, giant, fromFor(8, 2));
     expect(impactOf(ev)).toMatchObject({ outcome: 'eject', graze: true });
-    expect(ev.find((e) => e.type === 'planet_ejected')).toMatchObject({ id: small.id, cause: 'impact' });
+    expect(ev.find((e) => e.type === 'planet_ejected')).toMatchObject({
+      id: small.id,
+      cause: 'impact',
+    });
     expect(world.rogues.map((x) => x.planet.id)).toEqual([small.id]);
     expect(world.planets.map((p) => p.id)).toEqual([giant.id]);
   });
@@ -192,7 +206,10 @@ describe('escombros con vida', () => {
 
 describe('logros de los choques nuevos', () => {
   const tracker = () =>
-    new AchievementTracker(achievementsJson as AchievementDef[], { count: () => 0, state: () => 0 });
+    new AchievementTracker(achievementsJson as AchievementDef[], {
+      count: () => 0,
+      state: () => 0,
+    });
   it.each([
     ['mercurio', { type: 'planet_impact', outcome: 'strip' }],
     ['carambola', { type: 'planet_impact', outcome: 'eject' }],

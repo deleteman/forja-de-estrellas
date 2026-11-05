@@ -7,7 +7,10 @@ import {
   radiusForDistance,
   type SystemFrame,
 } from '../src/render/systemGeometry';
-import { SYSTEM_MAX_ZOOM, SystemZoom } from '../src/render/systemZoom';
+import { SYSTEM_MAX_ZOOM, SystemZoom, bodyScale } from '../src/render/systemZoom';
+import { planetPx } from '../src/render/systemGeometry';
+import { drawPlanet } from '../src/render/planetLook';
+import type { Planet } from '../src/sim/planets';
 import { UiFrame } from '../src/render/ui/widgets';
 
 const BASE: SystemFrame = { cx: 186, cy: 134, rMin: 12, rMax: 82, scale: 1 };
@@ -15,7 +18,7 @@ const BASE: SystemFrame = { cx: 186, cy: 134, rMin: 12, rMax: 82, scale: 1 };
 describe('zoom de la vista de sistema', () => {
   it('sin zoom el marco no cambia', () => {
     const z = new SystemZoom();
-    expect(z.apply(BASE)).toEqual(BASE);
+    expect(z.apply(BASE)).toEqual({ ...BASE, bodyScale: 1 });
   });
 
   it('con zoom, las órbitas se separan y la distancia de un radio sigue siendo la misma', () => {
@@ -56,7 +59,7 @@ describe('zoom de la vista de sistema', () => {
     expect(z.panX).toBe(BASE.rMax);
     expect(z.panY).toBe(-BASE.rMax);
     z.reset();
-    expect(z.apply(BASE)).toEqual(BASE);
+    expect(z.apply(BASE)).toEqual({ ...BASE, bodyScale: 1 });
   });
 
   it('el fondo de la vista es un panel que se arrastra; lo de encima se lo traga', () => {
@@ -69,5 +72,43 @@ describe('zoom de la vista de sistema', () => {
     expect(ui.panelAt(250, 80)?.onPan).toBeUndefined();
     ui.panelAt(20, 20)?.onPan?.(10, -5);
     expect([z.panX, z.panY]).toEqual([10, -5]);
+  });
+
+  it('con zoom, los planetas se agrandan, pero menos que las órbitas', () => {
+    const z = new SystemZoom();
+    z.apply(BASE);
+    const rocky = { cls: 'rocky' } as Planet;
+    const giant = { cls: 'giant' } as Planet;
+    expect(planetPx(rocky, z.apply(BASE))).toBe(2);
+    expect(planetPx(giant, z.apply(BASE))).toBe(4);
+    z.zoomAt(BASE.cx, BASE.cy, SYSTEM_MAX_ZOOM);
+    const f = z.apply(BASE);
+    expect(f.bodyScale).toBeCloseTo(bodyScale(SYSTEM_MAX_ZOOM), 6);
+    expect(planetPx(rocky, f)).toBeGreaterThan(2 * 4);
+    expect(planetPx(giant, f)).toBeGreaterThan(4 * 4);
+    expect(bodyScale(SYSTEM_MAX_ZOOM)).toBeLessThan(SYSTEM_MAX_ZOOM);
+    // Crece sin saltos: más zoom, más grande.
+    expect(bodyScale(2)).toBeGreaterThan(bodyScale(1.5));
+    expect(bodyScale(1)).toBe(1);
+  });
+
+  it('un planeta grande se dibuja más ancho y con detalles más gruesos', () => {
+    const rects: Array<[number, number, number, number]> = [];
+    const ctx = {
+      fillStyle: '',
+      fillRect: (x: number, y: number, w: number, h: number) => rects.push([x, y, w, h]),
+    } as unknown as CanvasRenderingContext2D;
+    const giant = { cls: 'giant', type: 'gas_giant' } as Planet;
+    const width = (r: number) => {
+      rects.length = 0;
+      drawPlanet(ctx, giant, 100, 100, r, 0);
+      const bands = rects.slice(-2);
+      return { w: Math.max(...rects.map(([, , w]) => w)), band: bands[0]![3] };
+    };
+    const small = width(4);
+    const big = width(16);
+    expect(small.band).toBe(1);
+    expect(big.w).toBeGreaterThan(small.w * 3);
+    expect(big.band).toBe(4);
   });
 });

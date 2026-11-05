@@ -8,6 +8,7 @@ import type { SeedCheck } from './lifePowers';
 import type { Rules } from '../rules/config';
 import { groupForZ } from '../rules/elements';
 import { CARBON_ELEMENTS, IRON_ELEMENTS } from '../rules/groups';
+import { mergeSeeds, seededElements } from './seeds';
 import {
   BAR_KEYS,
   barsFromComposition,
@@ -32,11 +33,12 @@ import {
 } from '../rules/planets';
 import { impactForce, magmaHeat } from '../rules/planetImpacts';
 import { classifyPlanet } from '../rules/planetTypes/registry';
-import type { SurfaceEdits } from '../rules/surface';
+import type { SurfaceEdits, SurfaceRelief } from '../rules/surface';
 import { bodyMetallicity, displayName, isAliveStar, type Body } from './bodies';
 import { discoverFromFactory } from './ejecta';
 import type { PlanetLife } from './life';
 import { orbitAllowed } from '../rules/multiples';
+import type { PlanetStats } from '../rules/population';
 import { nextRandom } from './rng';
 import { companionLight, orbitLimits } from './starSystems';
 import { emit, findBody, type World } from './state';
@@ -64,7 +66,12 @@ export interface PlanetHistory {
     | 'mutation'
     | 'survived'
     | 'nuclear'
-    | 'fallout_end';
+    | 'fallout_end'
+    | 'steered'
+    | 'exodus'
+    | 'meteor'
+    | 'blight'
+    | 'drought';
   /** Tipo nuevo, elemento regalado, escalones de calor, civilización... según `kind`. */
   value?: string | number;
   from?: string;
@@ -74,6 +81,13 @@ export interface PlanetHistory {
   cause?: string;
   /** Vida sembrada que no pudo vivir: qué le faltó (ver SeedCheck en sim/lifePowers.ts). */
   unfit?: SeedCheck;
+}
+
+/** Una zona de la superficie (casilla central y radio en casillas) vacía hasta el año `until`. */
+export interface Blight {
+  tile: number;
+  radius: number;
+  until: number;
 }
 
 export interface Planet {
@@ -119,6 +133,17 @@ export interface Planet {
   circumbinary?: boolean;
   /** Casillas de la superficie que ha cambiado el jugador (fase 5; sin ediciones, no está). */
   surface?: SurfaceEdits;
+  /** El jugador le subió tierra cuando no tenía ninguna (Arquitecto de continentes). */
+  builtLand?: boolean;
+  /** Niveles de relieve puestos a mano (Subir y Hundir; fase 5): casilla → nivel. */
+  relief?: SurfaceRelief;
+  /** Zonas de la superficie vaciadas por una plaga: nadie funda ciudad en ellas hasta `until`. */
+  blights?: Blight[];
+  /** Año hasta el que la superficie queda arrasada (marrón y sin plantas) tras una supernova o
+   * un rayo gamma. */
+  scorchedUntil?: number;
+  /** Muestras de su población para la gráfica de la pestaña Vida (rules/population.ts). */
+  stats?: PlanetStats;
 }
 
 /**
@@ -209,7 +234,7 @@ export function planetFacts(p: Planet, host: Body, rules: Rules): PlanetFacts {
     cls: p.cls,
     distanceAU: p.distance,
     luminosity:
-      luminosityForPhase(host.phase, host.mass, rules) +
+      luminosityForPhase(host.phase, host.mass, rules, host.phaseYears) +
       (p.circumbinary ? (host.companionL ?? 0) : 0),
     baseLuminosity: p.baseLuminosity,
     heat: p.heat,
@@ -313,7 +338,8 @@ export function formPlanets(world: World, rules: Rules, star: Body, count: numbe
       angle: nextRandom(world.rng) * Math.PI * 2,
       baseLuminosity: baseL,
       bars,
-      elements: elementsIn(world, star.composition, rules),
+      // Lo sembrado a mano en su nube, seguro (aunque su grupo sea poco).
+      elements: mergeSeeds(elementsIn(world, star.composition, rules), seededElements(world, star)),
       heat: 0,
       moons: initialMoons(cls, roll(), rules),
       radioactive: false,

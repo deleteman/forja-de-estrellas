@@ -99,6 +99,24 @@ describe('historia del planeta: páginas', () => {
   it('sin historia hay una página vacía', () => {
     expect(historyPages([], 100, 5)).toEqual([[]]);
   });
+
+  it('no rehace las páginas mientras la historia no cambia, y sí cuando cambia', () => {
+    const history = longHistory(8);
+    const a = historyPages(history, 100, 5);
+    expect(historyPages(history, 100, 5)).toBe(a);
+    // Otro alto de página: otras páginas.
+    expect(historyPages(history, 100, 4)).not.toBe(a);
+    history.push({ year: 1e9, kind: 'comet' });
+    const b = historyPages(history, 100, 5);
+    expect(b).not.toBe(a);
+    expect(b.flat().filter((l) => l.year !== null)).toHaveLength(9);
+    // Al llenarse, entra una nueva y sale una vieja: la longitud no cambia pero sí la última.
+    history.shift();
+    history.push({ year: 2e9, kind: 'moon' });
+    const c = historyPages(history, 100, 5);
+    expect(c).not.toBe(b);
+    expect(historyText(history.at(-1)!).startsWith(c[0]![0]!.text)).toBe(true);
+  });
 });
 
 describe('historia del planeta: lo que se guarda', () => {

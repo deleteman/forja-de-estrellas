@@ -64,7 +64,9 @@ describe('máquina de estados de la estrella', () => {
     expect(star.age).toBeGreaterThanOrEqual(0.9 * 1e10);
     runUntil(world, () => star.phase === 'nebula', 1e8);
     runUntil(world, () => star.phase === 'white_dwarf', 1e6, 0.1);
-    expect(star.mass).toBeCloseTo(remnantMass(1, rules), 6);
+    // Nace con la masa de su resto y luego traga algo del gas de su nebulosa (sim/accretion.ts).
+    expect(star.mass).toBeCloseTo(remnantMass(1, rules), 2);
+    expect(star.mass).toBeGreaterThanOrEqual(remnantMass(1, rules));
     const seen = types(world);
     expect(seen).toEqual(
       expect.arrayContaining([
@@ -100,7 +102,7 @@ describe('máquina de estados de la estrella', () => {
     expect(star.phase).toBe('iron_flash');
     step(world, rules, 1e6, 0.11);
     expect(star.phase).toBe('neutron_star');
-    expect(star.mass).toBe(rules.remnants.neutronStarMass);
+    expect(star.mass).toBeCloseTo(rules.remnants.neutronStarMass, 2);
     const seen = types(world);
     expect(seen).toEqual(expect.arrayContaining(['star_died', 'supernova', 'phase:neutron_star']));
     expect(world.discovered[26]?.factory).toBe('supernova');

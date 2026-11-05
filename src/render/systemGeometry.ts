@@ -2,6 +2,7 @@
 // escala logarítmica para que quepan todas. Funciones puras, sin dibujar.
 import type { Rules } from '../rules/config';
 import type { Planet } from '../sim/planets';
+import { planetRadiusPx } from './planetLook';
 
 export interface SystemFrame {
   cx: number;
@@ -11,6 +12,13 @@ export interface SystemFrame {
   rMax: number;
   /** √L con que nació la estrella: las distancias se miden en unidades de ella. */
   scale: number;
+  /** Cuánto crecen planetas y estrella con el zoom (sin zoom, 1). */
+  bodyScale?: number;
+}
+
+/** Radio en píxeles de un planeta en la vista, con el zoom. */
+export function planetPx(p: Planet, f: SystemFrame): number {
+  return Math.round(planetRadiusPx(p) * (f.bodyScale ?? 1));
 }
 
 /** Más allá de rMax + EJECT_MARGIN_PX, soltar un planeta lo expulsa del sistema. */

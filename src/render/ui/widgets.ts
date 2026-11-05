@@ -1,6 +1,6 @@
 // Botones y paneles dibujados en el canvas. Cada fotograma se reconstruye la lista de botones
 // (modo inmediato) y la entrada consulta esa lista para saber qué se ha tocado.
-import { drawText, measureText } from '../font';
+import { charsThatFit, drawText, measureText } from '../font';
 import { drawIcon } from './icons';
 
 export const THEME = {
@@ -148,9 +148,8 @@ export const LABEL_PAD = 2;
  */
 export function fitLabel(candidates: readonly string[], maxW: number): string {
   for (const c of candidates) if (measureText(c) <= maxW) return c;
-  const last = [...(candidates.at(-1) ?? '')];
-  while (last.length > 0 && measureText(last.join('')) > maxW) last.pop();
-  return last.join('');
+  // Todos los glifos miden lo mismo: se recorta de una vez a los caracteres que caben.
+  return [...(candidates.at(-1) ?? '')].slice(0, charsThatFit(maxW)).join('');
 }
 
 export function drawButton(ctx: CanvasRenderingContext2D, r: Rect, look: ButtonLook): void {

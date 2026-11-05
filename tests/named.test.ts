@@ -10,7 +10,14 @@ import { MIN_BUTTON } from '../src/render/ui/widgets';
 import { deserialize, serialize } from '../src/save/serialize';
 import type { SimEvent } from '../src/sim/events';
 import { ejectPlanet, formPlanets, namePlanet, type Planet } from '../src/sim/planets';
-import { addStar, createWorld, drainEvents, nameBody, removeBody, type World } from '../src/sim/world';
+import {
+  addStar,
+  createWorld,
+  drainEvents,
+  nameBody,
+  removeBody,
+  type World,
+} from '../src/sim/world';
 
 const ev = (type: string, data: Record<string, unknown>, year = 0): SimEvent => ({
   type,

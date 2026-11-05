@@ -506,7 +506,7 @@
     "lesson": "Los cinturones de asteroides son restos de planetas que chocaron o no llegaron a formarse",
     "points": 2,
     "hidden": false,
-    "unlocks": [],
+    "unlocks": ["power:meteor"],
     "when": {"event": "belt_formed"}
   },
   {
@@ -596,7 +596,7 @@
     "lesson": "Hierro y carbón",
     "points": 1,
     "hidden": false,
-    "unlocks": [],
+    "unlocks": ["power:surface_plague"],
     "when": {"event": "civ_stage", "where": {"stage": "industrial"}}
   },
   {
@@ -646,7 +646,7 @@
     "lesson": "La vida aparece donde se dan las condiciones",
     "points": 3,
     "hidden": false,
-    "unlocks": [],
+    "unlocks": ["power:drought"],
     "when": {"count": "planets_with_life", "gte": 5}
   },
   {
@@ -841,8 +841,8 @@
   },
   {
     "id": "nova_repetida", "category": "B", "name": "Nova repetida",
-    "how": "Tres novas de la misma pareja",
-    "hint": "Una enana blanca junto a una estrella viva y muy cerca",
+    "how": "Tres novas de la misma enana blanca",
+    "hint": "Una enana blanca junto a una estrella viva, o con gas a su alrededor",
     "lesson": "Una nova no destruye la estrella: puede repetirse muchas veces",
     "points": 2,
     "hidden": false,
@@ -920,6 +920,46 @@
     "when": {"event": "planet_impact", "where": {"outcome": "brown_dwarf"}}
   },
   {
+    "id": "exodo", "category": "E", "name": "Éxodo",
+    "how": "Una civilización interestelar aleja su planeta de una gigante roja",
+    "hint": "Una civilización interestelar cuya estrella envejece",
+    "lesson": "Al hincharse, una gigante roja abrasa los planetas que antes eran templados",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "planet_steered", "where": {"outward": true}}
+  },
+  {
+    "id": "sol_de_segunda_mano", "category": "E", "name": "Sol de segunda mano",
+    "how": "Una civilización acerca su planeta al calor de una enana blanca",
+    "hint": "Una civilización interestelar que sobrevivió a la muerte de su estrella",
+    "lesson": "Una enana blanca se enfría durante miles de millones de años: su zona templada se va acercando",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "planet_steered", "where": {"hostPhase": "white_dwarf", "outward": false}}
+  },
+  {
+    "id": "mudanza_desesperada", "category": "E", "name": "Mudanza a la desesperada",
+    "how": "Una civilización espacial huye a otro planeta de su sistema cuando la gigante roja abrasa el suyo",
+    "hint": "Una civilización espacial con planetas lejos de su estrella vieja",
+    "lesson": "Los planetas exteriores se calientan cuando la estrella se hincha",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_exodus"}
+  },
+  {
+    "id": "calor_prestado", "category": "E", "name": "Calor prestado",
+    "how": "Aparece la vida junto a una enana blanca",
+    "hint": "Una enana blanca joven todavía calienta a sus planetas cercanos; el gas que traga la vuelve a calentar",
+    "lesson": "Una estrella muerta puede seguir dando luz durante miles de millones de años",
+    "points": 3,
+    "hidden": true,
+    "unlocks": [],
+    "when": {"event": "life_started", "where": {"hostPhase": "white_dwarf"}}
+  },
+  {
     "id": "arca_de_piedra", "category": "E", "name": "Arca de piedra",
     "how": "Los restos de un planeta con vida siembran otro",
     "hint": "Rompe un planeta con vida cerca de otro habitable",
@@ -928,5 +968,55 @@
     "hidden": true,
     "unlocks": [],
     "when": {"event": "life_started", "where": {"origin": "debris"}}
+  },
+  {
+    "id": "pangea", "category": "D", "name": "Pangea",
+    "how": "Toda la tierra de un planeta en un solo continente",
+    "hint": "Junta las islas de un planeta con Subir",
+    "lesson": "Hace 300 millones de años casi toda la tierra de la Tierra formaba un solo continente",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "surface_edited", "where": {"islands": 1, "landShare": {"gte": 0.2}}}
+  },
+  {
+    "id": "archipielago", "category": "D", "name": "Archipiélago",
+    "how": "Un planeta con diez islas o más",
+    "hint": "Hunde la tierra de un planeta hasta dejar muchas islas",
+    "lesson": "Las islas separadas hacen que la vida evolucione por caminos distintos",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "surface_edited", "where": {"islands": {"gte": 10}}}
+  },
+  {
+    "id": "primera_ciudad", "category": "E", "name": "Primera ciudad",
+    "how": "Funda una tribu con tus propias manos",
+    "hint": "En la superficie, pon una tribu donde ya haya vida compleja",
+    "lesson": "Las primeras ciudades nacieron junto a tierras que daban cosecha",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_born", "where": {"placed": true}}
+  },
+  {
+    "id": "arquitecto_de_continentes", "category": "E", "name": "Arquitecto de continentes",
+    "how": "Sube tierra en un planeta que no tenía y que acabe teniendo una civilización",
+    "hint": "Un planeta todo océano espera a que alguien le dé dónde vivir",
+    "lesson": "Sin tierra firme no hay fuego, ni metales, ni ciudades",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_born", "where": {"builtLand": true}}
+  },
+  {
+    "id": "como_los_dinosaurios", "category": "F", "name": "Como los dinosaurios",
+    "how": "Un meteorito acaba con la vida compleja de un planeta",
+    "hint": "Hay vida que no sobrevive al invierno de un impacto",
+    "lesson": "Hace 66 millones de años un asteroide acabó con los dinosaurios",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "meteor_impact", "where": {"extinction": true}}
   }
 ]
