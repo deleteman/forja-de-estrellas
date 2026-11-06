@@ -1,16 +1,22 @@
-// Escena de referencia para comparar los dos renders con lo mismo en pantalla (?bench=region):
-// con semilla fija, gas por todo el mapa con metalicidad que cambia de un lado a otro, unas cien
-// estrellas de todas las masas y fases, y una pareja ligada. No sustituye a la partida guardada:
-// el juego no guarda mientras se usa.
+// Escena de referencia para comparar los dos renders con lo mismo en pantalla (?bench=region o
+// ?bench=system): con semilla fija, gas por todo el mapa con metalicidad que cambia de un lado a
+// otro, unas cien estrellas de todas las masas y fases, una docena con planetas y una pareja ligada
+// con los suyos (la que abre ?bench=system). No sustituye a la partida guardada: el juego no guarda
+// mientras se usa.
 import type { Rules } from '../../rules/config';
 import { COMPOSITION_LENGTH } from '../../rules/groups';
 import type { Phase } from '../../sim/bodies';
 import { addComposition } from '../../sim/gas';
+import { formPlanets } from '../../sim/planets';
 import { bindStars } from '../../sim/multiples';
 import { addStar, createWorld, type World } from '../../sim/world';
 
 export const BENCH_SEED = 20261106;
 export const BENCH_STARS = 100;
+/** Estrellas de la escena (además de la pareja) que reciben planetas. */
+export const BENCH_WITH_PLANETS = 12;
+/** Radio sin estrellas sueltas alrededor de la pareja central (celdas). */
+export const BENCH_CLEAR_CELLS = 14;
 
 /** Fases repartidas entre las estrellas de la escena (el resto, secuencia principal). */
 const PHASE_MIX: ReadonlyArray<[Phase, number]> = [
@@ -28,6 +34,15 @@ function rng(seed: number): () => number {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 4294967296;
   };
+}
+
+/** Un punto al azar del mapa, lejos de la pareja central. */
+function awayFromCenter(rnd: () => number, cols: number, rows: number): [number, number] {
+  for (;;) {
+    const x = 2 + rnd() * (cols - 4);
+    const y = 2 + rnd() * (rows - 4);
+    if (Math.hypot(x - cols / 2, y - rows / 2) >= BENCH_CLEAR_CELLS) return [x, y];
+  }
 }
 
 export function buildBenchWorld(rules: Rules, seed = BENCH_SEED): World {
@@ -53,26 +68,63 @@ export function buildBenchWorld(rules: Rules, seed = BENCH_SEED): World {
   for (let i = 0; i < BENCH_STARS; i++) {
     // Masas de 0,08 a 40 soles, repartidas en escala logarítmica.
     const mass = 0.08 * Math.pow(500, rnd());
+    // Lejos de la pareja del centro, para que nada se la trague mientras se compara.
+    const [x, y] = awayFromCenter(rnd, cols, rows);
     addStar(
       world,
       {
         mass,
-        x: 2 + rnd() * (cols - 4),
-        y: 2 + rnd() * (rows - 4),
+        x,
+        y,
         phase: phases[i] ?? 'main_sequence',
         composition: new Array<number>(COMPOSITION_LENGTH).fill(0),
       },
       rules,
     );
   }
-  // Una pareja ligada en el centro, para ver la línea y la órbita del sistema.
-  const a = addStar(world, { mass: 1.2, x: cols / 2, y: rows / 2 }, rules);
+  // Planetas en algunas estrellas vivas de masa parecida al Sol (gas con metal para formarlos).
+  const metalRich = (): number[] => {
+    const c = new Array<number>(COMPOSITION_LENGTH).fill(0);
+    c[0] = 50;
+    c[1] = 15;
+    c[2] = 6;
+    return c;
+  };
+  const suns = world.bodies.filter(
+    (s) => s.phase === 'main_sequence' && s.mass > 0.5 && s.mass < 3,
+  );
+  for (const star of suns.slice(0, BENCH_WITH_PLANETS)) {
+    star.composition = metalRich();
+    formPlanets(world, rules, star, 3 + (star.id % 4));
+  }
+  // Una pareja ligada en el centro, para ver la línea y la órbita del sistema, con planetas que
+  // giran alrededor de las dos.
+  const a = addStar(
+    world,
+    { mass: 1.2, x: cols / 2, y: rows / 2, composition: metalRich() },
+    rules,
+  );
   const b = addStar(world, { mass: 0.8, x: cols / 2 + 1.5, y: rows / 2 }, rules);
   bindStars(world, rules, a, b);
+  formPlanets(world, rules, a, 6);
   return world;
 }
 
-/** La escena pedida en la dirección (?bench=region), o null. */
-export function benchFromUrl(search: string): 'region' | null {
-  return new URLSearchParams(search).get('bench') === 'region' ? 'region' : null;
+/** La estrella cuyo sistema abre ?bench=system: la mayor de la pareja central. */
+export function benchSystemStar(world: World): number | null {
+  const sys = world.systems[0];
+  if (!sys) return null;
+  const members = sys.members
+    .map((m) => world.bodies.find((b) => b.id === m.id))
+    .filter((b) => b !== undefined);
+  members.sort((x, y) => y.mass - x.mass);
+  return members[0]?.id ?? null;
+}
+
+export type BenchView = 'region' | 'system';
+
+/** La escena pedida en la dirección (?bench=region o ?bench=system), o null. */
+export function benchFromUrl(search: string): BenchView | null {
+  const v = new URLSearchParams(search).get('bench');
+  return v === 'region' || v === 'system' ? v : null;
 }

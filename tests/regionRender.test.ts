@@ -13,40 +13,14 @@ import { Effects } from '../src/render/fx/Effects';
 import { EFFECTS, EFFECT_TABLE, effectTable } from '../src/render/fx/registry';
 import { GasPixels, gasColor, gasStops } from '../src/render/gasLayer';
 import { GridOverlay } from '../src/render/gridLayer';
-import type { Painter, StarSpriteSpec } from '../src/render/painter';
+import type { Painter } from '../src/render/painter';
+import { RecordingPainter } from './helpers/recordingPainter';
 import { BODY_LOOKS } from '../src/render/region/bodies/registry';
 import { drawRegion } from '../src/render/region/drawRegion';
 import { drawStar } from '../src/render/starLayer';
 import type { Body, Phase } from '../src/sim/bodies';
 import type { SimEvent } from '../src/sim/events';
 import { addStar, createWorld } from '../src/sim/world';
-
-/** Un Painter que apunta lo que le piden. */
-class RecordingPainter implements Painter {
-  rects: Array<{ x: number; y: number; w: number; h: number; color: string; alpha: number }> = [];
-  stars: Array<{ spec: StarSpriteSpec; cx: number; cy: number }> = [];
-  texts: string[] = [];
-  gasCalls = 0;
-  layers: string[] = [];
-  rect(x: number, y: number, w: number, h: number, color: string, alpha = 1) {
-    this.rects.push({ x, y, w, h, color, alpha });
-  }
-  star(spec: StarSpriteSpec, cx: number, cy: number) {
-    this.stars.push({ spec, cx, cy });
-  }
-  text(text: string) {
-    this.texts.push(text);
-  }
-  gas() {
-    this.gasCalls++;
-  }
-  layer(l: string) {
-    this.layers.push(l);
-  }
-  get total() {
-    return this.rects.length + this.stars.length + this.texts.length;
-  }
-}
 
 /** Los tipos de evento que el contrato de paridad dice que tienen efecto en el mapa. */
 function documentedEffectEvents(): string[] {

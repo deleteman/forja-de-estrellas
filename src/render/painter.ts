@@ -17,13 +17,77 @@ export interface StarSpriteSpec {
 /** En qué capa cae lo que se dibuja. Canvas las ignora; Pixi las separa (al halo le llegará el bloom). */
 export type PaintLayer = 'base' | 'glow';
 
+/**
+ * Lo poco del contexto 2D que usan las capas «de puntos» (planetas, choques, bólidos, alarmas,
+ * fogonazos): color, transparencia y rectángulos. En Canvas es el contexto de verdad; en Pixi, un
+ * adaptador que convierte cada fillRect en un rect del Painter.
+ */
+export interface PixelCtx {
+  fillStyle: string | CanvasGradient | CanvasPattern;
+  globalAlpha: number;
+  fillRect(x: number, y: number, w: number, h: number): void;
+}
+
+/** Un color CSS (#rrggbb o rgb/rgba) como hex y transparencia. null si no se entiende. */
+export function parseCssColor(css: string): { hex: string; alpha: number } | null {
+  if (/^#[0-9a-f]{6}$/i.test(css)) return { hex: css.toLowerCase(), alpha: 1 };
+  if (/^#[0-9a-f]{3}$/i.test(css)) {
+    const [r, g, b] = css.slice(1);
+    return { hex: `#${r}${r}${g}${g}${b}${b}`.toLowerCase(), alpha: 1 };
+  }
+  const m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(
+    css,
+  );
+  if (!m) return null;
+  const hex = [m[1], m[2], m[3]]
+    .map((v) =>
+      Math.max(0, Math.min(255, Math.round(Number(v))))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('');
+  return { hex: `#${hex}`, alpha: m[4] === undefined ? 1 : Math.max(0, Math.min(1, Number(m[4]))) };
+}
+
+/**
+ * Franjas horizontales [x, y, ancho] que llenan el anillo entre r0 y r1 alrededor de (cx, cy), en
+ * píxeles enteros: dos por fila donde la fila cruza el agujero, una donde no.
+ */
+export function annulusSpans(
+  cx: number,
+  cy: number,
+  r0: number,
+  r1: number,
+): Array<[number, number, number]> {
+  const x0 = Math.round(cx);
+  const y0 = Math.round(cy);
+  const outer = Math.max(0, r1);
+  const inner = Math.max(0, r0);
+  const out: Array<[number, number, number]> = [];
+  for (let dy = -Math.floor(outer); dy <= Math.floor(outer); dy++) {
+    const wo = Math.floor(Math.sqrt(outer * outer - dy * dy));
+    const wi = Math.abs(dy) < inner ? Math.ceil(Math.sqrt(inner * inner - dy * dy)) : 0;
+    if (wi === 0) {
+      out.push([x0 - wo, y0 + dy, wo * 2 + 1]);
+    } else if (wo >= wi) {
+      out.push([x0 - wo, y0 + dy, wo - wi + 1]);
+      out.push([x0 + wi, y0 + dy, wo - wi + 1]);
+    }
+  }
+  return out;
+}
+
 export interface Painter {
   /** Rectángulo relleno. alpha de 0 a 1. */
   rect(x: number, y: number, w: number, h: number, color: string, alpha?: number): void;
   /** Disco de estrella con halo, centrado en (cx, cy). */
   star(spec: StarSpriteSpec, cx: number, cy: number): void;
   /** Texto con la fuente 3 × 5; (x, y) es el borde superior. */
-  text(text: string, x: number, y: number, color: string, align?: TextAlign): void;
+  text(text: string, x: number, y: number, color: string, align?: TextAlign, alpha?: number): void;
+  /** Anillo relleno entre los radios r0 y r1 (zona templada, órbitas prohibidas). */
+  annulus(cx: number, cy: number, r0: number, r1: number, color: string, alpha?: number): void;
+  /** Para las capas de puntos que dibujan con fillStyle/globalAlpha/fillRect. */
+  pixels(): PixelCtx;
   /** La niebla del gas, entera, colocada según la cámara. */
   gas(gas: GasGrid, camera: Camera): void;
   /** Cambia la capa de lo que venga después. */

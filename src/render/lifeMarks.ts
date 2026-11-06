@@ -8,6 +8,7 @@ import { findCiv } from '../sim/civ';
 import type { Planet } from '../sim/planets';
 import type { World } from '../sim/state';
 import { civColor } from './civLayer';
+import type { PixelCtx } from './painter';
 
 /** Color del puntito de vida sin civilización. */
 const LIFE_DOT = '#5aff7a';
@@ -46,7 +47,7 @@ export function lifeLegend(
 }
 
 export function drawLifeMarks(
-  ctx: CanvasRenderingContext2D,
+  ctx: PixelCtx,
   world: World,
   rules: Rules,
   p: Planet,

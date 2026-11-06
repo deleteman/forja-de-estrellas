@@ -3,7 +3,7 @@ import { rules } from './rules/config';
 import { Game } from './game';
 import { VIEW_H, VIEW_W, createScreen, onViewResize } from './render/screen';
 import { chooseRenderer } from './render/rendererKind';
-import { benchFromUrl, buildBenchWorld } from './render/perf/benchScene';
+import { benchFromUrl, benchSystemStar, buildBenchWorld } from './render/perf/benchScene';
 import { tryFullscreen, tryLockLandscape } from './input/orientation';
 
 const app = document.getElementById('app');
@@ -20,9 +20,17 @@ function localStore(): Storage | null {
 const kind = chooseRenderer(window.location.search, localStore());
 const screen = createScreen(app, kind === 'pixi');
 const { canvas, ctx } = screen;
-// ?bench=region: la escena de referencia, con semilla fija, para comparar los dos renders.
-const bench = benchFromUrl(window.location.search) ? buildBenchWorld(rules) : undefined;
+// ?bench=region o ?bench=system: la escena de referencia, con semilla fija, para comparar los dos
+// renders (en el mapa o dentro del sistema de su pareja central).
+const benchView = benchFromUrl(window.location.search);
+const bench = benchView ? buildBenchWorld(rules) : undefined;
 const game = new Game(canvas, ctx, rules, bench);
+// La escena arranca en pausa: los dos renders enseñan lo mismo (con ▶ se ve en movimiento).
+if (bench && !game.time.paused) game.time.togglePause();
+if (bench && benchView === 'system') {
+  const id = benchSystemStar(bench);
+  if (id !== null) game.showSystem(id);
+}
 if (new URLSearchParams(window.location.search).has('perf')) game.togglePerf();
 
 if (kind === 'pixi') {

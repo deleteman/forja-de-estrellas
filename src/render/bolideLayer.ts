@@ -14,6 +14,7 @@ import { findPlanet } from '../sim/planets';
 import type { World } from '../sim/state';
 import { mixColor } from './surfaceScene';
 import { planetPosition, planetPx, type SystemFrame } from './systemGeometry';
+import type { PixelCtx } from './painter';
 
 const FAMILIES = familiesJson as Record<string, { color: string }>;
 
@@ -59,7 +60,7 @@ export function bolidePoint(start: Point, end: Point, travel: number): Point {
   ];
 }
 
-function dot(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, size = 1): void {
+function dot(ctx: PixelCtx, x: number, y: number, color: string, size = 1): void {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), size, size);
 }
@@ -78,9 +79,9 @@ export interface BolideScene {
 }
 
 export interface BolideLook {
-  drawFlight(ctx: CanvasRenderingContext2D, s: BolideScene): void;
+  drawFlight(ctx: PixelCtx, s: BolideScene): void;
   /** a: 0–1 del golpe; `from`: dirección (unitaria) desde la que llegó. */
-  drawHit(ctx: CanvasRenderingContext2D, s: BolideScene, a: number, from: Point): void;
+  drawHit(ctx: PixelCtx, s: BolideScene, a: number, from: Point): void;
 }
 
 function unit(dx: number, dy: number): Point {
@@ -90,7 +91,7 @@ function unit(dx: number, dy: number): Point {
 
 /** Partículas en círculo alrededor de un punto. */
 function ring(
-  ctx: CanvasRenderingContext2D,
+  ctx: PixelCtx,
   [x, y]: Point,
   radius: number,
   n: number,
@@ -247,7 +248,7 @@ export const BOLIDE_LOOKS: Record<string, BolideLook> = { comet: COMET, asteroid
 
 /** Dibuja los bólidos que van a planetas de esta estrella. */
 export function drawBolides(
-  ctx: CanvasRenderingContext2D,
+  ctx: PixelCtx,
   world: World,
   hostId: number,
   orbitClock: number,

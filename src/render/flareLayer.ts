@@ -3,7 +3,8 @@
 // con un aviso pequeño junto a la estrella. Lo que le pase a la vida lo cuenta la historia del
 // planeta (y su anillo rojo); esto solo enseña el fogonazo. Solo dibuja.
 import type { SimEvent } from '../sim/events';
-import { drawText, measureText } from './font';
+import { measureText } from './font';
+import type { Painter, PixelCtx } from './painter';
 
 /** Segundos que dura el fogonazo en pantalla. */
 export const FLARE_SECONDS = 2.5;
@@ -39,7 +40,7 @@ export class FlareFx {
    * Devuelve true si había alguno.
    */
   draw(
-    ctx: CanvasRenderingContext2D,
+    ctx: PixelCtx,
     starId: number,
     cx: number,
     cy: number,
@@ -92,22 +93,14 @@ export class FlareFx {
   }
 
   /** Aviso pequeño bajo la estrella: «¡Fogonazo!» (sin destello ni sacudida). */
-  drawWarning(
-    ctx: CanvasRenderingContext2D,
-    starId: number,
-    x: number,
-    y: number,
-    clock: number,
-  ): void {
+  drawWarning(p: Painter, starId: number, x: number, y: number, clock: number): void {
     const flare = this.current(starId, clock);
     if (!flare) return;
     const text = '¡Fogonazo!';
     const w = measureText(text) + 6;
     const bx = Math.round(x - w / 2);
-    ctx.globalAlpha = flare.t > 0.8 ? (1 - flare.t) / 0.2 : 1;
-    ctx.fillStyle = 'rgba(40, 14, 4, 0.85)';
-    ctx.fillRect(bx, y, w, 9);
-    drawText(ctx, text, bx + 3, y + 2, '#ffb060');
-    ctx.globalAlpha = 1;
+    const alpha = flare.t > 0.8 ? (1 - flare.t) / 0.2 : 1;
+    p.rect(bx, y, w, 9, 'rgba(40, 14, 4, 0.85)', alpha);
+    p.text(text, bx + 3, y + 2, '#ffb060', 'left', alpha);
   }
 }

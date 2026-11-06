@@ -4,7 +4,7 @@
 import type { Rules } from '../rules/config';
 import { currentRadius, type Body } from '../sim/bodies';
 import type { Camera } from './camera';
-import type { Painter } from './painter';
+import type { Painter, PixelCtx } from './painter';
 import { BODY_LOOKS } from './region/bodies/registry';
 
 export {
@@ -119,7 +119,7 @@ export function ringPoints(
 
 /** Anillo punteado (para pinceles, selección...) en un contexto 2D. Coordenadas de pantalla. */
 export function drawRing(
-  ctx: CanvasRenderingContext2D,
+  ctx: PixelCtx,
   sx: number,
   sy: number,
   r: number,

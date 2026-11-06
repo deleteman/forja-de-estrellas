@@ -339,3 +339,11 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   (EFFECTS, tabla evento → efecto; el estado en fx/Effects.ts). El gas se calcula en `GasPixels`
   (gasLayer.ts) con caché por celda. `?bench=region` abre una escena fija (perf/benchScene.ts) sin
   leer ni guardar la partida.
+- Vista de sistema en Pixi (sesión 3): SystemView va en tres pasos: `prepare` (SystemScene del
+  fotograma; null si la estrella ya no existe), `paint(painter, ...)` (la escena, igual para los dos
+  renders; frame `view: 'system'`) y `drawUi(ctx, ui, ...)` (toques, columna de datos de
+  screens/systemInfo.ts y botones, en el lienzo de la interfaz). `draw` hace los tres. Las capas de
+  puntos (planetLook, impactLayer, bolideLayer, planetAlarms, lifeMarks, flareLayer, drawRing,
+  drawIcon) reciben un `PixelCtx` (fillStyle, globalAlpha, fillRect): en Canvas es el ctx real y en
+  Pixi `painter.pixels()`. `Painter.annulus` para anillos rellenos (`annulusSpans` en Pixi).
+  `?bench=system` abre el sistema de la pareja central; la escena de referencia arranca en pausa.

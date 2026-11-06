@@ -1,9 +1,13 @@
 // La escena con el Canvas 2D de siempre, detrás de la misma interfaz que Pixi. Dibuja en el lienzo
-// de la interfaz, antes que ella. Las vistas de sistema y superficie (view: 'canvas') aún las
-// pinta el juego directamente.
+// de la interfaz, antes que ella. La superficie (view: 'canvas') aún la pinta el juego directamente.
 import type { SimEvent } from '../../sim/events';
 import type { GasGrid } from '../../sim/gas';
-import type { RenderStats, SceneFrame, SceneRenderer } from '../Renderer';
+import {
+  paintSystemFrame,
+  type RenderStats,
+  type SceneFrame,
+  type SceneRenderer,
+} from '../Renderer';
 import { GasLayer } from '../gasLayer';
 import { CANVAS_STATS } from '../perf/perfMonitor';
 import { drawRegion } from '../region/drawRegion';
@@ -29,6 +33,10 @@ export class CanvasRenderer implements SceneRenderer {
   }
 
   render(frame: SceneFrame): void {
+    if (frame.view === 'system') {
+      paintSystemFrame(this.painter, frame);
+      return;
+    }
     if (frame.view !== 'region') return;
     const { ctx } = this;
     ctx.save();

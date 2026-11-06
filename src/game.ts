@@ -49,7 +49,7 @@ import { Chronicle } from './journal/chronicle';
 import { PeriodicTableScreen } from './render/screens/periodicTable';
 import { SurfaceView } from './render/screens/surfaceView';
 import { sceneOf } from './render/surfaceScene';
-import { SystemView } from './render/screens/systemView';
+import { SystemView, type SystemScene } from './render/screens/systemView';
 import { DiscoveryBanner } from './render/ui/discoveries';
 import {
   debugRect,
@@ -116,6 +116,8 @@ export class Game {
   private readonly fps = new RateMeter();
   /** Panel de rendimiento (tecla `f` o tocar el FPS). */
   private readonly perf = new PerfMonitor();
+  /** Lo que enseña la vista de sistema en este fotograma (null si no está abierta). */
+  private systemScene: SystemScene | null = null;
   /** Render de la escena: el Canvas 2D de siempre o Pixi (?renderer=pixi). */
   private scene: SceneRenderer;
   /** Lo que tiene estado en la región (fondo, grilla, efectos), igual para los dos renders. */
@@ -409,6 +411,12 @@ export class Game {
   }
 
   /** Entra con la Lupa en el sistema de una estrella. */
+  /** Abre la vista de sistema de una estrella por su id (la escena de referencia, la consola). */
+  showSystem(id: number): void {
+    const body = findBody(this.world, id);
+    if (body) this.openSystem(body);
+  }
+
   private openSystem(body: Body): void {
     if (!this.system.open) {
       try {
@@ -580,22 +588,34 @@ export class Game {
     const selected = this.sheet?.kind === 'star' ? findBody(world, this.sheet.id) : undefined;
     // Con Pixi, la escena va en su lienzo, debajo: este solo lleva la interfaz.
     if (this.scene.kind === 'pixi') ctx.clearRect(0, 0, VIEW_W, VIEW_H);
+    const inSystem = !this.isModal() && !this.surface.open && this.system.open;
+    this.systemScene = inSystem
+      ? this.system.prepare(world, rules, this.sheet !== null, this.clock)
+      : null;
+    // La estrella del sistema ya no existe: se vuelve al mapa.
+    if (inSystem && !this.systemScene) this.closeSystem();
     const onMap = !this.isModal() && !this.surface.open && !this.system.open;
+    const common = { world, rules, clock: this.clock, orbitClock: this.orbitClock };
     this.scene.render(
       onMap
         ? {
             view: 'region',
-            world,
-            rules,
+            ...common,
             camera: this.camera,
-            clock: this.clock,
-            orbitClock: this.orbitClock,
             selected,
             layers: this.regionLayers,
             shake: this.effects.shakeOffset(this.clock),
             perf: this.perf.open,
           }
-        : { view: 'canvas' },
+        : this.systemScene
+          ? {
+              view: 'system',
+              ...common,
+              system: this.system,
+              scene: this.systemScene,
+              perf: this.perf.open,
+            }
+          : { view: 'canvas' },
     );
     // Las pantallas modales tapan todo con un fondo opaco: lo de debajo no se dibuja.
     if (!this.isModal()) {
@@ -648,15 +668,17 @@ export class Game {
     }
   }
 
+  /** Lo que se toca de la vista de sistema y su columna de datos (la escena ya está pintada). */
   private drawSystem(): void {
-    this.system.draw(
+    if (!this.systemScene) return;
+    this.system.drawUi(
       this.ctx,
       this.ui,
+      this.systemScene,
       this.world,
       this.rules,
       this.clock,
       this.orbitClock,
-      this.sheet !== null,
       {
         tapPlanet: (p) => this.tapPlanet(p),
         openSurface: (p) => this.openSurface(p),

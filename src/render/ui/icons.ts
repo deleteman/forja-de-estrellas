@@ -1,5 +1,6 @@
 // Iconos provisionales de 8×8 para la interfaz ('#' = píxel encendido). El diseñador los
 // sustituirá por sprites en art/ más adelante.
+import type { PixelCtx } from '../painter';
 
 export const ICONS: Readonly<Record<string, string[]>> = {
   brush: [
@@ -425,7 +426,7 @@ export const ICONS: Readonly<Record<string, string[]>> = {
 };
 
 export function drawIcon(
-  ctx: CanvasRenderingContext2D,
+  ctx: PixelCtx,
   name: string,
   x: number,
   y: number,

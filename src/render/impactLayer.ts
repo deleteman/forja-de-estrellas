@@ -13,6 +13,7 @@ import {
   radiusForDistance,
   type SystemFrame,
 } from './systemGeometry';
+import type { PixelCtx } from './painter';
 
 const BELT_DOTS = 90;
 const RING_DOTS = 28;
@@ -28,7 +29,7 @@ function lerpAngle(a: number, b: number, k: number): number {
   return a + d * k;
 }
 
-function dot(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {
+function dot(ctx: PixelCtx, x: number, y: number, color: string): void {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
 }
@@ -40,7 +41,7 @@ export function isTravelling(world: World, p: Planet): boolean {
 
 /** Cinturón de asteroides: puntitos repartidos por su órbita, que giran despacio. */
 export function drawBelts(
-  ctx: CanvasRenderingContext2D,
+  ctx: PixelCtx,
   belts: Belt[],
   orbitClock: number,
   f: SystemFrame,
@@ -64,13 +65,7 @@ export function drawBelts(
 }
 
 /** Anillos de un gigante: una elipse de puntos (la mitad de detrás no tapa al planeta). */
-export function drawRings(
-  ctx: CanvasRenderingContext2D,
-  sx: number,
-  sy: number,
-  r: number,
-  grow = 1,
-): void {
+export function drawRings(ctx: PixelCtx, sx: number, sy: number, r: number, grow = 1): void {
   const rx = (r + 4) * grow;
   const ry = rx * 0.35;
   for (let i = 0; i < RING_DOTS; i++) {
@@ -84,7 +79,7 @@ export function drawRings(
 
 /** Partículas en círculo alrededor de un punto. */
 function swirl(
-  ctx: CanvasRenderingContext2D,
+  ctx: PixelCtx,
   x: number,
   y: number,
   radius: number,
@@ -100,7 +95,7 @@ function swirl(
 
 /** Un choque: viaje, destello y desenlace según el resultado. */
 export function drawImpact(
-  ctx: CanvasRenderingContext2D,
+  ctx: PixelCtx,
   world: World,
   impact: Impact,
   orbitClock: number,

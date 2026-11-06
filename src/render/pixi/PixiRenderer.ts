@@ -1,10 +1,15 @@
 // Render de la escena con PixiJS 8 (WebGL; WebGPU si no hay WebGL). Crea el renderer sobre su propio
 // lienzo, debajo del de la interfaz, y dibuja la vista activa en el PixelStage. La región se dibuja
-// con las mismas capas que el Canvas (region/drawRegion.ts) a través de PixiPainter; las vistas de
-// sistema y superficie aún las pinta el Canvas 2D (docs/MIGRACION.md, sesiones 3 y 4).
+// con las mismas capas que el Canvas (region/drawRegion.ts) y la de sistema con SystemView.paint,
+// las dos a través de PixiPainter; la superficie aún la pinta el Canvas 2D (MIGRACION.md, sesión 4).
 import { autoDetectRenderer, type BitmapText, type Renderer } from 'pixi.js';
 import type { SimEvent } from '../../sim/events';
-import type { RenderStats, SceneFrame, SceneRenderer } from '../Renderer';
+import {
+  paintSystemFrame,
+  type RenderStats,
+  type SceneFrame,
+  type SceneRenderer,
+} from '../Renderer';
 import { drawRegion } from '../region/drawRegion';
 import { debugTextY } from '../ui/hud';
 import { pixelText } from './assets/Fonts';
@@ -68,8 +73,14 @@ export class PixiRenderer implements SceneRenderer {
     if (frame.view === 'canvas') return;
     this.draws?.reset();
     this.region.begin();
-    this.region.root.position.set(frame.shake[0], frame.shake[1]);
-    drawRegion(this.region, frame);
+    if (frame.view === 'system') {
+      this.region.root.position.set(0, 0);
+      this.region.gasDirty = 0;
+      paintSystemFrame(this.region, frame);
+    } else {
+      this.region.root.position.set(frame.shake[0], frame.shake[1]);
+      drawRegion(this.region, frame);
+    }
     this.region.end();
     this.countRebakes(this.region.gasDirty, frame.clock);
     this.label.visible = frame.perf;

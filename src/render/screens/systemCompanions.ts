@@ -14,10 +14,10 @@ import {
   primaryOf,
   systemOf,
 } from '../../sim/starSystems';
-import { drawText } from '../font';
+import type { Painter } from '../painter';
 import { formatAU } from '../format';
 import { pairShortText, pairState } from '../ui/systemSheet';
-import { drawRing, starLook } from '../starLayer';
+import { paintRing, starLook } from '../starLayer';
 import { radiusForDistance, type SystemFrame } from '../systemGeometry';
 import { VIEW_H, VIEW_W } from '../screen';
 import { MIN_BUTTON, THEME, fitLabel, type UiFrame } from '../ui/widgets';
@@ -118,49 +118,46 @@ export function farPoint(angle: number, f: SystemFrame): [number, number] {
 }
 
 /** Zona prohibida en rojo: dentro del mínimo (pareja cerrada) y fuera del máximo. */
-export function drawForbidden(
-  ctx: CanvasRenderingContext2D,
-  limits: OrbitLimits,
-  f: SystemFrame,
-  rules: Rules,
-): void {
+export function drawForbidden(p: Painter, limits: OrbitLimits, f: SystemFrame, rules: Rules): void {
   const band = (r0: number, r1: number) => {
-    if (r1 <= r0) return;
-    ctx.globalAlpha = 0.07;
-    ctx.fillStyle = THEME.warn;
-    ctx.beginPath();
-    ctx.arc(f.cx, f.cy, r1, 0, Math.PI * 2);
-    ctx.arc(f.cx, f.cy, r0, 0, Math.PI * 2, true);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    if (r1 > r0) p.annulus(f.cx, f.cy, r0, r1, THEME.warn, 0.07);
   };
   if (limits.minAU > 0) {
     const r = radiusForDistance(limits.minAU, f, rules);
     band(f.rMin, r);
-    drawRing(ctx, f.cx, f.cy, r, THEME.warn, 30);
+    paintRing(p, f.cx, f.cy, r, THEME.warn, 30);
   }
   if (Number.isFinite(limits.maxAU)) {
     const r = Math.max(f.rMin, radiusForDistance(limits.maxAU, f, rules));
     band(r, f.rMax + 6);
-    drawRing(ctx, f.cx, f.cy, r, THEME.warn, 30);
+    paintRing(p, f.cx, f.cy, r, THEME.warn, 30);
   }
 }
 
-/** Las compañeras lejanas, en el borde y en su dirección; tocarlas abre su sistema. */
+/** Las compañeras lejanas, en el borde y en su dirección: un punto que late y su nombre. */
 export function drawFarCompanions(
-  ctx: CanvasRenderingContext2D,
-  ui: UiFrame,
+  p: Painter,
   view: CompanionView,
   f: SystemFrame,
   clock: number,
-  onOpen: (body: Body) => void,
 ): void {
   for (const { body, angle } of view.far) {
     const [x, y] = farPoint(angle, f);
     const pulse = 1 + Math.round((Math.sin(clock * 3 + body.id) + 1) / 2);
-    ctx.fillStyle = starLook(body.type).color;
-    ctx.fillRect(x - pulse, y - pulse, pulse * 2 + 1, pulse * 2 + 1);
-    drawText(ctx, fitLabel([displayName(body)], 56), x, y + 5, THEME.dim, 1, 'center');
+    p.rect(x - pulse, y - pulse, pulse * 2 + 1, pulse * 2 + 1, starLook(body.type).color);
+    p.text(fitLabel([displayName(body)], 56), x, y + 5, THEME.dim, 'center');
+  }
+}
+
+/** Tocar una compañera lejana abre su sistema. */
+export function farCompanionTargets(
+  ui: UiFrame,
+  view: CompanionView,
+  f: SystemFrame,
+  onOpen: (body: Body) => void,
+): void {
+  for (const { body, angle } of view.far) {
+    const [x, y] = farPoint(angle, f);
     ui.draggable({
       x: x - 10,
       y: y - 10,

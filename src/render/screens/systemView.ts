@@ -1,24 +1,28 @@
 // Vista de sistema (Lupa): la estrella en el centro, sus planetas en órbitas circulares, el anillo
 // verde de la zona templada y la línea de hielo punteada. Los planetas se tocan (ficha o poder)
 // y, con Empujar, se arrastran a otra órbita. El tiempo sigue corriendo.
+// Cada fotograma va en tres pasos: `prepare` (qué hay que enseñar), `paint` (la escena, con un
+// Painter: la misma para Canvas y Pixi) y `drawUi` (lo que se toca y la columna de datos, en el
+// lienzo de la interfaz). `draw` hace los tres sobre un mismo contexto 2D.
 import type { Rules } from '../../rules/config';
 import { habitableZone, iceLineAU, luminosityForPhase } from '../../rules/planets';
-import { currentRadius, displayName, lifeInfo, type Body } from '../../sim/bodies';
+import { orbitAllowed, type OrbitLimits } from '../../rules/multiples';
+import { currentRadius, type Body } from '../../sim/bodies';
+import type { SimEvent } from '../../sim/events';
 import { planetsOf, type Planet } from '../../sim/planets';
 import { findBody, type World } from '../../sim/state';
-import type { Camera } from '../camera';
-import { drawText, wrapText } from '../font';
-import { formatAgeShort, formatAU, formatMass } from '../format';
-import { drawBelts, drawImpact, drawRings, isTravelling } from '../impactLayer';
 import { drawBolides } from '../bolideLayer';
-import { PlanetAlarms } from '../planetAlarms';
+import type { Camera } from '../camera';
+import { CanvasPainter } from '../canvas/CanvasPainter';
 import { FlareFx } from '../flareLayer';
-import type { SimEvent } from '../../sim/events';
-import { drawLifeMarks, lifeLegend, type LifeLegendEntry } from '../lifeMarks';
+import { formatAU } from '../format';
+import { drawBelts, drawImpact, drawRings, isTravelling } from '../impactLayer';
+import { drawLifeMarks, lifeLegend } from '../lifeMarks';
+import type { Painter } from '../painter';
+import { PlanetAlarms } from '../planetAlarms';
 import { drawPlanet } from '../planetLook';
 import { VIEW_H, VIEW_W } from '../screen';
-import { CanvasPainter } from '../canvas/CanvasPainter';
-import { drawRing, drawStar, phaseLabel, starLook } from '../starLayer';
+import { drawStar, paintRing } from '../starLayer';
 import {
   EJECT_MARGIN_PX,
   distanceForRadius,
@@ -27,13 +31,20 @@ import {
   radiusForDistance,
   type SystemFrame,
 } from '../systemGeometry';
-import { drawIcon } from '../ui/icons';
 import { SystemZoom } from '../systemZoom';
-import { orbitAllowed, type OrbitLimits } from '../../rules/multiples';
-import { companionView, drawFarCompanions, drawForbidden, pairOffsets } from './systemCompanions';
-import { milestoneText } from '../ui/hud';
-import { whiteDwarfLines } from '../ui/systemSheet';
-import { MIN_BUTTON, THEME, drawButton, fitLabel, type UiFrame } from '../ui/widgets';
+import { drawIcon } from '../ui/icons';
+import { MIN_BUTTON, THEME, drawButton, type UiFrame } from '../ui/widgets';
+import {
+  companionView,
+  drawFarCompanions,
+  drawForbidden,
+  farCompanionTargets,
+  pairOffsets,
+  type CompanionView,
+} from './systemCompanions';
+import { drawSystemInfo } from './systemInfo';
+
+export { starInfoLines, starKindLabel } from './systemInfo';
 
 /** Lo que la vista necesita del juego para reaccionar a los toques. */
 export interface SystemActions {
@@ -53,31 +64,24 @@ export interface SystemActions {
   close(): void;
 }
 
+/** Lo que se enseña en un fotograma de la vista de sistema (sale de `prepare`). */
+export interface SystemScene {
+  host: Body;
+  planets: Planet[];
+  f: SystemFrame;
+  view: CompanionView;
+  sheetOpen: boolean;
+}
+
 const STAR_PX = 6;
 const HIT = 8;
 /** Dos toques al mismo planeta en menos de esto (segundos) son un doble toque. */
 const DOUBLE_TAP_S = 0.35;
-/** Segundos que la línea de la fase brilla tras un cambio. */
-const PHASE_FLASH_S = 4;
-const INFO_W = 78;
-
-/** Fase o tipo de la estrella como se lee en la vista: el tipo en secuencia principal. */
-export function starKindLabel(host: Body): string {
-  return host.phase === 'main_sequence' ? starLook(host.type).label : phaseLabel(host.phase);
-}
-
-/**
- * Datos de la estrella que se ven siempre a la izquierda de la vista de sistema: tipo o fase,
- * masa, edad y lo próximo que le pasará (en varias líneas si no cabe).
- */
-export function starInfoLines(host: Body, rules: Rules, maxW = INFO_W): string[] {
-  const lines = [starKindLabel(host), formatMass(host.mass), `Edad ${formatAgeShort(host.age)}`];
-  const next = milestoneText(lifeInfo(host, rules), formatAgeShort);
-  if (next) lines.push(...wrapText(next, maxW));
-  // Una enana blanca: cuánto se ha enfriado y lo cerca que está de la supernova Ia.
-  lines.push(...whiteDwarfLines(host, rules));
-  return lines;
-}
+const BACKGROUND = '#04050c';
+const ORBIT = '#1c2244';
+const ZONE = '#3aff6a';
+const ICE = '#7ab8ff';
+const MOON = '#d0d0d0';
 
 export class SystemView {
   private alarms = new PlanetAlarms();
@@ -131,48 +135,110 @@ export class SystemView {
     };
   }
 
-  draw(
-    ctx: CanvasRenderingContext2D,
-    ui: UiFrame,
+  /**
+   * Lo que hay que enseñar en este fotograma, y lo que la vista recuerda de un fotograma a otro
+   * (alarmas de los planetas, cambio de fase). null si la estrella ya no existe.
+   */
+  prepare(world: World, rules: Rules, sheetOpen: boolean, clock: number): SystemScene | null {
+    const host = this.hostId === null ? undefined : findBody(world, this.hostId);
+    if (!host) return null;
+    const planets = planetsOf(world, host.id);
+    const f = this.zoom.apply(this.frame(host, rules, sheetOpen, planets));
+    this.alarms.observe(planets, clock);
+    if (this.seenPhase !== host.phase) {
+      this.seenPhase = host.phase;
+      this.phaseChangedAt = clock;
+    }
+    return { host, planets, f, view: companionView(world, rules, host), sheetOpen };
+  }
+
+  /** La escena: fondo, zonas, órbitas, estrellas, planetas y todo lo que se mueve. */
+  paint(
+    p: Painter,
+    s: SystemScene,
     world: World,
     rules: Rules,
     clock: number,
     orbitClock: number,
-    sheetOpen: boolean,
-    actions: SystemActions,
   ): void {
-    const host = this.hostId === null ? undefined : findBody(world, this.hostId);
-    if (!host) {
-      actions.close();
-      return;
+    const { host, planets, f, view } = s;
+    p.rect(0, 0, VIEW_W, VIEW_H, BACKGROUND);
+    this.paintZones(p, host, rules, f, view.partner !== null);
+    drawForbidden(p, view.limits, f, rules);
+    for (const planet of planets) {
+      paintRing(p, f.cx, f.cy, radiusForDistance(planet.distance, f, rules), ORBIT, 40);
     }
-    const planets = planetsOf(world, host.id);
-    const f = this.zoom.apply(this.frame(host, rules, sheetOpen, planets));
-
-    ctx.fillStyle = '#04050c';
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    // Arrastrar el fondo mueve la vista (solo con zoom).
-    ui.panel({ x: 0, y: 0, w: VIEW_W, h: VIEW_H, onPan: (dx, dy) => this.zoom.panBy(dx, dy) });
-
-    const view = companionView(world, rules, host);
-    this.drawZones(ctx, host, rules, f, view.partner !== null);
-    drawForbidden(ctx, view.limits, f, rules);
-    for (const p of planets) {
-      drawRing(ctx, f.cx, f.cy, radiusForDistance(p.distance, f, rules), '#1c2244', 40);
-    }
-    // Con pareja cerrada, las dos bailan en el centro; cada una se toca para ver su ficha.
-    const [hx, hy, px, py] = view.partner ? pairOffsets(host, view.partner) : [0, 0, 0, 0];
-    const stars: Array<[Body, number, number, string]> = [[host, hx, hy, 'system:star']];
-    if (view.partner) stars.push([view.partner, px, py, 'system:partner']);
     const starPx = STAR_PX * (f.bodyScale ?? 1);
-    for (const [star, ox, oy, id] of stars) {
-      this.drawHost(ctx, star, rules, f, clock, ox, oy);
+    for (const [star, ox, oy] of this.stars(s)) {
+      this.paintHost(p, star, rules, f, clock, ox, oy);
       const flare = this.flares.current(star.id, clock);
       if (flare) {
         const reach = radiusForDistance(flare.reachAU, f, rules);
-        this.flares.draw(ctx, star.id, f.cx + ox, f.cy + oy, starPx, reach, clock);
-        this.flares.drawWarning(ctx, star.id, f.cx + ox, f.cy + oy + starPx + 4, clock);
+        this.flares.draw(p.pixels(), star.id, f.cx + ox, f.cy + oy, starPx, reach, clock);
+        this.flares.drawWarning(p, star.id, f.cx + ox, f.cy + oy + starPx + 4, clock);
       }
+    }
+    drawFarCompanions(p, view, f, clock);
+    const ctx = p.pixels();
+    this.paintDisk(p, world, host, rules, f, clock);
+    drawBelts(
+      ctx,
+      world.belts.filter((b) => b.hostId === host.id),
+      orbitClock,
+      f,
+      rules,
+    );
+    for (const planet of planets) {
+      // El que va de camino a chocar se dibuja en su viaje (abajo), no en su órbita.
+      if (isTravelling(world, planet)) continue;
+      const [sx, sy] = planetPosition(planet, orbitClock, f, rules);
+      const r = planetPx(planet, f);
+      drawPlanet(ctx, planet, sx, sy, r, clock);
+      if (planet.rings) drawRings(ctx, sx, sy, r);
+      drawLifeMarks(ctx, world, rules, planet, sx, sy, r, f.cx, f.cy, clock);
+      for (let m = 0; m < planet.moons; m++) {
+        const a = clock * 2 + m * 2.1;
+        p.rect(
+          Math.round(sx + Math.cos(a) * (r + 2)),
+          Math.round(sy + Math.sin(a) * (r + 2)),
+          1,
+          1,
+          MOON,
+        );
+      }
+      if (planet.fallout !== undefined) this.alarms.drawFallout(ctx, sx, sy, r, clock);
+      const nuke = this.alarms.nuke(planet.id, clock);
+      if (nuke !== null) this.alarms.drawNuke(ctx, sx, sy, r, nuke);
+      if (planet.radioactive || planet.fallout !== undefined) {
+        drawIcon(ctx, 'radiation', Math.round(sx + r + 1), Math.round(sy - r - 7), '#ffe04a');
+      }
+      if (planet.id === this.selectedPlanet) paintRing(p, sx, sy, r + 3, THEME.gold, 12);
+      const alarm = this.alarms.alarm(planet.id, clock);
+      if (alarm !== null) this.alarms.draw(ctx, sx, sy, r, alarm, clock);
+    }
+    for (const impact of world.impacts) {
+      if (impact.hostId === host.id) drawImpact(ctx, world, impact, orbitClock, clock, f, rules);
+    }
+    drawBolides(ctx, world, host.id, orbitClock, clock, f, rules);
+    this.paintDrag(p, rules, f, view.limits);
+  }
+
+  /** Lo que se toca (estrellas, compañeras, planetas, fondo), la columna de datos y los botones. */
+  drawUi(
+    ctx: CanvasRenderingContext2D,
+    ui: UiFrame,
+    s: SystemScene,
+    world: World,
+    rules: Rules,
+    clock: number,
+    orbitClock: number,
+    actions: SystemActions,
+  ): void {
+    const { host, planets, f, view } = s;
+    // Arrastrar el fondo mueve la vista (solo con zoom). Va primero: lo demás se toca antes.
+    ui.panel({ x: 0, y: 0, w: VIEW_W, h: VIEW_H, onPan: (dx, dy) => this.zoom.panBy(dx, dy) });
+    const starPx = STAR_PX * (f.bodyScale ?? 1);
+    for (const [star, ox, oy, id] of this.stars(s)) {
       const hit = Math.max(view.partner ? HIT : HIT + 4, starPx + 2);
       ui.draggable({
         x: f.cx + ox - hit,
@@ -183,44 +249,11 @@ export class SystemView {
         onTap: () => actions.tapStar(star),
       });
     }
-    drawFarCompanions(ctx, ui, view, f, clock, (b) => actions.openStar(b));
-    this.drawDisk(ctx, world, host, rules, f, clock);
-    drawBelts(
-      ctx,
-      world.belts.filter((b) => b.hostId === host.id),
-      orbitClock,
-      f,
-      rules,
-    );
-
-    this.alarms.observe(planets, clock);
+    farCompanionTargets(ui, view, f, (b) => actions.openStar(b));
     for (const p of planets) {
-      // El que va de camino a chocar se dibuja en su viaje (abajo), no en su órbita.
       if (isTravelling(world, p)) continue;
       const [sx, sy] = planetPosition(p, orbitClock, f, rules);
-      const r = planetPx(p, f);
-      const hit = Math.max(HIT, r + 2);
-      drawPlanet(ctx, p, sx, sy, r, clock);
-      if (p.rings) drawRings(ctx, sx, sy, r);
-      drawLifeMarks(ctx, world, rules, p, sx, sy, r, f.cx, f.cy, clock);
-      for (let m = 0; m < p.moons; m++) {
-        const a = clock * 2 + m * 2.1;
-        ctx.fillStyle = '#d0d0d0';
-        ctx.fillRect(
-          Math.round(sx + Math.cos(a) * (r + 2)),
-          Math.round(sy + Math.sin(a) * (r + 2)),
-          1,
-          1,
-        );
-      }
-      if (p.fallout !== undefined) this.alarms.drawFallout(ctx, sx, sy, r, clock);
-      const nuke = this.alarms.nuke(p.id, clock);
-      if (nuke !== null) this.alarms.drawNuke(ctx, sx, sy, r, nuke);
-      if (p.radioactive || p.fallout !== undefined)
-        drawIcon(ctx, 'radiation', Math.round(sx + r + 1), Math.round(sy - r - 7), '#ffe04a');
-      if (p.id === this.selectedPlanet) drawRing(ctx, sx, sy, r + 3, THEME.gold, 12);
-      const alarm = this.alarms.alarm(p.id, clock);
-      if (alarm !== null) this.alarms.draw(ctx, sx, sy, r, alarm, clock);
+      const hit = Math.max(HIT, planetPx(p, f) + 2);
       ui.draggable({
         x: sx - hit,
         y: sy - hit,
@@ -243,28 +276,18 @@ export class SystemView {
         },
       });
     }
-    for (const impact of world.impacts) {
-      if (impact.hostId === host.id) drawImpact(ctx, world, impact, orbitClock, clock, f, rules);
-    }
-    drawBolides(ctx, world, host.id, orbitClock, clock, f, rules);
-    this.drawDrag(ctx, rules, f, view.limits);
-    if (this.seenPhase !== host.phase) {
-      this.seenPhase = host.phase;
-      this.phaseChangedAt = clock;
-    }
-    this.drawTitle(
-      ctx,
+    drawSystemInfo(ctx, {
       host,
       rules,
-      planets.length,
-      sheetOpen,
-      clock - this.phaseChangedAt,
-      view.lines,
-      lifeLegend(world, rules, planets),
+      count: planets.length,
+      compact: s.sheetOpen,
+      sincePhase: clock - this.phaseChangedAt,
+      systemLines: view.lines,
+      legend: lifeLegend(world, rules, planets),
       clock,
       ui,
-      actions.openSystemSheet && (() => actions.openSystemSheet!(host)),
-    );
+      onSystem: actions.openSystemSheet && (() => actions.openSystemSheet!(host)),
+    });
 
     // Abajo a la izquierda: arriba a la derecha lo tapan los avisos de medalla.
     const back = { x: 2, y: VIEW_H - 2 * MIN_BUTTON - 6, w: 50, h: MIN_BUTTON };
@@ -279,13 +302,36 @@ export class SystemView {
     }
   }
 
-  private drawZones(
+  /** Los tres pasos sobre un mismo contexto 2D (el render de Canvas y las pruebas). */
+  draw(
     ctx: CanvasRenderingContext2D,
-    host: Body,
+    ui: UiFrame,
+    world: World,
     rules: Rules,
-    f: SystemFrame,
-    twoSuns: boolean,
-  ) {
+    clock: number,
+    orbitClock: number,
+    sheetOpen: boolean,
+    actions: SystemActions,
+  ): void {
+    const scene = this.prepare(world, rules, sheetOpen, clock);
+    if (!scene) {
+      actions.close();
+      return;
+    }
+    this.paint(new CanvasPainter(ctx), scene, world, rules, clock, orbitClock);
+    this.drawUi(ctx, ui, scene, world, rules, clock, orbitClock, actions);
+  }
+
+  /** La estrella del centro y, con pareja cerrada, las dos bailando: [cuerpo, dx, dy, id]. */
+  private stars(s: SystemScene): Array<[Body, number, number, string]> {
+    const { host, view } = s;
+    const [hx, hy, px, py] = view.partner ? pairOffsets(host, view.partner) : [0, 0, 0, 0];
+    const out: Array<[Body, number, number, string]> = [[host, hx, hy, 'system:star']];
+    if (view.partner) out.push([view.partner, px, py, 'system:partner']);
+    return out;
+  }
+
+  private paintZones(p: Painter, host: Body, rules: Rules, f: SystemFrame, twoSuns: boolean) {
     // Con pareja cerrada la zona templada sale del brillo de las dos.
     const L =
       luminosityForPhase(host.phase, host.mass, rules, host.phaseYears) +
@@ -295,22 +341,16 @@ export class SystemView {
     const r0 = radiusForDistance(inner, f, rules);
     const r1 = radiusForDistance(outer, f, rules);
     if (r1 > f.rMin) {
-      ctx.globalAlpha = 0.22;
-      ctx.fillStyle = '#3aff6a';
-      ctx.beginPath();
-      ctx.arc(f.cx, f.cy, Math.max(r1, r0 + 2), 0, Math.PI * 2);
-      ctx.arc(f.cx, f.cy, r0, 0, Math.PI * 2, true);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      drawRing(ctx, f.cx, f.cy, r0, '#3aff6a', 48);
-      drawRing(ctx, f.cx, f.cy, r1, '#3aff6a', 48);
+      p.annulus(f.cx, f.cy, r0, Math.max(r1, r0 + 2), ZONE, 0.22);
+      paintRing(p, f.cx, f.cy, r0, ZONE, 48);
+      paintRing(p, f.cx, f.cy, r1, ZONE, 48);
     }
     const ice = radiusForDistance(iceLineAU(L, rules), f, rules);
-    if (ice > f.rMin) drawRing(ctx, f.cx, f.cy, ice, '#7ab8ff', 20);
+    if (ice > f.rMin) paintRing(p, f.cx, f.cy, ice, ICE, 20);
   }
 
-  private drawHost(
-    ctx: CanvasRenderingContext2D,
+  private paintHost(
+    p: Painter,
     host: Body,
     rules: Rules,
     f: SystemFrame,
@@ -325,17 +365,10 @@ export class SystemView {
       toScreen: () => [f.cx + ox, f.cy + oy] as [number, number],
       cellPx: px / Math.max(currentRadius(host, rules), 1e-3),
     } as unknown as Camera;
-    drawStar(new CanvasPainter(ctx), camera, host, rules, t);
+    drawStar(p, camera, host, rules, t);
   }
 
-  private drawDisk(
-    ctx: CanvasRenderingContext2D,
-    world: World,
-    host: Body,
-    rules: Rules,
-    f: SystemFrame,
-    t: number,
-  ) {
+  private paintDisk(p: Painter, world: World, host: Body, rules: Rules, f: SystemFrame, t: number) {
     const disk = world.disks.find((d) => d.hostId === host.id);
     if (!disk) return;
     const k = Math.min(1, disk.seconds / rules.planets.diskSeconds);
@@ -343,121 +376,31 @@ export class SystemView {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + t * (1 + (i % 3));
       const r = f.rMin + (((i * 37) % 100) / 100) * (f.rMax - f.rMin);
-      ctx.globalAlpha = 0.8 - 0.5 * k;
-      ctx.fillStyle = i % 4 ? '#c8a070' : '#fff0c0';
-      ctx.fillRect(
+      p.rect(
         Math.round(f.cx + Math.cos(a) * r),
         Math.round(f.cy + Math.sin(a) * r * 0.9),
         1,
         1,
+        i % 4 ? '#c8a070' : '#fff0c0',
+        0.8 - 0.5 * k,
       );
     }
-    ctx.globalAlpha = 1;
   }
 
-  private drawDrag(
-    ctx: CanvasRenderingContext2D,
-    rules: Rules,
-    f: SystemFrame,
-    limits: OrbitLimits,
-  ) {
+  private paintDrag(p: Painter, rules: Rules, f: SystemFrame, limits: OrbitLimits) {
     if (!this.drag) return;
     const r = Math.hypot(this.drag.sx - f.cx, this.drag.sy - f.cy);
     const d = distanceForRadius(r, f, rules);
     if (d === Infinity) {
-      drawText(
-        ctx,
-        '¡Fuera del sistema!',
-        this.drag.sx,
-        this.drag.sy - 10,
-        THEME.warn,
-        1,
-        'center',
-      );
-      drawRing(ctx, f.cx, f.cy, f.rMax + EJECT_MARGIN_PX, THEME.warn, 60);
+      p.text('¡Fuera del sistema!', this.drag.sx, this.drag.sy - 10, THEME.warn, 'center');
+      paintRing(p, f.cx, f.cy, f.rMax + EJECT_MARGIN_PX, THEME.warn, 60);
       return;
     }
     // En un sistema múltiple, fuera de las órbitas estables sale despedido.
     const ok = orbitAllowed(d, limits);
     const color = ok ? THEME.gold : THEME.warn;
-    drawRing(ctx, f.cx, f.cy, radiusForDistance(d, f, rules), color, 60);
+    paintRing(p, f.cx, f.cy, radiusForDistance(d, f, rules), color, 60);
     const label = ok ? formatAU(d) : `${formatAU(d)}: inestable`;
-    drawText(ctx, label, this.drag.sx, this.drag.sy - 10, color, 1, 'center');
-  }
-
-  private drawTitle(
-    ctx: CanvasRenderingContext2D,
-    host: Body,
-    rules: Rules,
-    count: number,
-    compact: boolean,
-    sincePhase: number,
-    systemLines: string[] = [],
-    legend: LifeLegendEntry[] = [],
-    clock = 0,
-    ui?: UiFrame,
-    onSystem?: () => void,
-  ) {
-    const x = 4;
-    let y = 50;
-    drawText(ctx, fitLabel([displayName(host)], INFO_W), x, y, THEME.gold);
-    const flash = sincePhase < PHASE_FLASH_S && Math.floor(sincePhase * 4) % 2 === 0;
-    starInfoLines(host, rules).forEach((line, i) => {
-      y += 8;
-      const color = i === 0 ? (flash ? THEME.gold : THEME.text) : THEME.dim;
-      drawText(ctx, line, x, y, color);
-    });
-    const sysTop = y + 8;
-    for (const line of systemLines) {
-      for (const part of wrapText(line, INFO_W)) {
-        y += 8;
-        drawText(ctx, part, x, y, '#9affb0');
-      }
-    }
-    // Los datos del sistema se tocan para abrir su ficha.
-    if (systemLines.length > 0 && ui && onSystem) {
-      y += 8;
-      drawText(ctx, 'ver ficha >', x, y, THEME.gold);
-      const h = Math.max(MIN_BUTTON, y + 8 - sysTop);
-      ui.button({ x: 0, y: sysTop - 2, w: INFO_W + 6, h, id: 'system:sheet', onPress: onSystem });
-    }
-    if (compact) return;
-    y += 10;
-    drawText(ctx, count === 1 ? '1 planeta' : `${count} planetas`, x, y, THEME.text);
-    if (count === 0) {
-      drawText(ctx, 'Sin planetas: nacen de gas', x, y + 10, THEME.dim);
-      drawText(ctx, 'con restos de otras estrellas', x, y + 18, THEME.dim);
-      y += 18;
-    }
-    y += 14;
-    ctx.fillStyle = '#3aff6a';
-    ctx.fillRect(x, y + 1, 6, 2);
-    drawText(ctx, 'zona templada', x + 9, y, THEME.dim);
-    ctx.fillStyle = '#7ab8ff';
-    ctx.fillRect(x, y + 9, 2, 2);
-    ctx.fillRect(x + 4, y + 9, 2, 2);
-    drawText(ctx, 'línea de hielo', x + 9, y + 8, THEME.dim);
-    // Las marcas de vida de los planetas, solo las que hay en este sistema.
-    y += 8;
-    for (const e of legend) {
-      y += 8;
-      ctx.fillStyle = e.color;
-      if (e.kind === 'ship') {
-        // La nave da vueltas a un planetita, como en el mapa.
-        ctx.fillStyle = '#5a6080';
-        ctx.fillRect(x + 2, y + 1, 2, 2);
-        const a = clock * 1.5;
-        ctx.fillStyle = e.color;
-        ctx.fillRect(
-          Math.round(x + 3 + Math.cos(a) * 3),
-          Math.round(y + 2 + Math.sin(a) * 3),
-          1,
-          1,
-        );
-      } else {
-        ctx.fillRect(x + 2, y + 1, 2, 2);
-      }
-      drawText(ctx, e.label, x + 9, y, THEME.dim);
-    }
+    p.text(label, this.drag.sx, this.drag.sy - 10, color, 'center');
   }
 }

@@ -2,7 +2,13 @@
 // fases y una pareja ligada.
 import { describe, expect, it } from 'vitest';
 import { rules } from '../src/rules/config';
-import { BENCH_STARS, benchFromUrl, buildBenchWorld } from '../src/render/perf/benchScene';
+import {
+  BENCH_CLEAR_CELLS,
+  BENCH_STARS,
+  benchFromUrl,
+  benchSystemStar,
+  buildBenchWorld,
+} from '../src/render/perf/benchScene';
 import { metallicity, totalGas } from '../src/sim/gas';
 
 describe('escena de referencia', () => {
@@ -40,8 +46,28 @@ describe('escena de referencia', () => {
     expect(right).toBeGreaterThan(left);
   });
 
-  it('solo se activa con ?bench=region', () => {
+  it('tiene sistemas con planetas, y ?bench=system abre el de la pareja central', () => {
+    const w = buildBenchWorld(rules);
+    const hosts = new Set(w.planets.map((p) => p.hostId));
+    expect(hosts.size).toBeGreaterThanOrEqual(5);
+    const id = benchSystemStar(w);
+    expect(id).not.toBeNull();
+    expect(w.planets.some((p) => p.hostId === id)).toBe(true);
+  });
+
+  it('no hay estrellas sueltas cerca de la pareja central', () => {
+    const w = buildBenchWorld(rules);
+    const { cols, rows } = w.gas;
+    const pair = new Set(w.systems[0]!.members.map((m) => m.id));
+    for (const b of w.bodies) {
+      if (pair.has(b.id)) continue;
+      expect(Math.hypot(b.x - cols / 2, b.y - rows / 2)).toBeGreaterThanOrEqual(BENCH_CLEAR_CELLS);
+    }
+  });
+
+  it('solo se activa con ?bench=region o ?bench=system', () => {
     expect(benchFromUrl('?bench=region')).toBe('region');
+    expect(benchFromUrl('?bench=system')).toBe('system');
     expect(benchFromUrl('?renderer=pixi')).toBeNull();
     expect(benchFromUrl('')).toBeNull();
   });

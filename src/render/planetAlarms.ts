@@ -4,6 +4,7 @@
 import type { Planet, PlanetHistory } from '../sim/planets';
 import { newEntries } from './surfaceFx';
 import { isCatastrophe } from './ui/planetHistory';
+import type { PixelCtx } from './painter';
 
 /** Segundos que late el anillo y que duran las explosiones de una guerra nuclear. */
 export const ALARM_SECONDS = 4;
@@ -44,7 +45,7 @@ export class PlanetAlarms {
   }
 
   /** Anillo rojo que se abre y se cierra alrededor del planeta. */
-  draw(ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number, t: number, clock: number) {
+  draw(ctx: PixelCtx, sx: number, sy: number, r: number, t: number, clock: number) {
     const pulse = (Math.sin(clock * 10) + 1) / 2;
     const radius = r + 3 + pulse * 3;
     ctx.globalAlpha = 1 - t;
@@ -75,7 +76,7 @@ export class PlanetAlarms {
   }
 
   /** Destellos blancos y bolas de fuego que salpican el planeta, una tras otra, y una onda. */
-  drawNuke(ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number, t: number): void {
+  drawNuke(ctx: PixelCtx, sx: number, sy: number, r: number, t: number): void {
     const n = 7;
     for (let i = 0; i < n; i++) {
       const local = t * 1.4 - i * 0.1;
@@ -109,7 +110,7 @@ export class PlanetAlarms {
   }
 
   /** Mientras dura la radiación: un halo verde que late. */
-  drawFallout(ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number, clock: number) {
+  drawFallout(ctx: PixelCtx, sx: number, sy: number, r: number, clock: number) {
     const pulse = (Math.sin(clock * 3) + 1) / 2;
     ctx.globalAlpha = 0.35 + 0.35 * pulse;
     ctx.fillStyle = '#9aff5a';

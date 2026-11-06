@@ -7,11 +7,30 @@ import { BitmapText, Container, Sprite, Texture } from 'pixi.js';
 import type { GasGrid } from '../../../sim/gas';
 import type { Camera } from '../../camera';
 import { measureText, type TextAlign } from '../../font';
-import type { PaintLayer, Painter, StarSpriteSpec } from '../../painter';
+import {
+  annulusSpans,
+  parseCssColor,
+  type PaintLayer,
+  type Painter,
+  type PixelCtx,
+  type StarSpriteSpec,
+} from '../../painter';
 import { starSprite } from '../../starLayer';
 import { pixelText, setPixelText } from '../assets/Fonts';
 import { NO_TINT, PALETTE } from '../assets/Palette';
 import { GasTexture } from './GasTexture';
+
+const CSS_CACHE = new Map<string, { hex: string; alpha: number } | null>();
+
+/** Un color de las capas (hex o rgba) ya entendido, con caché: se pide miles de veces. */
+function cssColor(css: string): { hex: string; alpha: number } | null {
+  let c = CSS_CACHE.get(css);
+  if (c === undefined) {
+    c = parseCssColor(css);
+    CSS_CACHE.set(css, c);
+  }
+  return c;
+}
 
 /** Estrellas distintas guardadas como textura; al pasarse se empieza de cero. */
 const STAR_CACHE_MAX = 400;
@@ -35,6 +54,7 @@ export class PixiPainter implements Painter {
 
   /** Empieza un fotograma: todo lo del anterior se puede reutilizar. */
   begin(): void {
+    this.pixelCtx.globalAlpha = 1;
     this.used = 0;
     this.textsUsed = 0;
     this.current = 'base';
@@ -73,12 +93,32 @@ export class PixiPainter implements Painter {
 
   rect(x: number, y: number, w: number, h: number, color: string, alpha = 1): void {
     if (alpha <= 0 || w <= 0 || h <= 0) return;
+    const c = cssColor(color);
+    if (!c || c.alpha <= 0) return;
     const s = this.next(Texture.WHITE);
     s.position.set(x, y);
     s.setSize(w, h);
-    s.tint = PALETTE.snap(color);
-    s.alpha = alpha;
+    s.tint = PALETTE.snap(c.hex);
+    s.alpha = alpha * c.alpha;
   }
+
+  annulus(cx: number, cy: number, r0: number, r1: number, color: string, alpha = 1): void {
+    for (const [x, y, w] of annulusSpans(cx, cy, r0, r1)) this.rect(x, y, w, 1, color, alpha);
+  }
+
+  pixels(): PixelCtx {
+    return this.pixelCtx;
+  }
+
+  /** Adaptador para las capas de puntos: cada fillRect es un rect con el color y alfa puestos. */
+  private readonly pixelCtx: PixelCtx = {
+    fillStyle: '',
+    globalAlpha: 1,
+    fillRect: (x: number, y: number, w: number, h: number) => {
+      const ctx = this.pixelCtx;
+      this.rect(x, y, w, h, String(ctx.fillStyle), ctx.globalAlpha);
+    },
+  };
 
   star(spec: StarSpriteSpec, cx: number, cy: number): void {
     const color = PALETTE.snapHex(spec.color);
@@ -96,7 +136,14 @@ export class PixiPainter implements Painter {
     s.alpha = 1;
   }
 
-  text(text: string, x: number, y: number, color: string, align: TextAlign = 'left'): void {
+  text(
+    text: string,
+    x: number,
+    y: number,
+    color: string,
+    align: TextAlign = 'left',
+    alpha = 1,
+  ): void {
     let t = this.texts.children[this.textsUsed] as BitmapText | undefined;
     if (!t) {
       t = pixelText(text); // blanco: el color lo pone el tinte
@@ -106,7 +153,9 @@ export class PixiPainter implements Painter {
     }
     this.textsUsed++;
     t.visible = true;
-    t.tint = PALETTE.snap(color);
+    const c = cssColor(color);
+    t.tint = PALETTE.snap(c?.hex ?? color);
+    t.alpha = alpha * (c?.alpha ?? 1);
     const w = measureText(text);
     const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
     t.position.set(Math.round(left), Math.round(y));

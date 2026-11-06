@@ -2,6 +2,7 @@
 // dibujo de un planeta en píxeles. Los sprites del diseñador (art/) llegarán más adelante.
 import planetsJson from '../../data/planets.json';
 import type { Planet } from '../sim/planets';
+import type { PixelCtx } from './painter';
 
 interface Look {
   label: string;
@@ -26,7 +27,7 @@ export function planetRadiusPx(p: Planet): number {
 
 /** Disco pixelado del color del tipo, con un detalle por tipo (nubes, grietas, franjas). */
 export function drawPlanet(
-  ctx: CanvasRenderingContext2D,
+  ctx: PixelCtx,
   p: Planet,
   sx: number,
   sy: number,
