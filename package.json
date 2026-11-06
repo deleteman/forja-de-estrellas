@@ -32,6 +32,8 @@
   },
   "dependencies": {
     "@capacitor/android": "8.6.0",
-    "@capacitor/core": "8.6.0"
+    "@capacitor/core": "8.6.0",
+    "pixi-filters": "6.1.5",
+    "pixi.js": "8.22.0"
   }
 }

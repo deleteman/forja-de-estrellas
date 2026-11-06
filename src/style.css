@@ -25,7 +25,9 @@ body {
   left: env(safe-area-inset-left, 0px);
 }
 
-#screen {
+/* El lienzo de la interfaz (#screen) y, con Pixi, el de la escena debajo: mismo tamaño y sitio,
+   escalados sin suavizado. */
+.pixel-layer {
   position: absolute;
   image-rendering: pixelated;
   image-rendering: crisp-edges;

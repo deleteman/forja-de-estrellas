@@ -323,3 +323,11 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   aparte). Botón Globo/Plano en la vista de superficie (`view.globe`): tocar, pintar y el globo de
   información usan la casilla bajo el dedo en el globo; arrastrar de borde a borde da media vuelta.
   En el globo no se dibujan los sprites, las nubes ni los efectos (solo colores, sombra y noche).
+- Migración del render a Pixi (docs/MIGRACION.md, contrato en docs/render-paridad.md, rama
+  `render-pixi`): `?renderer=pixi` (se recuerda; `?renderer=canvas` vuelve) carga Pixi aparte y lo
+  pone en un lienzo debajo; la interfaz sigue en Canvas 2D, transparente, encima. Interfaz
+  `SceneRenderer` en src/render/Renderer.ts; las vistas que Pixi aún no dibuja se piden como
+  `view: 'canvas'`. En src/render/pixi ningún color a mano: roles de data/palette.json vía
+  `PALETTE.color(rol)` (prueba guardiana); los hex de los otros data/ se ajustan con `PALETTE.snap`.
+  Fuente 3 × 5 en Pixi con `pixelText` (assets/Fonts.ts). Panel de rendimiento: tecla `f`, tocar el
+  FPS o `?perf=1` (src/render/perf/).

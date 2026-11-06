@@ -62,19 +62,40 @@ export function fitToViewport(viewW: number, viewH: number, w = VIEW_W, h = VIEW
   };
 }
 
-export function createScreen(parent: HTMLElement): {
+export interface Screen {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
-} {
+  /**
+   * Pone un lienzo debajo del de la interfaz con su mismo tamaño y posición en pantalla (el de Pixi).
+   * Su resolución la lleva quien lo dibuja; aquí solo se coloca.
+   */
+  addLayerBelow(layer: HTMLCanvasElement): void;
+}
+
+/**
+ * Crea el lienzo de la interfaz. Con `transparent`, la escena se dibuja en otro lienzo debajo
+ * (addLayerBelow) y este solo lleva la interfaz encima.
+ */
+export function createScreen(parent: HTMLElement, transparent = false): Screen {
   const canvas = document.createElement('canvas');
   canvas.width = VIEW_W;
   canvas.height = VIEW_H;
   canvas.id = 'screen';
+  canvas.className = 'pixel-layer';
   parent.appendChild(canvas);
+  const layers: HTMLCanvasElement[] = [canvas];
 
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const ctx = canvas.getContext('2d', { alpha: transparent });
   if (!ctx) throw new Error('Este navegador no soporta Canvas 2D');
   ctx.imageSmoothingEnabled = false;
+
+  const place = (layer: HTMLCanvasElement, fit: Fit) => {
+    layer.style.width = `${fit.width}px`;
+    layer.style.height = `${fit.height}px`;
+    layer.style.left = `${fit.left}px`;
+    layer.style.top = `${fit.top}px`;
+  };
+  let lastFit: Fit | null = null;
 
   const resize = () => {
     // El contenedor ya descuenta la muesca y las esquinas redondeadas (safe-area en el CSS).
@@ -87,16 +108,22 @@ export function createScreen(parent: HTMLElement): {
       canvas.height = VIEW_H;
       ctx.imageSmoothingEnabled = false;
     }
-    const fit = fitToViewport(availW, availH);
-    canvas.style.width = `${fit.width}px`;
-    canvas.style.height = `${fit.height}px`;
-    canvas.style.left = `${fit.left}px`;
-    canvas.style.top = `${fit.top}px`;
+    lastFit = fitToViewport(availW, availH);
+    for (const layer of layers) place(layer, lastFit);
   };
   resize();
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 100));
   window.visualViewport?.addEventListener('resize', resize);
 
-  return { canvas, ctx };
+  return {
+    canvas,
+    ctx,
+    addLayerBelow(layer) {
+      layer.classList.add('pixel-layer');
+      parent.insertBefore(layer, canvas);
+      layers.push(layer);
+      if (lastFit) place(layer, lastFit);
+    },
+  };
 }

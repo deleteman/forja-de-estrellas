@@ -338,8 +338,18 @@ export function drawGasSheet(
   if (seeded.length) row(ctx, x, y + 27, 'Semb.', seededText(seeded));
 }
 
+/** Altura de la línea de FPS (debajo, la versión), bajo los botones laterales. */
+export function debugTextY(): number {
+  return 46 + SIDE_BUTTONS * (MIN_BUTTON + 2) + 2;
+}
+
+/** Zona tocable del FPS y la versión (abre el panel de rendimiento en el móvil). */
+export function debugRect(): Rect {
+  return { x: VIEW_W - 44, y: debugTextY() - 2, w: 44, h: 18 };
+}
+
 export function drawDebug(ctx: CanvasRenderingContext2D, version: string, fps: number): void {
-  const y = 46 + SIDE_BUTTONS * (MIN_BUTTON + 2) + 2;
+  const y = debugTextY();
   drawText(ctx, `${Math.round(fps)} FPS`, VIEW_W - 3, y, THEME.dim, 1, 'right');
   drawText(ctx, `v${version}`, VIEW_W - 3, y + 8, THEME.dim, 1, 'right');
 }

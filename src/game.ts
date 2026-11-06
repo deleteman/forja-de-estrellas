@@ -34,6 +34,10 @@ import { Camera } from './render/camera';
 import { onViewResize } from './render/screen';
 import { Effects } from './render/effects';
 import { RateMeter } from './render/fps';
+import type { SceneRenderer } from './render/Renderer';
+import { CANVAS_STATS, PerfMonitor } from './render/perf/perfMonitor';
+import { drawPerfOverlay } from './render/perf/perfOverlay';
+import { VIEW_H, VIEW_W } from './render/screen';
 import { GasLayer } from './render/gasLayer';
 import { GridOverlay } from './render/gridLayer';
 import { Sound, vibrate } from './render/sound';
@@ -50,6 +54,7 @@ import { sceneOf } from './render/surfaceScene';
 import { SystemView } from './render/screens/systemView';
 import { DiscoveryBanner } from './render/ui/discoveries';
 import {
+  debugRect,
   drawDebug,
   drawGasSheet,
   drawPowerBar,
@@ -113,6 +118,10 @@ export class Game {
   private readonly input: PointerInput;
   private readonly nameDialog: NameDialog;
   private readonly fps = new RateMeter();
+  /** Panel de rendimiento (tecla `f` o tocar el FPS). */
+  private readonly perf = new PerfMonitor();
+  /** Render de la escena con Pixi; null = la pinta el Canvas 2D, como siempre. */
+  private scene: SceneRenderer | null = null;
   private readonly realSpeed = new RealSpeedMeter();
   private readonly env: PowerEnv;
   private powerId = 'brush';
@@ -246,8 +255,20 @@ export class Game {
     window.location.reload();
   }
 
+  /** Abre o cierra el panel de rendimiento (tecla `f`, tocar el FPS o `?perf=1`). */
+  togglePerf(): void {
+    this.perf.toggle();
+  }
+
+  /** Pasa la escena a otro render (Pixi). La interfaz sigue en el lienzo de siempre, encima. */
+  setSceneRenderer(scene: SceneRenderer): void {
+    this.scene = scene;
+    this.bus.subscribe((e) => scene.onEvent(e));
+  }
+
   /** Un fotograma: entrada, pasos de simulación, eventos, logros y dibujo. */
   frame(dtMs: number): void {
+    const started = performance.now();
     const dtSec = Math.min(dtMs, 250) / 1000;
     this.clock += dtSec;
 
@@ -275,6 +296,7 @@ export class Game {
     this.fps.tick(dtMs);
 
     this.draw();
+    this.perf.record(dtMs, performance.now() - started, plan.steps);
   }
 
   private count(name: string): number {
@@ -519,6 +541,8 @@ export class Game {
       this.openModal(() => (this.table.open = true));
     } else if (e.key === 'm') {
       this.sound.muted = !this.sound.muted;
+    } else if (e.key === 'f') {
+      this.togglePerf();
     } else if (e.key === 'g' && !this.system.open && !this.surface.open) {
       this.grid.toggle();
     }
@@ -550,6 +574,25 @@ export class Game {
     const { ctx, world, rules } = this;
     this.ui.reset();
     const selected = this.sheet?.kind === 'star' ? findBody(world, this.sheet.id) : undefined;
+    if (this.scene) {
+      // La escena va en el lienzo de Pixi, debajo: este solo lleva la interfaz.
+      ctx.clearRect(0, 0, VIEW_W, VIEW_H);
+      const onPixi = !this.isModal() && !this.surface.open && !this.system.open;
+      this.scene.render(
+        onPixi
+          ? {
+              view: 'region',
+              world,
+              rules,
+              camera: this.camera,
+              clock: this.clock,
+              orbitClock: this.orbitClock,
+              selectedId: selected?.id ?? null,
+              perf: this.perf.open,
+            }
+          : { view: 'canvas' },
+      );
+    }
     // Las pantallas modales tapan todo con un fondo opaco: lo de debajo no se dibuja.
     if (!this.isModal()) {
       this.drawScene(selected);
@@ -570,6 +613,9 @@ export class Game {
       });
     }
     this.notices.draw(ctx);
+    if (this.perf.open) {
+      drawPerfOverlay(ctx, this.perf.numbers(this.scene?.stats() ?? CANVAS_STATS));
+    }
   }
 
   /** El mapa, la vista de sistema o la superficie, según lo que esté abierto. */
@@ -587,7 +633,8 @@ export class Game {
       });
     } else if (this.system.open) {
       this.drawSystem();
-    } else {
+    } else if (!this.scene) {
+      // Con Pixi, la región la dibuja su render (draw); aquí solo la del Canvas 2D.
       ctx.save();
       ctx.translate(shx, shy);
       this.background.draw(ctx, camera, this.clock);
@@ -601,7 +648,8 @@ export class Game {
       drawEphemerals(ctx, camera, world, rules, this.clock);
       this.effects.draw(ctx, camera);
       ctx.restore();
-
+    }
+    if (!this.surface.open && !this.system.open) {
       if (selected) {
         const [sx, sy] = camera.toScreen(selected.x, selected.y);
         drawRing(ctx, sx, sy, currentRadius(selected, rules) * camera.cellPx + 4, '#ffd65a');
@@ -742,6 +790,7 @@ export class Game {
     }
     this.banner.draw(ctx, this.ui, () => this.openModal(() => (this.table.open = true)));
     drawDebug(ctx, VERSION, this.fps.rate);
+    this.ui.button({ id: 'perf', ...debugRect(), onPress: () => this.togglePerf() });
   }
 
   /** Para depurar desde la consola del navegador. */
