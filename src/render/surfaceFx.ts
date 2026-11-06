@@ -6,6 +6,7 @@
 import type { City } from '../rules/surfaceLife';
 import type { Planet, PlanetHistory } from '../sim/planets';
 import { drawText, measureText } from './font';
+import type { PixelCtx } from './painter';
 import { VIEW_W } from './screen';
 import type { SurfaceScene } from './surfaceScene';
 import { historyText, isCatastrophe } from './ui/planetHistory';
@@ -148,7 +149,7 @@ export class SurfaceFx {
   }
 
   /** Fuego y humo sobre las ciudades perdidas. */
-  drawRuins(ctx: CanvasRenderingContext2D, f: FxFrame, clock: number): void {
+  drawRuins(ctx: PixelCtx, f: FxFrame, clock: number): void {
     const u = Math.max(1, Math.round(f.cell / 4));
     for (const r of this.ruins) {
       const t = (clock - r.at) / RUIN_SECONDS;
@@ -187,7 +188,7 @@ export class SurfaceFx {
    * Explosiones nucleares: destello blanco, bola de fuego que crece y un hongo de humo que sube y
    * se abre, en cada ciudad (una tras otra).
    */
-  drawBlasts(ctx: CanvasRenderingContext2D, f: FxFrame, clock: number): void {
+  drawBlasts(ctx: PixelCtx, f: FxFrame, clock: number): void {
     // Tamaño de la explosión: nunca menor que 6 píxeles por casilla, para que se vea a ×1.
     const c = Math.max(f.cell, 6);
     for (const b of this.blasts) {
@@ -235,7 +236,7 @@ export class SurfaceFx {
   }
 
   /** El destello rojo de una catástrofe, encima de todo el mapa. */
-  drawFlash(ctx: CanvasRenderingContext2D, w: number, h: number, clock: number): void {
+  drawFlash(ctx: PixelCtx, w: number, h: number, clock: number): void {
     const t = clock - this.flashAt;
     if (t < 0 || t >= FLASH_SECONDS) return;
     ctx.fillStyle = `rgba(${this.flashColor}, ${(0.45 * (1 - t / FLASH_SECONDS)).toFixed(3)})`;
@@ -266,13 +267,7 @@ export class SurfaceFx {
 }
 
 /** Un disco de píxeles (para las explosiones). */
-function disc(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  r: number,
-  color: string,
-): void {
+function disc(ctx: PixelCtx, cx: number, cy: number, r: number, color: string): void {
   ctx.fillStyle = color;
   const rr = Math.max(0.5, r);
   for (let dy = -Math.floor(rr); dy <= Math.floor(rr); dy++) {

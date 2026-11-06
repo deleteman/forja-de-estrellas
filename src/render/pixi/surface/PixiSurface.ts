@@ -1,5 +1,5 @@
-// La superficie de un planeta con tiles (render Pixi), debajo de lo que sigue pintando el lienzo de
-// la interfaz (lo que se mueve, nubes, noche, luces, efectos). El mapa se hornea por trozos de
+// La superficie de un planeta con tiles (render Pixi), con lo de encima del suelo (lo que se mueve,
+// nubes, noche, luces, efectos) pintado por surfaceOverlay.ts igual que en el Canvas. El mapa se hornea por trozos de
 // CHUNK × CHUNK casillas, cada uno en su textura, y solo se rehornean los trozos con alguna casilla
 // cambiada (firma de tileLooks). Los trozos se repiten a lo ancho para que el mapa dé la vuelta.
 // Encima, el agua animada: a 2 fotogramas por segundo, solo en las casillas que se ven. Si cambia
@@ -12,6 +12,12 @@ import { PALETTE } from '../assets/Palette';
 import type { TileAtlas } from '../assets/Atlas';
 import { TILESET } from '../assets/Tileset';
 import { BIG_CHANGE, FADE_SECONDS } from '../../surfaceFx';
+import { EDGES_FROM_PX, TILES_FROM_PX } from '../../surfaceLayout';
+import { paintSurfaceOverlay, type OverlayDraw } from '../../surfaceOverlay';
+import { PixiPainter } from '../region/PixiPainter';
+import type { Globe } from '../../surfaceGlobe';
+import { PixiBands } from './Bands';
+import { PixiGlobe } from './GlobeMesh';
 import { CHUNK, changedShare, chunkGrid, chunkTiles, dirtyChunks } from './chunks';
 import { shadeColor } from './Shading';
 import { EDGE_FOAM, tileLooks, type TileLooks } from './tileLooks';
@@ -30,10 +36,12 @@ export interface SurfaceDraw {
   shake: [number, number];
   viewW: number;
   viewH: number;
+  /** En globo: dónde va, la columna de frente y la primera columna de la noche. */
+  globe: { frame: Globe; center: number; night: number } | null;
+  /** Lo de encima del suelo (vida, nubes, noche, luces, efectos), igual que en el Canvas. */
+  overlay: OverlayDraw;
 }
 
-/** Por debajo de este tamaño de casilla no se ponen tiles: solo color y sombreado (minimapa). */
-const TILES_FROM_PX = 8;
 /** Brillo y transparencia del agua que se mueve encima del mar. */
 const WATER_LIGHT = 1.35;
 const WATER_ALPHA = 0.45;
@@ -52,15 +60,67 @@ export class PixiSurface {
   private bakedCell = 0;
   private planetId = -1;
   private textures: RenderTexture[] = [];
+  /** Lo de encima del suelo, con las mismas capas que el Canvas (surfaceOverlay.ts). */
+  private readonly overlay: PixiPainter;
   /** Trozos rehorneados en el último fotograma (para el panel de rendimiento). */
   rebaked = 0;
 
+  /** Los gigantes (bandas) y la vista de globo. */
+  private readonly bands = new PixiBands();
+  private readonly globe = new PixiGlobe();
+
   constructor(private readonly atlas: TileAtlas) {
-    this.root.addChild(this.chunksLayer, this.ghostLayer, this.waterLayer);
+    this.overlay = new PixiPainter(atlas);
+    this.root.addChild(
+      this.chunksLayer,
+      this.ghostLayer,
+      this.waterLayer,
+      this.bands.root,
+      this.globe.root,
+      this.overlay.root,
+    );
   }
 
   render(renderer: Renderer, d: SurfaceDraw): void {
     this.rebaked = 0;
+    const { scene } = d;
+    const banded = scene.map.banded;
+    const flat = !d.globe && !banded;
+    this.chunksLayer.visible = flat;
+    this.ghostLayer.visible = flat;
+    this.waterLayer.visible = flat;
+    this.bands.root.visible = !d.globe && banded;
+    this.globe.root.visible = !!d.globe;
+    // En el globo solo se ven los colores, la sombra y la noche (como en el Canvas).
+    this.overlay.root.visible = !d.globe;
+    this.root.position.set(d.shake[0], d.shake[1]);
+    if (d.globe) {
+      this.globe.render({
+        scene,
+        globe: d.globe.frame,
+        center: d.globe.center,
+        night: d.globe.night,
+      });
+      return;
+    }
+    if (banded) {
+      this.bands.render({
+        scene,
+        cell: d.cell,
+        top: d.top,
+        scroll: d.scroll,
+        dayClock: d.overlay.dayClock,
+        viewW: d.viewW,
+        surface: rules.surface,
+      });
+    } else this.renderFlat(renderer, d);
+    this.overlay.begin();
+    paintSurfaceOverlay(this.overlay, d.overlay);
+    this.overlay.end();
+  }
+
+  /** El suelo con tiles: trozos horneados, los de antes fundiéndose y el agua. */
+  private renderFlat(renderer: Renderer, d: SurfaceDraw): void {
     const { scene } = d;
     const { cols, rows } = scene.map;
     if (d.planetId !== this.planetId || d.cell !== this.bakedCell) {
@@ -87,7 +147,6 @@ export class PixiSurface {
     for (const c of dirty) this.bake(renderer, c, looks, d.cell);
     this.rebaked = dirty.size;
     this.bakedSig = looks.sig;
-    this.root.position.set(d.shake[0], d.shake[1]);
     this.place(this.chunksLayer, this.textures, d, cols, rows);
     const fade = (d.clock - this.ghostAt) / FADE_SECONDS;
     if (fade >= 1 || fade < 0) this.dropGhosts();
@@ -143,8 +202,8 @@ export class PixiSurface {
       this.textures[chunk] = rt;
     }
     const tiles = new Container();
-    const scale = cell / TILESET.atlas.kenney!.tile;
-    const withTiles = cell >= TILES_FROM_PX;
+    const withEdges = cell >= EDGES_FROM_PX;
+    const withProps = cell >= TILES_FROM_PX;
     const add = (tex: Texture, x: number, y: number, tint: number, sw = cell, sh = cell) => {
       const s = new Sprite(tex);
       s.position.set(x, y);
@@ -157,20 +216,20 @@ export class PixiSurface {
       const x = ((k % cols) - ci * CHUNK) * cell;
       const y = (Math.floor(k / cols) - cj * CHUNK) * cell;
       add(Texture.WHITE, x, y, looks.fill[k]!);
-      if (!withTiles) continue;
+      if (!withEdges) continue;
       if (looks.edgeRow[k]! >= 0 && looks.edge[k]) {
-        add(this.atlas.edge(looks.edgeRow[k]!, looks.edge[k]!), x, y, looks.edgeTint[k]!);
+        add(this.atlas.edge(looks.edgeRow[k]!, looks.edge[k]!, cell), x, y, looks.edgeTint[k]!);
       }
       if (looks.foam[k])
-        add(this.atlas.edge(EDGE_FOAM, looks.foam[k]!), x, y, PALETTE.color('water.foam'));
+        add(this.atlas.edge(EDGE_FOAM, looks.foam[k]!, cell), x, y, PALETTE.color('water.foam'));
       const p = looks.prop[k]!;
-      if (p >= 0) {
-        const tex = this.atlas.tile(looks.props[p]!);
+      if (p >= 0 && withProps) {
+        const tex = this.atlas.tile(looks.props[p]!, cell);
         if (tex) {
           const s = new Sprite(tex);
           s.anchor.set(0.5);
           s.position.set(x + cell / 2, y + cell / 2);
-          s.setSize(tex.width * scale, tex.height * scale);
+          s.setSize(cell, cell);
           s.rotation = (looks.propRot[k]! * Math.PI) / 2;
           s.tint = looks.propTint[k]!;
           s.roundPixels = true;
@@ -233,7 +292,7 @@ export class PixiSurface {
     const frames = TILESET.water.frames;
     if (d.cell >= TILES_FROM_PX && frames.length > 0) {
       const frame = Math.floor(d.clock * TILESET.water.framesPerSecond) % frames.length;
-      const tex = this.atlas.tile(frames[frame]!.replace(/^kenney:/, ''));
+      const tex = this.atlas.tile(frames[frame]!.replace(/^kenney:/, ''), d.cell);
       const { cols, rows } = looks;
       const first = Math.floor(d.scroll);
       const visibleCols = Math.ceil(d.viewW / d.cell) + 1;
@@ -267,6 +326,9 @@ export class PixiSurface {
 
   destroy(): void {
     this.reset();
+    this.overlay.destroy();
+    this.bands.destroy();
+    this.globe.destroy();
     this.root.removeFromParent();
     this.root.destroy({ children: true });
   }

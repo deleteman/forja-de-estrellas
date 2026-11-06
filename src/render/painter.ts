@@ -14,8 +14,21 @@ export interface StarSpriteSpec {
   haloScale: number;
 }
 
-/** En qué capa cae lo que se dibuja. Canvas las ignora; Pixi las separa (al halo le llegará el bloom). */
-export type PaintLayer = 'base' | 'glow';
+/**
+ * En qué capa cae lo que se dibuja. Canvas las ignora; Pixi las separa: al halo (`glow`) le llegará
+ * el bloom, la sombra (`shade`, la noche) oscurece multiplicando con el rol `night.shade` y la luz
+ * (`light`, ventanas y farolas) se suma a lo de debajo.
+ */
+export type PaintLayer = 'base' | 'glow' | 'shade' | 'light';
+
+/** Una imagen de una sola tinta hecha por código (las nubes): transparencia 0..255 por píxel. */
+export interface MaskImage {
+  /** Cambia si cambia la imagen (sirve de clave de la caché). */
+  key: string;
+  w: number;
+  h: number;
+  alpha: Uint8Array;
+}
 
 /**
  * Lo poco del contexto 2D que usan las capas «de puntos» (planetas, choques, bólidos, alarmas,
@@ -92,4 +105,19 @@ export interface Painter {
   gas(gas: GasGrid, camera: Camera): void;
   /** Cambia la capa de lo que venga después. */
   layer(layer: PaintLayer): void;
+  /** Una imagen de una tinta, estirada a w × h. false si este render no puede (Node). */
+  mask(
+    image: MaskImage,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    color: string,
+    alpha?: number,
+  ): boolean;
+  /**
+   * Un tile de la hoja (nombre de data/tileset.json) de `size` píxeles, teñido. false si este render
+   * no tiene tiles (Canvas): quien llama dibuja entonces sus puntos de siempre.
+   */
+  tile(name: string, x: number, y: number, size: number, color: string, alpha?: number): boolean;
 }

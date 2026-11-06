@@ -1,6 +1,7 @@
 // Cada cosa que se ve en la superficie (volcán, bosque, campos, ciudad, peces...) es un módulo
 // con esta forma, registrado en registry.ts: su textura en la imagen de fondo, lo que dibuja en
 // cada fotograma y qué es si se toca. Añadir una es un archivo más y una entrada en la tabla.
+import type { Painter, PixelCtx } from '../painter';
 import type { SceneFrame, SurfaceScene } from '../surfaceScene';
 
 /** Un píxel dentro de la casilla que se está pintando (x, y en píxeles de la imagen). */
@@ -8,7 +9,13 @@ export type Dot = (x: number, y: number, color: string) => void;
 
 /** Lo que tiene a mano quien dibuja en un fotograma. */
 export interface DrawEnv {
-  ctx: CanvasRenderingContext2D;
+  ctx: PixelCtx;
+  /**
+   * El suelo lleva tiles (Pixi con casillas de 8 px o más): lo que ya sale en el tile (el icono de
+   * la ciudad) no se repite encima, y lo que tenga tile propio (barco, humo) lo pide a `painter`.
+   */
+  tiled: boolean;
+  painter?: Painter;
   scene: SurfaceScene;
   frame: SceneFrame;
   time: number;
@@ -33,6 +40,8 @@ export type DrawLayer = 'under' | 'over';
 
 export interface SurfaceEntity {
   id: string;
+  /** Lo que dibuja son luces (ventanas, farolas): en Pixi se suman a lo de debajo. */
+  glow?: boolean;
   /** Pinta la textura de la casilla k con `px` píxeles de lado; true si era suya. */
   paintTile?(scene: SurfaceScene, k: number, px: number, dot: Dot): boolean;
   layer?: DrawLayer;

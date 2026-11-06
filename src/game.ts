@@ -1,10 +1,8 @@
 // Une simulación, entrada, logros, guardado y dibujo. La simulación no sabe nada de lo demás:
 // aquí se le piden pasos y se reparten sus eventos por el bus.
-import { seedsIn } from './sim/seeds';
 import { NamedIndex } from './journal/named';
 import type { NamedTarget } from './render/screens/namedList';
 import { systemViewHost } from './render/screens/systemCompanions';
-import { systemText } from './sim/starSystems';
 import achievementsJson from '../data/achievements.json';
 import type { Rules } from './rules/config';
 import { AchievementTracker, type AchievementDef, type Unlock } from './achievements/tracker';
@@ -14,7 +12,6 @@ import { countOf, stateOf } from './sim/counts';
 import { advanceImpacts } from './sim/impacts';
 import { advanceBolides } from './sim/bolides';
 import { EventBus, type SimEvent } from './sim/events';
-import { lifeStatus } from './sim/life';
 import { findPlanet, namePlanet, type Planet } from './sim/planets';
 import { paintSurface } from './sim/surfaceEdit';
 import { strikeSurface } from './sim/surfaceDisasters';
@@ -48,20 +45,11 @@ import { ElementPicker } from './render/screens/elementPicker';
 import { Chronicle } from './journal/chronicle';
 import { PeriodicTableScreen } from './render/screens/periodicTable';
 import { SurfaceView } from './render/screens/surfaceView';
-import { sceneOf } from './render/surfaceScene';
+import { sceneFrame } from './render/sceneFrame';
 import { SystemView, type SystemScene } from './render/screens/systemView';
 import { DiscoveryBanner } from './render/ui/discoveries';
-import {
-  debugRect,
-  drawDebug,
-  drawGasSheet,
-  drawPowerBar,
-  drawSideButtons,
-  drawStarSheet,
-  drawTimeBar,
-} from './render/ui/hud';
+import { debugRect, drawDebug, drawPowerBar, drawSideButtons, drawTimeBar } from './render/ui/hud';
 import { NameDialog } from './render/ui/nameDialog';
-import { drawPlanetSheet } from './render/ui/planetSheet';
 import { Notices } from './render/ui/notices';
 import {
   COLONY_NOTICE_SECONDS,
@@ -75,15 +63,10 @@ import { drawPortrait } from './render/portrait/portrait';
 import { UiFrame } from './render/ui/widgets';
 import { deserialize, serialize } from './save/serialize';
 import { clearSave, readSave, startAutosave, writeSave } from './save/storage';
-import { drawSystemSheet } from './render/ui/systemSheet';
+import { drawSheet, type Sheet as SheetKind } from './render/ui/sheets';
 import { VERSION } from './version';
 
-type Sheet =
-  | { kind: 'star'; id: number }
-  | { kind: 'gas'; cx: number; cy: number }
-  | { kind: 'planet'; id: number }
-  | { kind: 'system'; id: number }
-  | null;
+type Sheet = SheetKind | null;
 
 /** Medio segundo de pausa al forjar un elemento nuevo (sección 5 del GDD). */
 const DISCOVERY_FREEZE_MS = 500;
@@ -428,9 +411,10 @@ export class Game {
 
   /**
    * Zoom de la superficie (índice en rules.surface.zoomCells) y casilla en el centro de la vista,
-   * para la escena de referencia (null: lo deja como está).
+   * para la escena de referencia (null: lo deja como está); con `globe`, en vista de globo.
    */
-  setSurfaceView(zoom: number | null, col: number | null, row: number | null): void {
+  setSurfaceView(zoom: number | null, col: number | null, row: number | null, globe = false): void {
+    this.surface.globe = globe;
     const cells = this.rules.surface.zoomCells;
     if (zoom !== null && Number.isFinite(zoom)) {
       this.surface.zoom = Math.max(0, Math.min(cells.length - 1, Math.round(zoom)));
@@ -621,40 +605,28 @@ export class Game {
     // En la superficie, con Pixi el suelo va con tiles debajo y el Canvas pinta solo lo de encima.
     const base =
       !this.isModal() && this.surface.open && this.scene.kind === 'pixi'
-        ? this.surface.baseFrame(world, rules, this.clock)
+        ? this.surface.baseFrame(world, rules, this.clock, this.orbitClock)
         : null;
     this.surface.baseElsewhere = base !== null;
-    const common = { world, rules, clock: this.clock, orbitClock: this.orbitClock };
     this.scene.render(
-      onMap
-        ? {
-            view: 'region',
-            ...common,
-            camera: this.camera,
-            selected,
-            layers: this.regionLayers,
-            shake: this.effects.shakeOffset(this.clock),
-            perf: this.perf.open,
-          }
-        : this.systemScene
-          ? {
-              view: 'system',
-              ...common,
-              system: this.system,
-              scene: this.systemScene,
-              perf: this.perf.open,
-            }
-          : base
-            ? {
-                view: 'surface',
-                ...base,
-                mapSeed: world.mapSeed,
-                clock: this.clock,
-                viewW: VIEW_W,
-                viewH: VIEW_H,
-                perf: this.perf.open,
-              }
-            : { view: 'canvas' },
+      sceneFrame({
+        world,
+        rules,
+        clock: this.clock,
+        orbitClock: this.orbitClock,
+        onMap,
+        region: {
+          camera: this.camera,
+          selected,
+          layers: this.regionLayers,
+          shake: this.effects.shakeOffset(this.clock),
+        },
+        system: { view: this.system, scene: this.systemScene },
+        surface: base,
+        viewW: VIEW_W,
+        viewH: VIEW_H,
+        perf: this.perf.open,
+      }),
     );
     // Las pantallas modales tapan todo con un fondo opaco: lo de debajo no se dibuja.
     if (!this.isModal()) {
@@ -781,63 +753,35 @@ export class Game {
     // Dentro de la superficie no hay poderes del mapa (llegarán sus pinceles).
     if (!this.surface.open) this.drawPowers();
 
-    if (this.sheet?.kind === 'star') {
-      if (selected) {
-        drawStarSheet(ctx, this.ui, selected, rules, systemText(world, selected), {
-          onClose: () => (this.sheet = null),
-          onName: () => this.askName(selected),
-          onSystem: this.system.open ? undefined : () => this.openSystem(selected),
-        });
-      } else {
-        this.sheet = null;
-      }
-    } else if (this.sheet?.kind === 'planet') {
-      const planet = findPlanet(world, this.sheet.id);
-      const host = planet ? findBody(world, planet.hostId) : undefined;
-      if (planet && host) {
-        drawPlanetSheet(
-          ctx,
-          this.ui,
-          planet,
-          host,
-          rules,
-          lifeStatus(this.world, rules, planet),
-          sceneOf(this.world, rules, planet),
-          this.clock,
-          {
-            onClose: () => {
-              this.sheet = null;
-              this.system.selectedPlanet = null;
-            },
-            onName: () => {
-              if (this.tracker.hasReward('name:planets')) this.askPlanetName(planet);
-              else this.notices.say('Pon nombre a una estrella primero');
-            },
-            onNameCiv: () => {
-              const civ = findCiv(this.world, planet.life?.civId);
-              if (civ) this.nameDialog.ask(civ.name, (name) => nameCiv(this.world, civ, name));
-            },
-            onSurface: () => this.openSurface(planet),
-          },
-          this.world,
-        );
-      } else {
-        this.sheet = null;
-      }
-    } else if (this.sheet?.kind === 'system') {
-      const host = findBody(world, this.sheet.id);
-      if (host) {
-        drawSystemSheet(ctx, this.ui, world, rules, host, this.systemSheetView, () => {
+    const sheet = this.sheet;
+    const shown =
+      !sheet ||
+      drawSheet(sheet, {
+        ctx,
+        ui: this.ui,
+        world,
+        rules,
+        clock: this.clock,
+        inSystem: this.system.open,
+        systemSheetView: this.systemSheetView,
+        close: () => (this.sheet = null),
+        nameStar: (star) => this.askName(star),
+        openSystem: (star) => this.openSystem(star),
+        namePlanet: (planet) => {
+          if (this.tracker.hasReward('name:planets')) this.askPlanetName(planet);
+          else this.notices.say('Pon nombre a una estrella primero');
+        },
+        nameCiv: (planet) => {
+          const civ = findCiv(this.world, planet.life?.civId);
+          if (civ) this.nameDialog.ask(civ.name, (name) => nameCiv(this.world, civ, name));
+        },
+        openSurface: (planet) => this.openSurface(planet),
+        closePlanet: () => {
           this.sheet = null;
-        });
-      } else {
-        this.sheet = null;
-      }
-    } else if (this.sheet?.kind === 'gas') {
-      const { cx, cy } = this.sheet;
-      const seeded = seedsIn(world, cx + 0.5, cy + 0.5, 0.5);
-      drawGasSheet(ctx, this.ui, world.gas, cx, cy, rules, () => (this.sheet = null), seeded);
-    }
+          this.system.selectedPlanet = null;
+        },
+      });
+    if (!shown) this.sheet = null;
     this.banner.draw(ctx, this.ui, () => this.openModal(() => (this.table.open = true)));
     drawDebug(ctx, VERSION, this.fps.rate);
     this.ui.button({ id: 'perf', ...debugRect(), onPress: () => this.togglePerf() });

@@ -1,5 +1,5 @@
 // Un Painter de pruebas que apunta todo lo que le piden (no dibuja nada).
-import type { PixelCtx, Painter, StarSpriteSpec } from '../../src/render/painter';
+import type { MaskImage, PixelCtx, Painter, StarSpriteSpec } from '../../src/render/painter';
 
 export interface RecordedRect {
   x: number;
@@ -50,6 +50,19 @@ export class RecordingPainter implements Painter {
   }
   layer(l: string) {
     this.layers.push(l);
+  }
+  masks: Array<{ image: MaskImage; x: number; w: number; alpha: number }> = [];
+  mask(image: MaskImage, x: number, _y: number, w: number, _h: number, _c: string, alpha = 1) {
+    this.masks.push({ image, x, w, alpha });
+    return true;
+  }
+  /** Nombres de tiles pedidos; con `withTiles` dice que sí los tiene (como Pixi). */
+  tiles: Array<{ name: string; x: number; y: number; size: number }> = [];
+  withTiles = false;
+  tile(name: string, x: number, y: number, size: number) {
+    if (!this.withTiles) return false;
+    this.tiles.push({ name, x, y, size });
+    return true;
   }
   get total() {
     return this.rects.length + this.stars.length + this.texts.length + this.annuli.length;

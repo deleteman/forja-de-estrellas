@@ -37,12 +37,15 @@ if (bench && benchView === 'system') {
   if (id !== null) game.showSystem(id);
 }
 if (bench && benchView === 'surface') {
-  const id = benchSurfacePlanet(bench);
+  // &giant=1: un gigante de la escena en vez del planeta oceánico.
+  const giant = new URLSearchParams(window.location.search).get('giant') === '1';
+  const id = benchSurfacePlanet(bench, giant);
   if (id !== null) game.showSurface(id);
-  // &zoom=N: entra con esa zoom (0 = la más lejana); &col=X&row=Y: centrada en esa casilla.
+  // &zoom=N: entra con esa zoom (0 = la más lejana); &col=X&row=Y: centrada en esa casilla;
+  // &globe=1: en vista de globo.
   const q = new URLSearchParams(window.location.search);
   const num = (k: string) => (q.has(k) ? Number(q.get(k)) : null);
-  game.setSurfaceView(num('zoom'), num('col'), num('row'));
+  game.setSurfaceView(num('zoom'), num('col'), num('row'), q.get('globe') === '1');
 }
 if (new URLSearchParams(window.location.search).has('perf')) game.togglePerf();
 

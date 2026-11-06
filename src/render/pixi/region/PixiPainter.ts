@@ -3,12 +3,15 @@
 // se destruye nada mientras el número de cosas no crezca. Los colores se ajustan a la paleta
 // (data/palette.json). Los rectángulos son el sprite blanco teñido: Pixi los junta en muy pocas
 // llamadas de dibujo.
-import { BitmapText, Container, Sprite, Texture } from 'pixi.js';
+import { BitmapText, Container, Sprite, Texture, type BLEND_MODES } from 'pixi.js';
 import type { GasGrid } from '../../../sim/gas';
 import type { Camera } from '../../camera';
 import { measureText, type TextAlign } from '../../font';
+import type { TileAtlas } from '../assets/Atlas';
+import { multiplyAlpha } from '../surface/Shading';
 import {
   annulusSpans,
+  type MaskImage,
   parseCssColor,
   type PaintLayer,
   type Painter,
@@ -34,6 +37,35 @@ function cssColor(css: string): { hex: string; alpha: number } | null {
 
 /** Estrellas distintas guardadas como textura; al pasarse se empieza de cero. */
 const STAR_CACHE_MAX = 400;
+/** Lo mismo para las imágenes de una tinta (nubes de cada planeta). */
+const MASK_CACHE_MAX = 16;
+
+/** Cómo se mezcla cada capa con lo de debajo. */
+const LAYER_BLEND: Record<PaintLayer, BLEND_MODES> = {
+  base: 'normal',
+  glow: 'normal',
+  shade: 'multiply',
+  light: 'add',
+};
+
+/** Una imagen de una tinta como textura blanca con su transparencia (el color lo pone el tinte). */
+function maskTexture(image: MaskImage): Texture {
+  const canvas = document.createElement('canvas');
+  canvas.width = image.w;
+  canvas.height = image.h;
+  const g = canvas.getContext('2d')!;
+  const data = g.createImageData(image.w, image.h);
+  for (let k = 0; k < image.alpha.length; k++) {
+    data.data[k * 4] = 255;
+    data.data[k * 4 + 1] = 255;
+    data.data[k * 4 + 2] = 255;
+    data.data[k * 4 + 3] = image.alpha[k]!;
+  }
+  g.putImageData(data, 0, 0);
+  const tex = Texture.from(canvas);
+  tex.source.scaleMode = 'nearest';
+  return tex;
+}
 
 export class PixiPainter implements Painter {
   /** Todo lo de la región: el PixiRenderer lo pone en su escena. */
@@ -47,8 +79,10 @@ export class PixiPainter implements Painter {
   /** Celdas de gas rehechas en el último fotograma. */
   gasDirty = 0;
   private current: PaintLayer = 'base';
+  private readonly maskTextures = new Map<string, Texture>();
 
-  constructor() {
+  /** Con `atlas`, sabe dibujar tiles (la superficie); sin él, `tile` dice que no. */
+  constructor(private readonly atlas: TileAtlas | null = null) {
     this.root.addChild(this.sprites, this.texts);
   }
 
@@ -88,6 +122,8 @@ export class PixiPainter implements Painter {
     }
     this.used++;
     s.visible = true;
+    const blend = LAYER_BLEND[this.current];
+    if (s.blendMode !== blend) s.blendMode = blend;
     return s;
   }
 
@@ -98,8 +134,45 @@ export class PixiPainter implements Painter {
     const s = this.next(Texture.WHITE);
     s.position.set(x, y);
     s.setSize(w, h);
-    s.tint = PALETTE.snap(c.hex);
-    s.alpha = alpha * c.alpha;
+    if (this.current === 'shade') {
+      // La sombra no pone su color encima: multiplica por el de la noche lo que oscurece.
+      const night = PALETTE.color('night.shade');
+      s.tint = night;
+      s.alpha = multiplyAlpha(alpha * c.alpha, night);
+    } else {
+      s.tint = PALETTE.snap(c.hex);
+      s.alpha = alpha * c.alpha;
+    }
+  }
+
+  mask(image: MaskImage, x: number, y: number, w: number, h: number, color: string, alpha = 1) {
+    if (typeof document === 'undefined') return false;
+    let tex = this.maskTextures.get(image.key);
+    if (!tex) {
+      if (this.maskTextures.size >= MASK_CACHE_MAX) {
+        for (const t of this.maskTextures.values()) t.destroy(true);
+        this.maskTextures.clear();
+      }
+      tex = maskTexture(image);
+      this.maskTextures.set(image.key, tex);
+    }
+    const s = this.next(tex);
+    s.position.set(x, y);
+    s.setSize(w, h);
+    s.tint = PALETTE.snap(cssColor(color)?.hex ?? color);
+    s.alpha = alpha;
+    return true;
+  }
+
+  tile(name: string, x: number, y: number, size: number, color: string, alpha = 1): boolean {
+    const tex = this.atlas?.tile(name, size);
+    if (!tex) return false;
+    const s = this.next(tex);
+    s.position.set(Math.round(x), Math.round(y));
+    s.setSize(size, size);
+    s.tint = PALETTE.snap(cssColor(color)?.hex ?? color);
+    s.alpha = alpha;
+    return true;
   }
 
   annulus(cx: number, cy: number, r0: number, r1: number, color: string, alpha = 1): void {
@@ -187,6 +260,7 @@ export class PixiPainter implements Painter {
 
   destroy(): void {
     for (const t of this.starTextures.values()) t.destroy(true);
+    for (const t of this.maskTextures.values()) t.destroy(true);
     this.gasTexture?.destroy();
     this.root.removeFromParent();
     this.root.destroy({ children: true });

@@ -4,6 +4,7 @@ import { sceneTiles, tileOf, type SurfaceEntity } from './types';
 
 export const roads: SurfaceEntity = {
   id: 'roads',
+  glow: true,
   layer: 'over',
   draw(env) {
     const { scene } = env;

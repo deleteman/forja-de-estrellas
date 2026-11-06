@@ -3,7 +3,7 @@
 // terminador día/noche que avanza con el tiempo. El mapa se pinta en un lienzo aparte que solo se
 // rehace cuando cambian sus casillas; cada fotograma solo se copia y se oscurece la noche.
 import type { Rules } from '../../rules/config';
-import { biomeIndex, brushTiles, seaShare, type SurfaceMap } from '../../rules/surface';
+import { brushTiles, seaShare, type SurfaceMap } from '../../rules/surface';
 import { PAN_TOOL, isDisasterTool, isLifeTool } from '../../input/surfaceTools';
 import { disasterRadius } from '../../sim/surfaceDisasters';
 import { drawSurfaceToolbar } from './surfaceToolbar';
@@ -17,13 +17,22 @@ import { populationOf } from '../../sim/population';
 import { findPlanet, planetClimate, planetName, type Planet } from '../../sim/planets';
 import { findBody, type World } from '../../sim/state';
 import { drawText, measureText } from '../font';
-import { LIFE_LOOK } from '../../rules/surfaceLife';
 import { sceneOf, type SurfaceScene } from '../surfaceScene';
 import { TEXTURE_PX, paintScene } from '../surfaceTexture';
-import { drawLifeDetails } from '../surfaceCreatures';
-import { drawClouds, drawSeasons } from '../surfaceWeather';
-import { drawGlobe, globeFrame, globePoint, globeTile } from '../surfaceGlobe';
-import { cloudCover } from '../../rules/weather';
+import { paintSurfaceOverlay, type OverlayDraw } from '../surfaceOverlay';
+import { CanvasPainter } from '../canvas/CanvasPainter';
+import { drawGlobe, globeFrame, globePoint, globeTile, type Globe } from '../surfaceGlobe';
+import {
+  bandScroll,
+  isNightAt,
+  nightStart,
+  surfaceLayout,
+  TILES_FROM_PX,
+  tileAt,
+  tilePoint,
+  wrapCols,
+  type SurfaceLayout,
+} from '../surfaceLayout';
 import { drawTipLabel, drawTipPortrait, tipText } from '../surfaceTip';
 import { findCiv } from '../../sim/civ';
 import { formatTemp } from '../format';
@@ -66,72 +75,15 @@ const CURSOR_SECONDS = 0.4;
 /** Segundos que se ve el nombre de la casilla tocada. */
 const TIP_SECONDS = 2.5;
 
-/** Dónde va el mapa en pantalla con `cell` píxeles por casilla. */
-export interface SurfaceLayout {
-  cell: number;
-  mapW: number;
-  mapH: number;
-  /** Fila de pantalla de la parte de arriba del mapa. */
-  top: number;
-}
-
-/**
- * Si el mapa cabe de alto, va centrado; si no (zoom ×2), `panY` lo mueve sin dejar ver por
- * encima ni por debajo.
- */
-export function surfaceLayout(cell: number, cols: number, rows: number, panY = 0): SurfaceLayout {
-  const mapW = cols * cell;
-  const mapH = rows * cell;
-  const top =
-    mapH <= VIEW_H
-      ? Math.floor((VIEW_H - mapH) / 2)
-      : Math.round(Math.max(VIEW_H - mapH, Math.min(0, panY)));
-  return { cell, mapW, mapH, top };
-}
-
-/** Lleva un desplazamiento horizontal (en casillas) a [0, cols). */
-export function wrapCols(x: number, cols: number): number {
-  return ((x % cols) + cols) % cols;
-}
-
-/** Primera columna de la noche: medio planeta a oscuras que da una vuelta cada daySeconds. */
-export function nightStart(time: number, rules: Rules, cols: number): number {
-  return wrapCols((time / Math.max(1e-6, rules.surface.daySeconds)) * cols, cols);
-}
-
-/** ¿Es de noche en la columna i? */
-export function isNightAt(i: number, start: number, cols: number): boolean {
-  return wrapCols(i - start, cols) < cols / 2;
-}
-
-/** El punto del mapa (casillas con decimales) bajo un punto de la pantalla, o null si fuera. */
-export function tilePoint(
-  sx: number,
-  sy: number,
-  layout: SurfaceLayout,
-  scroll: number,
-  cols: number,
-  rows: number,
-): [number, number] | null {
-  const y = (sy - layout.top) / layout.cell;
-  if (y < 0 || y >= rows) return null;
-  return [wrapCols(sx / layout.cell + scroll, cols), y];
-}
-
-/** La casilla bajo un punto de la pantalla (null si cae fuera del mapa). */
-export function tileAt(
-  sx: number,
-  sy: number,
-  layout: SurfaceLayout,
-  scroll: number,
-  cols: number,
-  rows: number,
-): number | null {
-  const j = Math.floor((sy - layout.top) / layout.cell);
-  if (j < 0 || j >= rows) return null;
-  const i = Math.floor(wrapCols(sx / layout.cell + scroll, cols));
-  return j * cols + i;
-}
+export {
+  isNightAt,
+  nightStart,
+  surfaceLayout,
+  tileAt,
+  tilePoint,
+  wrapCols,
+  type SurfaceLayout,
+} from '../surfaceLayout';
 
 type Canvas2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -154,8 +106,6 @@ interface Painted {
   colors: string[];
   /** TEXTURE_PX píxeles por casilla (con árboles, campos y casas); se amplía al copiarla. */
   image: OffscreenCanvas | HTMLCanvasElement | null;
-  /** Casillas de cráter (se calculan la primera vez que hacen falta). */
-  craters?: number[];
 }
 
 /** Veces que se ha repintado un mapa (para comprobar que no se rehace en cada fotograma). */
@@ -246,6 +196,7 @@ export class SurfaceView {
     world: World,
     rules: Rules,
     clock: number,
+    dayClock: number,
   ): {
     scene: SurfaceScene;
     planetId: number;
@@ -253,14 +204,19 @@ export class SurfaceView {
     top: number;
     scroll: number;
     shake: [number, number];
+    globe: { frame: Globe; center: number; night: number } | null;
+    overlay: OverlayDraw;
   } | null {
     const planet = this.planetId === null ? undefined : findPlanet(world, this.planetId);
-    if (!planet || this.globe) return null;
+    if (!planet) return null;
     const painted = this.mapFor(world, rules, planet);
-    if (!painted || painted.map.banded) return null;
+    if (!painted) return null;
+    const { cols, rows } = painted.map;
     const cells = rules.surface.zoomCells;
     const cell = cells[this.zoom] ?? cells[0] ?? 4;
-    const layout = surfaceLayout(cell, painted.map.cols, painted.map.rows, this.panY);
+    const layout = surfaceLayout(cell, cols, rows, this.panY);
+    // Lo que se funde tras un cambio grande lo lleva el otro render con sus tiles.
+    this.fx.observe(planet, painted.scene, clock);
     return {
       scene: painted.scene,
       planetId: planet.id,
@@ -268,6 +224,22 @@ export class SurfaceView {
       top: layout.top,
       scroll: this.scroll,
       shake: this.fx.shake(clock),
+      globe: this.globe
+        ? {
+            frame: globeFrame(),
+            center: wrapCols(this.scroll + VIEW_W / (2 * cell), cols),
+            night: nightStart(dayClock, rules, cols),
+          }
+        : null,
+      overlay: this.overlayDraw(
+        painted.scene,
+        layout,
+        rules,
+        clock,
+        dayClock,
+        world.mapSeed,
+        cell >= TILES_FROM_PX && !painted.map.banded,
+      ),
     };
   }
 
@@ -322,12 +294,17 @@ export class SurfaceView {
     ctx.save();
     ctx.translate(shx, shy);
     const night = nightStart(dayClock, rules, map.cols);
+    // Con el suelo en otro render, también el globo lo dibuja él.
     const onGlobe =
       this.globe &&
-      drawGlobe(ctx, painted.scene.colors, map.cols, map.rows, g, center, (i) =>
-        isNightAt(i, night, map.cols),
-      );
-    if (!onGlobe) this.drawMap(ctx, painted, layout, rules, clock, dayClock, world.mapSeed);
+      (this.baseElsewhere ||
+        drawGlobe(ctx, painted.scene.colors, map.cols, map.rows, g, center, (i) =>
+          isNightAt(i, night, map.cols),
+        ));
+    // Con el suelo en otro render (Pixi), lo de encima lo pinta también él (baseFrame).
+    if (!onGlobe && !this.baseElsewhere) {
+      this.drawMap(ctx, painted, layout, rules, clock, dayClock, world.mapSeed);
+    }
     ctx.restore();
     this.fx.drawFlash(ctx, VIEW_W, VIEW_H, clock);
     // Casilla y punto bajo el dedo, en el globo o en el mapa plano.
@@ -522,86 +499,45 @@ export class SurfaceView {
     const prevSmoothing = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
     if (map.banded) this.drawBands(ctx, painted, layout, rules, dayClock);
-    else if (!this.baseElsewhere) this.drawWrapped(ctx, painted, layout, 0, map.rows, this.scroll);
-    // Con el suelo en otro render (Pixi), el mapa de antes se funde allí, con tiles: aquí sería
-    // el mapa de colores encima de los tiles.
-    const fade = this.fading && !this.baseElsewhere ? (clock - this.fading.at) / FADE_SECONDS : 1;
+    else this.drawWrapped(ctx, painted, layout, 0, map.rows, this.scroll);
+    const fade = this.fading ? (clock - this.fading.at) / FADE_SECONDS : 1;
     if (this.fading && fade < 1 && this.fading.painted.map.cols === map.cols) {
       ctx.globalAlpha = 1 - fade;
       this.drawWrapped(ctx, this.fading.painted, layout, 0, map.rows, this.scroll);
       ctx.globalAlpha = 1;
     } else this.fading = null;
     ctx.imageSmoothingEnabled = prevSmoothing;
-    const night = nightStart(dayClock, rules, map.cols);
-    const frame = {
-      x: 0,
-      y: layout.top,
-      cw: layout.cell,
-      ch: layout.cell,
-      scroll: this.scroll,
-      width: VIEW_W,
-    };
-    const isNight = (col: number) => isNightAt(col, night, map.cols);
-    const shimmerShare = rules.surface.life.shimmerShare;
-    // Lo que vive y se mueve bajo la noche; las luces y las ciudades encima.
-    const details = (layer: 'under' | 'over', night: (col: number) => boolean) =>
-      drawLifeDetails(ctx, painted.scene, frame, dayClock, night, {
-        layer,
-        creatures: true,
-        shimmerShare,
-      });
-    // Las estaciones: el invierno de cada hemisferio agranda sus casquetes.
-    if (!map.banded) drawSeasons(ctx, painted.scene, frame, dayClock, rules);
-    details('under', () => false);
-    // Las nubes pasan por encima de todo menos de las luces; con un pincel se ven tenues para
-    // ver lo que se pinta.
-    if (!map.banded) {
-      const cover = cloudCover(map.water, rules.surface);
-      const painting = this.tool !== PAN_TOOL;
-      drawClouds(ctx, frame, seed, this.planetId ?? 0, cover, dayClock, rules, painting);
-    }
-    this.drawNight(ctx, layout, map, night);
-    details('over', isNight);
-    const fxFrame = {
-      top: layout.top,
-      cell: layout.cell,
-      cols: map.cols,
-      scroll: this.scroll,
-      mapW: layout.mapW,
-    };
-    if (painted.scene.fallout) this.drawCraterGlow(ctx, painted, layout, clock);
-    this.fx.drawRuins(ctx, fxFrame, clock);
-    this.fx.drawBlasts(ctx, fxFrame, clock);
+    paintSurfaceOverlay(
+      new CanvasPainter(ctx),
+      this.overlayDraw(painted.scene, layout, rules, clock, dayClock, seed, false),
+    );
   }
 
-  /** Mientras dura la radiación, los cráteres brillan con un verde que late. */
-  private drawCraterGlow(
-    ctx: CanvasRenderingContext2D,
-    painted: Painted,
+  /** Lo que necesita paintSurfaceOverlay en este fotograma. */
+  private overlayDraw(
+    scene: SurfaceScene,
     layout: SurfaceLayout,
+    rules: Rules,
     clock: number,
-  ): void {
-    const { map } = painted;
-    if (!painted.craters) {
-      const crater = biomeIndex('crater');
-      painted.craters = [];
-      for (let k = 0; k < map.biome.length; k++) {
-        if (map.biome[k] === crater) painted.craters.push(k);
-      }
-    }
-    if (painted.craters.length === 0) return;
-    ctx.globalAlpha = 0.25 + 0.2 * Math.sin(clock * 3);
-    ctx.fillStyle = LIFE_LOOK.craterGlow;
-    const inset = Math.max(1, Math.round(layout.cell / 4));
-    for (const k of painted.craters) {
-      const i = k % map.cols;
-      const y = layout.top + Math.floor(k / map.cols) * layout.cell;
-      const x0 = wrapCols(i - this.scroll, map.cols) * layout.cell;
-      for (let x = Math.round(x0); x < VIEW_W; x += layout.mapW) {
-        ctx.fillRect(x + inset, y + inset, layout.cell - 2 * inset, layout.cell - 2 * inset);
-      }
-    }
-    ctx.globalAlpha = 1;
+    dayClock: number,
+    seed: number,
+    tiled: boolean,
+  ): OverlayDraw {
+    return {
+      scene,
+      rules,
+      top: layout.top,
+      cell: layout.cell,
+      scroll: this.scroll,
+      viewW: VIEW_W,
+      dayClock,
+      clock,
+      seed,
+      planetId: this.planetId ?? 0,
+      painting: this.tool !== PAN_TOOL,
+      tiled,
+      fx: this.fx,
+    };
   }
 
   /**
@@ -723,33 +659,13 @@ export class SurfaceView {
     time: number,
   ): void {
     const s = rules.surface;
+    const { cols, rows } = painted.map;
     const rowsPerBand = Math.max(1, s.bandRows);
-    for (let j = 0; j < painted.map.rows; j += rowsPerBand) {
+    for (let j = 0; j < rows; j += rowsPerBand) {
       const band = Math.floor(j / rowsPerBand);
-      const speed = s.bandSpeed * (1 + (band % 3) * 0.5) * (band % 2 ? -1 : 1);
-      const end = Math.min(painted.map.rows, j + rowsPerBand);
-      this.drawWrapped(ctx, painted, layout, j, end, this.scroll + time * speed * painted.map.cols);
+      const end = Math.min(rows, j + rowsPerBand);
+      this.drawWrapped(ctx, painted, layout, j, end, bandScroll(band, this.scroll, time, cols, s));
     }
-  }
-
-  /** Medio planeta a oscuras, con una franja de penumbra a cada lado. */
-  private drawNight(
-    ctx: CanvasRenderingContext2D,
-    layout: SurfaceLayout,
-    map: SurfaceMap,
-    start: number,
-  ): void {
-    const half = map.cols / 2;
-    const shade = (from: number, width: number, alpha: number) => {
-      ctx.fillStyle = `rgba(0, 0, 16, ${alpha})`;
-      const x0 = (wrapCols(from - this.scroll, map.cols) - map.cols) * layout.cell;
-      for (let x = x0; x < VIEW_W; x += layout.mapW) {
-        ctx.fillRect(Math.round(x), layout.top, Math.round(width * layout.cell), layout.mapH);
-      }
-    };
-    shade(start - 1, 1, 0.3);
-    shade(start, half, 0.62);
-    shade(start + half, 1, 0.3);
   }
 
   private drawInfo(

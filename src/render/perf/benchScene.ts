@@ -135,9 +135,12 @@ export function buildBenchWorld(rules: Rules, seed = BENCH_SEED): World {
 }
 
 /** El planeta que abre ?bench=surface (el oceánico con civilización). */
-export function benchSurfacePlanet(world: World): number | null {
+export function benchSurfacePlanet(world: World, banded = false): number | null {
   const id = benchSystemStar(world);
-  return id === null ? null : (planetsOf(world, id)[0]?.id ?? null);
+  if (id === null) return null;
+  // Con `banded`, el primer gigante de la escena (para ver sus bandas).
+  if (banded) return world.planets.find((p) => p.cls === 'giant')?.id ?? null;
+  return planetsOf(world, id)[0]?.id ?? null;
 }
 
 /** La estrella cuyo sistema abre ?bench=system: la mayor de la pareja central. */

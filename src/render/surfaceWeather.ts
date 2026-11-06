@@ -1,11 +1,12 @@
 // Dibuja el tiempo de la superficie (rules/weather.ts): el hielo que el invierno añade a los
-// casquetes y las nubes que pasan. Las nubes se pintan una vez por planeta en un lienzo aparte del
-// tamaño de la rejilla y cada fotograma solo se desplazan (dos o tres drawImage); en Node no hay
-// lienzo y no se dibujan. Solo dibuja.
+// casquetes y las nubes que pasan. Las nubes son una imagen de una tinta por planeta, del tamaño de
+// la rejilla, y cada fotograma solo se desplazan (dos o tres copias); el Painter la guarda en caché
+// (en Node no hay lienzo y no se dibujan). Solo dibuja.
 import type { Rules } from '../rules/config';
 import { SURFACE } from '../rules/surface';
 import { LIFE_LOOK } from '../rules/surfaceLife';
 import { cloudMask, cloudOffset, iceNow, seasonalIce, type SeasonalIce } from '../rules/weather';
+import type { MaskImage, Painter, PixelCtx } from './painter';
 import { columnsOf, type SceneFrame, type SurfaceScene } from './surfaceScene';
 
 const iceCache = new WeakMap<SurfaceScene, SeasonalIce[]>();
@@ -14,7 +15,7 @@ const colorOf = (id: string) => SURFACE.biomes.find((b) => b.id === id)?.color ?
 
 /** El hielo de más del invierno de cada hemisferio, encima del mapa. */
 export function drawSeasons(
-  ctx: CanvasRenderingContext2D,
+  ctx: PixelCtx,
   scene: SurfaceScene,
   f: SceneFrame,
   time: number,
@@ -37,52 +38,24 @@ export function drawSeasons(
   return now.length;
 }
 
-type CloudCanvas = OffscreenCanvas | HTMLCanvasElement;
+/** La imagen de nubes de cada planeta (por semilla, planeta y cobertura). */
+const clouds = new Map<string, MaskImage>();
 
-/** Lienzo de nubes de cada planeta (por semilla, planeta y cobertura). */
-const clouds = new Map<string, CloudCanvas | null>();
-
-function offscreen(w: number, h: number): CloudCanvas | null {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
-  if (typeof document !== 'undefined') {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    return c;
-  }
-  return null;
-}
-
-function cloudCanvas(
-  seed: number,
-  planetId: number,
-  cover: number,
-  rules: Rules,
-): CloudCanvas | null {
-  const key = `${seed}|${planetId}|${cover.toFixed(2)}`;
-  if (clouds.has(key)) return clouds.get(key)!;
-  const s = rules.surface;
-  const canvas = offscreen(s.cols, s.rows);
-  const g = canvas?.getContext('2d') as CanvasRenderingContext2D | null | undefined;
-  if (canvas && g) {
-    // El núcleo opaco y el borde a media opacidad: nubes con volumen, no manchas planas.
+/** Las nubes de un planeta como imagen de una tinta: núcleo opaco y borde a media opacidad. */
+export function cloudImage(seed: number, planetId: number, cover: number, rules: Rules): MaskImage {
+  const key = `clouds|${seed}|${planetId}|${cover.toFixed(2)}`;
+  let image = clouds.get(key);
+  if (!image) {
+    const s = rules.surface;
     const mask = cloudMask(seed, planetId, s, cover);
-    g.fillStyle = LIFE_LOOK.cloud;
-    for (const [level, alpha] of [
-      [1, 0.5],
-      [2, 1],
-    ] as const) {
-      g.globalAlpha = alpha;
-      for (let k = 0; k < mask.length; k++) {
-        if (mask[k] === level) g.fillRect(k % s.cols, Math.floor(k / s.cols), 1, 1);
-      }
-    }
-    g.globalAlpha = 1;
+    const alpha = new Uint8Array(mask.length);
+    for (let k = 0; k < mask.length; k++) alpha[k] = mask[k] === 2 ? 255 : mask[k] === 1 ? 128 : 0;
+    image = { key, w: s.cols, h: s.rows, alpha };
+    // Pocos planetas a la vez: si se llena, se olvida todo.
+    if (clouds.size > 16) clouds.clear();
+    clouds.set(key, image);
   }
-  // Pocos planetas a la vez: si se llena, se olvida todo.
-  if (clouds.size > 16) clouds.clear();
-  clouds.set(key, canvas && g ? canvas : null);
-  return clouds.get(key)!;
+  return image;
 }
 
 /**
@@ -90,7 +63,7 @@ function cloudCanvas(
  * (`painting`) se ven tenues para que se vea lo que se pinta debajo.
  */
 export function drawClouds(
-  ctx: CanvasRenderingContext2D,
+  p: Painter,
   f: SceneFrame,
   seed: number,
   planetId: number,
@@ -100,16 +73,15 @@ export function drawClouds(
   painting = false,
 ): boolean {
   if (cover <= 0) return false;
-  const canvas = cloudCanvas(seed, planetId, cover, rules);
-  if (!canvas) return false;
+  const image = cloudImage(seed, planetId, cover, rules);
   const s = rules.surface;
   const mapW = s.cols * f.cw;
   const shift = ((((cloudOffset(time, s) - f.scroll) % s.cols) + s.cols) % s.cols) * f.cw;
-  const prev = ctx.globalAlpha;
-  ctx.globalAlpha = painting ? s.weather.cloudToolAlpha : s.weather.cloudAlpha;
+  const alpha = painting ? s.weather.cloudToolAlpha : s.weather.cloudAlpha;
+  let drawn = false;
   for (let x = shift - mapW; x < f.width; x += mapW) {
-    ctx.drawImage(canvas as CanvasImageSource, Math.round(f.x + x), f.y, mapW, s.rows * f.ch);
+    drawn =
+      p.mask(image, Math.round(f.x + x), f.y, mapW, s.rows * f.ch, LIFE_LOOK.cloud, alpha) || drawn;
   }
-  ctx.globalAlpha = prev;
-  return true;
+  return drawn;
 }

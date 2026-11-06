@@ -14,7 +14,9 @@ import {
   seasonalIce,
 } from '../src/rules/weather';
 import { sceneOf } from '../src/render/surfaceScene';
-import { drawClouds, drawSeasons } from '../src/render/surfaceWeather';
+import { cloudImage, drawClouds, drawSeasons } from '../src/render/surfaceWeather';
+import { CanvasPainter } from '../src/render/canvas/CanvasPainter';
+import { RecordingPainter } from './helpers/recordingPainter';
 import { formPlanets } from '../src/sim/planets';
 import { planetSurface } from '../src/sim/surface';
 import { addStar, createWorld } from '../src/sim/world';
@@ -106,7 +108,24 @@ describe('nubes', () => {
   it('avanzan con el tiempo; en Node (sin lienzo) no se dibujan', () => {
     expect(cloudOffset(10, s)).toBeCloseTo(10 * w.cloudSpeed);
     const frame = { x: 0, y: 0, cw: 2, ch: 2, scroll: 0, width: 384 };
-    expect(drawClouds({} as CanvasRenderingContext2D, frame, 1, 1, 0.3, 0, rules)).toBe(false);
+    const canvas = new CanvasPainter({} as CanvasRenderingContext2D);
+    expect(drawClouds(canvas, frame, 1, 1, 0.3, 0, rules)).toBe(false);
+  });
+
+  it('con un render que sabe, se copian a lo ancho con la transparencia de la regla', () => {
+    const frame = { x: 0, y: 0, cw: 2, ch: 2, scroll: 0, width: 384 };
+    const p = new RecordingPainter();
+    expect(drawClouds(p, frame, 1, 1, 0.3, 0, rules)).toBe(true);
+    // El mapa mide 192 × 2 = 384: con el desplazamiento caen dos copias.
+    expect(p.masks.length).toBeGreaterThanOrEqual(1);
+    expect(p.masks.every((m) => m.w === s.cols * 2 && m.alpha === w.cloudAlpha)).toBe(true);
+    const image = cloudImage(1, 1, 0.3, rules);
+    expect(image.alpha.length).toBe(s.cols * s.rows);
+    expect(new Set(image.alpha)).toEqual(new Set([0, 128, 255]));
+    // Con un pincel en la mano, tenues.
+    const tool = new RecordingPainter();
+    drawClouds(tool, frame, 1, 1, 0.3, 0, rules, true);
+    expect(tool.masks[0]!.alpha).toBe(w.cloudToolAlpha);
   });
 });
 

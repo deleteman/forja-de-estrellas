@@ -357,9 +357,22 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 - Superficie en Pixi (sesión 4b): con `?renderer=pixi` el suelo lo dibuja pixi/surface/PixiSurface.ts
   (frame `view: 'surface'` desde `SurfaceView.baseFrame`) y la vista pone `baseElsewhere`: no pinta
   fondo ni mapa de colores, sí todo lo de encima (lo que se mueve, nubes, noche, luces, efectos,
-  interfaz). Gigantes de bandas y globo siguen en Canvas. Aspecto por casilla en
+  interfaz). Aspecto por casilla en
   pixi/surface/tileLooks.ts (puro: color de la paleta × sombreado + tintes, objeto con semilla,
   caminos con `roadTile` según vecinos, bordes, espuma, frontera de 1 px, firma); horneado por
   trozos de 32 × 32 (chunks.ts, `dirtyChunks`); por debajo de 8 px solo color (minimapa). Hojas
   cargadas con <img> (Atlas.ts), no con Assets.load. `?bench=surface` abre un planeta oceánico con
   civilización industrial; `&zoom=N&col=X&row=Y` centra la vista.
+- Superficie en Pixi (sesión 4c): lo de encima del suelo es común a los dos renders,
+  `paintSurfaceOverlay(painter, OverlayDraw)` en src/render/surfaceOverlay.ts (estaciones, vida,
+  nubes, noche, luces y ciudades, cráteres con radiación, ruinas, explosiones); en Pixi va en el
+  fotograma `surface` (`overlay`) y la vista ya no pinta nada del mapa. Capas del Painter: `shade`
+  (en Pixi multiplica por `night.shade`, `multiplyAlpha`) y `light` (se suma; entidades con
+  `glow`); `Painter.mask` (imagen de una tinta: las nubes, `cloudImage`) y `Painter.tile` (false
+  en Canvas: quien llama dibuja sus puntos). Con `tiled` (Pixi, casilla ≥ `TILES_FROM_PX`) la
+  ciudad no se repinta encima de su tile y barco y humo usan tiles. Gigantes (pixi/surface/Bands.ts,
+  `bandScroll`) y globo (pixi/surface/GlobeMesh.ts: shader con la proyección de surfaceGlobe.ts)
+  también en Pixi, desde la textura de colores (colorTexture.ts). Cuentas puras de la vista en
+  src/render/surfaceLayout.ts; el fotograma de escena se elige en render/sceneFrame.ts y las fichas
+  son la tabla SHEETS de render/ui/sheets.ts. `?bench=surface&giant=1` abre un gigante y `&globe=1`
+  el globo.

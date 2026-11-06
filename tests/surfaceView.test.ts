@@ -175,6 +175,42 @@ describe('vista de superficie', () => {
     expect(afterBig).toBeLessThan(quiet + 500);
   });
 
+  it('con el suelo en Pixi, lo de encima tampoco se pinta aquí: va en el fotograma del suelo', () => {
+    const { world, p } = withPlanet();
+    const view = new SurfaceView();
+    view.enter(p);
+    const fills = (elsewhere: boolean) => {
+      view.baseElsewhere = elsewhere;
+      const { ctx, fills: f } = fakeCtx();
+      view.draw(ctx, new UiFrame(), world, rules, 0, 0, { close: () => undefined });
+      return f;
+    };
+    // La noche del Canvas (#000010) solo sale cuando el Canvas pinta el suelo.
+    expect(fills(false)).toContain('#000010');
+    expect(fills(true)).not.toContain('#000010');
+    const base = view.baseFrame(world, rules, 0, 0)!;
+    expect(base.overlay.scene).toBe(base.scene);
+    expect(base.overlay.cell).toBe(base.cell);
+    expect(base.globe).toBeNull();
+  });
+
+  it('el fotograma del suelo dice si lleva tiles, y en globo dónde va y qué columna mira', () => {
+    const { world, p } = withPlanet();
+    const view = new SurfaceView();
+    view.enter(p);
+    const cells = rules.surface.zoomCells;
+    view.zoom = 0;
+    expect(view.baseFrame(world, rules, 0, 0)!.overlay.tiled).toBe(cells[0]! >= 8);
+    view.zoom = cells.length - 1;
+    expect(view.baseFrame(world, rules, 0, 0)!.overlay.tiled).toBe(true);
+    view.globe = true;
+    view.scroll = 10;
+    const g = view.baseFrame(world, rules, 0, 0)!.globe!;
+    expect(g.frame.r).toBeGreaterThan(0);
+    expect(g.center).toBeCloseTo(wrapCols(10 + VIEW_W / (2 * cells.at(-1)!), rules.surface.cols));
+    expect(g.night).toBeCloseTo(nightStart(0, rules, rules.surface.cols));
+  });
+
   it('arrastrar gira el planeta; un toque dice qué hay en la casilla', () => {
     const { world, s: star, p } = withPlanet();
     const view = new SurfaceView();

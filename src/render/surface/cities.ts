@@ -57,6 +57,36 @@ function drawShape(
   });
 }
 
+/** Fotogramas del humo con tiles (data/tileset.json, effects.smoke). */
+const SMOKE_TILES = ['smoke_1', 'smoke_2'];
+
+/**
+ * Una bocanada de humo que sube: un tile de humo que cambia de dibujo si hay tiles, un punto si
+ * no. `phase` avanza 1 por cada bocanada; (sx, tileTop) es la esquina de la casilla en pantalla.
+ */
+function drawSmoke(
+  env: DrawEnv,
+  x: number,
+  y: number,
+  phase: number,
+  sx: number,
+  tileTop: number,
+): void {
+  const { ctx, unit, frame: f } = env;
+  const rise = (phase % 3) * unit;
+  if (env.tiled && env.painter) {
+    // Sale por encima de la casilla y se aclara al subir.
+    const name = SMOKE_TILES[Math.floor(phase) % SMOKE_TILES.length]!;
+    const top = Math.round(tileTop - f.ch * 0.75 - rise);
+    const alpha = 0.8 * (1 - (phase % 3) / 3);
+    if (env.painter.tile(name, sx, top, f.cw, LIFE_LOOK.smoke, alpha)) return;
+  }
+  ctx.globalAlpha = 0.7;
+  ctx.fillStyle = LIFE_LOOK.smoke;
+  ctx.fillRect(x, y - Math.round(rise), unit, unit);
+  ctx.globalAlpha = 1;
+}
+
 export const cities: SurfaceEntity = {
   id: 'cities',
   layer: 'over',
@@ -69,10 +99,12 @@ export const cities: SurfaceEntity = {
       const w = shape[0]!.length * unit;
       const h = shape.length * unit;
       const night = env.isNight(c.tile % map.cols);
+      const tileTop = f.y + Math.floor(c.tile / map.cols) * f.ch;
       const y = Math.round(f.y + Math.floor(c.tile / map.cols) * f.ch + f.ch / 2 - h / 2);
       for (const sx of columnsOf(c.tile, map, f)) {
         const x = Math.round(sx + f.cw / 2 - w / 2);
-        drawShape(env, shape, x, y, civ?.color ?? '#c8c8c8', night);
+        // Con tiles, la ciudad ya está en el suelo (el tile de su etapa, de su color).
+        if (!env.tiled) drawShape(env, shape, x, y, civ?.color ?? '#c8c8c8', night);
         if (c.capital) {
           // Bandera: un mástil y un trapo dorado encima.
           ctx.fillStyle = LIFE_LOOK.buildingDark;
@@ -80,13 +112,7 @@ export const cities: SurfaceEntity = {
           ctx.fillStyle = LIFE_LOOK.flag;
           ctx.fillRect(x + unit, y - 2 * unit, unit * 2, unit);
         }
-        if (civ?.look?.smoke) {
-          const rise = ((time * 2 + n) % 3) * unit;
-          ctx.globalAlpha = 0.7;
-          ctx.fillStyle = LIFE_LOOK.smoke;
-          ctx.fillRect(x + w - unit, y - unit - Math.round(rise), unit, unit);
-          ctx.globalAlpha = 1;
-        }
+        if (civ?.look?.smoke) drawSmoke(env, x + w - unit, y - unit, time * 2 + n, sx, tileTop);
       }
     });
     const looks = [...scene.civs.values()].map((c) => c.look);

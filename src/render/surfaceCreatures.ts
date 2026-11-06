@@ -3,6 +3,7 @@
 // toque, preguntando a cada una en orden. Solo dibuja (y describe).
 import { SURFACE_ENTITIES } from './surface/registry';
 import type { DescribeEnv, DrawEnv, DrawLayer } from './surface/types';
+import type { Painter, PixelCtx } from './painter';
 import type { SceneFrame, SurfaceScene } from './surfaceScene';
 
 export interface DetailOptions {
@@ -10,13 +11,17 @@ export interface DetailOptions {
   /** La miniatura de la ficha no enseña lo que se mueve (no se distinguiría). */
   creatures: boolean;
   shimmerShare: number;
+  /** Con quién se pide lo que no son puntos (tiles, capa de luz). Sin él, todo son puntos. */
+  painter?: Painter;
+  /** El suelo ya lleva tiles (ver DrawEnv.tiled). */
+  tiled?: boolean;
 }
 
 /** Lo que solo es adorno vivo: se salta en la miniatura. */
 const CREATURES = new Set(['ports', 'fish', 'herds', 'shimmer', 'volcano']);
 
 export function drawLifeDetails(
-  ctx: CanvasRenderingContext2D,
+  ctx: PixelCtx,
   scene: SurfaceScene,
   f: SceneFrame,
   time: number,
@@ -31,6 +36,8 @@ export function drawLifeDetails(
   const viewH = f.y + map.rows * f.ch;
   const env: DrawEnv = {
     ctx,
+    tiled: opts.tiled === true,
+    ...(opts.painter ? { painter: opts.painter } : {}),
     scene,
     frame: f,
     time,
@@ -51,7 +58,9 @@ export function drawLifeDetails(
   for (const e of SURFACE_ENTITIES) {
     if (!e.draw || (e.layer ?? 'under') !== opts.layer) continue;
     if (!opts.creatures && CREATURES.has(e.id)) continue;
+    if (e.glow) opts.painter?.layer('light');
     e.draw(env);
+    if (e.glow) opts.painter?.layer('base');
   }
 }
 

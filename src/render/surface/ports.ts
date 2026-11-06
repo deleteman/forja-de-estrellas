@@ -1,6 +1,7 @@
 // Puertos de las ciudades de costa (desde la Edad de los metales), con un barco que da vueltas.
 import { fishDots } from '../../rules/surfaceDecor';
 import { LIFE_LOOK } from '../../rules/surfaceLife';
+import { columnsOf } from '../surfaceScene';
 import { hitsGroup, tileOf, type SurfaceEntity } from './types';
 
 /** Dónde va el barco de un puerto en el momento `time` (desplazamiento en casillas). */
@@ -13,8 +14,20 @@ export const ports: SurfaceEntity = {
   id: 'ports',
   layer: 'under',
   draw(env) {
-    for (const port of env.scene.decor.ports) {
+    const { scene, frame: f } = env;
+    const { cols } = scene.map;
+    for (const port of scene.decor.ports) {
       const [dx, dy] = boatAt(port.tile, env.time);
+      // Con tiles, el barco de la hoja; si no (o no está), el puntito de siempre.
+      if (env.tiled && env.painter) {
+        const y = Math.round(f.y + (Math.floor(port.tile / cols) + 0.5 + dy) * f.ch - f.ch / 2);
+        let drawn = false;
+        for (const sx of columnsOf(port.tile, scene.map, f)) {
+          const x = Math.round(sx + dx * f.cw);
+          drawn = env.painter.tile('boat', x, y, f.cw, LIFE_LOOK.boat) || drawn;
+        }
+        if (drawn) continue;
+      }
       env.at(port.tile, dx, dy, LIFE_LOOK.boat, env.unit * 2);
     }
   },

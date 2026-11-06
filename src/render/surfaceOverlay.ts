@@ -1,0 +1,127 @@
+// Lo que va encima del suelo de la superficie, igual para los dos renders (a través de un Painter):
+// los casquetes del invierno, lo que vive y se mueve, las nubes, la noche, las luces y ciudades, el
+// brillo de los cráteres con radiación, las ruinas que arden y las explosiones nucleares. El suelo
+// (mapa de colores en Canvas, tiles en Pixi) ya está dibujado debajo.
+import type { Rules } from '../rules/config';
+import { biomeIndex } from '../rules/surface';
+import { LIFE_LOOK } from '../rules/surfaceLife';
+import { cloudCover } from '../rules/weather';
+import type { Painter } from './painter';
+import { sceneTiles } from './surface/types';
+import { drawLifeDetails } from './surfaceCreatures';
+import type { SurfaceFx } from './surfaceFx';
+import { isNightAt, nightStart, wrapCols } from './surfaceLayout';
+import type { SceneFrame, SurfaceScene } from './surfaceScene';
+import { drawClouds, drawSeasons } from './surfaceWeather';
+
+/** Lo que hace falta para pintar lo de encima del suelo en un fotograma. */
+export interface OverlayDraw {
+  scene: SurfaceScene;
+  rules: Rules;
+  /** Fila de pantalla del borde de arriba del mapa, píxeles por casilla y columna del borde izquierdo. */
+  top: number;
+  cell: number;
+  scroll: number;
+  viewW: number;
+  /** Reloj del día (noche, nubes, lo que se mueve) y reloj real (efectos). */
+  dayClock: number;
+  clock: number;
+  seed: number;
+  planetId: number;
+  /** Hay un pincel en la mano: las nubes se ven tenues. */
+  painting: boolean;
+  /** El suelo lleva tiles (ver DrawEnv.tiled). */
+  tiled: boolean;
+  fx: Pick<SurfaceFx, 'drawRuins' | 'drawBlasts'>;
+}
+
+/** Oscuridad de la noche (lo que se pierde de luz): la penumbra y la noche cerrada. */
+export const NIGHT_DUSK = 0.3;
+export const NIGHT_DARK = 0.62;
+/** Color de la noche en el Canvas (encima, con la oscuridad como transparencia). */
+const NIGHT_COLOR = '#000010';
+
+const CRATER = biomeIndex('crater');
+
+export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
+  const { scene, rules } = o;
+  const { map } = scene;
+  const px = p.pixels();
+  const frame: SceneFrame = {
+    x: 0,
+    y: o.top,
+    cw: o.cell,
+    ch: o.cell,
+    scroll: o.scroll,
+    width: o.viewW,
+  };
+  const night = nightStart(o.dayClock, rules, map.cols);
+  const isNight = (col: number) => isNightAt(col, night, map.cols);
+  const details = (layer: 'under' | 'over', dark: (col: number) => boolean) =>
+    drawLifeDetails(px, scene, frame, o.dayClock, dark, {
+      layer,
+      creatures: true,
+      shimmerShare: rules.surface.life.shimmerShare,
+      painter: p,
+      tiled: o.tiled,
+    });
+  // Las estaciones: el invierno de cada hemisferio agranda sus casquetes.
+  if (!map.banded) drawSeasons(px, scene, frame, o.dayClock, rules);
+  // Lo que vive y se mueve, bajo la noche; las luces y las ciudades, encima.
+  details('under', () => false);
+  // Las nubes pasan por encima de todo menos de las luces; con un pincel se ven tenues.
+  if (!map.banded) {
+    const cover = cloudCover(map.water, rules.surface);
+    drawClouds(p, frame, o.seed, o.planetId, cover, o.dayClock, rules, o.painting);
+  }
+  p.layer('shade');
+  drawNight(p, o, night);
+  p.layer('base');
+  details('over', isNight);
+  if (scene.fallout) drawCraterGlow(p, o);
+  const fxFrame = {
+    top: o.top,
+    cell: o.cell,
+    cols: map.cols,
+    scroll: o.scroll,
+    mapW: map.cols * o.cell,
+  };
+  o.fx.drawRuins(px, fxFrame, o.clock);
+  o.fx.drawBlasts(px, fxFrame, o.clock);
+}
+
+/** Medio planeta a oscuras, con una franja de penumbra a cada lado. */
+function drawNight(p: Painter, o: OverlayDraw, start: number): void {
+  const { cols, rows } = o.scene.map;
+  const half = cols / 2;
+  const mapW = cols * o.cell;
+  const shade = (from: number, width: number, dark: number) => {
+    const x0 = (wrapCols(from - o.scroll, cols) - cols) * o.cell;
+    for (let x = x0; x < o.viewW; x += mapW) {
+      p.rect(Math.round(x), o.top, Math.round(width * o.cell), rows * o.cell, NIGHT_COLOR, dark);
+    }
+  };
+  shade(start - 1, 1, NIGHT_DUSK);
+  shade(start, half, NIGHT_DARK);
+  shade(start + half, 1, NIGHT_DUSK);
+}
+
+/** Mientras dura la radiación, los cráteres brillan con un verde que late. */
+function drawCraterGlow(p: Painter, o: OverlayDraw): void {
+  const { scene } = o;
+  const { map } = scene;
+  const craters = sceneTiles(scene, 'crater', (k) => map.biome[k] === CRATER);
+  if (craters.length === 0) return;
+  const alpha = 0.25 + 0.2 * Math.sin(o.clock * 3);
+  const inset = Math.max(1, Math.round(o.cell / 4));
+  const mapW = map.cols * o.cell;
+  const size = o.cell - 2 * inset;
+  for (const k of craters) {
+    const i = k % map.cols;
+    const y = o.top + Math.floor(k / map.cols) * o.cell;
+    const x0 = wrapCols(i - o.scroll, map.cols) * o.cell;
+    for (let x = Math.round(x0); x < o.viewW; x += mapW) {
+      p.rect(x + inset, y + inset, size, size, LIFE_LOOK.craterGlow, alpha);
+    }
+  }
+}

@@ -6,6 +6,7 @@ import { sceneTiles, tileOf, type SurfaceEntity } from './types';
 
 export const town: SurfaceEntity = {
   id: 'town',
+  glow: true,
   paintTile(scene, k, px, dot) {
     const id = scene.decor.urban[k];
     if (!id) return false;

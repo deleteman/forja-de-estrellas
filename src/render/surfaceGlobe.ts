@@ -20,6 +20,12 @@ export function globeFrame(): Globe {
 
 const TAU = Math.PI * 2;
 
+/** Luz del globo: la del borde más la que gana hacia el centro (esfera iluminada de frente). */
+export const GLOBE_RIM_LIGHT = 0.45;
+export const GLOBE_FACE_LIGHT = 0.55;
+/** Luz que queda en la cara de noche. */
+export const GLOBE_NIGHT_LIGHT = 0.38;
+
 /**
  * El punto del mapa (columna y fila con decimales) bajo un punto de la pantalla, con la columna
  * `center` mirando de frente; null si cae fuera del globo.
@@ -106,7 +112,9 @@ function tableFor(r: number, cols: number, rows: number): GlobeTable {
       col.push(p[0]);
       row.push(Math.floor(p[1]));
       // Más oscuro hacia el borde, como una esfera iluminada de frente.
-      shade.push(0.45 + 0.55 * Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)));
+      shade.push(
+        GLOBE_RIM_LIGHT + GLOBE_FACE_LIGHT * Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)),
+      );
     }
   }
   table = {
@@ -176,7 +184,7 @@ export function drawGlobe(
   for (let n = 0; n < t.pixel.length; n++) {
     const i = Math.floor((t.col[n]! + center) % cols);
     const k = t.row[n]! * cols + i;
-    const shade = t.shade[n]! * (isNight(i) ? 0.38 : 1);
+    const shade = t.shade[n]! * (isNight(i) ? GLOBE_NIGHT_LIGHT : 1);
     const o = t.pixel[n]! * 4;
     data[o] = rgb[k * 3]! * shade;
     data[o + 1] = rgb[k * 3 + 1]! * shade;
