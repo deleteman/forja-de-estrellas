@@ -267,10 +267,13 @@ export function refreshPlanets(world: World, rules: Rules, sys: StarSystem): voi
 export type BindOutcome = 'formed' | AddOutcome | 'too_far' | 'same';
 
 /**
- * Órbita: `body` pasa a girar con `center`. Muy cerca, en pareja cerrada; si `center` ya tiene
- * sistema, `body` entra por fuera. Si `body` estaba en otro sistema, sale antes.
+ * Órbita: la más ligera de las dos pasa a girar con la más pesada, se toquen en el orden que
+ * se toquen (así un agujero negro no abandona su sistema para girar alrededor de una estrella).
+ * Muy cerca, en pareja cerrada; si el centro ya tiene sistema, la otra entra por fuera. Si la
+ * que gira estaba en otro sistema, sale antes.
  */
-export function bindStars(world: World, rules: Rules, body: Body, center: Body): BindOutcome {
+export function bindStars(world: World, rules: Rules, first: Body, second: Body): BindOutcome {
+  const [body, center] = first.mass > second.mass ? [second, first] : [first, second];
   if (body.id === center.id || sameSystem(body, center)) return 'same';
   const m = rules.multiples;
   const d = Math.hypot(body.x - center.x, body.y - center.y);

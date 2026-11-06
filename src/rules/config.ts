@@ -384,8 +384,48 @@ export interface SurfaceRules {
   zoomCells: number[];
   /** Segundos reales de un día entero en la vista (con el tiempo corriendo). */
   daySeconds: number;
+  /**
+   * Tiempo en la vista (solo se ve, rules/weather.ts): nubes que cubren agua × cloudPerWater del
+   * planeta (hasta cloudMaxCover) y se mueven cloudSpeed casillas por segundo con cloudAlpha
+   * (cloudToolAlpha mientras se pinta con un pincel); y estaciones de seasonSeconds en las que
+   * cada hemisferio se enfría y se calienta seasonK.
+   */
+  weather: {
+    cloudPerWater: number;
+    cloudMaxCover: number;
+    cloudSpeed: number;
+    cloudAlpha: number;
+    cloudToolAlpha: number;
+    /**
+     * Forma de las nubes, propia y distinta del relieve: octavas de ruido con `cols` × `rows`
+     * puntos de rejilla (menos filas que columnas por casilla = nubes estiradas en horizontal),
+     * `warp` casillas de remolino, `bands` de peso para las franjas por latitud (húmedo en el
+     * ecuador y a 60°, seco a 30° y en los polos) y `coreShare` de las nubes que son núcleo espeso.
+     */
+    cloudShape: {
+      octaves: { cols: number; rows: number; weight: number }[];
+      warp: number;
+      bands: number;
+      coreShare: number;
+    };
+    seasonK: number;
+    seasonSeconds: number;
+  };
   /** Radios de los tres tamaños de pincel, en casillas. */
   brushRadii: number[];
+  /**
+   * Ríos (rules/rivers.ts): hasta `count` fuentes en montañas a `spacing` casillas como poco, de
+   * `maxLength` casillas como mucho. Una ciudad que iba a fundarse se va a la orilla libre de un
+   * río si la hay entre las `bankPull` casillas siguientes de su camino; los campos llegan
+   * `fieldReach` casillas más a lo largo del río.
+   */
+  rivers: {
+    count: number;
+    spacing: number;
+    maxLength: number;
+    bankPull: number;
+    fieldReach: number;
+  };
   /** Una masa de tierra cuenta como isla (Pangea, Archipiélago) desde estas casillas. */
   minIslandTiles: number;
   /** Radio (casillas) del cráter que deja cada ciudad en una guerra nuclear. */
@@ -427,6 +467,9 @@ export interface SurfaceLifeRules {
   /** Bancos de peces (con vida compleja) y manadas en un planeta, y casillas mínimas entre ellos. */
   fishSchools: number;
   herds: number;
+  /** Bandadas sobre los bosques y grupos de ballenas en el mar profundo (con vida compleja). */
+  birdFlocks: number;
+  whalePods: number;
   decorSpacing: number;
   /** Fracción del mar con microbios que brilla a la vez. */
   shimmerShare: number;

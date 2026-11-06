@@ -393,10 +393,10 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   - Pruebas: un pincel aplicado dos veces llega al segundo nivel y la fracción de mar no cambia; una cordillera entre el origen y una llanura retrasa su llegada; no hay peces ni puertos en mar profundo; ninguna ciudad nace en montaña si hay llano.
 - [x] M · Logros de superficie en las categorías D, E y F (unos cinco; los nombres y pistas los decide el diseñador). Propuesta: Pangea (todo el terreno en un solo continente), Archipiélago (diez islas o más), Primera ciudad, Arquitecto de continentes (crear tierra en un planeta sin ella y que acabe teniendo una civilización) y Como los dinosaurios (un meteorito acaba con la vida compleja de un planeta).
 - [x] M · Pruebas: misma semilla y mismo planeta dan el mismo mapa; la fracción de mar sigue a la barra de agua y, al revés, hundir tierra sube la barra (y cambia rocoso ↔ oceánico); biomas por temperatura (un mundo de lava no tiene bosque, uno helado tiene casquetes); las ediciones sobreviven a guardar y cargar; la expansión de la vida por casillas es determinista con semilla fija; un meteorito sobre la mitad de las ciudades baja una etapa; Microbios en un planeta sin agua mueren igual que con Sembrar vida; la población sale de ciudades, etapa y casillas con vida (y cae a cero al extinguirse); las estadísticas cuentan bien desde la historia; las muestras de población no pasan del máximo y sobreviven a guardar y cargar; las manadas, peces y luces son deterministas con semilla fija.
-- [ ] E · Más sprites animados de adorno, además de los de «Vida más visible»: naves despegando de las ciudades, aves sobre los bosques, ballenas en mar abierto.
-- [ ] E · Nubes que se mueven y estaciones (los casquetes crecen y menguan).
-- [ ] E · Ríos que bajan de las montañas al mar.
-- [ ] E · Vista de globo: el mapa proyectado en un círculo que gira, en vez de plano.
+- [x] E · Más sprites animados de adorno, además de los de «Vida más visible»: naves despegando de las ciudades, aves sobre los bosques, ballenas en mar abierto.
+- [x] E · Nubes que se mueven y estaciones (los casquetes crecen y menguan).
+- [x] E · Ríos que bajan de las montañas al mar.
+- [x] E · Vista de globo: el mapa proyectado en un círculo que gira, en vez de plano.
 
 **Tareas del diseñador**
 
@@ -417,6 +417,8 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
 > Añade los pinceles de terreno con efecto real: al hundir o subir tierra se recalcula la barra de agua del planeta y su tipo. Guarda solo las casillas editadas, con migración del guardado y una prueba que carga una partida antigua.
 
 **Hecho cuando** el mismo planeta muestra el mismo mapa tras recargar, la población de un planeta con civilización se ve en la superficie y en la ficha y su pestaña Vida cuenta su historia, hundir tierra en un rocoso lo vuelve oceánico en su ficha, una tribu puesta a mano acaba teniendo ciudades con luces, un meteorito le hace bajar una etapa, la vista va fluida en el móvil del diseñador y las pruebas de superficie pasan.
+
+**Estado (6 de noviembre de 2026): cerrada.** Todas las tareas de programación, también las opcionales, están hechas y probadas en el móvil. Las tareas del diseñador quedan para más adelante: hasta entonces se juega con los valores, colores y sprites provisionales. Pendiente para otra fase: que un centro muy pesado (un agujero negro) tenga varias estrellas, cada una en su propia órbita, y más adelante sistemas enteros girando a su alrededor (hoy Órbita las anida, cada una `hierarchyFactor` veces más lejos que la anterior).
 
 ## 10. Fase 6 · Leyes y retos
 

@@ -174,7 +174,16 @@
     "levels": { "deepBelow": -0.08, "mountainFrom": 0.22, "deepDepth": 0.12, "mountainHeight": 0.28 },
     "bandRows": 3, "bandWobble": 2, "bandSpeed": 0.02,
     "zoomCells": [2, 4, 8], "daySeconds": 40,
-    "brushRadii": [1, 2, 6], "craterRadius": 2, "minIslandTiles": 4, "volcanoBars": { "rock": 0.002, "gases": 0.001 },
+    "weather": {
+      "cloudPerWater": 1.5, "cloudMaxCover": 0.4, "cloudSpeed": 4, "cloudAlpha": 0.5, "cloudToolAlpha": 0.18,
+      "cloudShape": {
+        "octaves": [{ "cols": 8, "rows": 10, "weight": 1 }, { "cols": 20, "rows": 24, "weight": 0.5 }, { "cols": 48, "rows": 48, "weight": 0.25 }],
+        "warp": 16, "bands": 0.15, "coreShare": 0.45
+      },
+      "seasonK": 10, "seasonSeconds": 90
+    },
+    "brushRadii": [1, 2, 6], "craterRadius": 2, "minIslandTiles": 4,
+    "rivers": { "count": 10, "spacing": 12, "maxLength": 160, "bankPull": 120, "fieldReach": 4 }, "volcanoBars": { "rock": 0.002, "gases": 0.001 },
     "disasters": {
       "meteor": { "radius": 5, "extinctionChance": 0.5 },
       "plague": { "radius": 12, "my": 50 },
@@ -186,7 +195,7 @@
       "microbesFullMy": 300, "complexFullMy": 300, "seaCost": 3, "citySeaCost": 8, "mountainCost": 6,
       "citySpacing": 8, "capitalSpacing": 30, "borderTiles": 10, "citiesPerStage": [2, 4, 6, 8, 9, 10, 12],
       "cityRadius": [1, 1, 2, 2, 3, 3, 4], "fieldRadius": 2,
-      "fishSchools": 10, "herds": 8, "decorSpacing": 12, "shimmerShare": 0.08, "visualSteps": 32
+      "fishSchools": 10, "herds": 8, "birdFlocks": 6, "whalePods": 3, "decorSpacing": 12, "shimmerShare": 0.08, "visualSteps": 32
     }
   },
   "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false }

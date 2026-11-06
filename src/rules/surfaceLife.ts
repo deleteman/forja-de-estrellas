@@ -9,7 +9,19 @@
 import surfaceJson from '../../data/surface.json';
 import type { SurfaceLifeRules, SurfaceRules } from './config';
 import { NAMES, hashSeed, makeName, seededRandom, type NameParts } from './names';
-import { SURFACE, biomeFits, latitude, tileTemp, type BiomeDef, type SurfaceMap } from './surface';
+import {
+  SURFACE,
+  biomeFits,
+  latitude,
+  neighbors,
+  tileDistance,
+  tileTemp,
+  type BiomeDef,
+  type SurfaceMap,
+} from './surface';
+
+export { neighbors, tileDistance } from './surface';
+import { byRiver, rivers } from './rivers';
 
 /** Cómo se ven las ciudades de cada etapa (data/surface.json, `stages`). */
 export interface StageLook {
@@ -43,6 +55,14 @@ export interface SurfaceLifeLook {
   shimmer: string;
   fish: string;
   herd: string;
+  /** Nubes (vista de superficie, rules/weather.ts) y ríos (rules/rivers.ts). */
+  cloud: string;
+  river: string;
+  /** Aves, ballenas con su chorro de agua y la llama de las naves que despegan. */
+  bird: string;
+  whale: string;
+  spout: string;
+  rocketFlame: string;
   treeDark: string;
   treeLight: string;
   field: string;
@@ -113,6 +133,8 @@ export interface LifeLayer {
   cities: City[];
   /** Civilización dueña de cada casilla de tierra (0: de nadie). */
   owner: Int32Array;
+  /** 1 en las casillas de río (rules/rivers.ts; sin él, no hay ríos). */
+  rivers?: Uint8Array;
 }
 
 /** Montículo binario mínimo para el camino más barato. */
@@ -160,16 +182,6 @@ class MinHeap {
     }
     return top;
   }
-}
-
-/** Las cuatro vecinas de una casilla (da la vuelta en horizontal, no en vertical). */
-export function neighbors(k: number, cols: number, rows: number): number[] {
-  const i = k % cols;
-  const j = Math.floor(k / cols);
-  const out = [j * cols + ((i + 1) % cols), j * cols + ((i - 1 + cols) % cols)];
-  if (j > 0) out.push(k - cols);
-  if (j < rows - 1) out.push(k + cols);
-  return out;
 }
 
 /**
@@ -255,13 +267,6 @@ function firstOf(order: readonly number[], count: number, ok: (k: number) => boo
   return out;
 }
 
-/** Distancia en casillas (la mayor de las dos, dando la vuelta en horizontal). */
-export function tileDistance(a: number, b: number, cols: number): number {
-  const dx = Math.abs((a % cols) - (b % cols));
-  const dy = Math.abs(Math.floor(a / cols) - Math.floor(b / cols));
-  return Math.max(Math.min(dx, cols - dx), dy);
-}
-
 /**
  * La capa de vida entera: mar teñido, tierra verde, ciudades de cada pueblo (por turnos, para
  * que se repartan el sitio) y de quién es cada casilla.
@@ -277,10 +282,13 @@ export function lifeLayer(
   const microbes = new Uint8Array(n);
   const growth = new Int16Array(n).fill(-1);
   const owner = new Int32Array(n);
-  const empty = { microbes, growth, cities: [], owner };
+  const empty = { microbes, growth, cities: [], owner, rivers: new Uint8Array(n) };
   if (map.banded) return empty;
 
   const w = tileWeights(input.seed, input.planetId, n);
+  // Los ríos: las ciudades prefieren su orilla.
+  const river = rivers(map, input.seed, input.planetId, s);
+  const bank = (k: number) => byRiver(river, k, map.cols, map.rows);
   const rnd = seededRandom(hashSeed(input.seed, input.planetId, 0xc17e));
   const isSea = (k: number) => map.rel[k]! < 0;
   const seaTiles: number[] = [];
@@ -347,11 +355,26 @@ export function lifeLayer(
     more = false;
     for (const q of queues) {
       if (!q || q.made >= q.pp.cities) continue;
+      const fits = (k: number) =>
+        sitable(q.pp, k) && !cities.some((c) => tileDistance(c.tile, k, map.cols) < L.citySpacing);
       while (q.at < q.order.length) {
         const k = q.order[q.at++]!;
-        if (!sitable(q.pp, k)) continue;
-        if (cities.some((c) => tileDistance(c.tile, k, map.cols) < L.citySpacing)) continue;
-        cities.push({ tile: k, civId: q.pp.civId, capital: false });
+        if (!fits(k)) continue;
+        // Si a pocas casillas más de camino hay una orilla de río libre, la ciudad va allí (y
+        // esta casilla sigue libre para la siguiente).
+        let site = k;
+        if (!bank(k)) {
+          const end = Math.min(q.order.length, q.at + s.rivers.bankPull);
+          for (let a = q.at; a < end; a++) {
+            const b = q.order[a]!;
+            if (bank(b) && fits(b)) {
+              site = b;
+              q.at--;
+              break;
+            }
+          }
+        }
+        cities.push({ tile: site, civId: q.pp.civId, capital: false });
         q.made++;
         more = true;
         break;
@@ -376,7 +399,7 @@ export function lifeLayer(
     }
     owner[k] = best;
   }
-  return { microbes, growth, cities, owner };
+  return { microbes, growth, cities, owner, rivers: river.tiles };
 }
 
 /** Ciudades de una etapa de civilización (rel: etapas desde Tribus), creciendo con su tiempo. */

@@ -1,6 +1,6 @@
-// Poner en órbita: toca un cuerpo y después aquel alrededor del que debe girar. Los dos quedan
-// ligados en un sistema múltiple (sim/multiples.ts): muy cerca, en pareja cerrada; si el centro
-// ya tiene sistema, el primero entra por fuera. Mientras se elige el centro se ven los dos
+// Poner en órbita: toca dos cuerpos; el más ligero gira alrededor del más pesado, sin importar
+// el orden. Los dos quedan ligados en un sistema múltiple (sim/multiples.ts): muy cerca, en
+// pareja cerrada; si el centro ya tiene sistema, el ligero entra por fuera. Mientras se elige el centro se ven los dos
 // alcances: el de la pareja cerrada (se pasan gas) y el máximo de la gravedad.
 import type { Rules } from '../../rules/config';
 import { bindReach } from '../../rules/multiples';
@@ -52,7 +52,7 @@ export const orbit: Power = {
       firstId = body.id;
       const close = env.rules.multiples.tightCells;
       env.notify(
-        `Ahora toca el centro. A ${close} casillas o menos, se pasan gas; un centro pesado liga desde más lejos`,
+        `Ahora toca la otra: la ligera girará alrededor de la pesada. A ${close} casillas o menos, se pasan gas; un centro pesado liga desde más lejos`,
       );
       return;
     }

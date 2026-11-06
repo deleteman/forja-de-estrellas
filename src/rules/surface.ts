@@ -128,7 +128,13 @@ export interface SurfaceMap {
 }
 
 /** Ruido de valor con interpolación suave; da la vuelta en horizontal (u en [0, 1)). */
-function valueNoise(grid: Float32Array, gw: number, gh: number, u: number, v: number): number {
+export function valueNoise(
+  grid: Float32Array,
+  gw: number,
+  gh: number,
+  u: number,
+  v: number,
+): number {
   const x = u * gw;
   const y = v * (gh - 1);
   const x0 = Math.floor(x);
@@ -388,4 +394,21 @@ export function seaShare(map: SurfaceMap): number {
 /** Casillas de tierra (para contar continentes, ciudades...). */
 export function isLand(map: SurfaceMap, k: number): boolean {
   return !map.banded && map.rel[k]! >= 0;
+}
+
+/** Las cuatro vecinas de una casilla (da la vuelta en horizontal, no en vertical). */
+export function neighbors(k: number, cols: number, rows: number): number[] {
+  const i = k % cols;
+  const j = Math.floor(k / cols);
+  const out = [j * cols + ((i + 1) % cols), j * cols + ((i - 1 + cols) % cols)];
+  if (j > 0) out.push(k - cols);
+  if (j < rows - 1) out.push(k + cols);
+  return out;
+}
+
+/** Distancia en casillas (la mayor de las dos, dando la vuelta en horizontal). */
+export function tileDistance(a: number, b: number, cols: number): number {
+  const dx = Math.abs((a % cols) - (b % cols));
+  const dy = Math.abs(Math.floor(a / cols) - Math.floor(b / cols));
+  return Math.max(Math.min(dx, cols - dx), dy);
 }

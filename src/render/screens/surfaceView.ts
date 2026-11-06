@@ -21,6 +21,9 @@ import { LIFE_LOOK } from '../../rules/surfaceLife';
 import { sceneOf, type SurfaceScene } from '../surfaceScene';
 import { TEXTURE_PX, paintScene } from '../surfaceTexture';
 import { drawLifeDetails } from '../surfaceCreatures';
+import { drawClouds, drawSeasons } from '../surfaceWeather';
+import { drawGlobe, globeFrame, globePoint, globeTile } from '../surfaceGlobe';
+import { cloudCover } from '../../rules/weather';
 import { drawTipLabel, drawTipPortrait, tipText } from '../surfaceTip';
 import { findCiv } from '../../sim/civ';
 import { formatTemp } from '../format';
@@ -175,6 +178,8 @@ export class SurfaceView {
   /** Personalidad para el pincel Tribu (RANDOM_PERSONALITY: al azar). Se recuerda. */
   personality = RANDOM_PERSONALITY;
   toolPage = 0;
+  /** Se ve como globo (proyección ortográfica) en vez de como mapa plano. */
+  globe = false;
   /** Casilla central de la última pincelada (para no repintar la misma al arrastrar). */
   private lastBrush: number | null = null;
   /** Casillas ya pintadas en esta pasada: Subir y Hundir mueven cada una un solo nivel. */
@@ -271,11 +276,29 @@ export class SurfaceView {
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     ui.panel({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
     const [shx, shy] = this.fx.shake(clock);
+    // En el globo, la columna de frente es la que estaría en medio del mapa plano.
+    const g = globeFrame();
+    const center = wrapCols(this.scroll + VIEW_W / (2 * layout.cell), map.cols);
     ctx.save();
     ctx.translate(shx, shy);
-    this.drawMap(ctx, painted, layout, rules, clock, dayClock);
+    const night = nightStart(dayClock, rules, map.cols);
+    const onGlobe =
+      this.globe &&
+      drawGlobe(ctx, painted.scene.colors, map.cols, map.rows, g, center, (i) =>
+        isNightAt(i, night, map.cols),
+      );
+    if (!onGlobe) this.drawMap(ctx, painted, layout, rules, clock, dayClock, world.mapSeed);
     ctx.restore();
     this.fx.drawFlash(ctx, VIEW_W, VIEW_H, clock);
+    // Casilla y punto bajo el dedo, en el globo o en el mapa plano.
+    const under = (sx: number, sy: number) =>
+      this.globe
+        ? globeTile(sx, sy, g, center, map.cols, map.rows)
+        : tileAt(sx, sy, layout, this.scroll, map.cols, map.rows);
+    const pointUnder = (sx: number, sy: number) =>
+      this.globe
+        ? globePoint(sx, sy, g, center, map.cols, map.rows)
+        : tilePoint(sx, sy, layout, this.scroll, map.cols, map.rows);
 
     // Con Mover, todo el mapa se arrastra para girarlo y un toque dice qué hay en la casilla; con
     // un pincel, tocar o arrastrar pinta. Los gigantes no tienen suelo: solo se giran.
@@ -302,7 +325,7 @@ export class SurfaceView {
         h: VIEW_H,
         id: 'surface:map',
         onTap: (sx = 0, sy = 0) => {
-          const k = tileAt(sx, sy, layout, this.scroll, map.cols, map.rows);
+          const k = under(sx, sy);
           if (striking) {
             if (k !== null) {
               this.cursor = { k, at: clock };
@@ -323,7 +346,7 @@ export class SurfaceView {
             this.lastBrush = null;
             this.stroke.clear();
           } else {
-            const pt = tilePoint(sx, sy, layout, this.scroll, map.cols, map.rows);
+            const pt = pointUnder(sx, sy);
             // Una ciudad tocada enseña además el retrato de su gente.
             const town = k !== null ? painted.scene.decor.urban[k] : 0;
             this.tip = pt && {
@@ -344,13 +367,15 @@ export class SurfaceView {
         },
         onDrag: (sx, sy) => {
           if (painting) {
-            paintAt(tileAt(sx, sy, layout, this.scroll, map.cols, map.rows));
+            paintAt(under(sx, sy));
             return;
           }
           if (placing) return;
           if (this.dragLast) {
-            this.scroll = wrapCols(this.scroll - (sx - this.dragLast[0]) / layout.cell, map.cols);
-            this.panY += sy - this.dragLast[1];
+            // En el globo, arrastrar de un borde al otro da media vuelta.
+            const perPx = this.globe ? map.cols / (2 * g.r) / 2 : 1 / layout.cell;
+            this.scroll = wrapCols(this.scroll - (sx - this.dragLast[0]) * perPx, map.cols);
+            if (!this.globe) this.panY += sy - this.dragLast[1];
           }
           this.dragLast = [sx, sy];
         },
@@ -360,7 +385,7 @@ export class SurfaceView {
           this.stroke.clear();
         },
       });
-    this.drawCursor(ctx, layout, map, rules, clock);
+    if (!onGlobe) this.drawCursor(ctx, layout, map, rules, clock);
 
     this.drawInfo(ctx, world, rules, planet, painted.scene, clock);
     this.drawTip(ctx, world, clock);
@@ -420,8 +445,16 @@ export class SurfaceView {
         this.panY = (VIEW_H - map.rows * cell) / 2;
       },
     });
+    // Globo/Plano junto al zoom, en la fila de Atrás: en la columna de la izquierda tapaba la
+    // última línea de los datos del planeta.
+    const sphere = { x: zoom.x + zoom.w + 2, y: back.y, w: 50, h: MIN_BUTTON };
+    drawButton(ctx, sphere, {
+      icon: this.globe ? 'grid' : 'planet',
+      label: this.globe ? 'Plano' : 'Globo',
+    });
+    ui.button({ ...sphere, id: 'surface:globe', onPress: () => (this.globe = !this.globe) });
     if (this.tool === 'tribe' && !map.banded && actions.placeLife) {
-      drawTribeOptions(ctx, ui, rules, zoom.x + zoom.w + 4, this.personality, (id) => {
+      drawTribeOptions(ctx, ui, rules, sphere.x + sphere.w + 4, this.personality, (id) => {
         this.personality = id;
       });
     }
@@ -443,6 +476,7 @@ export class SurfaceView {
     rules: Rules,
     clock: number,
     dayClock: number,
+    seed = 0,
   ): void {
     const { map } = painted;
     const prevSmoothing = ctx.imageSmoothingEnabled;
@@ -474,7 +508,16 @@ export class SurfaceView {
         creatures: true,
         shimmerShare,
       });
+    // Las estaciones: el invierno de cada hemisferio agranda sus casquetes.
+    if (!map.banded) drawSeasons(ctx, painted.scene, frame, dayClock, rules);
     details('under', () => false);
+    // Las nubes pasan por encima de todo menos de las luces; con un pincel se ven tenues para
+    // ver lo que se pinta.
+    if (!map.banded) {
+      const cover = cloudCover(map.water, rules.surface);
+      const painting = this.tool !== PAN_TOOL;
+      drawClouds(ctx, frame, seed, this.planetId ?? 0, cover, dayClock, rules, painting);
+    }
     this.drawNight(ctx, layout, map, night);
     details('over', isNight);
     const fxFrame = {

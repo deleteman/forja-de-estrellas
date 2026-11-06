@@ -302,3 +302,24 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   `placed` (pincel Tribu: Primera ciudad) y `builtLand` (`planet.builtLand`, tierra subida en un
   planeta sin ella: Arquitecto de continentes). Como los dinosaurios: `meteor_impact` con
   `extinction`.
+- Más sprites (render/surface/): aves en V sobre el bosque (`birds`, `birdDots`), ballenas que
+  salen a respirar en mar profundo sin tierra a 2 casillas (`whales`, `whaleAt`) y naves que
+  despegan con llama (`launches`, antes dentro de cities.ts). Cuántas en `surface.life`
+  (`birdFlocks`, `whalePods`); colores en surface.json `life`.
+- Tiempo en la superficie (solo se ve): rules/weather.ts (`surface.weather`: nubes según el agua,
+  `cloudMask` con semilla, `cloudOffset`; estaciones `seasonShiftK` opuestas por hemisferio,
+  `seasonalIce`/`iceNow`) y render/surfaceWeather.ts (`drawSeasons`; `drawClouds` en un lienzo
+  por planeta que solo se desplaza; con un pincel elegido se ven tenues, `cloudToolAlpha`). Las
+  nubes tienen su propio ruido (`cloudField`, `weather.cloudShape`: estiradas de este a oeste,
+  con remolino y franjas por latitud), no el del relieve; máscara 0/1/2 (fina/espesa).
+- Ríos: rules/rivers.ts (`rivers(map, seed, planetId, s)`, puro, `surface.rivers`): nacen en
+  montañas con semilla y bajan por la vecina más baja hasta el mar u otro río; los que no llegan se
+  descartan. lifeLayer los calcula (`layer.rivers`): una ciudad se va a la orilla libre si la hay
+  entre las `bankPull` casillas siguientes; los campos siguen el río `fieldReach`; los caminos lo
+  cruzan. Se ven en azul (`LIFE_LOOK.river`) y el toque dice «Río». `neighbors`/`tileDistance`
+  viven en rules/surface.ts (surfaceLife los re-exporta).
+- Vista de globo: render/surfaceGlobe.ts (proyección ortográfica; `globePoint`/`globeTile`
+  pantalla → casilla y `globeScreen` al revés; `drawGlobe` con una tabla por radio y un lienzo
+  aparte). Botón Globo/Plano en la vista de superficie (`view.globe`): tocar, pintar y el globo de
+  información usan la casilla bajo el dedo en el globo; arrastrar de borde a borde da media vuelta.
+  En el globo no se dibujan los sprites, las nubes ni los efectos (solo colores, sombra y noche).

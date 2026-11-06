@@ -46,7 +46,9 @@ export function tipText(
   const lat = latitude(j, map.rows);
   const temp = formatTemp(tileTemp(map.tempK, lat, map.rel[k]!, rules.surface));
   const grown = layer.growth[k]!;
-  const label = SURFACE.biomes[grown >= 0 ? grown : map.biome[k]!]?.label ?? '?';
+  const label = layer.rivers?.[k]
+    ? 'Río'
+    : (SURFACE.biomes[grown >= 0 ? grown : map.biome[k]!]?.label ?? '?');
   // La altura, si el bioma no la dice ya: «Bosque (montaña)», «Mar (mar profundo)».
   const level = LEVEL_LABEL[tileLevel(map.rel[k]!, rules.surface)];
   const biome = label.toLowerCase() === level ? label : `${label} (${level})`;

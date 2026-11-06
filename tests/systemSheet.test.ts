@@ -21,7 +21,7 @@ import { journalText } from '../src/journal/text';
 import { fitCenter, orbitFits } from '../src/rules/multiples';
 import { bindStars, outerOrbitFits } from '../src/sim/multiples';
 import { systemOf, systemRadiusCells } from '../src/sim/starSystems';
-import { addStar, createWorld, step, type World } from '../src/sim/world';
+import { addStar, createWorld, drainEvents, step, type World } from '../src/sim/world';
 import type { SimEvent } from '../src/sim/events';
 
 function pair(cells: number): {
@@ -54,6 +54,22 @@ describe('alcances de Órbita', () => {
     expect(bindStars(world, rules, star, sun)).toBe('too_far');
     expect(bindStars(world, rules, star, hole)).not.toBe('too_far');
     expect(systemOf(world, star)).toBe(systemOf(world, hole));
+  });
+
+  it('el orden no importa: el agujero negro sigue de centro y no suelta a la que ya giraba', () => {
+    const world = createWorld(rules, 3);
+    const hole = addStar(world, { mass: 20, x: 48, y: 32, phase: 'black_hole' }, rules);
+    const s1 = addStar(world, { mass: 1, x: 51, y: 32 }, rules);
+    const s2 = addStar(world, { mass: 1, x: 48, y: 40 }, rules);
+    expect(bindStars(world, rules, hole, s1)).toBe('formed');
+    expect(bindStars(world, rules, hole, s2)).toBe('grew');
+    const sys = systemOf(world, hole)!;
+    expect(sys.members.map((x) => x.id).sort()).toEqual([hole.id, s1.id, s2.id].sort());
+    expect(sys.members.find((x) => x.id === hole.id)!.level).toBe(0);
+    expect(sys.members.find((x) => x.id === s2.id)!.level).toBe(1);
+    for (let i = 0; i < 300; i++) step(world, rules);
+    expect(world.bodies.map((b) => b.id)).toContain(s1.id);
+    expect(drainEvents(world).map((e) => e.type)).not.toContain('tidal_disruption');
   });
 
   it('una órbita que se saldría del mapa no se liga (la estrella no se pierde fuera)', () => {

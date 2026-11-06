@@ -103,15 +103,5 @@ export const cities: SurfaceEntity = {
         );
       }
     }
-    const shipper = scene.layer.cities.filter((c) => scene.civs.get(c.civId)?.look?.ships);
-    if (shipper.length > 0) {
-      const c = shipper[Math.floor(time) % shipper.length]!;
-      const up = (time % 1) * mapH;
-      const y = f.y + Math.floor(c.tile / map.cols) * f.ch - up;
-      ctx.fillStyle = scene.civs.get(c.civId)?.color ?? '#ffffff';
-      for (const x of columnsOf(c.tile, map, f)) {
-        if (y >= f.y) ctx.fillRect(x + Math.floor(f.cw / 2), Math.round(y), unit, unit * 2);
-      }
-    }
   },
 };

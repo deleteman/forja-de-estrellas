@@ -30,6 +30,9 @@ export interface SurfaceDecor {
   /** Casillas centrales de los bancos de peces y de las manadas. */
   fish: number[];
   herds: number[];
+  /** Bandadas sobre el bosque y ballenas en mar abierto (lejos de la costa, en el profundo). */
+  birds: number[];
+  whales: number[];
 }
 
 /** Columna y fila de una casilla. */
@@ -149,6 +152,7 @@ export function surfaceDecor(
   complex: boolean,
   biomes: readonly BiomeDef[] = SURFACE.biomes,
   levels?: { deepBelow: number; mountainFrom: number },
+  riverReach = 0,
 ): SurfaceDecor {
   const { cols, rows } = map;
   const n = cols * rows;
@@ -157,12 +161,22 @@ export function surfaceDecor(
   const roads = new Uint8Array(n);
   const ports: Port[] = [];
   const isSea = (k: number) => map.rel[k]! < 0;
+  const river = layer.rivers;
   // Con los niveles del relieve: el mar profundo no tiene peces ni puertos y los caminos rodean
   // las montañas.
   const isDeep = (k: number) => !!levels && map.rel[k]! < levels.deepBelow;
   const isPeak = (k: number) => !!levels && map.rel[k]! >= levels.mountainFrom;
   const shallow = (k: number) => isSea(k) && !isDeep(k);
-  const empty: SurfaceDecor = { urban, fields, roads, ports, fish: [], herds: [] };
+  const empty: SurfaceDecor = {
+    urban,
+    fields,
+    roads,
+    ports,
+    fish: [],
+    herds: [],
+    birds: [],
+    whales: [],
+  };
   if (map.banded) return empty;
 
   const rough = (salt: number) => (k: number) => tileHash(seed, planetId, k, salt);
@@ -183,12 +197,17 @@ export function surfaceDecor(
   layer.cities.forEach((c, index) => {
     const look = stageOf(c.civId)?.look;
     const tiles = footprint.get(index)!;
-    // Campos alrededor, solo en tierra que da cosecha.
+    // Campos alrededor, solo en tierra que da cosecha; a la orilla de un río llegan más lejos.
     if (look?.fields) {
+      const crop = (k: number) =>
+        !urban[k] && !isSea(k) && (isFertile(map, k, biomes) || layer.growth[k]! >= 0);
       const r = radiusOf(c.civId) + L.fieldRadius;
-      for (const k of blobTiles(c.tile, r, cols, rows, rough(0xf1e1d))) {
-        if (!urban[k] && !isSea(k) && (isFertile(map, k, biomes) || layer.growth[k]! >= 0)) {
-          fields[k] = 1;
+      for (const k of blobTiles(c.tile, r, cols, rows, rough(0xf1e1d))) if (crop(k)) fields[k] = 1;
+      if (river && riverReach > 0) {
+        for (const k of around(c.tile, r + riverReach, cols, rows)) {
+          if (crop(k) && !river[k] && neighbors(k, cols, rows).some((nb) => river[nb])) {
+            fields[k] = 1;
+          }
         }
       }
     }
@@ -208,7 +227,7 @@ export function surfaceDecor(
         tileDistance(a, c.tile, cols) <= tileDistance(b, c.tile, cols) ? a : b,
       );
       for (const k of roadPath(near, c.tile, cols, isPeak)) {
-        if (!isSea(k) && !urban[k]) roads[k] = 1;
+        if (!isSea(k) && !urban[k]) roads[k] = 1; // cruza los ríos por un puente
       }
     }
     list.push(c.tile);
@@ -229,6 +248,15 @@ export function surfaceDecor(
   for (let k = 0; k < n; k++) {
     if (layer.growth[k] === grass && !urban[k] && !fields[k] && !roads[k]) pasture.push(k);
   }
+  // Aves sobre el bosque (crecido o pintado); ballenas en el mar profundo sin tierra cerca.
+  const forest = biomes.findIndex((b) => b.id === 'forest');
+  const woods = [];
+  const open = [];
+  for (let k = 0; k < n; k++) {
+    if (urban[k]) continue;
+    if (layer.growth[k] === forest || (map.biome[k] === forest && !isSea(k))) woods.push(k);
+    if (isDeep(k) && around(k, 2, cols, rows).every(isSea)) open.push(k);
+  }
   return {
     urban,
     fields,
@@ -236,6 +264,8 @@ export function surfaceDecor(
     ports,
     fish: scatter(coast, L.fishSchools, L.decorSpacing, cols, order(0xf15)),
     herds: scatter(pasture, L.herds, L.decorSpacing, cols, order(0x4e2d)),
+    birds: scatter(woods, L.birdFlocks, L.decorSpacing, cols, order(0xb1d)),
+    whales: scatter(open, L.whalePods, L.decorSpacing, cols, order(0x3a1e)),
   };
 }
 
@@ -264,6 +294,60 @@ export function herdDots(center: number, time: number, count = 4): Array<[number
     out.push([wx + ((i % 2) - 0.5) * 0.6, wy + (Math.floor(i / 2) - 0.5) * 0.5]);
   }
   return out;
+}
+
+/**
+ * Una bandada en el momento `time`: aves en V que dan vueltas sobre el bosque, batiendo las alas
+ * (cada una sube y baja un poco a su ritmo).
+ */
+export function birdDots(center: number, time: number, count = 5): Array<[number, number]> {
+  const phase = (center % 83) * 0.41;
+  const a = time * 0.35 + phase;
+  const cx = Math.cos(a) * 2.2;
+  const cy = Math.sin(a) * 1.1;
+  // La V mira hacia donde vuela (la tangente del círculo).
+  const dir = a + Math.PI / 2;
+  const fx = Math.cos(dir);
+  const fy = Math.sin(dir) * 0.5;
+  const out: Array<[number, number]> = [];
+  for (let i = 0; i < count; i++) {
+    const rank = Math.ceil(i / 2);
+    const side = i === 0 ? 0 : i % 2 === 0 ? 1 : -1;
+    const flap = Math.sin(time * 9 + i) * 0.12;
+    out.push([
+      cx - fx * rank * 0.5 - fy * side * rank * 0.5,
+      cy - fy * rank * 0.5 + fx * side * rank * 0.25 + flap,
+    ]);
+  }
+  return out;
+}
+
+/** Cada cuánto (segundos) sale una ballena a respirar y cuánto se ve. */
+const WHALE_CYCLE = 6;
+const WHALE_UP = 2.2;
+
+/**
+ * Ballenas en el momento `time`: nadan despacio y solo se ven cuando salen a respirar; entonces
+ * echan un chorro (`spout`: el desplazamiento del chorro, o null si aún no).
+ */
+export function whaleAt(
+  center: number,
+  time: number,
+): { body: Array<[number, number]>; spout: [number, number] | null } | null {
+  const phase = ((center * 2654435761) >>> 0) / 4294967296;
+  const t = (time + phase * WHALE_CYCLE) % WHALE_CYCLE;
+  if (t > WHALE_UP) return null;
+  const a = time * 0.05 + phase * 6;
+  const x = Math.cos(a) * 1.5;
+  const y = Math.sin(a) * 0.8;
+  const spout: [number, number] | null = t > 0.4 && t < 1.4 ? [x, y - 0.6 - (t - 0.4) * 0.3] : null;
+  return {
+    body: [
+      [x, y],
+      [x + 0.35, y],
+    ],
+    spout,
+  };
 }
 
 /** ¿Brilla ahora este trocito de mar con microbios? Cada casilla a su ritmo, una fracción a la vez. */

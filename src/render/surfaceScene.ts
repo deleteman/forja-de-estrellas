@@ -76,6 +76,7 @@ export function sceneColors(
       if (layer.microbes[k]) color = mixColor(color, LIFE_LOOK.microbeTint, LIFE_LOOK.tintShare);
       const g = layer.growth[k]!;
       if (g >= 0) color = SURFACE.biomes[g]?.color ?? color;
+      if (layer.rivers?.[k]) color = LIFE_LOOK.river;
       const civ = layer.owner[k] ? civs.get(layer.owner[k]!) : undefined;
       const border = !!civ && isBorder(layer, map, k);
       if (civ) color = border ? civ.color : mixColor(color, civ.color, LIFE_LOOK.territoryShare);
@@ -166,6 +167,7 @@ export function sceneOf(world: World, rules: Rules, p: Planet): SurfaceScene | n
     lifeIn.complex > 0,
     SURFACE.biomes,
     rules.surface.levels,
+    rules.surface.rivers.fieldReach,
   );
   const colors = sceneColors(base.map, layer, civs, fallout, decor, burnt);
   const microbeTiles: number[] = [];
