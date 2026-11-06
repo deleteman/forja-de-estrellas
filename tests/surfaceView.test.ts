@@ -153,6 +153,28 @@ describe('vista de superficie', () => {
     expect(mod.surfacePaints).toBe(after + 1);
   });
 
+  it('con el suelo en Pixi, un cambio grande no pinta encima el mapa de colores de antes', () => {
+    const { world, p } = withPlanet();
+    const view = new SurfaceView();
+    view.enter(p);
+    view.baseElsewhere = true;
+    const fillsAt = (clock: number) => {
+      const { ctx, fills } = fakeCtx();
+      view.draw(ctx, new UiFrame(), world, rules, clock, 0, { close: () => undefined });
+      return fills.length;
+    };
+    fillsAt(0);
+    const quiet = fillsAt(0.05);
+    // Un tercio del mapa pasa a mar de golpe: en Canvas, el mapa de antes se fundiría encima.
+    const edits: Record<number, string> = {};
+    for (let k = 0; k < 6000; k++) edits[k] = SEA;
+    p.surface = edits;
+    fillsAt(0.1);
+    const afterBig = fillsAt(0.2);
+    // Sin el mapa de antes (miles de casillas), lo que se pinta encima es del mismo orden.
+    expect(afterBig).toBeLessThan(quiet + 500);
+  });
+
   it('arrastrar gira el planeta; un toque dice qué hay en la casilla', () => {
     const { world, s: star, p } = withPlanet();
     const view = new SurfaceView();

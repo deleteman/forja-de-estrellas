@@ -192,6 +192,11 @@ export class SurfaceView {
   /** El planeta ya no está (destruido, expulsado): se ve unos segundos antes de salir. */
   private ending: { at: number } | null = null;
   historyOpen = false;
+  /**
+   * El suelo lo dibuja otro render debajo (Pixi, con tiles): aquí no se pinta ni el fondo ni el
+   * mapa de colores, solo lo que va encima (lo que se mueve, nubes, noche, efectos, interfaz).
+   */
+  baseElsewhere = false;
   private historyView: HistoryView = { page: 0 };
   /** Pestaña Vida abierta (estadísticas y población del planeta). */
   lifeOpen = false;
@@ -233,6 +238,39 @@ export class SurfaceView {
     this.lifeOpen = false;
   }
 
+  /**
+   * Lo que necesita otro render para dibujar el suelo en este fotograma, o null si no hay (sin
+   * planeta, gigante de bandas o globo: esos los sigue pintando el Canvas).
+   */
+  baseFrame(
+    world: World,
+    rules: Rules,
+    clock: number,
+  ): {
+    scene: SurfaceScene;
+    planetId: number;
+    cell: number;
+    top: number;
+    scroll: number;
+    shake: [number, number];
+  } | null {
+    const planet = this.planetId === null ? undefined : findPlanet(world, this.planetId);
+    if (!planet || this.globe) return null;
+    const painted = this.mapFor(world, rules, planet);
+    if (!painted || painted.map.banded) return null;
+    const cells = rules.surface.zoomCells;
+    const cell = cells[this.zoom] ?? cells[0] ?? 4;
+    const layout = surfaceLayout(cell, painted.map.cols, painted.map.rows, this.panY);
+    return {
+      scene: painted.scene,
+      planetId: planet.id,
+      cell,
+      top: layout.top,
+      scroll: this.scroll,
+      shake: this.fx.shake(clock),
+    };
+  }
+
   /** El mapa del planeta, repintado solo si ha cambiado algo que se ve. */
   mapFor(world: World, rules: Rules, p: Planet): Painted | null {
     const scene = sceneOf(world, rules, p);
@@ -272,8 +310,10 @@ export class SurfaceView {
       this.fading = { painted: this.previous, at: clock };
     }
 
-    ctx.fillStyle = '#04050c';
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    if (!this.baseElsewhere) {
+      ctx.fillStyle = '#04050c';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
     ui.panel({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
     const [shx, shy] = this.fx.shake(clock);
     // En el globo, la columna de frente es la que estaría en medio del mapa plano.
@@ -482,8 +522,10 @@ export class SurfaceView {
     const prevSmoothing = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
     if (map.banded) this.drawBands(ctx, painted, layout, rules, dayClock);
-    else this.drawWrapped(ctx, painted, layout, 0, map.rows, this.scroll);
-    const fade = this.fading ? (clock - this.fading.at) / FADE_SECONDS : 1;
+    else if (!this.baseElsewhere) this.drawWrapped(ctx, painted, layout, 0, map.rows, this.scroll);
+    // Con el suelo en otro render (Pixi), el mapa de antes se funde allí, con tiles: aquí sería
+    // el mapa de colores encima de los tiles.
+    const fade = this.fading && !this.baseElsewhere ? (clock - this.fading.at) / FADE_SECONDS : 1;
     if (this.fading && fade < 1 && this.fading.painted.map.cols === map.cols) {
       ctx.globalAlpha = 1 - fade;
       this.drawWrapped(ctx, this.fading.painted, layout, 0, map.rows, this.scroll);
@@ -586,8 +628,10 @@ export class SurfaceView {
     const cells = rules.surface.zoomCells;
     const { map } = painted;
     const layout = surfaceLayout(cells[this.zoom] ?? cells[0] ?? 4, map.cols, map.rows, this.panY);
-    ctx.fillStyle = '#04050c';
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    if (!this.baseElsewhere) {
+      ctx.fillStyle = '#04050c';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
     ui.panel({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
     const [shx, shy] = this.fx.shake(clock);
     ctx.save();

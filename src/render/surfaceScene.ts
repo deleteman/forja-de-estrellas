@@ -38,6 +38,8 @@ export interface SurfaceScene {
   civs: Map<number, SceneCiv>;
   /** Radiactivo tras una guerra nuclear. */
   fallout: boolean;
+  /** Quemado por una supernova cercana o un rayo gamma (marrón y sin plantas). */
+  scorched?: boolean;
   /** Ciudades con su tamaño, campos, caminos, puertos, peces y manadas. */
   decor: SurfaceDecor;
   /** Casillas de mar con microbios (las que brillan). */
@@ -172,7 +174,17 @@ export function sceneOf(world: World, rules: Rules, p: Planet): SurfaceScene | n
   const colors = sceneColors(base.map, layer, civs, fallout, decor, burnt);
   const microbeTiles: number[] = [];
   for (let k = 0; k < layer.microbes.length; k++) if (layer.microbes[k]) microbeTiles.push(k);
-  const scene = { key, map: base.map, layer, colors, civs, fallout, decor, microbeTiles };
+  const scene = {
+    key,
+    map: base.map,
+    layer,
+    colors,
+    civs,
+    fallout,
+    scorched: burnt,
+    decor,
+    microbeTiles,
+  };
   remember(cache, p.id, scene);
   return scene;
 }

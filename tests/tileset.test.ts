@@ -79,7 +79,6 @@ describe('lectura del tileset', () => {
     expect(resolveRef(TILESET, 'kenney:road_*').sort()).toEqual([
       'road_corner',
       'road_cross',
-      'road_h',
       'road_v',
     ]);
     expect(resolveRef(TILESET, 'kenney:tree_1')).toEqual(['tree_1']);

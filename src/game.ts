@@ -417,6 +417,29 @@ export class Game {
     if (body) this.openSystem(body);
   }
 
+  /** Abre la superficie de un planeta por su id, con su sistema detrás (para volver con Atrás). */
+  showSurface(planetId: number): void {
+    const planet = findPlanet(this.world, planetId);
+    const host = planet ? findBody(this.world, planet.hostId) : undefined;
+    if (!planet || !host) return;
+    this.openSystem(host);
+    this.openSurface(planet);
+  }
+
+  /**
+   * Zoom de la superficie (índice en rules.surface.zoomCells) y casilla en el centro de la vista,
+   * para la escena de referencia (null: lo deja como está).
+   */
+  setSurfaceView(zoom: number | null, col: number | null, row: number | null): void {
+    const cells = this.rules.surface.zoomCells;
+    if (zoom !== null && Number.isFinite(zoom)) {
+      this.surface.zoom = Math.max(0, Math.min(cells.length - 1, Math.round(zoom)));
+    }
+    const cell = cells[this.surface.zoom] ?? 4;
+    if (col !== null && Number.isFinite(col)) this.surface.scroll = col - VIEW_W / (2 * cell);
+    if (row !== null && Number.isFinite(row)) this.surface.panY = VIEW_H / 2 - row * cell;
+  }
+
   private openSystem(body: Body): void {
     if (!this.system.open) {
       try {
@@ -595,6 +618,12 @@ export class Game {
     // La estrella del sistema ya no existe: se vuelve al mapa.
     if (inSystem && !this.systemScene) this.closeSystem();
     const onMap = !this.isModal() && !this.surface.open && !this.system.open;
+    // En la superficie, con Pixi el suelo va con tiles debajo y el Canvas pinta solo lo de encima.
+    const base =
+      !this.isModal() && this.surface.open && this.scene.kind === 'pixi'
+        ? this.surface.baseFrame(world, rules, this.clock)
+        : null;
+    this.surface.baseElsewhere = base !== null;
     const common = { world, rules, clock: this.clock, orbitClock: this.orbitClock };
     this.scene.render(
       onMap
@@ -615,7 +644,17 @@ export class Game {
               scene: this.systemScene,
               perf: this.perf.open,
             }
-          : { view: 'canvas' },
+          : base
+            ? {
+                view: 'surface',
+                ...base,
+                mapSeed: world.mapSeed,
+                clock: this.clock,
+                viewW: VIEW_W,
+                viewH: VIEW_H,
+                perf: this.perf.open,
+              }
+            : { view: 'canvas' },
     );
     // Las pantallas modales tapan todo con un fondo opaco: lo de debajo no se dibuja.
     if (!this.isModal()) {

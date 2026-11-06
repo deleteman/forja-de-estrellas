@@ -7,6 +7,7 @@ import type { Rules } from '../rules/config';
 import type { SimEvent } from '../sim/events';
 import type { World } from '../sim/world';
 import type { Painter } from './painter';
+import type { SurfaceDraw } from './pixi/surface/PixiSurface';
 import type { RegionDraw } from './region/drawRegion';
 import type { SystemScene, SystemView } from './screens/systemView';
 
@@ -32,6 +33,8 @@ export type SceneFrame =
       scene: SystemScene;
       perf: boolean;
     }
+  /** El suelo de la superficie con tiles (solo Pixi; lo demás lo pinta el lienzo de encima). */
+  | (SurfaceDraw & { view: 'surface'; perf: boolean })
   /** Una vista que Pixi aún no dibuja: el lienzo de la interfaz la pinta entera. */
   | { view: 'canvas' };
 

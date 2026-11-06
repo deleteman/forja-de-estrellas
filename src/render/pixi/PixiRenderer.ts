@@ -17,6 +17,8 @@ import { PALETTE } from './assets/Palette';
 import { PixelStage } from './pipeline/PixelStage';
 import { countDrawCalls, textureMemory, type DrawCallCounter } from './pipeline/drawCalls';
 import { PixiPainter } from './region/PixiPainter';
+import { TileAtlas } from './assets/Atlas';
+import { PixiSurface } from './surface/PixiSurface';
 
 export class PixiRenderer implements SceneRenderer {
   readonly kind = 'pixi' as const;
@@ -30,7 +32,13 @@ export class PixiRenderer implements SceneRenderer {
   private lastDraws = 0;
   private readonly apiName: string;
 
-  private constructor(private readonly renderer: Renderer) {
+  private readonly surface: PixiSurface;
+
+  private constructor(
+    private readonly renderer: Renderer,
+    atlas: TileAtlas,
+  ) {
+    this.surface = new PixiSurface(atlas);
     this.stage = new PixelStage(renderer.width, renderer.height);
     const gl = (renderer as { gl?: WebGLRenderingContext }).gl;
     this.draws = gl ? countDrawCalls(gl) : null;
@@ -40,7 +48,7 @@ export class PixiRenderer implements SceneRenderer {
     // sirve para comparar la BitmapFont con el texto del Canvas 2D justo encima.
     this.label = pixelText(`PIXI ${this.apiName}`, 'ui.dim');
     this.label.visible = false;
-    this.stage.scene.addChild(this.region.root, this.label);
+    this.stage.scene.addChild(this.region.root, this.surface.root, this.label);
   }
 
   /** Crea el renderer sobre `canvas`, a la resolución lógica w × h. */
@@ -56,7 +64,7 @@ export class PixiRenderer implements SceneRenderer {
       preference: 'webgl',
       background: PALETTE.color('space.bg'),
     });
-    return new PixiRenderer(renderer);
+    return new PixiRenderer(renderer, await TileAtlas.load());
   }
 
   resize(w: number, h: number): void {
@@ -72,6 +80,17 @@ export class PixiRenderer implements SceneRenderer {
     // Una vista que todavía pinta el Canvas 2D la tapa entera: no hace falta dibujar debajo.
     if (frame.view === 'canvas') return;
     this.draws?.reset();
+    const onSurface = frame.view === 'surface';
+    this.surface.root.visible = onSurface;
+    this.region.root.visible = !onSurface;
+    if (frame.view === 'surface') {
+      this.surface.render(this.renderer, frame);
+      this.countRebakes(this.surface.rebaked, frame.clock);
+      this.drawLabel(frame.perf);
+      this.stage.render(this.renderer, PALETTE.color('space.bg'));
+      this.lastDraws = this.draws?.count ?? 0;
+      return;
+    }
     this.region.begin();
     if (frame.view === 'system') {
       this.region.root.position.set(0, 0);
@@ -83,16 +102,19 @@ export class PixiRenderer implements SceneRenderer {
     }
     this.region.end();
     this.countRebakes(this.region.gasDirty, frame.clock);
-    this.label.visible = frame.perf;
-    if (this.label.visible) {
-      this.label.x = this.stage.width - 3 - this.label.width;
-      this.label.y = debugTextY() + 16;
-    }
+    this.drawLabel(frame.perf);
     this.stage.render(this.renderer, PALETTE.color('space.bg'));
     this.lastDraws = this.draws?.count ?? 0;
   }
 
-  /** Celdas de gas rehechas por segundo (lo que el panel llama rehorneos en la región). */
+  private drawLabel(perf: boolean): void {
+    this.label.visible = perf;
+    if (!perf) return;
+    this.label.x = this.stage.width - 3 - this.label.width;
+    this.label.y = debugTextY() + 16;
+  }
+
+  /** Rehorneos por segundo: celdas de gas en la región, trozos de suelo en la superficie. */
   private countRebakes(cells: number, clock: number): void {
     const w = this.rebakeWindow;
     w.count += cells;
@@ -119,6 +141,7 @@ export class PixiRenderer implements SceneRenderer {
 
   destroy(): void {
     this.region.destroy();
+    this.surface.destroy();
     this.stage.destroy();
     this.renderer.destroy();
   }

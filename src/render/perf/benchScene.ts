@@ -7,7 +7,12 @@ import type { Rules } from '../../rules/config';
 import { COMPOSITION_LENGTH } from '../../rules/groups';
 import type { Phase } from '../../sim/bodies';
 import { addComposition } from '../../sim/gas';
-import { formPlanets } from '../../sim/planets';
+import { formPlanets, planetsOf } from '../../sim/planets';
+import { stageIndex } from '../../rules/life';
+import { habitableZone } from '../../rules/planets';
+import { createCiv } from '../../sim/civ';
+import { startLife } from '../../sim/lifeState';
+import { withWater } from '../../sim/surfaceEdit';
 import { bindStars } from '../../sim/multiples';
 import { addStar, createWorld, type World } from '../../sim/world';
 
@@ -17,6 +22,8 @@ export const BENCH_STARS = 100;
 export const BENCH_WITH_PLANETS = 12;
 /** Radio sin estrellas sueltas alrededor de la pareja central (celdas). */
 export const BENCH_CLEAR_CELLS = 14;
+/** Años que lleva la vida en el planeta de la escena (para que haya ciudades y campos). */
+export const BENCH_LIFE_YEARS = 300e6;
 
 /** Fases repartidas entre las estrellas de la escena (el resto, secuencia principal). */
 const PHASE_MIX: ReadonlyArray<[Phase, number]> = [
@@ -107,7 +114,30 @@ export function buildBenchWorld(rules: Rules, seed = BENCH_SEED): World {
   const b = addStar(world, { mass: 0.8, x: cols / 2 + 1.5, y: rows / 2 }, rules);
   bindStars(world, rules, a, b);
   formPlanets(world, rules, a, 6);
+  // Un planeta oceánico con una civilización industrial (el de ?bench=surface): costas, bosques,
+  // ciudades con humo, puertos y barcos.
+  const ocean = planetsOf(world, a.id)[0];
+  if (ocean) {
+    ocean.cls = 'rocky';
+    ocean.type = 'ocean';
+    ocean.heat = 0;
+    // En medio de la zona templada de la pareja, con mares y continentes.
+    const [inner, outer] = habitableZone(ocean.baseLuminosity, rules);
+    ocean.distance = (inner + outer) / 2;
+    ocean.bars = withWater({ iron: 0.1, rock: 0.4, water: 0, gases: 0.2, carbon: 0.18 }, 0.14);
+    startLife(world, ocean, a);
+    ocean.life!.stage = stageIndex('complex', rules);
+    const civ = createCiv(world, rules, ocean, a);
+    if (civ) civ.stage = stageIndex('industrial', rules);
+    world.year += BENCH_LIFE_YEARS;
+  }
   return world;
+}
+
+/** El planeta que abre ?bench=surface (el oceánico con civilización). */
+export function benchSurfacePlanet(world: World): number | null {
+  const id = benchSystemStar(world);
+  return id === null ? null : (planetsOf(world, id)[0]?.id ?? null);
 }
 
 /** La estrella cuyo sistema abre ?bench=system: la mayor de la pareja central. */
@@ -121,10 +151,10 @@ export function benchSystemStar(world: World): number | null {
   return members[0]?.id ?? null;
 }
 
-export type BenchView = 'region' | 'system';
+export type BenchView = 'region' | 'system' | 'surface';
 
-/** La escena pedida en la dirección (?bench=region o ?bench=system), o null. */
+/** La escena pedida en la dirección (?bench=region, system o surface), o null. */
 export function benchFromUrl(search: string): BenchView | null {
   const v = new URLSearchParams(search).get('bench');
-  return v === 'region' || v === 'system' ? v : null;
+  return v === 'region' || v === 'system' || v === 'surface' ? v : null;
 }

@@ -354,3 +354,12 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   edges.pairs o espuma, columna = máscara N1 E2 S4 O8; las hace `node scripts/terrainTemplates.mjs`
   sin pisar las que existan). Puras: pixi/surface/Autotile.ts (mask4, mask8) y Shading.ts. La
   superficie tiene un cuarto zoom de 16 px (tile de Kenney 1:1).
+- Superficie en Pixi (sesión 4b): con `?renderer=pixi` el suelo lo dibuja pixi/surface/PixiSurface.ts
+  (frame `view: 'surface'` desde `SurfaceView.baseFrame`) y la vista pone `baseElsewhere`: no pinta
+  fondo ni mapa de colores, sí todo lo de encima (lo que se mueve, nubes, noche, luces, efectos,
+  interfaz). Gigantes de bandas y globo siguen en Canvas. Aspecto por casilla en
+  pixi/surface/tileLooks.ts (puro: color de la paleta × sombreado + tintes, objeto con semilla,
+  caminos con `roadTile` según vecinos, bordes, espuma, frontera de 1 px, firma); horneado por
+  trozos de 32 × 32 (chunks.ts, `dirtyChunks`); por debajo de 8 px solo color (minimapa). Hojas
+  cargadas con <img> (Atlas.ts), no con Assets.load. `?bench=surface` abre un planeta oceánico con
+  civilización industrial; `&zoom=N&col=X&row=Y` centra la vista.

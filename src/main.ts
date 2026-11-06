@@ -3,7 +3,12 @@ import { rules } from './rules/config';
 import { Game } from './game';
 import { VIEW_H, VIEW_W, createScreen, onViewResize } from './render/screen';
 import { chooseRenderer } from './render/rendererKind';
-import { benchFromUrl, benchSystemStar, buildBenchWorld } from './render/perf/benchScene';
+import {
+  benchFromUrl,
+  benchSurfacePlanet,
+  benchSystemStar,
+  buildBenchWorld,
+} from './render/perf/benchScene';
 import { tryFullscreen, tryLockLandscape } from './input/orientation';
 
 const app = document.getElementById('app');
@@ -30,6 +35,14 @@ if (bench && !game.time.paused) game.time.togglePause();
 if (bench && benchView === 'system') {
   const id = benchSystemStar(bench);
   if (id !== null) game.showSystem(id);
+}
+if (bench && benchView === 'surface') {
+  const id = benchSurfacePlanet(bench);
+  if (id !== null) game.showSurface(id);
+  // &zoom=N: entra con esa zoom (0 = la más lejana); &col=X&row=Y: centrada en esa casilla.
+  const q = new URLSearchParams(window.location.search);
+  const num = (k: string) => (q.has(k) ? Number(q.get(k)) : null);
+  game.setSurfaceView(num('zoom'), num('col'), num('row'));
 }
 if (new URLSearchParams(window.location.search).has('perf')) game.togglePerf();
 
