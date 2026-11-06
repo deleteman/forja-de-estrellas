@@ -3,27 +3,20 @@
 // aquí: se dibuja siempre en Canvas 2D, en un lienzo transparente encima (docs/MIGRACION.md).
 // Mientras dure la migración, las vistas que Pixi aún no dibuja se piden como `canvas` y las
 // sigue pintando el lienzo de la interfaz.
-import type { Rules } from '../rules/config';
 import type { SimEvent } from '../sim/events';
-import type { World } from '../sim/world';
-import type { Camera } from './camera';
+import type { RegionDraw } from './region/drawRegion';
 
 export type RendererKind = 'canvas' | 'pixi';
 
 /** Lo que hace falta para dibujar un fotograma de la escena. */
 export type SceneFrame =
-  | {
+  | (RegionDraw & {
       view: 'region';
-      world: World;
-      rules: Rules;
-      camera: Camera;
-      /** Segundos de reloj real desde que arrancó el juego. */
-      clock: number;
-      orbitClock: number;
-      selectedId: number | null;
+      /** Sacudida de pantalla, en píxeles. */
+      shake: [number, number];
       /** Si está abierto el panel de rendimiento. */
       perf: boolean;
-    }
+    })
   /** Una vista que Pixi aún no dibuja: el lienzo de la interfaz la pinta entera. */
   | { view: 'canvas' };
 

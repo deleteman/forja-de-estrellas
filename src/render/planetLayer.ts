@@ -7,12 +7,12 @@ import { ephemeralActive, ephemeralElement } from '../sim/lateElements';
 import { planetsOf } from '../sim/planets';
 import { findBody, type World } from '../sim/state';
 import type { Camera } from './camera';
-import { drawText } from './font';
+import type { Painter } from './painter';
 import { planetLook } from './planetLook';
 
 /** Puntitos de los planetas alrededor de cada estrella (escala exagerada, no en UA). */
 export function drawRegionPlanets(
-  ctx: CanvasRenderingContext2D,
+  p: Painter,
   camera: Camera,
   world: World,
   rules: Rules,
@@ -24,40 +24,31 @@ export function drawRegionPlanets(
     if (!host) continue;
     const [sx, sy] = camera.toScreen(host.x, host.y);
     const base = currentRadius(host, rules) * camera.cellPx + 3;
-    planetsOf(world, id).forEach((p, i) => {
+    planetsOf(world, id).forEach((planet, i) => {
       const r = base + i * 2;
       const a =
-        p.angle + orbitClock * rules.planets.orbitSpeed * Math.PI * 2 * Math.pow(i + 1, -1.5);
-      ctx.fillStyle = planetLook(p.type).color;
-      ctx.fillRect(Math.round(sx + Math.cos(a) * r), Math.round(sy + Math.sin(a) * r), 1, 1);
+        planet.angle + orbitClock * rules.planets.orbitSpeed * Math.PI * 2 * Math.pow(i + 1, -1.5);
+      const color = planetLook(planet.type).color;
+      p.rect(Math.round(sx + Math.cos(a) * r), Math.round(sy + Math.sin(a) * r), 1, 1, color);
     });
   }
 }
 
 /** Planetas errantes: un puntito de su color con una estela que señala hacia dónde van. */
-export function drawRogues(
-  ctx: CanvasRenderingContext2D,
-  camera: Camera,
-  world: World,
-  rules: Rules,
-): void {
+export function drawRogues(p: Painter, camera: Camera, world: World, rules: Rules): void {
   for (const r of world.rogues) {
     const [sx, sy] = camera.toScreen(r.x, r.y);
     const tail = Math.max(3, rules.planets.rogues.speed * 200);
-    ctx.globalAlpha = 0.35;
-    ctx.fillStyle = '#8a90b0';
     for (let i = 1; i <= tail; i++) {
-      ctx.fillRect(Math.round(sx - r.dx * i), Math.round(sy - r.dy * i), 1, 1);
+      p.rect(Math.round(sx - r.dx * i), Math.round(sy - r.dy * i), 1, 1, '#8a90b0', 0.35);
     }
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = planetLook(r.planet.type).color;
-    ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+    p.rect(Math.round(sx), Math.round(sy), 1, 1, planetLook(r.planet.type).color);
   }
 }
 
 /** Símbolo del tecnecio o el prometio parpadeando junto a la gigante roja: hay que tocarla. */
 export function drawEphemerals(
-  ctx: CanvasRenderingContext2D,
+  p: Painter,
   camera: Camera,
   world: World,
   rules: Rules,
@@ -69,6 +60,6 @@ export function drawEphemerals(
     const [sx, sy] = camera.toScreen(b.x, b.y);
     const r = currentRadius(b, rules) * camera.cellPx;
     const symbol = elementByZ(ephemeralElement(world, b, rules))?.symbol ?? '?';
-    drawText(ctx, symbol, sx, sy - r - 8, '#7affd0', 1, 'center');
+    p.text(symbol, sx, sy - r - 8, '#7affd0', 'center');
   }
 }

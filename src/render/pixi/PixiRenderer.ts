@@ -1,19 +1,26 @@
 // Render de la escena con PixiJS 8 (WebGL; WebGPU si no hay WebGL). Crea el renderer sobre su propio
-// lienzo, debajo del de la interfaz, y dibuja la vista activa en el PixelStage. Sesión 1 de
-// docs/MIGRACION.md: solo el fondo de la región; el resto de vistas aún las pinta el Canvas 2D.
+// lienzo, debajo del de la interfaz, y dibuja la vista activa en el PixelStage. La región se dibuja
+// con las mismas capas que el Canvas (region/drawRegion.ts) a través de PixiPainter; las vistas de
+// sistema y superficie aún las pinta el Canvas 2D (docs/MIGRACION.md, sesiones 3 y 4).
 import { autoDetectRenderer, type BitmapText, type Renderer } from 'pixi.js';
 import type { SimEvent } from '../../sim/events';
 import type { RenderStats, SceneFrame, SceneRenderer } from '../Renderer';
+import { drawRegion } from '../region/drawRegion';
 import { debugTextY } from '../ui/hud';
 import { pixelText } from './assets/Fonts';
 import { PALETTE } from './assets/Palette';
 import { PixelStage } from './pipeline/PixelStage';
 import { countDrawCalls, textureMemory, type DrawCallCounter } from './pipeline/drawCalls';
+import { PixiPainter } from './region/PixiPainter';
 
 export class PixiRenderer implements SceneRenderer {
   readonly kind = 'pixi' as const;
   private readonly stage: PixelStage;
   private readonly label: BitmapText;
+  private readonly region = new PixiPainter();
+  /** Celdas de gas rehechas en el último segundo. */
+  private rebakes = 0;
+  private rebakeWindow = { count: 0, since: 0 };
   private readonly draws: DrawCallCounter | null;
   private lastDraws = 0;
   private readonly apiName: string;
@@ -28,7 +35,7 @@ export class PixiRenderer implements SceneRenderer {
     // sirve para comparar la BitmapFont con el texto del Canvas 2D justo encima.
     this.label = pixelText(`PIXI ${this.apiName}`, 'ui.dim');
     this.label.visible = false;
-    this.stage.scene.addChild(this.label);
+    this.stage.scene.addChild(this.region.root, this.label);
   }
 
   /** Crea el renderer sobre `canvas`, a la resolución lógica w × h. */
@@ -60,13 +67,29 @@ export class PixiRenderer implements SceneRenderer {
     // Una vista que todavía pinta el Canvas 2D la tapa entera: no hace falta dibujar debajo.
     if (frame.view === 'canvas') return;
     this.draws?.reset();
-    this.label.visible = !!frame.perf;
+    this.region.begin();
+    this.region.root.position.set(frame.shake[0], frame.shake[1]);
+    drawRegion(this.region, frame);
+    this.region.end();
+    this.countRebakes(this.region.gasDirty, frame.clock);
+    this.label.visible = frame.perf;
     if (this.label.visible) {
       this.label.x = this.stage.width - 3 - this.label.width;
       this.label.y = debugTextY() + 16;
     }
     this.stage.render(this.renderer, PALETTE.color('space.bg'));
     this.lastDraws = this.draws?.count ?? 0;
+  }
+
+  /** Celdas de gas rehechas por segundo (lo que el panel llama rehorneos en la región). */
+  private countRebakes(cells: number, clock: number): void {
+    const w = this.rebakeWindow;
+    w.count += cells;
+    if (clock - w.since >= 1) {
+      this.rebakes = Math.round(w.count / (clock - w.since));
+      w.count = 0;
+      w.since = clock;
+    }
   }
 
   stats(): RenderStats {
@@ -79,11 +102,12 @@ export class PixiRenderer implements SceneRenderer {
       label: `PIXI ${this.apiName}`,
       drawCalls: this.draws ? this.lastDraws : null,
       textureBytes,
-      rebakes: null,
+      rebakes: this.rebakes,
     };
   }
 
   destroy(): void {
+    this.region.destroy();
     this.stage.destroy();
     this.renderer.destroy();
   }

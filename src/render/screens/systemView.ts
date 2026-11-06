@@ -17,6 +17,7 @@ import type { SimEvent } from '../../sim/events';
 import { drawLifeMarks, lifeLegend, type LifeLegendEntry } from '../lifeMarks';
 import { drawPlanet } from '../planetLook';
 import { VIEW_H, VIEW_W } from '../screen';
+import { CanvasPainter } from '../canvas/CanvasPainter';
 import { drawRing, drawStar, phaseLabel, starLook } from '../starLayer';
 import {
   EJECT_MARGIN_PX,
@@ -324,7 +325,7 @@ export class SystemView {
       toScreen: () => [f.cx + ox, f.cy + oy] as [number, number],
       cellPx: px / Math.max(currentRadius(host, rules), 1e-3),
     } as unknown as Camera;
-    drawStar(ctx, camera, host, rules, t);
+    drawStar(new CanvasPainter(ctx), camera, host, rules, t);
   }
 
   private drawDisk(

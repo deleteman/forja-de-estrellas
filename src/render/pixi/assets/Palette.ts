@@ -12,6 +12,9 @@ export interface PaletteData {
   roles: Record<string, string>;
 }
 
+/** Tinte neutro de Pixi (blanco): la textura se ve con sus propios colores. No es de la paleta. */
+export const NO_TINT = 0xffffff;
+
 /** Cuántos colores tiene la paleta. */
 export const PALETTE_SIZE = 32;
 
@@ -117,6 +120,16 @@ export class Palette {
     }
     this.snapCache.set(hex, best);
     return best;
+  }
+
+  /** Un hex cualquiera ajustado a la paleta, como hex (para lo que se pinta en un lienzo). */
+  snapHex(hex: string): string {
+    return `#${this.snap(hex).toString(16).padStart(6, '0')}`;
+  }
+
+  /** Hex de un rol (para lo que se pinta en un lienzo, como el gas). */
+  roleHex(role: string): string {
+    return `#${this.color(role).toString(16).padStart(6, '0')}`;
   }
 
   /** Un hex de los datos del diseñador ajustado a la paleta, como número. */

@@ -14,10 +14,13 @@ import {
   stableDistance,
   type RangeDef,
 } from './ranges';
+import type { Painter } from './painter';
 import { VIEW_H, VIEW_W } from './screen';
 import { THEME, drawPanel, type UiFrame } from './ui/widgets';
 
 const FILL_ALPHA = 0.22;
+const EDGE_ALPHA = 0.9;
+const GRID_LINE = '#8090ff';
 const ROW_H = 13;
 
 export class GridOverlay {
@@ -43,7 +46,7 @@ export class GridOverlay {
   }
 
   /** Celdas y rangos, debajo de las estrellas. `focus`: solo los rangos de esa estrella. */
-  draw(ctx: CanvasRenderingContext2D, camera: Camera, world: World, rules: Rules, focus?: Body) {
+  draw(p: Painter, camera: Camera, world: World, rules: Rules, focus?: Body) {
     if (!this.open) return;
     const { cols, rows } = rules.map;
     const bodies = focus ? [focus] : world.bodies;
@@ -59,17 +62,15 @@ export class GridOverlay {
     for (const def of RANGES) {
       if (!this.on.has(def.id)) continue;
       const mask = rangeMask(def, bodies, rules, cols, rows);
-      ctx.fillStyle = def.color;
       for (let y = view.y0; y <= view.y1; y++) {
         for (let x = view.x0; x <= view.x1; x++) {
           if (!mask[y * cols + x]) continue;
           const [sx, sy] = camera.toScreen(x, y);
           if (def.style === 'fill') {
-            ctx.globalAlpha = FILL_ALPHA;
-            ctx.fillRect(Math.round(sx), Math.round(sy), Math.ceil(cell), Math.ceil(cell));
+            const s = Math.ceil(cell);
+            p.rect(Math.round(sx), Math.round(sy), s, s, def.color, FILL_ALPHA);
             continue;
           }
-          ctx.globalAlpha = 0.9;
           const out = (dx: number, dy: number) => {
             const nx = x + dx;
             const ny = y + dy;
@@ -78,24 +79,22 @@ export class GridOverlay {
           const l = Math.round(sx);
           const t = Math.round(sy);
           const s = Math.ceil(cell);
-          if (out(-1, 0)) ctx.fillRect(l, t, 1, s);
-          if (out(1, 0)) ctx.fillRect(l + s - 1, t, 1, s);
-          if (out(0, -1)) ctx.fillRect(l, t, s, 1);
-          if (out(0, 1)) ctx.fillRect(l, t + s - 1, s, 1);
+          if (out(-1, 0)) p.rect(l, t, 1, s, def.color, EDGE_ALPHA);
+          if (out(1, 0)) p.rect(l + s - 1, t, 1, s, def.color, EDGE_ALPHA);
+          if (out(0, -1)) p.rect(l, t, s, 1, def.color, EDGE_ALPHA);
+          if (out(0, 1)) p.rect(l, t + s - 1, s, 1, def.color, EDGE_ALPHA);
         }
       }
     }
     // Líneas de las celdas: tenues, y una más clara cada 10 para medir.
-    ctx.fillStyle = '#8090ff';
     for (let x = view.x0; x <= view.x1 + 1; x++) {
-      ctx.globalAlpha = x % 10 === 0 ? 0.35 : 0.1;
-      ctx.fillRect(Math.round(camera.toScreen(x, 0)[0]), 0, 1, VIEW_H);
+      const alpha = x % 10 === 0 ? 0.35 : 0.1;
+      p.rect(Math.round(camera.toScreen(x, 0)[0]), 0, 1, VIEW_H, GRID_LINE, alpha);
     }
     for (let y = view.y0; y <= view.y1 + 1; y++) {
-      ctx.globalAlpha = y % 10 === 0 ? 0.35 : 0.1;
-      ctx.fillRect(0, Math.round(camera.toScreen(0, y)[1]), VIEW_W, 1);
+      const alpha = y % 10 === 0 ? 0.35 : 0.1;
+      p.rect(0, Math.round(camera.toScreen(0, y)[1]), VIEW_W, 1, GRID_LINE, alpha);
     }
-    ctx.globalAlpha = 1;
   }
 
   /** Leyenda arriba a la izquierda: una fila por rango (tocarla lo enciende o apaga). */

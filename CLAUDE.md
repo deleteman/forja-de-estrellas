@@ -331,3 +331,11 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   `PALETTE.color(rol)` (prueba guardiana); los hex de los otros data/ se ajustan con `PALETTE.snap`.
   Fuente 3 × 5 en Pixi con `pixelText` (assets/Fonts.ts). Panel de rendimiento: tecla `f`, tocar el
   FPS o `?perf=1` (src/render/perf/).
+- Región en Pixi (sesión 2): cada capa dibuja contra la interfaz `Painter` (src/render/painter.ts:
+  rect, star, text, gas, layer) y `drawRegion` (src/render/region/drawRegion.ts) es la misma para
+  los dos renders: `CanvasPainter` (llamadas de ctx de siempre) y `PixiPainter` (sprites
+  reutilizados, colores ajustados a la paleta). Aspecto de cada fase como estrategia en
+  src/render/region/bodies/ (BODY_LOOKS); efectos del mapa como módulos en src/render/fx/
+  (EFFECTS, tabla evento → efecto; el estado en fx/Effects.ts). El gas se calcula en `GasPixels`
+  (gasLayer.ts) con caché por celda. `?bench=region` abre una escena fija (perf/benchScene.ts) sin
+  leer ni guardar la partida.

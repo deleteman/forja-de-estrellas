@@ -3,6 +3,7 @@ import { rules } from './rules/config';
 import { Game } from './game';
 import { VIEW_H, VIEW_W, createScreen, onViewResize } from './render/screen';
 import { chooseRenderer } from './render/rendererKind';
+import { benchFromUrl, buildBenchWorld } from './render/perf/benchScene';
 import { tryFullscreen, tryLockLandscape } from './input/orientation';
 
 const app = document.getElementById('app');
@@ -19,7 +20,9 @@ function localStore(): Storage | null {
 const kind = chooseRenderer(window.location.search, localStore());
 const screen = createScreen(app, kind === 'pixi');
 const { canvas, ctx } = screen;
-const game = new Game(canvas, ctx, rules);
+// ?bench=region: la escena de referencia, con semilla fija, para comparar los dos renders.
+const bench = benchFromUrl(window.location.search) ? buildBenchWorld(rules) : undefined;
+const game = new Game(canvas, ctx, rules, bench);
 if (new URLSearchParams(window.location.search).has('perf')) game.togglePerf();
 
 if (kind === 'pixi') {

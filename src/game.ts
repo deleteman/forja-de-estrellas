@@ -5,7 +5,6 @@ import { NamedIndex } from './journal/named';
 import type { NamedTarget } from './render/screens/namedList';
 import { systemViewHost } from './render/screens/systemCompanions';
 import { systemText } from './sim/starSystems';
-import { drawSystems } from './render/systemLayer';
 import achievementsJson from '../data/achievements.json';
 import type { Rules } from './rules/config';
 import { AchievementTracker, type AchievementDef, type Unlock } from './achievements/tracker';
@@ -32,18 +31,17 @@ import { PointerInput } from './input/pointer';
 import { Background } from './render/background';
 import { Camera } from './render/camera';
 import { onViewResize } from './render/screen';
-import { Effects } from './render/effects';
+import { Effects } from './render/fx/Effects';
 import { RateMeter } from './render/fps';
 import type { SceneRenderer } from './render/Renderer';
-import { CANVAS_STATS, PerfMonitor } from './render/perf/perfMonitor';
+import { PerfMonitor } from './render/perf/perfMonitor';
 import { drawPerfOverlay } from './render/perf/perfOverlay';
 import { VIEW_H, VIEW_W } from './render/screen';
-import { GasLayer } from './render/gasLayer';
+import { CanvasRenderer } from './render/canvas/CanvasRenderer';
+import type { RegionLayers } from './render/region/drawRegion';
 import { GridOverlay } from './render/gridLayer';
 import { Sound, vibrate } from './render/sound';
-import { drawCivs } from './render/civLayer';
-import { drawEphemerals, drawRegionPlanets, drawRogues } from './render/planetLayer';
-import { drawRing, drawStars } from './render/starLayer';
+import { drawRing } from './render/starLayer';
 import { AchievementsScreen } from './render/screens/achievementsScreen';
 import { DiaryScreen } from './render/screens/diaryScreen';
 import { ElementPicker } from './render/screens/elementPicker';
@@ -111,17 +109,17 @@ export class Game {
   private readonly system = new SystemView();
   /** Superficie del planeta (se entra desde la vista de sistema; Atrás vuelve a ella). */
   private readonly surface = new SurfaceView();
-  private readonly gasLayer: GasLayer;
   /** Modo grilla del mapa: celdas y rangos con su leyenda. */
   private readonly grid = new GridOverlay();
-  private readonly background = new Background();
   private readonly input: PointerInput;
   private readonly nameDialog: NameDialog;
   private readonly fps = new RateMeter();
   /** Panel de rendimiento (tecla `f` o tocar el FPS). */
   private readonly perf = new PerfMonitor();
-  /** Render de la escena con Pixi; null = la pinta el Canvas 2D, como siempre. */
-  private scene: SceneRenderer | null = null;
+  /** Render de la escena: el Canvas 2D de siempre o Pixi (?renderer=pixi). */
+  private scene: SceneRenderer;
+  /** Lo que tiene estado en la región (fondo, grilla, efectos), igual para los dos renders. */
+  private readonly regionLayers: RegionLayers;
   private readonly realSpeed = new RealSpeedMeter();
   private readonly env: PowerEnv;
   private powerId = 'brush';
@@ -144,17 +142,21 @@ export class Game {
     canvas: HTMLCanvasElement,
     private readonly ctx: CanvasRenderingContext2D,
     private readonly rules: Rules,
+    /** Un mundo ya hecho (la escena de referencia, ?bench): ni se lee ni se guarda la partida. */
+    bench?: World,
   ) {
-    const saved = readSave();
+    this.noSave = !!bench;
+    const saved = bench ? null : readSave();
     const loaded = saved ? deserialize(saved, rules) : null;
-    this.world = loaded?.world ?? createWorld(rules, Date.now() & 0x7fffffff);
+    this.world = bench ?? loaded?.world ?? createWorld(rules, Date.now() & 0x7fffffff);
     this.time = new TimeControl(rules.sim);
     if (loaded) this.time.setSpeed(loaded.speedIndex);
     this.camera = new Camera(rules.map.cols, rules.map.rows);
     // Al girar o cambiar el tamaño de la pantalla, la cámara se reencuadra.
     onViewResize(() => this.camera.clamp());
-    this.gasLayer = new GasLayer(this.world.gas);
     this.effects = new Effects(rules);
+    this.scene = new CanvasRenderer(ctx, this.world.gas);
+    this.regionLayers = { background: new Background(), grid: this.grid, effects: this.effects };
     this.nameDialog = new NameDialog(document.body);
 
     this.tracker = new AchievementTracker(achievementsJson as AchievementDef[], {
@@ -216,16 +218,18 @@ export class Game {
       else if (this.surface.open) this.closeSurface(true);
       else if (this.system.open) this.closeSystem(true);
     });
-    this.stopAutosave = startAutosave(() => this.save());
+    if (!this.noSave) this.stopAutosave = startAutosave(() => this.save());
   }
 
   private stopAutosave: () => void = () => {};
+  /** Con la escena de referencia no se guarda: no debe pisar la partida de verdad. */
+  private readonly noSave: boolean;
   /** Mientras se reinicia el universo no se guarda nada (si no, el viejo pisaría al nuevo). */
   private resetting = false;
 
   /** Guarda la partida y los logros en el navegador. */
   save(): void {
-    if (this.resetting) return;
+    if (this.resetting || this.noSave) return;
     writeSave(
       serialize(
         this.world,
@@ -574,25 +578,25 @@ export class Game {
     const { ctx, world, rules } = this;
     this.ui.reset();
     const selected = this.sheet?.kind === 'star' ? findBody(world, this.sheet.id) : undefined;
-    if (this.scene) {
-      // La escena va en el lienzo de Pixi, debajo: este solo lleva la interfaz.
-      ctx.clearRect(0, 0, VIEW_W, VIEW_H);
-      const onPixi = !this.isModal() && !this.surface.open && !this.system.open;
-      this.scene.render(
-        onPixi
-          ? {
-              view: 'region',
-              world,
-              rules,
-              camera: this.camera,
-              clock: this.clock,
-              orbitClock: this.orbitClock,
-              selectedId: selected?.id ?? null,
-              perf: this.perf.open,
-            }
-          : { view: 'canvas' },
-      );
-    }
+    // Con Pixi, la escena va en su lienzo, debajo: este solo lleva la interfaz.
+    if (this.scene.kind === 'pixi') ctx.clearRect(0, 0, VIEW_W, VIEW_H);
+    const onMap = !this.isModal() && !this.surface.open && !this.system.open;
+    this.scene.render(
+      onMap
+        ? {
+            view: 'region',
+            world,
+            rules,
+            camera: this.camera,
+            clock: this.clock,
+            orbitClock: this.orbitClock,
+            selected,
+            layers: this.regionLayers,
+            shake: this.effects.shakeOffset(this.clock),
+            perf: this.perf.open,
+          }
+        : { view: 'canvas' },
+    );
     // Las pantallas modales tapan todo con un fondo opaco: lo de debajo no se dibuja.
     if (!this.isModal()) {
       this.drawScene(selected);
@@ -614,14 +618,14 @@ export class Game {
     }
     this.notices.draw(ctx);
     if (this.perf.open) {
-      drawPerfOverlay(ctx, this.perf.numbers(this.scene?.stats() ?? CANVAS_STATS));
+      drawPerfOverlay(ctx, this.perf.numbers(this.scene.stats()));
     }
   }
 
-  /** El mapa, la vista de sistema o la superficie, según lo que esté abierto. */
+  /** La vista de sistema o la superficie (el mapa ya lo ha dibujado `scene`), y encima del mapa
+   * el anillo de la estrella elegida y la vista previa del poder. */
   private drawScene(selected: Body | undefined): void {
     const { ctx, camera, world, rules } = this;
-    const [shx, shy] = this.effects.shakeOffset(this.clock);
     if (this.surface.open) {
       this.surface.draw(ctx, this.ui, world, rules, this.clock, this.orbitClock, {
         close: () => this.closeSurface(),
@@ -633,21 +637,6 @@ export class Game {
       });
     } else if (this.system.open) {
       this.drawSystem();
-    } else if (!this.scene) {
-      // Con Pixi, la región la dibuja su render (draw); aquí solo la del Canvas 2D.
-      ctx.save();
-      ctx.translate(shx, shy);
-      this.background.draw(ctx, camera, this.clock);
-      this.gasLayer.draw(ctx, camera);
-      this.grid.draw(ctx, camera, world, rules, selected);
-      drawCivs(ctx, camera, world, rules, this.clock);
-      drawStars(ctx, camera, world.bodies, rules, this.clock);
-      drawSystems(ctx, camera, world, rules, this.clock);
-      drawRegionPlanets(ctx, camera, world, rules, this.orbitClock);
-      drawRogues(ctx, camera, world, rules);
-      drawEphemerals(ctx, camera, world, rules, this.clock);
-      this.effects.draw(ctx, camera);
-      ctx.restore();
     }
     if (!this.surface.open && !this.system.open) {
       if (selected) {

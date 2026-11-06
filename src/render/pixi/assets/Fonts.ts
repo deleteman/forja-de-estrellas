@@ -3,7 +3,7 @@
 import { BitmapFont, BitmapText, Cache, Texture } from 'pixi.js';
 import { GLYPH_H } from '../../font';
 import { PIXEL_FONT, fontText, glyphAtlas, pixelFontData } from './glyphAtlas';
-import { PALETTE } from './Palette';
+import { NO_TINT, PALETTE } from './Palette';
 
 let installed = false;
 
@@ -29,12 +29,19 @@ export function installPixelFont(): void {
   installed = true;
 }
 
-/** Un texto con la fuente pixel, del color de un rol de la paleta. (x, y) es su esquina. */
-export function pixelText(text: string, role: string): BitmapText {
+/**
+ * Un texto con la fuente pixel, del color de un rol de la paleta (sin rol, blanco, para teñirlo
+ * luego con `tint`). (x, y) es su esquina.
+ */
+export function pixelText(text: string, role?: string): BitmapText {
   installPixelFont();
   const t = new BitmapText({
     text: fontText(text),
-    style: { fontFamily: PIXEL_FONT, fontSize: GLYPH_H, fill: PALETTE.color(role) },
+    style: {
+      fontFamily: PIXEL_FONT,
+      fontSize: GLYPH_H,
+      fill: role ? PALETTE.color(role) : NO_TINT,
+    },
   });
   t.roundPixels = true;
   return t;

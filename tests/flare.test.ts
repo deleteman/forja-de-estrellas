@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { rules } from '../src/rules/config';
 import { COMPOSITION_LENGTH } from '../src/rules/groups';
 import type { Camera } from '../src/render/camera';
-import { Effects } from '../src/render/effects';
+import { CanvasPainter } from '../src/render/canvas/CanvasPainter';
+import { Effects } from '../src/render/fx/Effects';
 import { FLARE_SECONDS, FlareFx } from '../src/render/flareLayer';
 import { SystemView } from '../src/render/screens/systemView';
 import { UiFrame } from '../src/render/ui/widgets';
@@ -94,7 +95,7 @@ describe('fogonazos', () => {
       cellPx: 4,
       zoom: 1,
     } as unknown as Camera;
-    fx.draw(fakeCtx(fills), camera);
+    fx.draw(new CanvasPainter(fakeCtx(fills)), camera);
     expect(fills.some((f) => f === '#ff8a3a' || f === '#ffd65a')).toBe(true);
   });
 });
