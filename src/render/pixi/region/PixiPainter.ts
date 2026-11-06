@@ -3,7 +3,7 @@
 // se destruye nada mientras el número de cosas no crezca. Los colores se ajustan a la paleta
 // (data/palette.json). Los rectángulos son el sprite blanco teñido: Pixi los junta en muy pocas
 // llamadas de dibujo.
-import { BitmapText, Container, Sprite, Texture, type BLEND_MODES } from 'pixi.js';
+import { BitmapText, BlurFilter, Container, Sprite, Texture, type BLEND_MODES } from 'pixi.js';
 import type { GasGrid } from '../../../sim/gas';
 import type { Camera } from '../../camera';
 import { measureText, type TextAlign } from '../../font';
@@ -22,6 +22,7 @@ import { starSprite } from '../../starLayer';
 import { pixelText, setPixelText } from '../assets/Fonts';
 import { NO_TINT, PALETTE } from '../assets/Palette';
 import { GasTexture } from './GasTexture';
+import { bloomStrength } from './shaderFx';
 
 const CSS_CACHE = new Map<string, { hex: string; alpha: number } | null>();
 
@@ -39,6 +40,10 @@ function cssColor(css: string): { hex: string; alpha: number } | null {
 const STAR_CACHE_MAX = 400;
 /** Lo mismo para las imágenes de una tinta (nubes de cada planeta). */
 const MASK_CACHE_MAX = 16;
+
+/** Desenfoque del brillo (bloom) y lo que suma de base. */
+const BLOOM_BLUR = 3;
+const BLOOM_ALPHA = 0.55;
 
 /** Cómo se mezcla cada capa con lo de debajo. */
 const LAYER_BLEND: Record<PaintLayer, BLEND_MODES> = {
@@ -71,6 +76,16 @@ export class PixiPainter implements Painter {
   /** Todo lo de la región: el PixiRenderer lo pone en su escena. */
   readonly root = new Container();
   private readonly sprites = new Container();
+  /**
+   * El brillo (bloom): una copia de lo que va en la capa `glow` y de cada estrella, desenfocada y
+   * sumada encima. Solo brilla eso: ni el gas ni la interfaz.
+   */
+  private readonly bloom = new Container();
+  private bloomUsed = 0;
+  /** Se apaga en modo ligero. */
+  bloomOn = true;
+  /** Brillo de más en este fotograma (pulsos de supernovas, kilonovas, novas). */
+  bloomBoost = 0;
   private readonly texts = new Container();
   private used = 0;
   private textsUsed = 0;
@@ -83,7 +98,9 @@ export class PixiPainter implements Painter {
 
   /** Con `atlas`, sabe dibujar tiles (la superficie); sin él, `tile` dice que no. */
   constructor(private readonly atlas: TileAtlas | null = null) {
-    this.root.addChild(this.sprites, this.texts);
+    this.bloom.blendMode = 'add';
+    this.bloom.filters = [new BlurFilter({ strength: BLOOM_BLUR, quality: 2 })];
+    this.root.addChild(this.sprites, this.bloom, this.texts);
   }
 
   /** Empieza un fotograma: todo lo del anterior se puede reutilizar. */
@@ -91,6 +108,7 @@ export class PixiPainter implements Painter {
     this.pixelCtx.globalAlpha = 1;
     this.used = 0;
     this.textsUsed = 0;
+    this.bloomUsed = 0;
     this.current = 'base';
     if (this.starTextures.size > STAR_CACHE_MAX) {
       for (const t of this.starTextures.values()) t.destroy(true);
@@ -104,6 +122,28 @@ export class PixiPainter implements Painter {
     for (let i = this.used; i < sprites.length; i++) sprites[i]!.visible = false;
     const texts = this.texts.children;
     for (let i = this.textsUsed; i < texts.length; i++) texts[i]!.visible = false;
+    const glow = this.bloom.children;
+    for (let i = this.bloomUsed; i < glow.length; i++) glow[i]!.visible = false;
+    // Sin nada que brille, el desenfoque no se calcula.
+    this.bloom.visible = this.bloomUsed > 0;
+  }
+
+  /** Copia de un sprite en el brillo, con `strength` (0..1) de su transparencia. */
+  private glowCopy(from: Sprite, strength: number): void {
+    if (!this.bloomOn || strength <= 0) return;
+    let s = this.bloom.children[this.bloomUsed] as Sprite | undefined;
+    if (!s) {
+      s = new Sprite(from.texture);
+      this.bloom.addChild(s);
+    } else if (s.texture !== from.texture) {
+      s.texture = from.texture;
+    }
+    this.bloomUsed++;
+    s.visible = true;
+    s.position.copyFrom(from.position);
+    s.scale.copyFrom(from.scale);
+    s.tint = from.tint;
+    s.alpha = Math.min(1, from.alpha * strength * BLOOM_ALPHA * (1 + this.bloomBoost));
   }
 
   /** Cuántos sprites se usaron en el último fotograma. */
@@ -142,6 +182,7 @@ export class PixiPainter implements Painter {
     } else {
       s.tint = PALETTE.snap(c.hex);
       s.alpha = alpha * c.alpha;
+      if (this.current === 'glow') this.glowCopy(s, 1);
     }
   }
 
@@ -207,6 +248,7 @@ export class PixiPainter implements Painter {
     s.setSize(texture.width, texture.height);
     s.tint = NO_TINT;
     s.alpha = 1;
+    this.glowCopy(s, bloomStrength(color));
   }
 
   text(

@@ -10,6 +10,7 @@ import {
   buildBenchWorld,
 } from './render/perf/benchScene';
 import { tryFullscreen, tryLockLandscape } from './input/orientation';
+import type { SimEvent } from './sim/events';
 
 const app = document.getElementById('app');
 if (!app) throw new Error('Falta el elemento #app');
@@ -49,6 +50,26 @@ if (bench && benchView === 'surface') {
 }
 if (new URLSearchParams(window.location.search).has('perf')) game.togglePerf();
 
+// En la escena de referencia, &at=bh centra el mapa en un agujero negro y &fx=<evento> lo dispara
+// en el centro de la pantalla (&fxDelay=segundos: más tarde), para ver los efectos en los dos renders.
+function benchEffects(): void {
+  if (!bench) return;
+  const q = new URLSearchParams(window.location.search);
+  if (q.get('at') === 'bh') {
+    const hole = game.world.bodies.find((b) => b.phase === 'black_hole');
+    if (hole) game.camera.centerOn(hole.x, hole.y);
+  }
+  const type = q.get('fx');
+  if (!type) return;
+  const fire = () => {
+    const c = game.camera;
+    const x = c.x + VIEW_W / c.cellPx / 2;
+    const y = c.y + VIEW_H / c.cellPx / 2;
+    game.bus.publish({ type, x, y, mass: 20, year: game.world.year } as SimEvent);
+  };
+  setTimeout(fire, Number(q.get('fxDelay') ?? 0) * 1000);
+}
+
 if (kind === 'pixi') {
   // Pixi se carga aparte: quien juega con Canvas no lo descarga. Hasta que esté listo (o si el
   // móvil no tiene WebGL) la escena la sigue pintando el Canvas 2D.
@@ -61,12 +82,17 @@ if (kind === 'pixi') {
       const scene = await PixiRenderer.create(layer, VIEW_W, VIEW_H);
       onViewResize((w, h) => scene.resize(w, h));
       scene.resize(VIEW_W, VIEW_H); // por si la pantalla giró mientras cargaba
+      // ?light=1: modo ligero (sin brillo, lente ni ondas) hasta que lo elija Quality (sesión 6).
+      scene.setLight(new URLSearchParams(window.location.search).get('light') === '1');
       game.setSceneRenderer(scene);
+      benchEffects();
     } catch (err) {
       console.warn('No se pudo arrancar Pixi; sigue el Canvas 2D', err);
     }
   })();
 }
+
+if (kind !== 'pixi') benchEffects();
 
 let last = performance.now();
 function frame(now: number): void {

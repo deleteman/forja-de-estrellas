@@ -1,7 +1,8 @@
 // Render de la escena con PixiJS 8 (WebGL; WebGPU si no hay WebGL). Crea el renderer sobre su propio
 // lienzo, debajo del de la interfaz, y dibuja la vista activa en el PixelStage. La región se dibuja
 // con las mismas capas que el Canvas (region/drawRegion.ts) y la de sistema con SystemView.paint,
-// las dos a través de PixiPainter; la superficie aún la pinta el Canvas 2D (MIGRACION.md, sesión 4).
+// las dos a través de PixiPainter, y encima de la región van sus shaders (RegionShaders: brillo,
+// lente, ondas). La superficie, con tiles (PixiSurface).
 import { autoDetectRenderer, type BitmapText, type Renderer } from 'pixi.js';
 import type { SimEvent } from '../../sim/events';
 import {
@@ -19,6 +20,7 @@ import { countDrawCalls, textureMemory, type DrawCallCounter } from './pipeline/
 import { PixiPainter } from './region/PixiPainter';
 import { TileAtlas } from './assets/Atlas';
 import { PixiSurface } from './surface/PixiSurface';
+import { RegionShaders } from './region/RegionShaders';
 
 export class PixiRenderer implements SceneRenderer {
   readonly kind = 'pixi' as const;
@@ -33,12 +35,15 @@ export class PixiRenderer implements SceneRenderer {
   private readonly apiName: string;
 
   private readonly surface: PixiSurface;
+  /** Lente de los agujeros negros, ondas de choque y pulsos del brillo de la región. */
+  private readonly shaders: RegionShaders;
 
   private constructor(
     private readonly renderer: Renderer,
     atlas: TileAtlas,
   ) {
     this.surface = new PixiSurface(atlas);
+    this.shaders = new RegionShaders(this.region.root);
     this.stage = new PixelStage(renderer.width, renderer.height);
     const gl = (renderer as { gl?: WebGLRenderingContext }).gl;
     this.draws = gl ? countDrawCalls(gl) : null;
@@ -73,7 +78,13 @@ export class PixiRenderer implements SceneRenderer {
   }
 
   onEvent(e: SimEvent): void {
-    void e; // Los efectos llegan en la sesión 2.
+    this.shaders.onEvent(e);
+  }
+
+  /** Modo ligero: sin brillo, ni lente, ni ondas (en la sesión 6 lo elige Quality). */
+  setLight(light: boolean): void {
+    this.shaders.enabled = !light;
+    this.region.bloomOn = !light;
   }
 
   render(frame: SceneFrame): void {
@@ -94,11 +105,23 @@ export class PixiRenderer implements SceneRenderer {
     this.region.begin();
     if (frame.view === 'system') {
       this.region.root.position.set(0, 0);
+      this.region.root.filters = null;
+      this.region.bloomBoost = 0;
       this.region.gasDirty = 0;
       paintSystemFrame(this.region, frame);
     } else {
       this.region.root.position.set(frame.shake[0], frame.shake[1]);
+      const fx = {
+        bodies: frame.world.bodies,
+        rules: frame.rules,
+        camera: frame.camera,
+        clock: frame.clock,
+        viewW: this.stage.width,
+        viewH: this.stage.height,
+      };
+      this.region.bloomBoost = this.shaders.render(fx);
       drawRegion(this.region, frame);
+      this.shaders.paint(this.region, fx);
     }
     this.region.end();
     this.countRebakes(this.region.gasDirty, frame.clock);
@@ -140,6 +163,7 @@ export class PixiRenderer implements SceneRenderer {
   }
 
   destroy(): void {
+    this.shaders.destroy();
     this.region.destroy();
     this.surface.destroy();
     this.stage.destroy();

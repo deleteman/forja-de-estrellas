@@ -376,3 +376,11 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   src/render/surfaceLayout.ts; el fotograma de escena se elige en render/sceneFrame.ts y las fichas
   son la tabla SHEETS de render/ui/sheets.ts. `?bench=surface&giant=1` abre un gigante y `&globe=1`
   el globo.
+- Región en Pixi, sesión 5 (el Canvas no cambia): brillo (bloom) en PixiPainter, una copia
+  desenfocada y sumada de lo que va en la capa `glow` y de cada estrella (`bloomStrength`: las
+  azules más); RegionShaders (pixi/region/) pone la lente de los agujeros negros (filtro propio,
+  lensShader.ts; radio `lensRadiusCells` = parte del alcance de la gravedad, crece con √masa),
+  las ondas de choque y pulsos del brillo de la tabla SHADER_FX (shaderFx.ts: supernovas,
+  kilonova, fusión de agujeros con dos ondas, nova, fogonazo) y las nubecillas de la nebulosa
+  (`nebulaPuffs`). Modo ligero (`?light=1`, `setLight`): sin brillo, lente ni ondas. En la escena
+  de referencia, `&at=bh` centra un agujero negro y `&fx=<evento>&fxDelay=s` lo dispara.
