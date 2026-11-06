@@ -1,0 +1,21 @@
+Plantillas del autotiling de la superficie (render Pixi). Las hizo un programa
+(scripts/terrainTemplates.mjs): son provisionales, para repintarlas en Piskel.
+
+edges.png: tiles de 16 × 16, blanco sobre transparente (el juego los tiñe del
+color de cada bioma). Cada fila es una pareja de data/tileset.json (edges.pairs):
+
+  fila 0: agua junto a tierra   (el blanco es el agua que entra en la tierra)
+  fila 1: hielo junto a tierra
+  fila 2: arena junto a pasto
+  fila 3: espuma de costa       (va sobre el agua, junto a la tierra)
+
+Cada columna es una máscara: hacia qué lados de la casilla está «lo otro».
+N = norte (arriba) vale 1, E = este vale 2, S = sur vale 4, O = oeste vale 8;
+la columna es la suma (0 = ningún lado, 15 = los cuatro).
+
+edges-guia.png es la misma hoja grande, con el número de cada columna y sus
+lados (por ejemplo «5 NS»: borde arriba y abajo). Repinta edges.png en su sitio
+y con su tamaño; la guía no hace falta tocarla.
+
+Si se borra edges.png, `node scripts/terrainTemplates.mjs` lo vuelve a hacer
+(nunca pisa uno que ya exista, salvo con --force).

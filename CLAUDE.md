@@ -347,3 +347,10 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   drawIcon) reciben un `PixelCtx` (fillStyle, globalAlpha, fillRect): en Canvas es el ctx real y en
   Pixi `painter.pixels()`. `Painter.annulus` para anillos rellenos (`annulusSpans` en Pixi).
   `?bench=system` abre el sistema de la pareja central; la escena de referencia arranca en pausa.
+- Superficie en Pixi (sesión 4a): hoja de Kenney 1-Bit (CC0) en art/kenney-1bit/ (16 px, 1 de
+  separación, 49 × 22); data/tileset.json dice qué tile dibuja cada bioma, ciudad, vida y efecto
+  (`names` con [col, fila]; `"todo": true` = suposición a revisar) y el sombreado; se lee y valida en
+  pixi/assets/Tileset.ts. Plantillas de bordes en art/terrain/ (edges.png: fila = pareja de
+  edges.pairs o espuma, columna = máscara N1 E2 S4 O8; las hace `node scripts/terrainTemplates.mjs`
+  sin pisar las que existan). Puras: pixi/surface/Autotile.ts (mask4, mask8) y Shading.ts. La
+  superficie tiene un cuarto zoom de 16 px (tile de Kenney 1:1).
