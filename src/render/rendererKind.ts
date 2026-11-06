@@ -1,10 +1,11 @@
-// Qué render usa la escena: `canvas` (el de siempre, por defecto hasta acabar la migración) o
-// `pixi`. Se elige con `?renderer=pixi` en la dirección (cómodo en el móvil) y se recuerda en el
-// navegador; `?renderer=canvas` vuelve atrás.
+// Qué render usa la escena: `pixi` (por defecto desde la sesión 6 de la migración) o `canvas` (el
+// de antes). Se elige con `?renderer=canvas` o `?renderer=pixi` en la dirección (cómodo en el
+// móvil) y se recuerda en el navegador. Si Pixi no arranca (sin WebGL), la escena la sigue pintando
+// el Canvas 2D.
 import type { RendererKind } from './Renderer';
 
 export const RENDERER_KEY = 'forja-de-estrellas:renderer';
-export const DEFAULT_RENDERER: RendererKind = 'canvas';
+export const DEFAULT_RENDERER: RendererKind = 'pixi';
 
 /** Lo mínimo de localStorage que hace falta (para probarlo sin navegador). */
 export interface KeyValue {

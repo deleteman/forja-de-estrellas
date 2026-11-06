@@ -324,8 +324,9 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   información usan la casilla bajo el dedo en el globo; arrastrar de borde a borde da media vuelta.
   En el globo no se dibujan los sprites, las nubes ni los efectos (solo colores, sombra y noche).
 - Migración del render a Pixi (docs/MIGRACION.md, contrato en docs/render-paridad.md, rama
-  `render-pixi`): `?renderer=pixi` (se recuerda; `?renderer=canvas` vuelve) carga Pixi aparte y lo
-  pone en un lienzo debajo; la interfaz sigue en Canvas 2D, transparente, encima. Interfaz
+  `render-pixi`): Pixi es el render por defecto desde la sesión 6 (`?renderer=canvas` vuelve al de
+  antes y se recuerda; sin WebGL la escena la pinta el Canvas); se carga aparte y va en un lienzo
+  debajo; la interfaz sigue en Canvas 2D, transparente, encima. Interfaz
   `SceneRenderer` en src/render/Renderer.ts; las vistas que Pixi aún no dibuja se piden como
   `view: 'canvas'`. En src/render/pixi ningún color a mano: roles de data/palette.json vía
   `PALETTE.color(rol)` (prueba guardiana); los hex de los otros data/ se ajustan con `PALETTE.snap`.
@@ -382,5 +383,12 @@ npm run dev -- --host   (servidor para el móvil)   npm test   npm run check   n
   lensShader.ts; radio `lensRadiusCells` = parte del alcance de la gravedad, crece con √masa),
   las ondas de choque y pulsos del brillo de la tabla SHADER_FX (shaderFx.ts: supernovas,
   kilonova, fusión de agujeros con dos ondas, nova, fogonazo) y las nubecillas de la nebulosa
-  (`nebulaPuffs`). Modo ligero (`?light=1`, `setLight`): sin brillo, lente ni ondas. En la escena
+  (`nebulaPuffs`). Modo ligero: sin brillo, lente ni ondas. En la escena
   de referencia, `&at=bh` centra un agujero negro y `&fx=<evento>&fxDelay=s` lo dispara.
+- Calidad (sesión 6, src/render/quality.ts): `?quality=auto|normal|light` (se recuerda; `?light=1`
+  también vale). En automático, main.ts mide los primeros segundos (`QualityProbe`, mediana bajo
+  `LIGHT_BELOW_FPS` → ligero; la escena de referencia no se mide). `PixiRenderer.setQuality(mode,
+  palette)`: ligero = sin brillo, lente, ondas ni filtro de paleta, y nubes quietas
+  (`OverlayDraw.staticClouds`). Filtro de paleta (pipeline/PaletteFilter.ts, shader en
+  paletteShader.ts, misma distancia redmean que Palette.ts) en el sprite de PixelStage, con
+  `?palette=on|off` (apagado por defecto). Medición en docs/render-rendimiento.md.

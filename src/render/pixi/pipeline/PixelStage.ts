@@ -3,7 +3,7 @@
 // escala con `image-rendering: pixelated` (como el de la interfaz), así que el escalado a pantalla
 // lo hace el navegador sin suavizado y sin coste. Los filtros finales (paleta) se aplicarán al
 // sprite de la textura, nunca a la pantalla.
-import { Container, RenderTexture, Sprite, type Renderer } from 'pixi.js';
+import { Container, Rectangle, RenderTexture, Sprite, type Filter, type Renderer } from 'pixi.js';
 
 export class PixelStage {
   /** Lo que se dibuja: las vistas añaden aquí sus capas. */
@@ -37,7 +37,14 @@ export class PixelStage {
     this.texture = RenderTexture.create({ width: w, height: h, scaleMode: 'nearest' });
     this.output.texture = this.texture;
     this.output.setSize(w, h);
+    if (this.output.filters) this.output.filterArea = new Rectangle(0, 0, w, h);
     old.destroy(true);
+  }
+
+  /** Filtros finales sobre toda la imagen (el de paleta); null o [] para ninguno. */
+  setFilters(filters: Filter[] | null): void {
+    this.output.filters = filters && filters.length > 0 ? filters : null;
+    this.output.filterArea = new Rectangle(0, 0, this.width, this.height);
   }
 
   /** Dibuja la escena en la textura y la textura en el lienzo. */

@@ -3,7 +3,7 @@
 // con las mismas capas que el Canvas (region/drawRegion.ts) y la de sistema con SystemView.paint,
 // las dos a través de PixiPainter, y encima de la región van sus shaders (RegionShaders: brillo,
 // lente, ondas). La superficie, con tiles (PixiSurface).
-import { autoDetectRenderer, type BitmapText, type Renderer } from 'pixi.js';
+import { autoDetectRenderer, type BitmapText, type Filter, type Renderer } from 'pixi.js';
 import type { SimEvent } from '../../sim/events';
 import {
   paintSystemFrame,
@@ -21,6 +21,8 @@ import { PixiPainter } from './region/PixiPainter';
 import { TileAtlas } from './assets/Atlas';
 import { PixiSurface } from './surface/PixiSurface';
 import { RegionShaders } from './region/RegionShaders';
+import { createPaletteFilter } from './pipeline/PaletteFilter';
+import type { QualityMode } from '../quality';
 
 export class PixiRenderer implements SceneRenderer {
   readonly kind = 'pixi' as const;
@@ -37,6 +39,8 @@ export class PixiRenderer implements SceneRenderer {
   private readonly surface: PixiSurface;
   /** Lente de los agujeros negros, ondas de choque y pulsos del brillo de la región. */
   private readonly shaders: RegionShaders;
+  private mode: QualityMode = 'normal';
+  private paletteFilter: Filter | null = null;
 
   private constructor(
     private readonly renderer: Renderer,
@@ -81,10 +85,22 @@ export class PixiRenderer implements SceneRenderer {
     this.shaders.onEvent(e);
   }
 
-  /** Modo ligero: sin brillo, ni lente, ni ondas (en la sesión 6 lo elige Quality). */
-  setLight(light: boolean): void {
+  /**
+   * Calidad (render/quality.ts): en modo ligero no hay brillo, ni lente, ni ondas, ni filtro de
+   * paleta, y las nubes no se mueven. El filtro de paleta, además, se puede apagar aparte.
+   */
+  setQuality(mode: QualityMode, paletteFilter: boolean): void {
+    const light = mode === 'light';
+    this.mode = mode;
     this.shaders.enabled = !light;
     this.region.bloomOn = !light;
+    this.surface.staticClouds = light;
+    if (!light && paletteFilter) {
+      this.paletteFilter ??= createPaletteFilter();
+      this.stage.setFilters([this.paletteFilter]);
+    } else {
+      this.stage.setFilters(null);
+    }
   }
 
   render(frame: SceneFrame): void {
@@ -155,7 +171,7 @@ export class PixiRenderer implements SceneRenderer {
     // Pixi deja huecos (null) en la lista donde estaban las texturas destruidas.
     const textureBytes = managed ? textureMemory(managed) : null;
     return {
-      label: `PIXI ${this.apiName}`,
+      label: `PIXI ${this.apiName}${this.mode === 'light' ? ' LIGERO' : ''}`,
       drawCalls: this.draws ? this.lastDraws : null,
       textureBytes,
       rebakes: this.rebakes,
@@ -164,6 +180,7 @@ export class PixiRenderer implements SceneRenderer {
 
   destroy(): void {
     this.shaders.destroy();
+    this.paletteFilter?.destroy();
     this.region.destroy();
     this.surface.destroy();
     this.stage.destroy();

@@ -33,6 +33,8 @@ export interface OverlayDraw {
   /** El suelo lleva tiles (ver DrawEnv.tiled). */
   tiled: boolean;
   fx: Pick<SurfaceFx, 'drawRuins' | 'drawBlasts'>;
+  /** Modo ligero: las nubes se quedan quietas. */
+  staticClouds?: boolean;
 }
 
 /** Oscuridad de la noche (lo que se pierde de luz): la penumbra y la noche cerrada. */
@@ -72,7 +74,8 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
   // Las nubes pasan por encima de todo menos de las luces; con un pincel se ven tenues.
   if (!map.banded) {
     const cover = cloudCover(map.water, rules.surface);
-    drawClouds(p, frame, o.seed, o.planetId, cover, o.dayClock, rules, o.painting);
+    const time = o.staticClouds ? 0 : o.dayClock;
+    drawClouds(p, frame, o.seed, o.planetId, cover, time, rules, o.painting);
   }
   p.layer('shade');
   drawNight(p, o, night);

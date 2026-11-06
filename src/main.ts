@@ -3,6 +3,7 @@ import { rules } from './rules/config';
 import { Game } from './game';
 import { VIEW_H, VIEW_W, createScreen, onViewResize } from './render/screen';
 import { chooseRenderer } from './render/rendererKind';
+import { QualityProbe, paletteFilterOn, qualityChoice } from './render/quality';
 import {
   benchFromUrl,
   benchSurfacePlanet,
@@ -70,6 +71,11 @@ function benchEffects(): void {
   setTimeout(fire, Number(q.get('fxDelay') ?? 0) * 1000);
 }
 
+const quality = qualityChoice(window.location.search, localStore());
+const paletteOn = paletteFilterOn(window.location.search, localStore());
+/** Mientras se mide la calidad al arrancar: recibe el tiempo de cada fotograma. */
+let qualityStep: ((dtMs: number) => void) | null = null;
+
 if (kind === 'pixi') {
   // Pixi se carga aparte: quien juega con Canvas no lo descarga. Hasta que esté listo (o si el
   // móvil no tiene WebGL) la escena la sigue pintando el Canvas 2D.
@@ -82,8 +88,19 @@ if (kind === 'pixi') {
       const scene = await PixiRenderer.create(layer, VIEW_W, VIEW_H);
       onViewResize((w, h) => scene.resize(w, h));
       scene.resize(VIEW_W, VIEW_H); // por si la pantalla giró mientras cargaba
-      // ?light=1: modo ligero (sin brillo, lente ni ondas) hasta que lo elija Quality (sesión 6).
-      scene.setLight(new URLSearchParams(window.location.search).get('light') === '1');
+      // Calidad (render/quality.ts): la pedida o, en automático, normal mientras se mide el
+      // arranque. La escena de referencia no se mide: siempre igual, para comparar.
+      scene.setQuality(quality === 'auto' ? 'normal' : quality, paletteOn);
+      if (quality === 'auto' && !bench) {
+        const probe = new QualityProbe();
+        qualityStep = (dt) => {
+          const mode = probe.add(dt);
+          if (!mode) return;
+          scene.setQuality(mode, paletteOn);
+          qualityStep = null;
+          console.info(`Calidad del render: ${mode}`);
+        };
+      }
       game.setSceneRenderer(scene);
       benchEffects();
     } catch (err) {
@@ -99,6 +116,7 @@ function frame(now: number): void {
   const dt = now - last;
   last = now;
   game.frame(dt);
+  qualityStep?.(dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

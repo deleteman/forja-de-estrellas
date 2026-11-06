@@ -64,6 +64,8 @@ export class PixiSurface {
   private readonly overlay: PixiPainter;
   /** Trozos rehorneados en el último fotograma (para el panel de rendimiento). */
   rebaked = 0;
+  /** Modo ligero: las nubes no se mueven. */
+  staticClouds = false;
 
   /** Los gigantes (bandas) y la vista de globo. */
   private readonly bands = new PixiBands();
@@ -115,7 +117,10 @@ export class PixiSurface {
       });
     } else this.renderFlat(renderer, d);
     this.overlay.begin();
-    paintSurfaceOverlay(this.overlay, d.overlay);
+    paintSurfaceOverlay(
+      this.overlay,
+      this.staticClouds ? { ...d.overlay, staticClouds: true } : d.overlay,
+    );
     this.overlay.end();
   }
 

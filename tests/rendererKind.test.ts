@@ -19,14 +19,14 @@ function memory(initial: Record<string, string> = {}): KeyValue & { data: Record
 }
 
 describe('chooseRenderer', () => {
-  it('por defecto es Canvas hasta acabar la migración', () => {
-    expect(DEFAULT_RENDERER).toBe('canvas');
-    expect(chooseRenderer('', memory())).toBe('canvas');
-    expect(chooseRenderer('', null)).toBe('canvas');
+  it('por defecto es Pixi (desde la sesión 6)', () => {
+    expect(DEFAULT_RENDERER).toBe('pixi');
+    expect(chooseRenderer('', memory())).toBe('pixi');
+    expect(chooseRenderer('', null)).toBe('pixi');
   });
 
   it('?renderer=pixi lo elige y lo recuerda', () => {
-    const store = memory();
+    const store = memory({ [RENDERER_KEY]: 'canvas' });
     expect(chooseRenderer('?renderer=pixi', store)).toBe('pixi');
     expect(store.data[RENDERER_KEY]).toBe('pixi');
     expect(chooseRenderer('', store)).toBe('pixi');
@@ -41,7 +41,7 @@ describe('chooseRenderer', () => {
   it('un valor desconocido no cambia nada', () => {
     const store = memory({ [RENDERER_KEY]: 'pixi' });
     expect(chooseRenderer('?renderer=webgl9', store)).toBe('pixi');
-    expect(chooseRenderer('', memory({ [RENDERER_KEY]: 'raro' }))).toBe('canvas');
+    expect(chooseRenderer('', memory({ [RENDERER_KEY]: 'raro' }))).toBe('pixi');
   });
 
   it('sin almacenamiento que funcione, vale solo para esta visita', () => {
@@ -53,7 +53,7 @@ describe('chooseRenderer', () => {
         throw new Error('privado');
       },
     };
-    expect(chooseRenderer('?renderer=pixi', broken)).toBe('pixi');
-    expect(chooseRenderer('', broken)).toBe('canvas');
+    expect(chooseRenderer('?renderer=canvas', broken)).toBe('canvas');
+    expect(chooseRenderer('', broken)).toBe('pixi');
   });
 });
