@@ -41,7 +41,7 @@
 *Actualizado el 9 de noviembre de 2026.*
 
 - **Hecho:** las seis leyes y los cuatro interruptores (src/rules/laws.ts, src/sim/laws.ts), la pantalla de leyes con su panel de explicación (lawsScreen.ts, data/laws.json), el asterisco, el modo caos (src/sim/chaos.ts), los códigos FE1- (src/share/) y el menú principal básico (mainMenu.ts). Pruebas en tests/laws, lawsScreen, chaos, share y mainMenu.
-- **Sin commit:** todo lo anterior está en la rama `fase-6` sin confirmar; conviene hacer el commit antes de seguir.
+- **Commit:** todo lo anterior está en f86b6b9 (rama `fase-6`).
 - **Falta (M):** modo editor; QR y escaneo en Compartir; retos; rangos, con los umbrales en `data/` pensando en los 272 puntos del Anexo 1; misiones; logros G y H; las pruebas de retos y rangos.
 - **Decisión abierta:** el QR necesita la dependencia `qrcode` (pedir confirmación antes de añadirla).
 - **Siguiente tarea:** el modo editor, porque los escenarios incluidos (Guardería, Barrio del Sol, Cementerio, Fin de los tiempos) y los cinco retos se preparan con él.
