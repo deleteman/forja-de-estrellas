@@ -1,4 +1,6 @@
-// Pincel de gas: pinta hidrógeno (con su helio primordial) bajo el dedo.
+// Pincel de gas: pinta hidrógeno (con su helio primordial) bajo el dedo; con la ley de
+// metalicidad inicial, ya lleva algo de los demás elementos.
+import { paintMix } from '../../rules/laws';
 import { addGasAt, forEachInCircle } from '../../sim/gas';
 import { emit } from '../../sim/world';
 import { drawRing } from '../../render/starLayer';
@@ -8,10 +10,11 @@ let painted = 0;
 
 export function paint(env: PowerEnv, x: number, y: number, radius: number, dtSec: number): number {
   const { gas } = env.world;
-  const { paintRate, maxDensity, primordial } = env.rules.gas;
+  const { paintRate, maxDensity } = env.rules.gas;
+  const mix = paintMix(env.rules);
   let added = 0;
   forEachInCircle(gas, x, y, radius, (i, weight) => {
-    added += addGasAt(gas, i, paintRate * weight * dtSec, primordial, maxDensity);
+    added += addGasAt(gas, i, paintRate * weight * dtSec, mix, maxDensity);
   });
   return added;
 }

@@ -7,7 +7,7 @@ import {
   deathKindForMass,
   lifetimeMy,
   starRadius,
-  starTypeForMass,
+  starTypeFor,
   type StarType,
 } from '../rules/stars';
 import { emptyComposition, type Composition } from './gas';
@@ -86,7 +86,7 @@ export interface StarSpec {
 
 /** Fábrica de cuerpos: el tipo sale siempre de la masa y de las bandas de rules.json. */
 export function createStar(id: number, spec: StarSpec, rules: Rules): Body {
-  const type = starTypeForMass(spec.mass, rules.stars.bands);
+  const type = starTypeFor(spec.mass, rules);
   const composition = spec.composition ? [...spec.composition] : emptyComposition();
   return {
     id,

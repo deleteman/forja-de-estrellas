@@ -1,0 +1,70 @@
+{
+  "intro": "Toca una ley para ver qué cambia.",
+  "now": "Ahora",
+  "normal": "Normal",
+  "laws": {
+    "gravity": {
+      "label": "Gravedad",
+      "what": "Cuánto aprieta el gas. Con más, las estrellas se encienden con menos gas, queman más deprisa y mueren antes.",
+      "effect": "Se enciende desde {ignition}. El Sol vive {sunLife}."
+    },
+    "fusion": {
+      "label": "Fuerza de la fusión",
+      "what": "Energía que da fusionar átomos. A 0 nada se enciende. A 2 las estrellas brillan el doble y la zona templada se aleja.",
+      "effect": "El Sol brilla ×{brightness}. Zona templada: {temperate}.",
+      "zero": "Ninguna estrella se enciende: universo oscuro y frío."
+    },
+    "starPace": {
+      "label": "Ritmo de las estrellas",
+      "what": "Velocidad de todas las vidas estelares. Rápido, el ciclo cabe en una sesión corta, pero a la vida no le da tiempo.",
+      "effect": "El Sol vive {sunLife}. Una gigante azul, {blueLife}."
+    },
+    "lifeEase": {
+      "label": "Facilidad de la vida",
+      "what": "Lo que tarda la vida en cada etapa. A 2 el universo se llena de civilizaciones (y de guerras). A 0 no hay vida.",
+      "effect": "La vida aparece tras {lifeStart} estable.",
+      "zero": "La vida no aparece nunca."
+    },
+    "initialMetallicity": {
+      "label": "Metalicidad inicial",
+      "what": "Lo que trae el gas que pintas además de hidrógeno y helio. A 0 hay que forjarlo todo. A 1 es como el gas de nuestro barrio.",
+      "effect": "Gas con {metals} de metales. {elements} elementos ya existen. {planets}",
+      "zero": "Solo hidrógeno y helio: hay que forjarlo todo.",
+      "planetsYes": "Da planetas desde la primera estrella.",
+      "planetsNo": "Aún no da planetas."
+    },
+    "dangerousSupernovae": {
+      "label": "Supernovas peligrosas",
+      "short": "Supernovas",
+      "what": "Una supernova cercana acaba con la vida de los planetas de alrededor.",
+      "on": "Una supernova cerca de un planeta vivo lo esteriliza.",
+      "off": "Partida de jardín: las supernovas no matan."
+    },
+    "civilizations": {
+      "label": "Civilizaciones",
+      "short": "Civiliz.",
+      "what": "Si la vida puede llegar a pensar, fundar ciudades y salir al espacio.",
+      "on": "La vida puede llegar hasta civilización interestelar.",
+      "off": "La vida se queda en animales: solo astronomía y química."
+    },
+    "decay": {
+      "label": "Desintegración",
+      "short": "Desintegr.",
+      "what": "Los elementos radiactivos que nacen al desintegrarse otros (polonio, radón, radio...).",
+      "on": "Los planetas con uranio y torio crean elementos nuevos con el tiempo.",
+      "off": "No aparecen elementos por desintegración: más sencillo."
+    },
+    "chaos": {
+      "label": "Modo caos",
+      "short": "Caos",
+      "what": "Cada cierto tiempo pasa algo al azar: una estrella errante, un agujero negro vagabundo o un cometa gigante.",
+      "on": "Un evento al azar cada {every}.",
+      "off": "El universo solo hace lo que tú le pidas."
+    },
+    "mapSize": {
+      "label": "Tamaño del mapa",
+      "what": "Cuántas estrellas caben. El grande admite más civilizaciones a la vez, pero pesa más en móviles viejos. Solo vale para un universo nuevo.",
+      "effect": "Mapa de {cols} × {rows} celdas."
+    }
+  }
+}

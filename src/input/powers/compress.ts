@@ -1,7 +1,7 @@
 // Comprimir: mientras el dedo está apoyado, el gas se junta en una protoestrella que lo sigue.
 // Al soltar se enciende (o queda en enana marrón, o el gas vuelve si no llegaba a nada).
 // Si el gesto empieza encima de una estrella, el gas la alimenta y crece en directo.
-import { starRadius, starTypeForMass } from '../../rules/stars';
+import { starRadius, starTypeFor } from '../../rules/stars';
 import type { Body } from '../../sim/bodies';
 import {
   compressFraction,
@@ -62,7 +62,7 @@ export const compress: Power = {
     // Antes de encender es una bola oscura; lista para encender ya enseña su color.
     const color =
       outcome === 'star'
-        ? starLook(starTypeForMass(proto.mass, env.rules.stars.bands)).color
+        ? starLook(starTypeFor(proto.mass, env.rules)).color
         : '#5a2030';
     const light = outcome === 'star' ? 0.55 + 0.25 * pulse : 0.35 + 0.15 * pulse;
     const sprite = starSprite(color, rpx, light);

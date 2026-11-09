@@ -2,6 +2,7 @@
 // El paso de simulación está en world.ts.
 import type { Rules } from '../rules/config';
 import { ELEMENTS } from '../rules/elements';
+import { copyLaws, mapSizeFor, type Laws } from '../rules/laws';
 import { createStar, type Body, type StarSpec } from './bodies';
 import { JOURNAL_LIMIT, type SimEvent } from './events';
 import { createGas, type GasGrid } from './gas';
@@ -74,6 +75,13 @@ export interface World {
   systemSeq: number;
   /** Semilla fija de la partida: con el id de cada planeta da el mapa de su superficie. */
   mapSeed: number;
+  /**
+   * Leyes del universo de esta partida (sección 9 del GDD). El juego las pone en sus reglas
+   * (`withLaws`), así que cambiarlas aquí cambia la simulación en caliente.
+   */
+  laws: Laws;
+  /** Años que lleva el modo caos desde su último evento (sim/chaos.ts). */
+  chaosYears: number;
 }
 
 /** Algo que pasará en un año concreto (p. ej. rayos cósmicos 100 millones de años después). */
@@ -85,10 +93,12 @@ export interface LateEvent {
   names: string[];
 }
 
+/** Un universo vacío, con el mapa del tamaño que dice la ley y una copia de las leyes. */
 export function createWorld(rules: Rules, seed = 1): World {
+  const size = mapSizeFor(rules);
   const world: World = {
     year: 0,
-    gas: createGas(rules.map.cols, rules.map.rows),
+    gas: createGas(size.cols, size.rows),
     bodies: [],
     nextId: 1,
     journal: [],
@@ -120,6 +130,8 @@ export function createWorld(rules: Rules, seed = 1): World {
     nextSystemId: 1,
     systemSeq: 0,
     mapSeed: seed,
+    laws: copyLaws(rules.laws),
+    chaosYears: 0,
   };
   // Hidrógeno y helio están desde el principio (sin evento: no es un descubrimiento).
   for (const e of ELEMENTS) {

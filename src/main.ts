@@ -3,7 +3,13 @@ import { rules } from './rules/config';
 import { Game } from './game';
 import { VIEW_H, VIEW_W, createScreen, onViewResize } from './render/screen';
 import { chooseRenderer } from './render/rendererKind';
-import { QualityProbe, paletteFilterOn, qualityChoice } from './render/quality';
+import renderJson from '../data/render.json';
+import {
+  QualityProbe,
+  paletteFilterOn,
+  qualityChoice,
+  type RenderOverrides,
+} from './render/quality';
 import {
   benchFromUrl,
   benchSurfacePlanet,
@@ -71,8 +77,10 @@ function benchEffects(): void {
   setTimeout(fire, Number(q.get('fxDelay') ?? 0) * 1000);
 }
 
-const quality = qualityChoice(window.location.search, localStore());
-const paletteOn = paletteFilterOn(window.location.search, localStore());
+// data/render.json puede fijar calidad y filtro de paleta por encima de la dirección y del navegador.
+const overrides = renderJson as RenderOverrides;
+const quality = qualityChoice(window.location.search, localStore(), overrides);
+const paletteOn = paletteFilterOn(window.location.search, localStore(), overrides);
 /** Mientras se mide la calidad al arrancar: recibe el tiempo de cada fotograma. */
 let qualityStep: ((dtMs: number) => void) | null = null;
 

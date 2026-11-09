@@ -5,6 +5,9 @@ import type { NamedTarget } from './render/screens/namedList';
 import { systemViewHost } from './render/screens/systemCompanions';
 import achievementsJson from '../data/achievements.json';
 import type { Rules } from './rules/config';
+import { lawsAltered, mapSizeIndexOf, withLaws } from './rules/laws';
+import { STRAIGHT_TO_MAP, lawsActions, menuActions, setFlag, takeFlag } from './gameScreens';
+import { discoverInitialElements } from './sim/laws';
 import { AchievementTracker, type AchievementDef, type Unlock } from './achievements/tracker';
 import { currentRadius, type Body } from './sim/bodies';
 import { findCiv, nameCiv } from './sim/civ';
@@ -41,6 +44,8 @@ import { Sound, vibrate } from './render/sound';
 import { drawRing } from './render/starLayer';
 import { AchievementsScreen } from './render/screens/achievementsScreen';
 import { DiaryScreen } from './render/screens/diaryScreen';
+import { LawsScreen } from './render/screens/lawsScreen';
+import { MainMenu } from './render/screens/mainMenu';
 import { ElementPicker } from './render/screens/elementPicker';
 import { Chronicle } from './journal/chronicle';
 import { PeriodicTableScreen } from './render/screens/periodicTable';
@@ -59,6 +64,7 @@ import {
   placeLifeText,
   strikeText,
 } from './render/ui/lifeNotices';
+import { chaosNotice } from './render/ui/chaosNotices';
 import { drawPortrait } from './render/portrait/portrait';
 import { UiFrame } from './render/ui/widgets';
 import { deserialize, serialize } from './save/serialize';
@@ -86,6 +92,8 @@ export class Game {
   private readonly achievements = new AchievementsScreen();
   private readonly picker = new ElementPicker();
   private readonly diary = new DiaryScreen();
+  private readonly laws = new LawsScreen();
+  private readonly menu = new MainMenu();
   /** Diario del dios: escucha el bus y se guarda con la partida. */
   readonly chronicle = new Chronicle();
   readonly named = new NamedIndex();
@@ -123,17 +131,24 @@ export class Game {
   /** Si el tiempo estaba en pausa antes de abrir una pantalla. */
   private pausedBeforeModal: boolean | null = null;
 
+  /** Reglas de la partida: las de rules.json con las leyes del mundo y el tamaño de su mapa. */
+  private readonly rules: Rules;
+
   constructor(
     canvas: HTMLCanvasElement,
     private readonly ctx: CanvasRenderingContext2D,
-    private readonly rules: Rules,
+    /** Las reglas de rules.json tal cual: sus leyes son las normales. */
+    private readonly baseRules: Rules,
     /** Un mundo ya hecho (la escena de referencia, ?bench): ni se lee ni se guarda la partida. */
     bench?: World,
   ) {
     this.noSave = !!bench;
     const saved = bench ? null : readSave();
-    const loaded = saved ? deserialize(saved, rules) : null;
-    this.world = bench ?? loaded?.world ?? createWorld(rules, Date.now() & 0x7fffffff);
+    const loaded = saved ? deserialize(saved, baseRules) : null;
+    this.world = bench ?? loaded?.world ?? createWorld(baseRules, Date.now() & 0x7fffffff);
+    const rules = withLaws(baseRules, this.world.laws, this.world.gas);
+    this.rules = rules;
+    if (!bench && !loaded) discoverInitialElements(this.world, rules);
     this.time = new TimeControl(rules.sim);
     if (loaded) this.time.setSpeed(loaded.speedIndex);
     this.camera = new Camera(rules.map.cols, rules.map.rows);
@@ -147,6 +162,7 @@ export class Game {
     this.tracker = new AchievementTracker(achievementsJson as AchievementDef[], {
       count: (name) => this.count(name),
       state: (name) => stateOf(this.world, name),
+      lawsAltered: () => lawsAltered(this.world.laws, baseRules.laws),
     });
     if (loaded?.tracker) this.tracker.restore(loaded.tracker);
     if (loaded) this.chronicle.restore(loaded.chronicle);
@@ -204,6 +220,9 @@ export class Game {
       else if (this.system.open) this.closeSystem(true);
     });
     if (!this.noSave) this.stopAutosave = startAutosave(() => this.save());
+    // Al abrir el juego se empieza por el menú, salvo en la escena de referencia o si se acaba
+    // de elegir universo en el propio menú (la recarga de replaceWorld).
+    if (!bench && !takeFlag(STRAIGHT_TO_MAP)) this.openModal(() => (this.menu.open = true));
   }
 
   private stopAutosave: () => void = () => {};
@@ -227,20 +246,27 @@ export class Game {
     );
   }
 
-  /** Empieza un universo vacío conservando los logros conseguidos. */
-  newGame(): void {
-    if (
-      !window.confirm('¿Empezar un universo nuevo? El actual se borrará (los logros se quedan).')
-    ) {
-      return;
-    }
+  /** Universo vacío con las leyes de ahora y el tamaño de mapa `sizeIndex` (los logros se quedan). */
+  newGame(sizeIndex = this.mapSizeIndex()): void {
+    const fresh = createWorld(
+      withLaws(this.baseRules, { ...this.world.laws, mapSize: sizeIndex }),
+      Date.now() & 0x7fffffff,
+    );
+    const size = this.rules.map.sizes[sizeIndex]?.join(' × ') ?? '';
+    this.replaceWorld(fresh, `¿Empezar un universo nuevo de ${size} celdas?`);
+  }
+
+  /** Pregunta y cambia de universo: lo guarda en lugar del actual y recarga el juego. */
+  replaceWorld(fresh: World, question: string): void {
+    if (!window.confirm(`${question} El actual se borrará (los logros se quedan).`)) return;
     // Primero se apaga el guardado automático: al recargar, el guardado «al salir» volvería a
     // escribir el universo viejo encima del nuevo.
     this.resetting = true;
     this.stopAutosave();
-    const fresh = createWorld(this.rules, Date.now() & 0x7fffffff);
+    discoverInitialElements(fresh, withLaws(this.baseRules, fresh.laws, fresh.gas));
     clearSave();
     writeSave(serialize(fresh, this.tracker.toState(), 0));
+    setFlag(STRAIGHT_TO_MAP);
     window.location.reload();
   }
 
@@ -326,6 +352,11 @@ export class Game {
       case 'civ_claimed': {
         // Aviso general, en cualquier pantalla.
         const text = colonyNotice(this.world, e);
+        if (text) this.notices.say(text, COLONY_NOTICE_SECONDS);
+        break;
+      }
+      case 'chaos_event': {
+        const text = chaosNotice(e);
         if (text) this.notices.say(text, COLONY_NOTICE_SECONDS);
         break;
       }
@@ -487,7 +518,14 @@ export class Game {
   }
 
   private isModal(): boolean {
-    return this.table.open || this.achievements.open || this.picker.open || this.diary.open;
+    return (
+      this.table.open ||
+      this.achievements.open ||
+      this.picker.open ||
+      this.diary.open ||
+      this.laws.open ||
+      this.menu.open
+    );
   }
 
   /** Abre una pantalla encima del mapa: el tiempo se para mientras tanto. */
@@ -540,6 +578,8 @@ export class Game {
     this.achievements.selected = null;
     this.picker.open = false;
     this.diary.open = false;
+    this.laws.open = false;
+    this.menu.close();
     if (this.pausedBeforeModal === false && this.time.paused) this.time.togglePause();
     this.pausedBeforeModal = null;
   }
@@ -646,6 +686,10 @@ export class Game {
         world,
         onTarget: (t) => this.goToNamed(t),
       });
+    } else if (this.laws.open) {
+      this.drawLaws();
+    } else if (this.menu.open) {
+      this.drawMenu();
     }
     this.notices.draw(ctx);
     if (this.perf.open) {
@@ -747,7 +791,8 @@ export class Game {
       table: () => this.openModal(() => (this.table.open = true)),
       achievements: () => this.openModal(() => (this.achievements.open = true)),
       diary: () => this.openModal(() => (this.diary.open = true)),
-      newGame: () => this.newGame(),
+      laws: () => this.openModal(() => (this.laws.open = true)),
+      menu: onMap ? () => this.openModal(() => (this.menu.open = true)) : undefined,
     });
     if (onMap) this.grid.drawLegend(ctx, this.ui, rules, !!selected);
     // Dentro de la superficie no hay poderes del mapa (llegarán sus pinceles).
@@ -785,6 +830,37 @@ export class Game {
     this.banner.draw(ctx, this.ui, () => this.openModal(() => (this.table.open = true)));
     drawDebug(ctx, VERSION, this.fps.rate);
     this.ui.button({ id: 'perf', ...debugRect(), onPress: () => this.togglePerf() });
+  }
+
+  /** Pantalla de leyes: cada cambio va al mundo (y por tanto a las reglas) al momento. */
+  private drawLaws(): void {
+    const { world, rules } = this;
+    const normal = this.baseRules.laws;
+    const actions = lawsActions(world, rules, normal, () => this.closeModals());
+    this.laws.draw(this.ctx, this.ui, world.laws, normal, rules, actions);
+  }
+
+  /** Menú principal: continuar, universo nuevo, retos y códigos para compartir. */
+  private drawMenu(): void {
+    const actions = menuActions({
+      world: this.world,
+      baseRules: this.baseRules,
+      notify: (text) => this.notices.say(text),
+      replaceWorld: (fresh, question) => this.replaceWorld(fresh, question),
+      newGame: (i) => this.newGame(i),
+      close: () => this.closeModals(),
+    });
+    const state = {
+      mapSizes: this.rules.map.sizes,
+      currentSize: this.mapSizeIndex(),
+      challengesReady: false,
+    };
+    this.menu.draw(this.ctx, this.ui, state, actions);
+  }
+
+  /** Tamaño del mapa de esta partida (índice en rules.map.sizes). */
+  private mapSizeIndex(): number {
+    return mapSizeIndexOf(this.rules, this.world.gas.cols, this.world.gas.rows);
   }
 
   /** Para depurar desde la consola del navegador. */

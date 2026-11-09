@@ -84,3 +84,26 @@ describe('filtro de paleta', () => {
     expect(colorDistance(0x000000, 0x000100)).toBe(4);
   });
 });
+
+describe('data/render.json fija calidad y paleta', () => {
+  it('lo que fija el archivo gana a la dirección y a lo guardado', () => {
+    const s = memory();
+    s.setItem(QUALITY_KEY, 'normal');
+    expect(qualityChoice('?quality=normal', s, { quality: 'light' })).toBe('light');
+    expect(qualityChoice('?light=1', s, { quality: 'normal' })).toBe('normal');
+    expect(paletteFilterOn('?palette=off', s, { palette: 'on' })).toBe(true);
+    expect(paletteFilterOn('?palette=on', s, { palette: 'off' })).toBe(false);
+  });
+
+  it('null o un valor raro no fija nada', () => {
+    expect(qualityChoice('?quality=light', null, { quality: null })).toBe('light');
+    expect(qualityChoice('', null, { quality: 'rara' })).toBe('auto');
+    expect(paletteFilterOn('?palette=on', null, { palette: null })).toBe(true);
+  });
+
+  it('data/render.json solo lleva valores que se entienden', async () => {
+    const json = (await import('../data/render.json')).default as Record<string, unknown>;
+    expect([null, 'auto', 'normal', 'light']).toContain(json.quality);
+    expect([null, 'on', 'off']).toContain(json.palette);
+  });
+});

@@ -3,6 +3,8 @@
 // todo encendido y, si el móvil no llega, se pasa a ligero. Se puede forzar con `?quality=normal`,
 // `?quality=light` o volver a lo automático con `?quality=auto` (se recuerda en el navegador), y el
 // filtro de paleta se enciende o apaga con `?palette=on|off` (apagado por defecto). Puro.
+// data/render.json puede fijar los dos (`quality`, `palette`; null = sin fijar): lo que diga ese
+// archivo gana a la dirección y a lo guardado en el navegador.
 import type { KeyValue } from './rendererKind';
 
 export type QualityMode = 'normal' | 'light';
@@ -43,8 +45,25 @@ function setting<T extends string>(
   }
 }
 
-/** Calidad pedida: normal, ligero o automática. `?light=1` (de la sesión 5) es ligero. */
-export function qualityChoice(search: string, storage: KeyValue | null): QualityChoice {
+/** Lo que fija data/render.json (null o ausente: no fija nada). */
+export interface RenderOverrides {
+  quality?: string | null;
+  palette?: string | null;
+}
+
+const QUALITY_CHOICES = ['auto', 'normal', 'light'] as const;
+
+/**
+ * Calidad pedida: normal, ligero o automática. Gana data/render.json (`forced`); si no fija
+ * nada, la dirección (`?light=1`, de la sesión 5, es ligero) y lo guardado.
+ */
+export function qualityChoice(
+  search: string,
+  storage: KeyValue | null,
+  forced: RenderOverrides = {},
+): QualityChoice {
+  const fixed = QUALITY_CHOICES.find((v) => v === forced.quality);
+  if (fixed) return fixed;
   if (new URLSearchParams(search).get('light') === '1') return 'light';
   return setting(search, storage, 'quality', QUALITY_KEY, ['auto', 'normal', 'light'], 'auto');
 }
@@ -55,7 +74,12 @@ export function qualityChoice(search: string, storage: KeyValue | null): Quality
  */
 export const PALETTE_FILTER_DEFAULT = 'off';
 
-export function paletteFilterOn(search: string, storage: KeyValue | null): boolean {
+export function paletteFilterOn(
+  search: string,
+  storage: KeyValue | null,
+  forced: RenderOverrides = {},
+): boolean {
+  if (forced.palette === 'on' || forced.palette === 'off') return forced.palette === 'on';
   const v = setting(
     search,
     storage,

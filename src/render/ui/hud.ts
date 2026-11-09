@@ -169,18 +169,33 @@ export function drawPowerBar(ctx: CanvasRenderingContext2D, ui: UiFrame, s: Powe
 /** Cuántos botones hay en el lateral derecho (el FPS va debajo). */
 export const SIDE_BUTTONS = 4;
 
-/** Botones del lateral derecho: tabla periódica y logros (las leyes llegan en la fase 6). */
+/**
+ * Botones del lateral derecho: tabla periódica, logros, diario y leyes (Universo nuevo está en la
+ * pantalla de leyes).
+ */
 export function drawSideButtons(
   ctx: CanvasRenderingContext2D,
   ui: UiFrame,
-  actions: { table(): void; achievements(): void; diary(): void; newGame(): void },
+  actions: {
+    table(): void;
+    achievements(): void;
+    diary(): void;
+    laws(): void;
+    /** Menú principal: arriba del todo (solo en el mapa general). */
+    menu?: () => void;
+  },
 ): void {
   const x = VIEW_W - MIN_BUTTON - 2;
+  if (actions.menu) {
+    const r = { x, y: 2, w: MIN_BUTTON, h: MIN_BUTTON };
+    drawButton(ctx, r, { icon: 'menu' });
+    ui.button({ ...r, id: 'side:menu', onPress: actions.menu });
+  }
   const buttons: Array<[string, string, () => void]> = [
     ['table', 'side:table', actions.table],
     ['medal', 'side:achievements', actions.achievements],
     ['book', 'side:diary', actions.diary],
-    ['new', 'side:new', actions.newGame],
+    ['laws', 'side:laws', actions.laws],
   ];
   buttons.forEach(([icon, id, onPress], i) => {
     const r = { x, y: 46 + i * (MIN_BUTTON + 2), w: MIN_BUTTON, h: MIN_BUTTON };

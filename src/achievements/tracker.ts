@@ -27,12 +27,20 @@ export interface AchievementDef {
 export interface StateProvider {
   count(name: string): number;
   state(name: string): number;
+  /** ¿Hay alguna ley del universo fuera de su valor normal? (sin esto, nunca). */
+  lawsAltered?(): boolean;
 }
+
+/**
+ * Regla de honestidad (sección 9 del GDD): un logro conseguido con leyes alteradas lleva
+ * asterisco, salvo los de estas categorías, que precisamente piden alterarlas (Científico loco).
+ */
+export const HONEST_EXEMPT: readonly string[] = ['G'];
 
 export interface Unlock {
   def: AchievementDef;
   year: number;
-  /** Conseguido con alguna ley del universo alterada (el asterisco llega en la fase 6). */
+  /** Conseguido con alguna ley del universo alterada (lleva asterisco en la lista). */
   altered: boolean;
 }
 
@@ -88,10 +96,12 @@ export class AchievementTracker {
       state: (n: string) => this.provider.state(n),
     };
     const fresh: Unlock[] = [];
+    let altered: boolean | undefined;
     for (const def of this.defs) {
       if (this.unlocked.has(def.id)) continue;
       if (!evaluate(def.when, ctx)) continue;
-      const unlock = { def, year, altered: false };
+      altered ??= this.provider.lawsAltered?.() ?? false;
+      const unlock = { def, year, altered: altered && !HONEST_EXEMPT.includes(def.category) };
       this.unlocked.set(def.id, unlock);
       for (const r of def.unlocks) this.rewards.add(r);
       fresh.push(unlock);

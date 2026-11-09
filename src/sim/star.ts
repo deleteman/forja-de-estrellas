@@ -7,7 +7,7 @@
 //   main_sequence → black_hole                                (colapso directo, ≥ 40 soles)
 //   brown_dwarf (se apaga)        red_dwarf (no muere en una partida)
 import type { Rules } from '../rules/config';
-import { lifetimeMy, remnantMass, starTypeForMass } from '../rules/stars';
+import { lifetimeMy, remnantMass, starTypeFor } from '../rules/stars';
 import { displayName, isLiving, type Body, type Phase } from './bodies';
 import { eject } from './ejecta';
 import { blastSystem } from './planets';
@@ -49,7 +49,7 @@ export function enterPhase(
  */
 export function retype(star: Body, rules: Rules): void {
   if (!isLiving(star)) return;
-  star.type = starTypeForMass(star.mass, rules.stars.bands);
+  star.type = starTypeFor(star.mass, rules);
   if (star.phase === 'brown_dwarf' && star.type !== 'brown_dwarf') star.phase = 'main_sequence';
   else if (star.phase !== 'brown_dwarf' && star.type === 'brown_dwarf') star.phase = 'brown_dwarf';
 }

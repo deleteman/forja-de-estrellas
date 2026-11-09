@@ -483,13 +483,23 @@ export interface SurfaceLifeRules {
 export interface Rules {
   version: number;
   sim: { stepYears: number; stepsPerSecond: number; speeds: number[]; maxStepsPerFrame: number };
-  map: { cols: number; rows: number; cellAU: number };
+  map: {
+    cols: number;
+    rows: number;
+    cellAU: number;
+    /** Tamaños de mapa que elige la ley «Tamaño del mapa» (columnas, filas). */
+    sizes: number[][];
+  };
   gas: {
     /** Soles por unidad de densidad de gas. */
     gasToSolar: number;
     maxDensity: number;
     /** Reparto del gas recién pintado entre los 8 grupos de elementos. */
     primordial: number[];
+    /** Gas «de nuestro barrio» (8 grupos y las tres marcas): la ley de metalicidad inicial a 1. */
+    neighborhood: number[];
+    /** Elementos que ya existen según la metalicidad inicial: los de cada origen desde `from`. */
+    neighborhoodSources: Array<{ source: string; from: number }>;
     /** Radio en celdas de los tres tamaños de pincel. */
     brushRadii: number[];
     /** Densidad por segundo que añade el pincel en el centro. */
@@ -635,11 +645,30 @@ export interface Rules {
     starPace: number;
     lifeEase: number;
     initialMetallicity: number;
+    /** Índice en map.sizes; solo cuenta al crear la partida. */
+    mapSize: number;
     dangerousSupernovae: boolean;
     civilizations: boolean;
     decay: boolean;
     chaos: boolean;
   };
+  /** Rango y paso de cada deslizador de la pantalla de leyes. */
+  lawLimits: Record<string, { min: number; max: number; step: number }>;
+  /** Modo caos: cada `everyMy` millones de años, uno de estos eventos al azar según su peso. */
+  chaos: {
+    everyMy: number;
+    events: Record<string, ChaosEventRules>;
+  };
+}
+
+export interface ChaosEventRules {
+  weight: number;
+  /** Masa en soles de lo que entra (estrella errante, agujero vagabundo). */
+  mass?: number[];
+  /** Celdas por paso con las que entra por el borde. */
+  speed?: number;
+  /** Cometas que lanza el cometa gigante. */
+  comets?: number;
 }
 
 export const rules: Rules = rulesJson;

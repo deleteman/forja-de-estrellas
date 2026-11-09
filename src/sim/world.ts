@@ -2,6 +2,7 @@
 // toca el DOM. El estado y sus operaciones básicas están en state.ts.
 import type { Rules } from '../rules/config';
 import { updateAccretion } from './accretion';
+import { updateChaos } from './chaos';
 import { diffuse, totalGas } from './gas';
 import { applyGravity, driftGas, moveBodies } from './gravity';
 import { applyAttractions, handleCannibals, handleCollisions } from './interactions';
@@ -77,4 +78,5 @@ export function step(
   updatePlanets(world, rules);
   updateLate(world, rules);
   updateLife(world, rules, years);
+  updateChaos(world, rules, years);
 }

@@ -1,11 +1,17 @@
 {
   "version": 1,
   "sim": { "stepYears": 1000, "stepsPerSecond": 60, "speeds": [1, 10, 100, 1000], "maxStepsPerFrame": 50 },
-  "map": { "cols": 96, "rows": 64, "cellAU": 20000 },
+  "map": { "cols": 96, "rows": 64, "cellAU": 20000, "sizes": [[64, 48], [96, 64], [128, 96]] },
   "gas": {
     "gasToSolar": 0.03,
     "maxDensity": 4,
     "primordial": [0.75, 0.25, 0, 0, 0, 0, 0, 0],
+    "neighborhood": [0.7059, 0.28, 0, 0.0095, 0.0045, 0.0001, 0, 0, 0.1, 0.0024, 0.0013],
+    "neighborhoodSources": [
+      { "source": "red_giant", "from": 0.2 }, { "source": "massive_core", "from": 0.4 },
+      { "source": "supernova", "from": 0.6 }, { "source": "s_process", "from": 0.8 },
+      { "source": "cosmic_rays", "from": 0.8 }, { "source": "kilonova", "from": 1 }
+    ],
     "brushRadii": [1, 2, 4],
     "paintRate": 8,
     "eraseRate": 6,
@@ -198,5 +204,20 @@
       "fishSchools": 10, "herds": 8, "birdFlocks": 6, "whalePods": 3, "decorSpacing": 12, "shimmerShare": 0.08, "visualSteps": 32
     }
   },
-  "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false }
+  "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "mapSize": 1, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false },
+  "lawLimits": {
+    "gravity": { "min": 0.5, "max": 2, "step": 0.1 },
+    "fusion": { "min": 0, "max": 2, "step": 0.1 },
+    "starPace": { "min": 0.5, "max": 3, "step": 0.25 },
+    "lifeEase": { "min": 0, "max": 2, "step": 0.1 },
+    "initialMetallicity": { "min": 0, "max": 1, "step": 0.1 }
+  },
+  "chaos": {
+    "everyMy": 100,
+    "events": {
+      "rogue_star": { "weight": 2, "mass": [0.3, 3], "speed": 0.08 },
+      "wandering_black_hole": { "weight": 1, "mass": [5, 15], "speed": 0.06 },
+      "giant_comet": { "weight": 2, "comets": 3 }
+    }
+  }
 }

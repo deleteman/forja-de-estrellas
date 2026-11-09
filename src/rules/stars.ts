@@ -16,15 +16,37 @@ export function starTypeForMass(mass: number, bands: StarBand[]): StarType {
   return last.type;
 }
 
-/** Masa mínima para encender una estrella (la ley de la gravedad la divide). */
+/**
+ * Masa con la que se comporta una estrella según la ley de la gravedad: al doble, una estrella
+ * de 0,04 soles aprieta su núcleo como una de 0,08 (y se enciende).
+ */
+export function effectiveMass(mass: number, rules: Rules): number {
+  return mass * rules.laws.gravity;
+}
+
+/**
+ * Tipo de una estrella con las leyes: las bandas se aplican a la masa efectiva y, con la fusión
+ * a cero, nada se enciende (todo se queda en enana marrón).
+ */
+export function starTypeFor(mass: number, rules: Rules): StarType {
+  if (rules.laws.fusion <= 0) return 'brown_dwarf';
+  return starTypeForMass(effectiveMass(mass, rules), rules.stars.bands);
+}
+
+/** Masa mínima para encender una estrella (la gravedad la divide; sin fusión no hay ninguna). */
 export function ignitionMass(rules: Rules): number {
+  if (rules.laws.fusion <= 0) return Infinity;
   return rules.stars.ignitionMass / rules.laws.gravity;
 }
 
-/** Vida de la estrella en millones de años: T = lifetimeBase · M ^ lifetimeExponent. */
+/**
+ * Vida de la estrella en millones de años: T = lifetimeBase · M ^ lifetimeExponent, dividida por
+ * la gravedad (aprieta y quema antes) y por el ritmo de las estrellas.
+ */
 export function lifetimeMy(mass: number, rules: Rules): number {
   const s = rules.stars;
-  return (s.lifetimeBase * Math.pow(mass, s.lifetimeExponent)) / rules.laws.starPace;
+  const pace = rules.laws.starPace * rules.laws.gravity;
+  return (s.lifetimeBase * Math.pow(mass, s.lifetimeExponent)) / pace;
 }
 
 /** Qué queda cuando muere: nada que muera, se apaga, o uno de los tres cadáveres. */
@@ -43,15 +65,18 @@ const REMNANT_BY_TYPE: Record<string, Remnant> = {
   hypergiant: 'black_hole',
 };
 
+/** El destino sigue a la masa efectiva (la fusión no cuenta: una estrella ya encendida muere igual). */
 export function remnantForMass(mass: number, rules: Rules): Remnant {
-  return REMNANT_BY_TYPE[starTypeForMass(mass, rules.stars.bands)] ?? 'none';
+  return REMNANT_BY_TYPE[starTypeForMass(effectiveMass(mass, rules), rules.stars.bands)] ?? 'none';
 }
 
 export function deathKindForMass(mass: number, rules: Rules): DeathKind {
   const remnant = remnantForMass(mass, rules);
   if (remnant === 'none' || remnant === 'fades') return remnant;
   if (remnant === 'white_dwarf') return 'planetary_nebula';
-  if (remnant === 'black_hole' && mass >= rules.stars.directCollapse) return 'direct_collapse';
+  if (remnant === 'black_hole' && effectiveMass(mass, rules) >= rules.stars.directCollapse) {
+    return 'direct_collapse';
+  }
   return 'supernova';
 }
 

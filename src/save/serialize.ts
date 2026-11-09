@@ -1,6 +1,7 @@
 // Partida guardada ↔ texto JSON. Lleva número de versión desde el primer día: si el formato
 // cambia, se añade una migración en MIGRATIONS y las partidas viejas siguen cargando.
 import type { Rules } from '../rules/config';
+import { copyLaws, isMapSize } from '../rules/laws';
 import { hashSeed, seededRandom } from '../rules/names';
 import { pickRace } from '../rules/races';
 import type { TrackerState } from '../achievements/tracker';
@@ -14,7 +15,7 @@ import type { Bolide } from '../sim/bolides';
 import type { LateEvent, World } from '../sim/state';
 import type { StarSystem } from '../sim/starSystems';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 export interface SaveData {
   version: number;
@@ -65,6 +66,9 @@ interface SavedWorld {
   nextSystemId: number;
   systemSeq: number;
   mapSeed: number;
+  /** Leyes del universo (desde la versión 14; las que falten son las normales). */
+  laws?: Partial<World['laws']>;
+  chaosYears?: number;
 }
 
 type RawSave = Record<string, unknown>;
@@ -217,6 +221,9 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
     });
     return { ...old, version: 13, world };
   },
+  // 13 → 14: leyes del universo guardadas con el mundo (fase 6). Las partidas viejas se jugaron
+  // con las leyes normales: `laws` queda vacío y al leer se toman las de rules.json.
+  13: (old) => ({ ...old, version: 14, world: { ...(old.world as RawSave), chaosYears: 0 } }),
 };
 
 /** Las cuatro casillas de 192 × 96 que ocupa una de 96 × 48. */
@@ -297,6 +304,8 @@ export function serialize(
       nextSystemId: world.nextSystemId,
       systemSeq: world.systemSeq,
       mapSeed: world.mapSeed,
+      laws: world.laws,
+      chaosYears: world.chaosYears,
     },
     tracker,
     speedIndex,
@@ -330,7 +339,7 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
     }
     const data = raw as unknown as SaveData;
     const w = data.world;
-    if (w.cols !== rules.map.cols || w.rows !== rules.map.rows) return null;
+    if (!isMapSize(rules, w.cols, w.rows)) return null;
     const gas = createGas(w.cols, w.rows);
     const n = w.cols * w.rows;
     for (const [key, text] of Object.entries(w.layers)) {
@@ -374,6 +383,9 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       nextSystemId: w.nextSystemId ?? 1,
       systemSeq: w.systemSeq ?? (w.nextSeq ?? 1) - 1,
       mapSeed: w.mapSeed ?? w.seed,
+      // Leyes que falten (partidas viejas o leyes nuevas): las normales de rules.json.
+      laws: { ...copyLaws(rules.laws), ...(w.laws ?? {}) },
+      chaosYears: w.chaosYears ?? 0,
     };
     if (!Array.isArray(world.bodies) || typeof world.year !== 'number') return null;
     return {

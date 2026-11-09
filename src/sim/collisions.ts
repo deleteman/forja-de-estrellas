@@ -1,7 +1,7 @@
 // Choques entre cuerpos (tabla de combos de la sección 3 del GDD). `resolveCollision` es pura:
 // recibe dos cuerpos y devuelve qué queda, qué eventos ocurren y qué gas se expulsa.
 import type { Rules } from '../rules/config';
-import { lifetimeMy, remnantForMass, starTypeForMass } from '../rules/stars';
+import { lifetimeMy, remnantForMass, starTypeFor } from '../rules/stars';
 import { displayName, isLiving, type Body } from './bodies';
 import type { Ejection } from './ejecta';
 import type { SimEvent } from './events';
@@ -122,7 +122,7 @@ const COMBOS: Combo[] = [
       const [big, small] = heavierFirst(a, b);
       const mass = a.mass + b.mass;
       const merged = combine(big, small, mass);
-      merged.type = starTypeForMass(mass, rules.stars.bands);
+      merged.type = starTypeFor(mass, rules);
       merged.phase = merged.type === 'brown_dwarf' ? 'brown_dwarf' : 'main_sequence';
       merged.phaseYears = 0;
       merged.phaseSeconds = 0;
