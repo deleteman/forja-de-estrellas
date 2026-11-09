@@ -1,0 +1,27 @@
+# 13. Controles, interfaz, estilo visual y sonido
+
+El juego se juega con un dedo en un móvil en horizontal, con la misma disposición que WorldBox para que el diseñador se sienta en casa desde el primer minuto.
+
+**Controles táctiles**
+
+| Gesto | Qué hace |
+| --- | --- |
+| Un dedo arrastrando | Aplica el poder seleccionado (pintar gas, comprimir, empujar en la dirección del arrastre) |
+| Toque corto sobre un cuerpo | Abre su ficha |
+| Toque en un cuerpo y luego en otro | Con Atraer u Órbita, elige la pareja |
+| Dos dedos | Mover el mapa y hacer zoom; en la vista de sistema, zoom de las órbitas |
+| Doble toque en una estrella | Entra con la Lupa en su sistema |
+| Doble toque en un planeta (en su sistema) | Entra en su superficie |
+| Un dedo en la superficie, con Mover | Gira el mapa o el globo; arrastrar de borde a borde del globo da media vuelta |
+| Teclado (en el ordenador) | Espacio pausa, `g` enciende el modo grilla, Escape cierra |
+| Botón Atrás del móvil | Sale de la superficie o del sistema, o cierra la ficha, nunca cierra el juego sin preguntar |
+
+**Disposición de la pantalla.** Abajo, la barra de poderes con pestañas por categoría y el poder activo resaltado. Arriba a la izquierda, el año del universo, los controles de tiempo y el botón del modo grilla. Arriba a la derecha, las tres misiones (fase 6). En el lateral derecho, los botones de tabla periódica, logros, diario y partida nueva (las leyes llegarán con la fase 6), y debajo la versión del juego. El mapa ocupa todo lo demás y nunca lo tapa un menú mientras el tiempo corre.
+
+**Modo grilla.** Dibuja las celdas del mapa y los alcances de las reglas alrededor de cada cuerpo: la gravedad plena y dónde se apaga, la panspermia, la expansión interestelar, el peligro de supernova, la captura en pareja y la pareja cerrada que se pasa gas. Una leyenda enciende o apaga cada uno y marca con `*` los que quedan dentro de la gravedad. Con una estrella elegida, solo se ven los suyos.
+
+**En la superficie.** Arriba a la izquierda, el nombre del planeta, su tipo, temperatura, mar y población. En la columna izquierda, Vida, Historia y Atrás; junto a Atrás, el zoom y Globo/Plano. Abajo, la barra de pinceles.
+
+**Estilo visual.** Pixel art sobre fondo casi negro con un leve ruido de estrellas lejanas. El gas se dibuja como niebla pixelada cuyo color va del azul grisaceo (hidrógeno puro) al violeta y al dorado según la metalicidad, para que la riqueza del gas se vea sin abrir ninguna ficha. Las estrellas son círculos con halo cuyo color sigue la escala real de temperatura: granate, rojo, naranja, amarillo, blanco, azul, de menos a más masa. Las supernovas son el momento de lucirse: onda expansiva, destello blanco de un fotograma, partículas de colores por elemento (hierro gris, oro dorado) y vibración del móvil. La kilonova es dorada; el agujero negro, un disco negro con un anillo brillante que distorsiona el gas alrededor. Las civilizaciones son puntitos de luz en la cara nocturna del planeta y, en la vista de región, un pequeño anillo de color alrededor de su estrella. El texto usa una fuente pixel propia de 3 × 5.
+
+**Sonido.** Un zumbido grave y continuo de fondo que sube de tono con la velocidad del tiempo. Encender una estrella hace un «whoomp» sordo; la supernova, un trueno largo con cola; la kilonova, una campanada; un elemento nuevo, un tintineo corto; una civilización que sube de etapa, tres notas ascendentes. Todo apagable por separado (música, efectos, vibración), y los efectos nunca tapan la campana de logro.

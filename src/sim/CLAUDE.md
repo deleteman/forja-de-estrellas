@@ -1,0 +1,150 @@
+# Notas de src/sim (simulación: estado, estrellas, planetas, vida, civilizaciones)
+
+Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.md de la raíz.
+
+- Tiempo (src/sim/time.ts): a ×1, stepsPerSecond pasos de stepYears años. Más velocidad = más
+  pasos por fotograma hasta maxStepsPerFrame; por encima, cada paso cubre más años.
+  `step(world, rules, years, seconds)` mueve cuerpos y gas un paso y envejece `years`;
+  `seconds` (tiempo real) lo usan el parpadeo de hierro y la nebulosa, que duran segundos de verdad.
+- Estado del mundo en src/sim/state.ts; el paso en world.ts (que re-exporta state).
+- Máquina de estados de la estrella: src/sim/star.ts + un módulo de destino por tipo en
+  src/sim/fates/ (registry.ts). Choques: `resolveCollision` pura en src/sim/collisions.ts con una
+  tabla de combos; interactions.ts los aplica (más desgarros, caníbales y Atraer).
+- Eventos: `star_born` (con `starType`, porque `type` es el tipo de evento), `star_grew`,
+  `star_named`, `gas_painted`, `star_phase`, `star_died`, `nebula`, `supernova`, `supernova_ia`,
+  `kilonova`, `black_hole_merge`, `merge`, `tidal_disruption`, `cannibal`, `iron_touched`,
+  `element_discovered`, `black_hole_placed`, `attract`. Se publican en el EventBus desde game.ts.
+- Planetas (fase 3): reglas puras en src/rules/planets.ts; tipos como estrategias en
+  src/rules/planetTypes/ (registry.ts, orden = prioridad). Simulación en src/sim/planets.ts:
+  `world.planets` (con `hostId`), discos (`world.disks`) que se condensan en
+  `planets.diskSeconds` segundos reales, reclasificación en cada paso según la fase de la estrella.
+  Los poderes de planeta implementan `tapPlanet`/`dropPlanet`; la vista de sistema está en
+  src/render/screens/systemView.ts (escala logarítmica en src/render/systemGeometry.ts).
+- Elementos tardíos: rayos cósmicos (`world.late`, en ejecta.ts/lateElements.ts), desintegración
+  (en planets.ts) y efímeros Tc/Pm (tocar una gigante roja en su ventana, lateElements.ts).
+- Eventos de la fase 3: `disk_formed`, `planet_born`, `planet_type_changed` (con `cause`),
+  `planet_ejected`, `moon_formed`, `planet_destroyed`, `planet_named`, `comet_hit`,
+  `asteroid_gift`, `planet_heated`, `orbit_set`, `decay_elements`, `cosmic_rays`, `ephemeral_seen`.
+- Vida (fase 4): reglas puras en src/rules/life.ts (cinco condiciones, requisitos de etapa como
+  árbol `all`/`any` de números atómicos, laboratorio); simulación en src/sim/life.ts (contador de
+  estabilidad cada `life.checkYears`, `planet.life`) y máquina de etapas en src/sim/civ.ts
+  (`world.civs`). Las etapas están en rules.json `life.stages`; desde `civFrom` la etapa la lleva la
+  civilización. Catástrofes como estrategias en src/sim/catastrophes.ts: la vida lee el diario por
+  `seq` (cada evento lleva su número de orden). Recuentos de logros en src/sim/counts.ts.
+- Estado de la vida (startLife/endLife/lifeStatus) en src/sim/lifeState.ts; expansión, guerras y
+  vecinas en src/sim/expansion.ts (`civ.systems`, aliadas); poderes de vida en
+  src/sim/lifePowers.ts; reglas puras de guerra/rayo/Plaga en src/rules/civs.ts. Las etapas desde
+  las que se detecta, coloniza, reclama o sobrevive están en `life.abilities`. Un planeta destruido
+  o expulsado lleva `lifeStageIndex` y la vida lo convierte en `life_ended` al leer el diario.
+  Antes de borrar una interestelar se pregunta una vez por partida (input/powers/confirm.ts).
+- Supernova de la propia estrella (`die` con `supernova`): `blastSystem` evapora los planetas a
+  menos de `planets.supernovaVaporizeAU` × √L y expulsa al resto, todos con causa `supernova`.
+  La vida de un planeta perdido acaba con la causa del evento del planeta.
+- Borrar cuerpo (src/sim/erase.ts, poder `erase_body`): la estrella se deshace en gas con su
+  composición en `powers.eraseRadius` celdas (`star_erased`), el agujero se evapora sin dejar gas
+  (`black_hole_evaporated`), sus planetas salen despedidos (causa `host_erased`) y un planeta
+  borrado es `planet_destroyed` con causa `erased`.
+- Eventos de la fase 4 (hasta ahora): `life_started` (con `hostType`, `origin`), `life_ended`
+  (`cause`, `stage`, `hostType`), `life_survived`, `civ_stage` (`stage`, `unstuck`; también
+  microbios → vida compleja, con `civId` null), `civ_born` (`neighbors`), `civ_died`, `collapse`,
+  `lab_element`, `civ_claimed` (`kind`: planet/system), `war` (`kind`: interstellar/neighbors),
+  `alliance`, `plague`, `flare`, `grb_fired`, `system_swallowed`.
+- Choques de planetas: Empujar sobre la órbita de otro crea un `Impact` (world.impacts) que avanza
+  en segundos reales con `advanceImpacts` (llamado desde game.ts, también en pausa). Tabla pura
+  en src/rules/planetImpacts.ts (fuerza = |ln(distancia nueva / vieja)|), efectos en
+  src/sim/impacts.ts, dibujo en src/render/impactLayer.ts. Eventos `planet_launched`,
+  `planet_impact` (`outcome`, `molten`), `belt_formed`, `rings_formed`. Cinturones en world.belts.
+- Cometas y asteroides lanzados (src/sim/bolides.ts, `world.bolides`, tipos en `BOLIDE_KINDS`):
+  viajan `planets.bolides.travelSeconds` segundos reales (también en pausa, `advanceBolides`
+  desde game.ts) y su efecto (`cometHit`, `giftAsteroid`) llega al chocar. Dibujo en
+  src/render/bolideLayer.ts (`BOLIDE_LOOKS`): el cometa con dos colas lejos de la estrella; el
+  asteroide del color de la familia de su elemento.
+- Choques de planetas, nivel `hard` (entre medio y brutal) y golpe rasante (`grazeChance`, tirado
+  al resolver): resultados `strip`, `eject`, `giant_merge`, `brown_dwarf` (crea una enana marrón
+  y la liga a la estrella). Tras cualquier resultado, escombros con vida (`life_started` con
+  origen `debris`).
+- Estrellas múltiples: estado y raíles en src/sim/starSystems.ts (`world.systems`, `body.systemId`,
+  `orbitLimits`, `moveSystems` tras moveBodies); nacer/ligar/capturar/deshacer en
+  src/sim/multiples.ts; interacciones de pareja como tabla en src/sim/multipleInteractions.ts (lee
+  el diario por `world.systemSeq`); reglas puras en src/rules/multiples.ts (`rules.multiples`).
+  Las de un mismo sistema no se atraen ni chocan. Planetas con `circumbinary` reciben la luz de la
+  compañera (`body.companionL`). Vista: src/render/screens/systemCompanions.ts (sigue los ángulos
+  del mapa, sin reloj propio: `pairOffsets`, `farAngle` desde el centro de la pareja, `farPoint`
+  en una elipse que cabe en pantalla). Ninguna órbita sale del mapa: el centro rebota antes
+  (`systemRadiusCells`, `fitCenter`) y Órbita no liga si no cabe (`outerOrbitFits`, `off_map`); mapa:
+  src/render/systemLayer.ts. Eventos `system_formed`, `system_grew`, `mass_transfer`, `nova`,
+  `inspiral`, `binary_merged`, `runaway_star`.
+- Extras de la fase 4: personalidad de civilización (`life.personalities`, sesgos en
+  rules/civs.ts), panspermia (src/sim/panspermia.ts, `life.panspermia`) y planetas errantes
+  (src/sim/rogues.ts, world.rogues; `ejectPlanet` con posición los crea; `planet_captured`,
+  `rogue_lost`).
+- Fogonazos visibles: en la vista de sistema src/render/flareLayer.ts (protuberancia, onda hasta
+  `radiusAU` y aviso «¡Fogonazo!»; SystemView.onEvent recibe los eventos desde game.ts); en el mapa,
+  un chispazo en effects.ts. Toda enana roja viva tira sus fogonazos en cada comprobación de la
+  vida (`rollFlares` en sim/life.ts, azar propio con hashSeed: no mueve el del mundo), haya vida o
+  no; se calman con la edad (`flareActivity`). A la vida sin civilización un fogonazo la mata, la
+  hace mutar (`life_mutated`, historia `mutation`) o resiste (historia `survived`), según
+  `stars.flare` en rules.json. Las catástrofes reciben `roll()` para su azar.
+- Guerra nuclear (autodestrucción en el Átomo): src/sim/nuclear.ts (`nuclearWar`). Cráteres
+  (bioma `crater`, ediciones) donde estaban las ciudades, `planet.fallout` = año en que se disipa
+  (`life.falloutMy`), solo quedan microbios. Con `inFallout` la vida no avanza ni aparece, no se
+  siembra, coloniza ni llega la panspermia. Eventos `nuclear_war`, `fallout_ended`; historia
+  `nuclear` y `fallout_end`. Se ve en surfaceFx (explosiones con hongo, cráteres que brillan, tono
+  radiactivo de la escena) y en planetAlarms (explosiones y halo verde en la vista de sistema).
+- Varias civilizaciones en un planeta: `planet.life.peoples` (civId + capital); `planetCivIds`,
+  `civPlanets` y `leavePlanet` en civ.ts. Al perder una guerra, sus pueblos pasan a la ganadora.
+- Colonias: la entrada `life` de la historia lleva el origen (`lifeOriginText`; la colonia con
+  `who`, el nombre de la civilización). Desde `life.abilities.surviveClimate` el clima no mata la
+  vida de una civilización (cúpulas). `tidySystems` quita los sistemas sin planetas suyos ni vida
+  propia que proteger (`civ_abandoned`). Colonizar da un aviso general (render/ui/lifeNotices.ts).
+- Ciudades en planetas hostiles: un pueblo con `domed` (civilización con surviveClimate) funda en
+  tierra fértil si hay y, si no, en cualquier tierra (o sobre el agua si no hay tierra).
+- Reclamar sistemas (`claimTarget` en expansion.ts): un planeta vacío de `colonyTypes` (antes el
+  habitable, luego el más cercano a la estrella) y, si no hay, uno con vida propia. Igual que las
+  colonias dentro de sus sistemas.
+- Poner vida en una casilla: src/sim/placeLife.ts (`LIFE_PLACERS`: microbes, animals, tribe;
+  `placeLife` devuelve el resultado y render/ui/lifeNotices.ts `placeLifeText` el aviso). Botones
+  con `life: true` en input/surfaceTools.ts. `planet.life.tile` es la casilla desde la que se
+  extiende la vida (`origin` del LifeLayerInput); la tribu deja su capital en `peoples[0].tile`.
+  Animales emite `civ_stage` con causa `placed`.
+- Logro Colonos de las estrellas: recuento `colonized_systems_of_biggest_civ` (sistemas que no son
+  el natal donde la civilización tiene algún planeta, `colonizedSystems` en expansion.ts).
+- Varias civilizaciones en un planeta: src/sim/sharedPlanets.ts (`rules.life.sharedPlanet`). Nacen
+  a la vez al llegar a civFrom (`bornTogether`, azar propio), el pincel Tribu pone todas las que se
+  quiera (`createCiv` con `join`, `addPeople`) y una interestelar puede asentarse en un planeta
+  ocupado de un sistema ajeno (`settle`, `civ_claimed` con `how: settled`) en vez de pelear. Tras
+  `meetAfterMy` de convivir, `meetPlanetmates` se alía (allianceChance con sus personalidades) o
+  pelea por ese planeta (`war` con `planetId`, evento con `onPlanet`). Las capitales sin casilla se
+  separan `surface.life.capitalSpacing`.
+- Acreción: src/sim/accretion.ts (`updateAccretion` en cada paso, tras driftGas): cada fase de
+  `gas.accretion.perStep` traga el gas de su zona por encima de `gas.hazeDensity`
+  (el velo: ni se traga ni lo arrastra driftGas, así no vacían el mapa; sin tope) (el agujero negro, en fates/remnants.ts).
+  `feedWhiteDwarf` calienta a la enana blanca (le resta `phaseYears`) y junta `novaFuel`; con
+  `remnants.nova.fuel` estalla (`novaBurst` en fates/remnants.ts, evento `nova` con `alone`) y lanza
+  el gas a `ejectFromCells` o más (`Ejection.fromCells`). Comprimir encima no junta combustible.
+- Enana blanca que se enfría: `whiteDwarfLuminosity(phaseYears)` (`luminosityForPhase` recibe
+  `phaseYears`). Da luz para la vida (`SHINING_PHASES`, `shinesOnPlanets`; `lightLeftYears` en
+  lifeState.ts). Catástrofe `nova` en catastrophes.ts. `life_started` lleva `hostPhase`.
+- Huida: src/sim/exodus.ts (`updateExodus` antes de mirar los planetas en cada comprobación);
+  reglas puras en src/rules/exodus.ts (`life.exodus`, `domeMaxK`: por encima ni las cúpulas
+  aguantan, causa `scorched`; tampoco se colonizan: `colonizable` en expansion.ts). Habilidades `steerPlanet` (interestelar, `planet_steered`) y
+  `evacuate` (espacial, `civ_exodus`, `planet.life.survivors` reduce las ciudades hasta
+  `recoverMy`). Historia `steered` y `exodus`; avisos `exodusNotice` en lifeNotices.ts.
+- Sembrar elemento (`seedElement` en godPowers.ts): el carbono y el hierro llevan su marca. La nube
+  recuerda el elemento concreto: src/sim/seeds.ts (`world.seeds`, casilla → números atómicos; se
+  olvida al vaciarse la casilla). Lo recogen la protoestrella, Comprimir y la acreción
+  (`body.seeded`); los planetas lo tienen seguro (`seededElements` en formPlanets); vuelve al gas
+  al morir (`Ejection.seeded`), pasa al choque (applyResolution) y se ve en las fichas («Semb.»).
+- Desastres de superficie: src/sim/surfaceDisasters.ts (`SURFACE_DISASTERS`: meteor, plague,
+  drought; `strikeSurface`, `rules.surface.disasters`). Botones con `disaster: true` en
+  input/surfaceTools.ts (un toque, radio propio; `requires` con candado como los poderes: Cinturón,
+  Chimeneas y Jardín dan `power:meteor`, `power:surface_plague`, `power:drought`). Meteorito = cráteres (ediciones) y, sin
+  civilización, `extinctionChance` de devolver la vida compleja a microbios; Plaga =
+  `planet.blights` (zonas sin ciudades hasta `until`, `blocked` del LifeLayerInput); Sequía = lo
+  verde pasa a desierto. Perder `cityLossForStageDown` de las ciudades baja una etapa
+  (`regressCiv` con causa). Eventos `meteor_impact` (`extinction`), `surface_plague`, `drought`;
+  historia `meteor`, `blight`, `drought`. Las catástrofes de `scorchKinds` ponen
+  `planet.scorchedUntil` (mapa marrón y sin plantas: `scorched` en sim/surface.ts).
+- Modo caos: src/sim/chaos.ts (`CHAOS_EVENTS`, `rules.chaos`, `world.chaosYears`): estrella
+  errante, agujero negro vagabundo y cometa gigante; evento `chaos_event` (`kind`), aviso en
+  render/ui/chaosNotices.ts.

@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:quiet": "vitest run --reporter=dot --silent=passed-only",
     "test:watch": "vitest",
     "lint": "eslint .",
     "format": "prettier --write .",

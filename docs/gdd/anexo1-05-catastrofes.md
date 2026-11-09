@@ -1,0 +1,16 @@
+# Anexo 1 · 5. Catástrofes naturales en la superficie
+
+Hoy los desastres de la superficie los provoca el dios con los pinceles. Estas cuatro catástrofes ocurren solas, con probabilidades bajas y leídas de `data/climate.json`, para que un planeta que nadie toca tenga historia propia. Todas usan efectos que ya existen (cráteres, ruinas, cambio de bioma, clima) y todas entran en la historia del planeta y en el diario.
+
+| Catástrofe | Cuándo puede pasar | Probabilidad | Qué hace | Lo que enseña |
+| --- | --- | --- | --- | --- |
+| Bombardeo temprano | Los primeros 500 millones de años de vida de un sistema | Seguro, en todos los sistemas | Impactos continuos en todos los planetas rocosos: cráteres, −1 °C de clima, y la vida no puede empezar hasta que termina (el contador de estabilidad no arranca). Un sistema con cinturón de asteroides lo alarga 200 millones de años | La Tierra sufrió un bombardeo así y la vida apareció justo después |
+| Supervolcán | Planetas rocosos con montañas | 2 % cada 100 millones de años por planeta | Una montaña estalla: cráter de radio 4, ceniza que oscurece el mapa 3 segundos, −2 °C de clima durante 200 millones de años, las ciudades en radio 6 destruidas, las cosechas del hemisferio pierden un turno (población −15 %). La vida compleja vuelve a microbios en radio 8 | Hace 74.000 años el Toba puso a nuestra especie al borde |
+| Impacto de cinturón | Sistemas con cinturón de asteroides | 1 % cada 100 millones de años por planeta rocoso del sistema | Un asteroide cae en una casilla al azar: cráter de radio 5 como el pincel Meteorito, −1 °C durante 20 millones de años. Si cae en el mar, una ola que inunda la costa en radio 10 durante unos segundos y destruye puertos | Los cinturones son una fuente permanente de impactos |
+| Deshielo brusco | Planetas con casquetes grandes y clima subiendo | Al cruzar +2 °C con casquetes de más del 20 % del mapa | El mar sube el nivel de golpe en vez de poco a poco: la marea avanza en un segundo y no da tiempo a nada | Los casquetes se derriten más rápido de lo que suben los mares normalmente |
+
+**Las civilizaciones se defienden.** Una civilización Electrónica detecta el supervolcán 10 millones de años antes y evacúa el radio (pierde las ciudades, no la población). Una Espacial desvía los impactos de cinturón de su planeta natal (el asteroide pasa de largo con un destello, logro «Defensa planetaria») y una Interestelar protege todos sus planetas. Nadie puede evitar el bombardeo temprano: solo esperar.
+
+**El dios.** El pincel Volcán existente levanta una montaña humeante; mantenerlo pulsado 2 segundos sobre una montaña provoca un supervolcán a propósito (mismo efecto, cuenta para los logros de la categoría F). Enfriar y Calentar compensan el clima de una erupción. Los impactos de cinturón desaparecen si el dios tira el cinturón al agujero negro o lo junta en un planeta con Atraer (logro «Reciclaje»).
+
+**Avisos.** Ninguna de estas catástrofes avisa al jugador antes (son locales y rápidas); se anuncian al ocurrir con la entrada nueva de la historia y la sacudida que ya existe, y el diario las agrupa por planeta para que no inunden la lista. La excepción es el bombardeo temprano, que la ficha del planeta muestra como una barra «Bombardeo: quedan 320 M años» para que el jugador entienda por qué no aparece la vida todavía.

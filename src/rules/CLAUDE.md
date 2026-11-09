@@ -1,0 +1,68 @@
+# Notas de src/rules (reglas puras: física, composición, planetas, superficie, leyes)
+
+Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.md de la raíz.
+
+- Gravedad entre cuerpos: reglas puras en src/rules/physics.ts (`gravityReach`, `gravityFactor`);
+  llega entera hasta `physics.gravityRange` casillas y se apaga en `gravityFade`. Fuera de alcance
+  no hay atracción ni órbita posible. Los dos alcances crecen con la masa del más pesado de la
+  pareja (`reachScale`, `physics.reachByMass`, con tope); también el de Órbita (`bindReach` en
+  rules/multiples.ts) y las zonas de gravedad del modo grilla (`RangeDef.cells(rules, body)`).
+- Nucleosíntesis: fábricas en rules.json (`nucleosynthesis`), funciones puras en
+  src/rules/nucleosynthesis.ts; src/sim/ejecta.ts reparte el gas y descubre elementos.
+- Las composiciones tienen 9 posiciones: 8 grupos + el linaje (rules/groups.ts), que sirve para
+  saber la generación de una estrella. El linaje no cuenta como masa.
+- Composición: tras los 8 grupos van tres marcas que no son masa: linaje, carbono (parte del CNO)
+  e hierro (parte del Ne–Fe). Cada fábrica de rules.json lleva `carbonShare`/`ironShare`.
+- Nombres y banderas: sílabas y paleta en data/names.json; generador puro con su propio azar en
+  src/rules/names.ts (no mueve el del mundo); banderas en src/render/flags.ts. `civ_named`.
+- Formación de sistemas con azar (`planets.formation`, funciones puras en rules/planets.ts): escala
+  del sistema, ± planetas, júpiter caliente, rocoso helado, barras, lunas y anillos al nacer.
+- Superficie (fase 5): generación pura en src/rules/surface.ts (alturas con `world.mapSeed` + id del
+  planeta, mar = `maxSea × (1 − e^(−agua × seaPerWater))`, biomas de data/surface.json en orden de
+  prioridad); puente en src/sim/surface.ts; ediciones en `planet.surface` (casilla → `land`, `sea`
+  o id de bioma); vista en src/render/screens/surfaceView.ts (botón en la ficha o doble toque).
+- Vida en la superficie: reglas puras en src/rules/surfaceLife.ts (orden de llegada por Dijkstra
+  con costes al azar con semilla; fracciones de mar y tierra cubiertas, ciudades por etapa en
+  `surface.life.citiesPerStage`, fronteras de la ciudad más cercana). Nada se guarda: sale del
+  tiempo transcurrido (src/sim/surface.ts, `surfaceLifeInput`). Escena común en
+  src/render/surfaceScene.ts (`sceneOf`, caché); el mini mapa de la ficha es su miniatura.
+- Razas (data/races.json): reglas puras en src/rules/races.ts (`pickRace` con pesos por tipo de
+  planeta y `climateBias` en su `climateK`, `makeTraits` con semilla `civ.look`). `civ.race`; los
+  ritmos salen de `civBias` (personalidad × raza) en rules/civs.ts. En su clima el clima no mata a
+  la vida (sim/life.ts) y `preferClimate` (expansion.ts) ordena dónde colonizar. SAVE_VERSION 13.
+- Población: puras en src/rules/population.ts (`life.population` de rules.json, `shortCount`,
+  `addSample`); puente en src/sim/population.ts (con la capa de la superficie cuenta lo que se ve,
+  sin ella estima). `planet.stats` (muestras cada vez más espaciadas) en cada comprobación de la
+  vida. Contador animado en render/ui/popCounter.ts. Pestaña Vida de la ficha y botón Vida en la
+  superficie: render/ui/lifeTab.ts (estadísticas puras en src/rules/lifeStats.ts, `HISTORY_COUNTS`).
+- Relieve (fase 5): cuatro niveles `LEVELS` (deep, coast, plain, mountain) en rules/surface.ts
+  (`tileLevel`, `levelHeight`, `nextLevel`; umbrales y alturas en `surface.levels`, iguales a los
+  de los biomas deep_sea y mountain). Subir y Hundir son pinceles de relieve (`step` en
+  SURFACE_TOOLS): escriben `planet.relief` (casilla → nivel, aparte de los biomas pintados, que no
+  lo aplanan) y quitan lo pintado que lo contradiga (`editedHeight`). En una pasada cada casilla
+  cambia un nivel (`stroke` en surfaceView). La montaña cuesta `surface.life.mountainCost` en la
+  vida, ciudades y fronteras y no admite ciudades ni campos; el mar profundo no tiene peces ni
+  puertos y los caminos la rodean (`roadPath`); el meteorito la deja en llano.
+- Logros de superficie: `surface_edited` lleva `islands`, `landTiles`, `landShare` (rules/
+  landmasses.ts, islas desde `surface.minIslandTiles`): Pangea y Archipiélago. `civ_born` lleva
+  `placed` (pincel Tribu: Primera ciudad) y `builtLand` (`planet.builtLand`, tierra subida en un
+  planeta sin ella: Arquitecto de continentes). Como los dinosaurios: `meteor_impact` con
+  `extinction`.
+- Ríos: rules/rivers.ts (`rivers(map, seed, planetId, s)`, puro, `surface.rivers`): nacen en
+  montañas con semilla y bajan por la vecina más baja hasta el mar u otro río; los que no llegan se
+  descartan. lifeLayer los calcula (`layer.rivers`): una ciudad se va a la orilla libre si la hay
+  entre las `bankPull` casillas siguientes; los campos siguen el río `fieldReach`; los caminos lo
+  cruzan. Se ven en azul (`LIFE_LOOK.river`) y el toque dice «Río». `neighbors`/`tileDistance`
+  viven en rules/surface.ts (surfaceLife los re-exporta).
+- Leyes del universo (fase 6): puras en src/rules/laws.ts (SLIDERS, SWITCHES, `clampLaw` con
+  `rules.lawLimits`, `withLaws`, `paintMix`, `mapSizeFor`). Cada partida guarda `world.laws` y el
+  juego usa `withLaws(base, world.laws, world.gas)`: sus reglas comparten ese objeto, así que
+  cambiar una ley (src/sim/laws.ts, `setSliderLaw`/`toggleSwitchLaw`, evento `law_changed`) llega
+  en caliente. La gravedad escala la masa (`effectiveMass`, `starTypeFor` en rules/stars.ts: tipo,
+  ignición y destino) y divide la vida; fusión 0 = nada se enciende. La metalicidad inicial mezcla
+  `gas.primordial` con `gas.neighborhood` en el Pincel y da por existentes los elementos de
+  `gas.neighborhoodSources`. Tamaño del mapa (`map.sizes`) solo al crear el universo. Asterisco:
+  `lawsAltered` en el StateProvider del tracker, salvo `HONEST_EXEMPT` (categoría G). Pantalla en
+  src/render/screens/lawsScreen.ts: tocar una ley la explica en un panel
+  (`infoLines`) con su efecto ahora y lo normal; textos y plantillas con {huecos} en data/laws.json,
+  rellenados por render/ui/lawText.ts (`lawEffect`, `lawValues`). SAVE_VERSION 14.

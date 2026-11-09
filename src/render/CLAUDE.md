@@ -1,0 +1,110 @@
+# Notas de src/render (pantallas, vistas, superficie y render común Canvas/Pixi)
+
+Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.md de la raíz.
+
+- Resolución lógica: altura 256 y ancho que sigue a la pantalla, de 384 a 640 (src/render/screen.ts;
+  más alta si la pantalla es más cuadrada que 3:2). `VIEW_W`/`VIEW_H` cambian en caliente: la
+  interfaz se coloca respecto a ellos en cada fotograma, nunca en constantes calculadas al cargar.
+  La cámara nunca deja ver fuera del mapa (`minZoom`). El texto usa la fuente pixel 3×5 de
+  src/render/font.ts.
+- Vista de sistema: datos de la estrella siempre a la izquierda (`starInfoLines`, la fase brilla al
+  cambiar) y tocar la estrella abre su ficha. En la ficha de planeta, cada elemento es una casilla
+  tocable con globo de nombre (`elementGrid`, `elementTip`).
+- Mini mapa del planeta (src/render/planetMap.ts) en la ficha, y marcas de vida en la vista de
+  sistema (src/render/lifeMarks.ts).
+- Historia del planeta: además de lo físico apunta lo de su civilización (`civ`, `civ_stage` con
+  `from` up/down y `cause`, `civ_end` con `cause`, `conquered`); `extinct` lleva `cause`. Textos y
+  `isCatastrophe` en src/render/ui/planetHistory.ts.
+- Cambios bruscos visibles: src/render/surfaceFx.ts (ruinas que arden, el mapa de antes fundiéndose,
+  aviso con la entrada nueva de la historia, destello y sacudida si es catástrofe; si el planeta
+  desaparece, la vista lo enseña ENDING_SECONDS antes de cerrarse) y src/render/planetAlarms.ts
+  (anillo rojo en la vista de sistema). La vista de superficie tiene botón Historia.
+- Modo grilla del mapa (botón tras las velocidades o tecla `g`): src/render/gridLayer.ts dibuja las
+  celdas y los rangos de la tabla RANGES (src/render/ranges.ts: un rango = una entrada con sus
+  números de rules.json); la leyenda enciende/apaga cada uno y marca con `*` los que quedan dentro
+  de la gravedad (`insideGravity`, `stableDistance`). Con una estrella elegida, solo los suyos.
+- Zoom de la vista de sistema: src/render/systemZoom.ts escala el marco (rMin/rMax) desde la
+  estrella y agranda planetas y estrella con `bodyScale` (zoom^BODY_GROWTH, más despacio que las
+  órbitas; radio de planeta con `planetPx(p, f)` de systemGeometry.ts); el pellizco y la rueda van a `zoomTarget()` (cámara del mapa o la vista de sistema) y
+  un panel con `onPan` se arrastra con un dedo.
+- Vida más visible: src/rules/surfaceDecor.ts (puro: ciudades con radio por etapa `cityRadius`,
+  campos, caminos, puertos, peces y manadas con semilla; `fishDots`/`herdDots`/`shimmerOn`).
+  La escena lleva `decor` y sus colores. Cada cosa que se ve (volcán, bosque, campos, ciudad,
+  caminos, puertos, peces, manadas, brillo, iconos de ciudad) es un módulo en src/render/surface/
+  (`SurfaceEntity`: `paintTile` para la textura, `draw` por capa `under`/`over`, `describe` para
+  el toque) registrado en registry.ts. surfaceTexture.ts y surfaceCreatures.ts solo recorren la
+  tabla; render/surfaceTip.ts dice qué hay donde se toca (también lo que se mueve). Qué tiene cada etapa (`fields`, `roads`, `ports`, `roadLights`) en
+  data/surface.json `stages`; colores en `life`.
+- Superficie a 192 × 96 casillas (SAVE_VERSION 12: la migración 11 → 12 pasa cada casilla vieja a
+  cuatro con `upscaleTile`). Tres zooms (`zoomCells` 2, 4, 8). Ciudades y campos con forma
+  irregular (`blobTiles`).
+- Rendimiento de la superficie: la vida se ve crecer a saltos (`surface.life.visualSteps`,
+  `visualStep` en sim/surface.ts), así que la escena no se rehace en cada comprobación; la imagen
+  se escribe en un ImageData (surfaceTexture.ts) y la huella de las ediciones se recuerda por
+  objeto. Prueba de regresión en tests/surfacePerf.test.ts.
+- Rendimiento del texto: drawText guarda cada glifo en tramos y cada texto repetido en un lienzo
+  (caché en font.ts); las pantallas modales no dibujan el mapa de debajo (game.ts `drawScene`).
+- Retrato 32 × 32: src/render/portrait/ (cabezas, ojos, pelo y detalles en tablas; `portraitPixels`
+  puro, `drawPortrait` con caché, `small` = 16 px). Se ve en la pestaña Vida, al tocar una ciudad
+  (`decor.urban`), en Nombres y en el aviso `civ_born` (`birthNotice`, Notices.say con imagen).
+- Ficha del sistema: src/render/ui/systemSheet.ts (`pairState` con `gasFlow` de
+  multipleInteractions.ts, `whiteDwarfLines`); se abre tocando los datos del sistema en la vista
+  de sistema (`openSystemSheet`). Órbita dibuja `orbitRanges`; rango `close_pair` en ranges.ts
+  (`byHand`). Las filas de ficha `textRow`/`headerRow`/`drawLifeTab` están en lifeTab.ts.
+- Más sprites (render/surface/): aves en V sobre el bosque (`birds`, `birdDots`), ballenas que
+  salen a respirar en mar profundo sin tierra a 2 casillas (`whales`, `whaleAt`) y naves que
+  despegan con llama (`launches`, antes dentro de cities.ts). Cuántas en `surface.life`
+  (`birdFlocks`, `whalePods`); colores en surface.json `life`.
+- Tiempo en la superficie (solo se ve): rules/weather.ts (`surface.weather`: nubes según el agua,
+  `cloudMask` con semilla, `cloudOffset`; estaciones `seasonShiftK` opuestas por hemisferio,
+  `seasonalIce`/`iceNow`) y render/surfaceWeather.ts (`drawSeasons`; `drawClouds` en un lienzo
+  por planeta que solo se desplaza; con un pincel elegido se ven tenues, `cloudToolAlpha`). Las
+  nubes tienen su propio ruido (`cloudField`, `weather.cloudShape`: estiradas de este a oeste,
+  con remolino y franjas por latitud), no el del relieve; máscara 0/1/2 (fina/espesa).
+- Vista de globo: render/surfaceGlobe.ts (proyección ortográfica; `globePoint`/`globeTile`
+  pantalla → casilla y `globeScreen` al revés; `drawGlobe` con una tabla por radio y un lienzo
+  aparte). Botón Globo/Plano en la vista de superficie (`view.globe`): tocar, pintar y el globo de
+  información usan la casilla bajo el dedo en el globo; arrastrar de borde a borde da media vuelta.
+  En el globo no se dibujan los sprites, las nubes ni los efectos (solo colores, sombra y noche).
+- Migración del render a Pixi (docs/MIGRACION.md, contrato en docs/render-paridad.md, rama
+  `render-pixi`): Pixi es el render por defecto desde la sesión 6 (`?renderer=canvas` vuelve al de
+  antes y se recuerda; sin WebGL la escena la pinta el Canvas); se carga aparte y va en un lienzo
+  debajo; la interfaz sigue en Canvas 2D, transparente, encima. Interfaz
+  `SceneRenderer` en src/render/Renderer.ts; las vistas que Pixi aún no dibuja se piden como
+  `view: 'canvas'`. En src/render/pixi ningún color a mano: roles de data/palette.json vía
+  `PALETTE.color(rol)` (prueba guardiana); los hex de los otros data/ se ajustan con `PALETTE.snap`.
+  Fuente 3 × 5 en Pixi con `pixelText` (assets/Fonts.ts). Panel de rendimiento: tecla `f`, tocar el
+  FPS o `?perf=1` (src/render/perf/).
+- Región en Pixi (sesión 2): cada capa dibuja contra la interfaz `Painter` (src/render/painter.ts:
+  rect, star, text, gas, layer) y `drawRegion` (src/render/region/drawRegion.ts) es la misma para
+  los dos renders: `CanvasPainter` (llamadas de ctx de siempre) y `PixiPainter` (sprites
+  reutilizados, colores ajustados a la paleta). Aspecto de cada fase como estrategia en
+  src/render/region/bodies/ (BODY_LOOKS); efectos del mapa como módulos en src/render/fx/
+  (EFFECTS, tabla evento → efecto; el estado en fx/Effects.ts). El gas se calcula en `GasPixels`
+  (gasLayer.ts) con caché por celda. `?bench=region` abre una escena fija (perf/benchScene.ts) sin
+  leer ni guardar la partida.
+- Vista de sistema en Pixi (sesión 3): SystemView va en tres pasos: `prepare` (SystemScene del
+  fotograma; null si la estrella ya no existe), `paint(painter, ...)` (la escena, igual para los dos
+  renders; frame `view: 'system'`) y `drawUi(ctx, ui, ...)` (toques, columna de datos de
+  screens/systemInfo.ts y botones, en el lienzo de la interfaz). `draw` hace los tres. Las capas de
+  puntos (planetLook, impactLayer, bolideLayer, planetAlarms, lifeMarks, flareLayer, drawRing,
+  drawIcon) reciben un `PixelCtx` (fillStyle, globalAlpha, fillRect): en Canvas es el ctx real y en
+  Pixi `painter.pixels()`. `Painter.annulus` para anillos rellenos (`annulusSpans` en Pixi).
+  `?bench=system` abre el sistema de la pareja central; la escena de referencia arranca en pausa.
+- Superficie en Pixi (sesión 4c): lo de encima del suelo es común a los dos renders,
+  `paintSurfaceOverlay(painter, OverlayDraw)` en src/render/surfaceOverlay.ts (estaciones, vida,
+  nubes, noche, luces y ciudades, cráteres con radiación, ruinas, explosiones); en Pixi va en el
+  fotograma `surface` (`overlay`) y la vista ya no pinta nada del mapa. Capas del Painter: `shade`
+  (en Pixi multiplica por `night.shade`, `multiplyAlpha`) y `light` (se suma; entidades con
+  `glow`); `Painter.mask` (imagen de una tinta: las nubes, `cloudImage`) y `Painter.tile` (false
+  en Canvas: quien llama dibuja sus puntos). Con `tiled` (Pixi, casilla ≥ `TILES_FROM_PX`) la
+  ciudad no se repinta encima de su tile y barco y humo usan tiles. Gigantes (pixi/surface/Bands.ts,
+  `bandScroll`) y globo (pixi/surface/GlobeMesh.ts: shader con la proyección de surfaceGlobe.ts)
+  también en Pixi, desde la textura de colores (colorTexture.ts). Cuentas puras de la vista en
+  src/render/surfaceLayout.ts; el fotograma de escena se elige en render/sceneFrame.ts y las fichas
+  son la tabla SHEETS de render/ui/sheets.ts. `?bench=surface&giant=1` abre un gigante y `&globe=1`
+  el globo.
+- Menú principal básico (adelantado de la fase 7): src/render/screens/mainMenu.ts. Sale al abrir el
+  juego (no tras `replaceWorld`, que deja una marca en sessionStorage) y con el botón `menu` de
+  arriba a la derecha del mapa. Universo nuevo = `Game.newGame(tamaño)` con las leyes de ahora;
+  abrir un código o empezar otro universo pasa por `Game.replaceWorld` (confirma, guarda y recarga).
