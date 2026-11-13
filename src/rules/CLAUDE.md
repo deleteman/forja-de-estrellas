@@ -66,3 +66,10 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   src/render/screens/lawsScreen.ts: tocar una ley la explica en un panel
   (`infoLines`) con su efecto ahora y lo normal; textos y plantillas con {huecos} en data/laws.json,
   rellenados por render/ui/lawText.ts (`lawEffect`, `lawValues`). SAVE_VERSION 14.
+- Polvo de estrellas (fase 6, GDD 11): src/rules/stardust.ts. `lawDustCut` (cada ley de
+  `rules.stardust.laws` quita su `weight` en proporción a lo que se aleja hacia su lado `easy`),
+  `dustFactor` (1 − la suma, con `stardust.min`), `dustFor` (ceil, mínimo 1, G entero). El tracker
+  lo pide con `dustFactor` del StateProvider al conseguir el logro y guarda `dust` por logro.
+- Duración de la órbita: src/rules/orbit.ts (Kepler: años = UA^auExponent / masa^massExponent,
+  `planets.orbit` en rules.json; `orbitSpeedFactor` = √masa para la animación). La masa que rodea
+  un planeta la da sim/orbits.ts (`orbitMass`: con `circumbinary`, las dos de la pareja).

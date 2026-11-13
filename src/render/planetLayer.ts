@@ -1,5 +1,6 @@
 // Lo que se ve de los planetas en la vista de región: puntitos girando alrededor de su estrella,
 // y el símbolo del elemento efímero que parpadea en una gigante roja.
+import { orbitSpeedFactor } from '../rules/orbit';
 import type { Rules } from '../rules/config';
 import { elementByZ } from '../rules/elements';
 import { currentRadius } from '../sim/bodies';
@@ -24,10 +25,11 @@ export function drawRegionPlanets(
     if (!host) continue;
     const [sx, sy] = camera.toScreen(host.x, host.y);
     const base = currentRadius(host, rules) * camera.cellPx + 3;
+    // Alrededor de una estrella pequeña se gira más despacio (rules/orbit.ts).
+    const speed = rules.planets.orbitSpeed * orbitSpeedFactor(host.mass, rules);
     planetsOf(world, id).forEach((planet, i) => {
       const r = base + i * 2;
-      const a =
-        planet.angle + orbitClock * rules.planets.orbitSpeed * Math.PI * 2 * Math.pow(i + 1, -1.5);
+      const a = planet.angle + orbitClock * speed * Math.PI * 2 * Math.pow(i + 1, -1.5);
       const color = planetLook(planet.type).color;
       p.rect(Math.round(sx + Math.cos(a) * r), Math.round(sy + Math.sin(a) * r), 1, 1, color);
     });

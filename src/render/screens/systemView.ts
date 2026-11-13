@@ -132,6 +132,7 @@ export class SystemView {
       rMin: STAR_PX + 6,
       rMax: 82,
       scale: Math.sqrt(Math.max(baseL, 1e-9)),
+      mass: host.mass,
     };
   }
 

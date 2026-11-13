@@ -14,3 +14,6 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `surface_edited` (`tool`, `tiles`); el cambio de tipo lleva causa `surface`.
 - Pincel Tribu: fila de personalidades (render/screens/tribeOptions.ts); `placeLife(..., opts)` y
   `createCiv(..., join, { personality })` (la tirada al azar se hace igual).
+- Pestaña Editor (`editorOnly` en CATEGORIES, `categoriesFor(editor)`): editorStar.ts (masa elegida
+  en el módulo; volver a tocar pasa a la siguiente) y editorRemnants.ts (un poder por entrada de
+  EDITOR_BODIES).

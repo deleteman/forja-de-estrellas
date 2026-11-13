@@ -68,7 +68,7 @@
     { "event": "war",                    "category": "wars",     "text": "Guerra entre {names}" },
     { "event": "alliance", "where": { "onPlanet": true },     "category": "wars", "text": "Alianza entre {names}: comparten {planet}" },
     { "event": "alliance",               "category": "wars",     "text": "Alianza entre {names} en {star}" },
-    { "event": "plague",                 "category": "wars",     "text": "Plaga en {name}" },
+    { "event": "plague",                 "category": "wars",     "text": "Pandemia en {name}" },
     { "event": "grb_fired",              "category": "wars",     "text": "Un estallido de rayos gamma cruza el cielo" }
   ]
 }

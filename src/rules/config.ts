@@ -106,6 +106,17 @@ export interface PlanetRules {
   impacts: ImpactRules;
   /** Vueltas por segundo de la órbita más interior en la vista de sistema. */
   orbitSpeed: number;
+  /** Tercera ley de Kepler: años = UA^auExponent / masa^massExponent (masa en soles). */
+  orbit: {
+    auExponent: number;
+    massExponent: number;
+    daysPerYear: number;
+    /** Cuánto puede apartarse un año del nuestro para contar como «terrestre» (fracción). */
+    earthYearTolerance: number;
+    /** Proporciones entre años que cuentan como resonancia ([2, 1]: uno tarda el doble). */
+    resonances: number[][];
+    resonanceTolerance: number;
+  };
 }
 
 /**
@@ -654,6 +665,20 @@ export interface Rules {
   };
   /** Rango y paso de cada deslizador de la pantalla de leyes. */
   lawLimits: Record<string, { min: number; max: number; step: number }>;
+  /**
+   * Polvo de estrellas (sección 11 del GDD): cuánto quita cada ley del polvo de un logro si se
+   * mueve hacia su lado fácil (`weight` como mucho) y el mínimo que queda siempre. `easy` es
+   * "up" o "down" en los deslizadores y "on" u "off" en los interruptores.
+   */
+  /**
+   * Títulos (sección 11 del GDD), de menos a más: se llega a uno con `dust` de polvo ganado en
+   * total o con `elements` elementos en el universo.
+   */
+  titles: Array<{ id: string; name: string; dust?: number; elements?: number }>;
+  stardust: {
+    min: number;
+    laws: Record<string, { weight: number; easy: string }>;
+  };
   /** Modo caos: cada `everyMy` millones de años, uno de estos eventos al azar según su peso. */
   chaos: {
     everyMy: number;

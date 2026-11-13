@@ -311,11 +311,10 @@ export function formPlanets(world: World, rules: Rules, star: Body, count: numbe
   // planetas giran alrededor de las dos, con la luz de ambas).
   const limits = orbitLimits(world, rules, star);
   const baseL = luminosityForMass(star.mass, rules) + companionLight(world, rules, star, true);
-  const out: Planet[] = [];
   const distances = chooseDistances(world, rules, baseL, count).filter((d) =>
     orbitAllowed(d, limits),
   );
-  for (const distance of distances) {
+  return distances.map((distance) => {
     const roll = () => nextRandom(world.rng);
     const cls = formationClass(
       planetClassAt(distance, baseL, star.mass, rules),
@@ -328,51 +327,68 @@ export function formPlanets(world: World, rules: Rules, star: Body, count: numbe
       BAR_KEYS.map(() => roll()),
       rules,
     );
-    const p: Planet = {
-      id: world.nextPlanetId++,
-      hostId: star.id,
-      name: '',
-      cls,
-      type: '',
-      distance,
-      angle: nextRandom(world.rng) * Math.PI * 2,
-      baseLuminosity: baseL,
-      bars,
-      // Lo sembrado a mano en su nube, seguro (aunque su grupo sea poco).
-      elements: mergeSeeds(elementsIn(world, star.composition, rules), seededElements(world, star)),
-      heat: 0,
-      moons: initialMoons(cls, roll(), rules),
-      radioactive: false,
-      uraniumSince: null,
-      bornYear: world.year,
-      hostPhase: star.phase,
-      history: [],
-      life: null,
-      stableYears: 0,
-      lastCatastrophe: null,
-      rings: initialRings(cls, roll(), rules),
-      moltenSince: null,
-      impactHeatK: 0,
-      circumbinary: limits.circumbinary,
-    };
-    p.type = classifyPlanet(planetFacts(p, star, rules), rules);
-    rememberPlanet(p, { year: world.year, kind: 'born', value: p.type });
-    world.planets.push(p);
-    out.push(p);
-    const { temperate } = planetClimate(p, star, rules);
-    emit(world, {
-      type: 'planet_born',
-      id: p.id,
-      hostId: star.id,
-      planetType: p.type,
-      planetClass: cls,
-      temperate,
-      distance,
-      x: star.x,
-      y: star.y,
-    });
-  }
-  return out;
+    return addPlanet(world, rules, star, { distance, cls, bars });
+  });
+}
+
+/**
+ * Crea un planeta de esa estrella con su distancia, clase y barras (lo demás sale de la estrella:
+ * elementos, tipo, lunas y anillos), lo apunta y emite `planet_born`. Lo usan los discos y los
+ * escenarios, que traen sus planetas.
+ */
+export function addPlanet(
+  world: World,
+  rules: Rules,
+  star: Body,
+  spec: { distance: number; cls: PlanetClass; bars: Bars },
+): Planet {
+  const limits = orbitLimits(world, rules, star);
+  const baseL = luminosityForMass(star.mass, rules) + companionLight(world, rules, star, true);
+  const roll = () => nextRandom(world.rng);
+  const { distance, cls, bars } = spec;
+  const p: Planet = {
+    id: world.nextPlanetId++,
+    hostId: star.id,
+    name: '',
+    cls,
+    type: '',
+    distance,
+    angle: nextRandom(world.rng) * Math.PI * 2,
+    baseLuminosity: baseL,
+    bars,
+    // Lo sembrado a mano en su nube, seguro (aunque su grupo sea poco).
+    elements: mergeSeeds(elementsIn(world, star.composition, rules), seededElements(world, star)),
+    heat: 0,
+    moons: initialMoons(cls, roll(), rules),
+    radioactive: false,
+    uraniumSince: null,
+    bornYear: world.year,
+    hostPhase: star.phase,
+    history: [],
+    life: null,
+    stableYears: 0,
+    lastCatastrophe: null,
+    rings: initialRings(cls, roll(), rules),
+    moltenSince: null,
+    impactHeatK: 0,
+    circumbinary: limits.circumbinary,
+  };
+  p.type = classifyPlanet(planetFacts(p, star, rules), rules);
+  rememberPlanet(p, { year: world.year, kind: 'born', value: p.type });
+  world.planets.push(p);
+  const { temperate } = planetClimate(p, star, rules);
+  emit(world, {
+    type: 'planet_born',
+    id: p.id,
+    hostId: star.id,
+    planetType: p.type,
+    planetClass: cls,
+    temperate,
+    distance,
+    x: star.x,
+    y: star.y,
+  });
+  return p;
 }
 
 /** Los discos giran en segundos reales; al acabar, se condensan. */

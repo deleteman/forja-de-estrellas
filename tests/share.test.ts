@@ -1,16 +1,19 @@
-// Escenarios y códigos FE1-: ida y vuelta, lectura tolerante y tamaño razonable.
-import { describe, expect, it } from 'vitest';
+// Escenarios y códigos (FE2-, y FE1- de antes): ida y vuelta, lectura tolerante y tamaño razonable.
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rules } from '../src/rules/config';
 import { copyLaws, withLaws } from '../src/rules/laws';
 import { addGasAt, forEachInCircle, totalGas } from '../src/sim/gas';
 import { addStar, createWorld } from '../src/sim/world';
 import {
   CODE_PREFIX,
+  OLD_PREFIX,
   decodeScenario,
+  encodeOldScenario,
   encodeScenario,
   fromBase64Url,
   toBase64Url,
 } from '../src/share/code';
+import { BASE44 } from '../src/share/packed';
 import {
   GAS_BLOCK,
   MAX_BODIES,
@@ -18,6 +21,7 @@ import {
   worldFromScenario,
   type Scenario,
 } from '../src/share/scenario';
+import { openCode, shareWorld } from '../src/share/menuActions';
 
 function sampleWorld(laws = copyLaws(rules.laws)) {
   const world = createWorld(withLaws(rules, laws), 5);
@@ -34,9 +38,26 @@ function sampleWorld(laws = copyLaws(rules.laws)) {
 const meta = { name: 'Prueba', description: 'Una nebulosa y dos estrellas' };
 
 describe('escenario ↔ mundo', () => {
-  it('un estado codificado y decodificado es idéntico', async () => {
+  it('un estado codificado y decodificado es idéntico, salvo el gas, que vuelve casi igual', async () => {
     const s = scenarioFromWorld(sampleWorld(), rules.laws, meta);
     const res = await decodeScenario(await encodeScenario(s), rules);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const { gas, ...rest } = res.scenario;
+    const { gas: before, ...restBefore } = s;
+    expect(rest).toEqual(restBefore);
+    expect(Object.keys(gas)).toEqual(Object.keys(before));
+    for (const [k, values] of Object.entries(before)) {
+      values.forEach((v, i) => {
+        // El gas va en un byte por bloque, en escala logarítmica: cada paso, un ~4,5 %.
+        expect(Math.abs(gas[k]![i]! - v), `${k}[${i}]`).toBeLessThanOrEqual(Math.max(1, v * 0.03));
+      });
+    }
+  });
+
+  it('un código FE1- (de antes) se sigue abriendo idéntico', async () => {
+    const s = scenarioFromWorld(sampleWorld(), rules.laws, meta);
+    const res = await decodeScenario(await encodeOldScenario(s), rules);
     expect(res.ok).toBe(true);
     if (res.ok) expect(res.scenario).toEqual(s);
   });
@@ -88,11 +109,18 @@ describe('escenario ↔ mundo', () => {
   });
 });
 
-describe('códigos FE1-', () => {
-  it('empiezan por FE1- y solo llevan caracteres de base64url', async () => {
+describe('códigos FE2-', () => {
+  it('empiezan por FE2- y solo llevan caracteres del modo alfanumérico del QR (sin espacio)', async () => {
     const code = await encodeScenario(scenarioFromWorld(sampleWorld(), rules.laws, meta));
     expect(code.startsWith(CODE_PREFIX)).toBe(true);
-    expect(code.slice(CODE_PREFIX.length)).toMatch(/^[A-Za-z0-9_-]+$/);
+    for (const ch of code.slice(CODE_PREFIX.length)) expect(BASE44).toContain(ch);
+    expect(BASE44).not.toContain(' ');
+  });
+
+  it('los de antes empiezan por FE1- y llevan base64url', async () => {
+    const code = await encodeOldScenario(scenarioFromWorld(sampleWorld(), rules.laws, meta));
+    expect(code.startsWith(OLD_PREFIX)).toBe(true);
+    expect(code.slice(OLD_PREFIX.length)).toMatch(/^[A-Za-z0-9_-]+$/);
   });
 
   it('un escenario sencillo cabe en un mensaje', async () => {
@@ -106,6 +134,12 @@ describe('códigos FE1-', () => {
     expect(res.ok).toBe(true);
   });
 
+  it('se encuentra dentro del mensaje entero de WhatsApp', async () => {
+    const code = await encodeScenario(scenarioFromWorld(sampleWorld(), rules.laws, meta));
+    const res = await decodeScenario(`Prueba · Forja de Estrellas\n${code}`, rules);
+    expect(res.ok).toBe(true);
+  });
+
   it('base64url ida y vuelta', () => {
     const bytes = new Uint8Array([0, 255, 62, 63, 1, 2, 3]);
     expect(fromBase64Url(toBase64Url(bytes))).toEqual(bytes);
@@ -114,12 +148,16 @@ describe('códigos FE1-', () => {
 
 describe('códigos rotos: un mensaje, nunca una excepción', () => {
   const valid = () => scenarioFromWorld(sampleWorld(), rules.laws, meta);
-  const encodeRaw = async (obj: unknown) => encodeScenario(obj as Scenario);
+  // Contenidos rotos a propósito: van en FE1-, que guarda el JSON tal cual (FE2- reempaqueta el gas).
+  const encodeRaw = async (obj: unknown) => encodeOldScenario(obj as Scenario);
 
   it.each([
     ['', /no parece/],
     ['hola', /no parece/],
-    ['FE2-abc', /más nueva/],
+    ['FE9-abc', /más nueva/],
+    ['FE2-abc', /roto|incompleto/],
+    ['FE2-', /roto|incompleto/],
+    ['FE2-AAAAAA', /roto|incompleto/],
     ['FE1-', /roto|incompleto/],
     ['FE1-!!!!', /roto|incompleto/],
     ['FE1-AAAAAAAAAAAA', /roto|incompleto/],
@@ -133,6 +171,24 @@ describe('códigos rotos: un mensaje, nunca una excepción', () => {
     const code = await encodeScenario(valid());
     const res = await decodeScenario(code.slice(0, Math.floor(code.length / 2)), rules);
     expect(res.ok).toBe(false);
+  });
+
+  it.each([['...'], ['…']])(
+    'un código FE1- recortado con «%s» en medio dice que llegó cortado',
+    async (dots) => {
+      const code = await encodeOldScenario(valid());
+      const cut = `${code.slice(0, 40)}${dots}${code.slice(-40)}`;
+      const res = await decodeScenario(cut, rules);
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.reason).toMatch(/cortado/);
+    },
+  );
+
+  it('un código FE2- recortado con «…» dice que llegó cortado', async () => {
+    const code = await encodeScenario(valid());
+    const res = await decodeScenario(`${code.slice(0, 40)}…${code.slice(-40)}`, rules);
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.reason).toMatch(/cortado/);
   });
 
   it.each([
@@ -166,5 +222,38 @@ describe('códigos rotos: un mensaje, nunca una excepción', () => {
     for (const obj of [null, 3, 'texto', []]) {
       expect((await decodeScenario(await encodeRaw(obj), rules)).ok).toBe(false);
     }
+  });
+});
+
+describe('enseñar y pedir códigos (QR, sin window.prompt para el código)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('compartir enseña el QR del código con su título (sin texto que copiar)', async () => {
+    const shown: Array<[string, string]> = [];
+    vi.stubGlobal('window', { prompt: () => 'Mi rincón' });
+    await shareWorld({
+      world: sampleWorld(),
+      baseRules: rules,
+      codeUi: { show: (c, t) => shown.push([c, t]), ask: async () => null },
+      notify: () => {},
+      replaceWorld: () => {},
+    });
+    expect(shown).toHaveLength(1);
+    expect(shown[0]![1]).toBe('Mi rincón');
+    expect(shown[0]![0].startsWith(CODE_PREFIX)).toBe(true);
+    expect((await decodeScenario(shown[0]![0], rules)).ok).toBe(true);
+  });
+
+  it('Abrir código lee lo que se pega en el diálogo', async () => {
+    const code = await encodeScenario(scenarioFromWorld(sampleWorld(), rules.laws, meta));
+    const asked: string[] = [];
+    await openCode({
+      world: sampleWorld(),
+      baseRules: rules,
+      codeUi: { show: () => {}, ask: async () => code },
+      notify: (t) => asked.push(`aviso: ${t}`),
+      replaceWorld: (_w, q) => asked.push(q),
+    });
+    expect(asked).toEqual(['¿Abrir «Prueba» (Una nebulosa y dos estrellas)?']);
   });
 });

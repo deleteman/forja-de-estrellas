@@ -257,12 +257,18 @@ export function row(
   x: number,
   y: number,
   label: string,
-  value: string,
+  /** El valor, o varios de más largo a más corto (sale el primero que cabe). */
+  value: string | readonly string[],
 ) {
   drawText(ctx, label, x, y, THEME.dim);
   // El valor no pasa del borde derecho de la ficha.
-  const maxW = SHEET.x + SHEET.w - 6 - (x + 24);
-  drawText(ctx, fitLabel([value], maxW), x + 24, y, THEME.text);
+  const values = typeof value === 'string' ? [value] : value;
+  drawText(ctx, fitLabel(values, rowValueWidth(x)), x + 24, y, THEME.text);
+}
+
+/** Ancho que tiene el valor de una fila de ficha que empieza en `x`. */
+export function rowValueWidth(x: number): number {
+  return SHEET.x + SHEET.w - 6 - (x + 24);
 }
 
 /** Qué le pasa después a la estrella, en palabras: «Se hace vieja en 900 millones de años». */

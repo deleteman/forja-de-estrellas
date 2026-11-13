@@ -2,6 +2,7 @@
 // escala logarítmica para que quepan todas. Funciones puras, sin dibujar.
 import type { Rules } from '../rules/config';
 import type { Planet } from '../sim/planets';
+import { orbitSpeedFactor } from '../rules/orbit';
 import { planetRadiusPx } from './planetLook';
 
 export interface SystemFrame {
@@ -14,6 +15,8 @@ export interface SystemFrame {
   scale: number;
   /** Cuánto crecen planetas y estrella con el zoom (sin zoom, 1). */
   bodyScale?: number;
+  /** Masa de la estrella en soles: alrededor de una pequeña se gira más despacio (sin ella, 1). */
+  mass?: number;
 }
 
 /** Radio en píxeles de un planeta en la vista, con el zoom. */
@@ -43,10 +46,14 @@ export function distanceForRadius(r: number, f: SystemFrame, rules: Rules): numb
   return f.scale * Math.exp(lo + t * (hi - lo));
 }
 
-/** Ángulo de un planeta: gira a velocidad fija, las órbitas de dentro más deprisa (Kepler). */
+/**
+ * Ángulo de un planeta (Kepler): las órbitas de dentro más deprisa y, a la misma distancia en la
+ * vista, más despacio alrededor de una estrella pequeña (√masa).
+ */
 export function planetAngle(p: Planet, orbitClock: number, f: SystemFrame, rules: Rules): number {
   const inner = rules.planets.innerAU * f.scale;
-  const turns = orbitClock * rules.planets.orbitSpeed * Math.pow(inner / p.distance, 1.5);
+  const speed = rules.planets.orbitSpeed * orbitSpeedFactor(f.mass ?? 1, rules);
+  const turns = orbitClock * speed * Math.pow(inner / p.distance, rules.planets.orbit.auExponent);
   return p.angle + turns * Math.PI * 2;
 }
 

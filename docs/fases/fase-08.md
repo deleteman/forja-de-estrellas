@@ -26,13 +26,13 @@
 
 **Tareas de programación**
 
-- [ ] M · Medir antes de tocar: con la vara de rendimiento de la fase 7, cuánto cuesta hoy el gas por celda y la gravedad por cuerpo, y cuántas celdas y cuerpos aguanta el móvil del diseñador a 60 fotogramas por segundo. Esa cifra decide el tamaño de los trozos y el máximo de cuerpos activos.
+- [ ] M · Medir antes de tocar: con el panel de rendimiento que ya hay (src/render/perf: tecla `f`, `?bench=region`), cuánto cuesta hoy el gas por celda y la gravedad por cuerpo, y cuántas celdas y cuerpos aguanta el móvil del diseñador a 60 fotogramas por segundo. Esa cifra decide el tamaño de los trozos y el máximo de cuerpos activos.
 - [ ] M · Gas por trozos en `src/sim/chunks.ts`: crear, borrar y recorrer trozos; difusión y deriva entre trozos vecinos; mismas funciones de fuera (pintar, comprimir, sembrar, expulsar), así que el resto de la simulación no se entera del cambio.
 - [ ] M · Trozos dormidos y despertar: un trozo se duerme si no tiene cuerpos vivos ni gas en movimiento y nadie lo mira; se despierta al pintar en él, al entrar un cuerpo o al acercarse la cámara.
 - [ ] M · Rejilla espacial para gravedad y choques, con prueba de que da los mismos resultados que el cálculo de todos contra todos en un caso pequeño.
 - [ ] M · Cámara sin límites con zoom amplio (de ×6 a ver todo lo creado), dibujo por niveles de detalle y minimapa en una esquina que enseña dónde hay cosas y permite saltar tocándolo; botón «volver al centro».
 - [ ] M · Tamaños de mundo en `rules.json` (`map.size`: pequeño = el de hoy, mediano, grande, infinito) con bordes suaves que frenan y devuelven a los cuerpos; en infinito, los cuerpos muy lejos de todo lo demás se apuntan en el diario («se pierde en el vacío») y dejan de simularse.
-- [ ] M · Guardado por trozos con migración desde el formato de la rejilla única, y prueba que carga una partida de la fase 7 sin cambios en las estrellas ni en el gas.
+- [ ] M · Guardado por trozos con migración desde el formato de la rejilla única, y prueba que carga una partida de la fase 6 sin cambios en las estrellas ni en el gas.
 - [ ] M · Pruebas: misma masa total antes y después de pasar gas entre trozos; un trozo dormido no cambia y uno despertado sigue igual que si no hubiera dormido (en un caso sin cuerpos); la rejilla espacial da la misma gravedad que el cálculo completo; los bordes devuelven a un cuerpo; la migración del guardado conserva todo; rendimiento con el máximo de cuerpos activos por debajo del umbral medido.
 - [ ] E · Cúmulos y nubes de gas primordial ya repartidos al empezar una partida grande (opcional en la pantalla de nueva partida), para que no esté todo vacío.
 - [ ] E · Marcadores: el jugador pone nombre a una zona («Nebulosa del Dragón») y aparece en el minimapa.
@@ -41,6 +41,11 @@
 
 **Tareas del diseñador**
 
+- [ ] (De la fase 6.) Diseñar al menos tres escenarios propios con el editor.
+- [ ] (De la fase 6.) Probar los QR con dos amigos en móviles distintos y apuntar lo que no entienden.
+- [ ] (De la fase 6.) Escribir las descripciones de las leyes (una frase cada una, qué pasa si la subes o la bajas).
+- [ ] (De la fase 6.) Medallas G, H y de órbitas, los iconos de título y repasar los precios de la tienda (`data/shop.json`).
+- [ ] (De la fase 6.) Probar en el móvil: cámara y foto, Compartir y Guardar imagen en la APK, el taller del editor, los cuatro escenarios y el año en la ficha.
 - [ ] Decidir los tamaños de mundo y si el infinito se ofrece desde el principio o se desbloquea (por ejemplo, con el rango Dios de las estrellas).
 - [ ] Dibujar el minimapa, el icono de «volver al centro» y el aspecto de un cúmulo visto desde muy lejos.
 - [ ] Probar a perderse: ¿se encuentra uno a sí mismo sin ayuda? Apuntar qué falta.

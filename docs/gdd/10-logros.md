@@ -1,6 +1,6 @@
 # 10. Logros
 
-Hay 116 logros en ocho categorías (102 ya en el juego, de la A a la F, y 14 que llegan con la fase 6), y son el hilo que da objetivo a la partida: cada uno nombra un fenómeno real, se consigue haciendo algo concreto y da puntos (1 a 5) que suben el rango del dios y desbloquean poderes. La pantalla principal muestra siempre las tres «misiones» más cercanas con una pista; los marcados como ocultos aparecen como «???» hasta conseguirlos. La columna «Lo que enseña» no se muestra en el juego hasta que el logro está conseguido: entonces aparece como texto de la medalla.
+Hay 116 logros en ocho categorías (102 ya en el juego, de la A a la F, y 14 que llegan con la fase 6), y son el hilo que da objetivo a la partida: cada uno nombra un fenómeno real, se consigue haciendo algo concreto y da puntos (1 a 5) de polvo de estrellas, la moneda de la Tienda del dios, y suben su título (sección 11). La pantalla principal muestra siempre las tres «misiones» más cercanas con una pista; los marcados como ocultos aparecen como «???» hasta conseguirlos. La columna «Lo que enseña» no se muestra en el juego hasta que el logro está conseguido: entonces aparece como texto de la medalla.
 
 Las tablas A a F copian `data/achievements.json`, que es la fuente de verdad: si el diseñador cambia un logro allí, esta lista se actualiza después. Los marcados «(pendiente)» están diseñados pero aún no están en el juego.
 
@@ -66,7 +66,7 @@ Las tablas A a F copian `data/achievements.json`, que es la fuente de verdad: si
 
 | Logro | Cómo se consigue | Lo que enseña | Puntos y recompensa |
 | --- | --- | --- | --- |
-| Polvo de estrellas | Tu primer planeta | Los planetas se hacen con los restos de estrellas muertas | 1 |
+| Segunda generación | Tu primer planeta | Los planetas se hacen con los restos de estrellas muertas | 1 |
 | Roca firme | Un planeta rocoso | Hace falta silicio, hierro y magnesio en el gas | 1 · poder Asteroide de regalo |
 | Rey de los planetas | Un gigante gaseoso | Lejos de la estrella el gas frío se junta en bolas enormes | 1 |
 | Ricitos de oro | Un planeta en la zona templada | Ni muy cerca ni muy lejos | 1 |
@@ -90,6 +90,10 @@ Las tablas A a F copian `data/achievements.json`, que es la fuente de verdad: si
 | Una estrella de más (oculto) | Dos gigantes chocan a lo bestia y nace una enana marrón | Con unas 13 veces la masa de Júpiter, un gigante empieza a brillar un poco | 3 |
 | Pangea | Toda la tierra de un planeta en un solo continente | Hace 300 millones de años casi toda la tierra de la Tierra formaba un solo continente | 2 |
 | Archipiélago | Un planeta con diez islas o más | Las islas separadas hacen que la vida evolucione por caminos distintos | 2 |
+| Año exprés | Un planeta que da la vuelta a su estrella en menos de una semana | Cuanto más cerca está el planeta, más corto es su año: hay mundos que dan la vuelta en días | 2 |
+| Año eterno | Un planeta cuyo año dura más de mil años | Neptuno tarda 165 años en dar una vuelta al Sol; más lejos, un año dura milenios | 2 |
+| Año terrestre | Vida en un planeta cuyo año dura como el nuestro (±10 %) | Nuestros 365 días salen de la masa del Sol y de lo lejos que está la Tierra | 3 |
+| Resonancia | Dos planetas de la misma estrella con años que van de 2 a 1 o de 3 a 2 (±2 %) | Neptuno da tres vueltas mientras Plutón da dos: por eso nunca chocan, aunque sus órbitas se crucen | 3 |
 
 **E. Jardinero de la vida**
 
@@ -109,7 +113,7 @@ Las tablas A a F copian `data/achievements.json`, que es la fuente de verdad: si
 | Ícaro | Intenta vida junto a una estrella de más de 8 soles y mira cómo muere antes | Las estrellas grandes no dan tiempo | 1 |
 | Panspermia (oculto) | Un cometa lleva vida de un planeta a otro | Hipótesis real sobre cómo viaja la vida | 2 |
 | Vecinos | Dos civilizaciones independientes en el mismo sistema | Si nacen cerca, acabarán encontrándose | 2 |
-| Imperio | Una civilización con 10 sistemas | Cuantos más sistemas, más difícil de borrar | 2 · poder Plaga |
+| Imperio | Una civilización con 10 sistemas | Cuantos más sistemas, más difícil de borrar | 2 · poder Pandemia |
 | Colonos de las estrellas | Una civilización con más de 5 sistemas colonizados | Cada colonia es un punto de partida hacia la siguiente estrella | 2 |
 | Guerra de las galaxias | Primera guerra interestelar | Gana la más avanzada... casi siempre | 2 |
 | Supervivientes | Una civilización sobrevive a una supernova cercana por estar ya en el espacio | Vivir en un solo planeta es arriesgado | 3 |
@@ -154,10 +158,10 @@ Las tablas A a F copian `data/achievements.json`, que es la fuente de verdad: si
 | --- | --- | --- | --- |
 | Alquimista veloz | Oro antes del año 3.000 millones | Hay que planear: dos masivas, dos neutrones, un choque | 3 |
 | Ahorrador | CHON con una sola estrella |  | 2 |
-| El de verdad | Recrea el Sistema Solar: un sol, cuatro rocosos dentro y cuatro gigantes fuera |  | 3 · escenario Barrio del Sol |
+| El de verdad | Recrea el Sistema Solar: un sol, cuatro rocosos dentro y cuatro gigantes fuera |  | 3 |
 | Arquitecto | Comparte un escenario con su código |  | 1 |
 | Fan | Juega un escenario de otra persona |  | 1 |
 | Cronista | Lee 30 fichas de elementos |  | 1 |
 | Maestro de retos | Completa los cinco retos incluidos |  | 3 |
 
-Los puntos suman 214 en total: 188 en los logros que ya están en el juego y 26 en los pendientes. Los logros que quedan vacíos en «Lo que enseña» son de pura diversión, y está bien que los haya: no todo tiene que ser lección.
+Los puntos de los 119 logros que hay en el juego suman 223 (13 de noviembre de 2026, con los cuatro de órbitas). Los logros que quedan vacíos en «Lo que enseña» son de pura diversión, y está bien que los haya: no todo tiene que ser lección.

@@ -7,7 +7,8 @@ import type { Body } from '../../sim/bodies';
 import type { LifeStatus } from '../../sim/life';
 import { planetClimate, planetName, type Planet, type PlanetHistory } from '../../sim/planets';
 import { drawText, measureText, wrapText } from '../font';
-import { formatAU, formatTemp } from '../format';
+import { formatAU, formatOrbit, formatTemp } from '../format';
+import { planetYear } from '../../sim/orbits';
 import { barLook, planetLook } from '../planetLook';
 import { drawFlag } from '../flags';
 import { MAP_CELL, drawPlanetMap } from '../planetMap';
@@ -42,6 +43,21 @@ export interface ElementChip {
  * Coloca los elementos en filas de casillas de ELEM_W. Si no caben en maxRows filas, la última
  * casilla dice cuántos faltan («+5»).
  */
+/**
+ * «0,39 UA · año: 88 días»: la distancia y lo que tarda en dar una vuelta, de más largo a más
+ * corto (la fila enseña el primero que cabe).
+ */
+export function distanceText(
+  world: World | undefined,
+  rules: Rules,
+  planet: Planet,
+  host: Body,
+): string[] {
+  const year = formatOrbit(planetYear(world, rules, planet, host), rules.planets.orbit.daysPerYear);
+  const au = formatAU(planet.distance);
+  return [`${au} · año: ${year}`, `${au} · ${year}`, au];
+}
+
 export function elementGrid(zs: readonly number[], width: number, maxRows: number): ElementChip[] {
   const perRow = Math.max(1, Math.floor(width / ELEM_W));
   const room = perRow * Math.max(0, maxRows);
@@ -218,7 +234,7 @@ export function drawPlanetSheet(
   ctx.fillRect(x, y, 3, 4 * 9 - 4);
   const tx = x + 6;
   row(ctx, tx, y, 'Tipo', look.label);
-  row(ctx, tx, y + 9, 'Dist.', formatAU(planet.distance));
+  row(ctx, tx, y + 9, 'Dist.', distanceText(world, rules, planet, host));
   row(ctx, tx, y + 18, 'Temp.', formatTemp(tempK));
   drawText(ctx, temperate ? 'templado' : '', tx + 24 + 44, y + 18, '#7aff9a');
   row(ctx, tx, y + 27, 'Lunas', `${planet.moons}${planet.rings ? ' + anillos' : ''}`);

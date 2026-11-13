@@ -82,6 +82,13 @@ export interface World {
   laws: Laws;
   /** Años que lleva el modo caos desde su último evento (sim/chaos.ts). */
   chaosYears: number;
+  /** Año en que se cambió cada ley por última vez (las que faltan, desde el principio). */
+  lawSince: Record<string, number>;
+  /**
+   * Universo que salió de un escenario (incluido, código o reto), no de cero: lo que pasa en él no
+   * da logros (solo los de fuera de la simulación: compartir, abrir códigos, ganar retos).
+   */
+  fromScenario: boolean;
 }
 
 /** Algo que pasará en un año concreto (p. ej. rayos cósmicos 100 millones de años después). */
@@ -132,6 +139,8 @@ export function createWorld(rules: Rules, seed = 1): World {
     mapSeed: seed,
     laws: copyLaws(rules.laws),
     chaosYears: 0,
+    lawSince: {},
+    fromScenario: false,
   };
   // Hidrógeno y helio están desde el principio (sin evento: no es un descubrimiento).
   for (const e of ELEMENTS) {

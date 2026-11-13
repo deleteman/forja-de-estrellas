@@ -417,7 +417,7 @@ describe('poderes de vida', () => {
     expect(plaguePlanet(world, rules, p)).toBe(2);
     expect(civ.systems).toEqual([home.id, extra[0]!.id]);
     const events = drainEvents(world);
-    expect(events.filter((e) => e.type === 'life_ended' && e.cause === 'plague')).toHaveLength(2);
+    expect(events.filter((e) => e.type === 'life_ended' && e.cause === 'pandemic')).toHaveLength(2);
 
     const w2 = createWorld(rules, 2);
     const one = civAt(w2, star(w2), 'industrial');

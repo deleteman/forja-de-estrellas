@@ -10,6 +10,8 @@
 - [ ] M · Optimizaciones solo donde el perfil lo pida: rejilla espacial para colisiones, `OffscreenCanvas` para el gas, menos partículas en gama baja (detección por fotogramas medidos en los primeros segundos).
 - [ ] M · Sonido completo según la sección 13 del GDD: zumbido de fondo que sube con la velocidad, ignición, supernova, kilonova, elemento nuevo, subida de etapa, campana de logro. Ajustes separados de música, efectos y vibración.
 - [ ] M · Pantalla de inicio: continuar, nueva partida (con escenario y leyes), tres ranuras de guardado con fecha y año del universo, retos, ajustes, créditos con el nombre del diseñador.
+- [ ] M · (Movido de la fase 6.) Fijar un reto desde el editor: botón Reto en la barra del editor con el objetivo (de una lista de logros), las restricciones de `LIMITS` (src/share/challenge.ts) y los tres tiempos; el código FE1- lo lleva y quien lo abre empieza con él.
+- [ ] M · (Movido de la fase 6.) Retos de códigos en la pantalla de retos: los que se abrieron con un código se recuerdan (nombre y código) y salen en la lista con su mejor medalla (`code:<nombre>` en `challenges.best`), con Reintentar.
 - [ ] M · Icono final, pantalla de carga con el nombre del juego y versión; comprobar la instalación desde cero en Android (Chrome) y en iPhone (Safari).
 - [ ] M · Repaso de accesibilidad básica: botones de al menos 44 píxeles, textos legibles en pantallas pequeñas, modo de color alternativo para las familias de elementos.
 - [ ] M · Pruebas: la suite completa en verde, más una prueba de rendimiento que simula 10.000 pasos con 100 cuerpos y falla si tarda más de un umbral.

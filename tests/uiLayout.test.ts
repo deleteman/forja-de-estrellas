@@ -1,6 +1,12 @@
 // Que nada de la interfaz se salga de la pantalla, se solape o corte su texto.
 import { describe, expect, it } from 'vitest';
-import { CATEGORIES, POWERS, powersIn } from '../src/input/powers/registry';
+import {
+  CATEGORIES,
+  POWERS,
+  categoriesFor,
+  powersIn,
+  type CategoryInfo,
+} from '../src/input/powers/registry';
 import { measureText } from '../src/render/font';
 import { VIEW_H, VIEW_W } from '../src/render/screen';
 import { pickerPages, pickerPerPage, pickerTile } from '../src/render/screens/elementPicker';
@@ -12,25 +18,29 @@ const inside = (r: Rect) => r.x >= 0 && r.y >= 0 && r.x + r.w <= VIEW_W && r.y +
 const overlap = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** Pestañas de la barra (a la izquierda de los poderes). */
-const tabs: Rect[] = CATEGORIES.map((_, i) => ({
-  x: 2 + i * (MIN_BUTTON + 1),
-  y: VIEW_H - MIN_BUTTON - 2,
-  w: MIN_BUTTON,
-  h: MIN_BUTTON,
-}));
+/** Cuántas pestañas se ven con esta abierta (la del editor solo sale en el editor). */
+const shownTabs = (c: CategoryInfo) => categoriesFor(!!c.editorOnly).length;
+
+/** Las `n` pestañas de la barra (a la izquierda de los poderes). */
+const tabRects = (n: number): Rect[] =>
+  Array.from({ length: n }, (_, i) => ({
+    x: 2 + i * (MIN_BUTTON + 1),
+    y: VIEW_H - MIN_BUTTON - 2,
+    w: MIN_BUTTON,
+    h: MIN_BUTTON,
+  }));
 
 describe('barra de poderes', () => {
-  it.each(CATEGORIES.map((c) => [c.id]))(
+  it.each(CATEGORIES.map((c) => [c.id, c]))(
     'pestaña %s: todo dentro de la pantalla y sin solaparse',
-    (id) => {
+    (id, c) => {
       const powers = powersIn(id as never);
-      const layout = powerBarLayout(powers.length, CATEGORIES.length, 0);
+      const layout = powerBarLayout(powers.length, shownTabs(c as CategoryInfo), 0);
       const rects = [...layout.slots.map((s) => s.rect), ...(layout.pager ? [layout.pager] : [])];
       for (const r of rects) {
         expect(inside(r), JSON.stringify(r)).toBe(true);
         expect(r.w).toBeGreaterThanOrEqual(MIN_BUTTON);
-        for (const t of tabs) expect(overlap(r, t)).toBe(false);
+        for (const t of tabRects(shownTabs(c as CategoryInfo))) expect(overlap(r, t)).toBe(false);
       }
       for (let i = 0; i < rects.length; i++) {
         for (let j = i + 1; j < rects.length; j++)
@@ -42,14 +52,14 @@ describe('barra de poderes', () => {
   it('las pestañas de hoy caben sin páginas', () => {
     for (const c of CATEGORIES) {
       const n = powersIn(c.id).length;
-      expect(powerBarLayout(n, CATEGORIES.length, 0).pager, c.id).toBeNull();
+      expect(powerBarLayout(n, shownTabs(c), 0).pager, c.id).toBeNull();
     }
   });
 
   it('el nombre de cada poder cabe entero en su botón (el largo o el corto)', () => {
     for (const c of CATEGORIES) {
       const powers = powersIn(c.id);
-      const { slots } = powerBarLayout(powers.length, CATEGORIES.length, 0);
+      const { slots } = powerBarLayout(powers.length, shownTabs(c), 0);
       for (const { index, rect } of slots) {
         const p = powers[index]!;
         const shown = fitLabel([p.label, ...(p.short ? [p.short] : [])], rect.w - 2 * LABEL_PAD);

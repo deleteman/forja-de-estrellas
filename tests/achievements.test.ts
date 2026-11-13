@@ -3,6 +3,9 @@ import achievementsJson from '../data/achievements.json';
 import { compare, evaluate, matchesEvent, type Condition } from '../src/achievements/conditions';
 import { AchievementTracker, type AchievementDef } from '../src/achievements/tracker';
 import type { SimEvent } from '../src/sim/events';
+import { rules } from '../src/rules/config';
+import { stateOf } from '../src/sim/counts';
+import { createWorld } from '../src/sim/world';
 
 const defs = achievementsJson as AchievementDef[];
 
@@ -80,10 +83,12 @@ describe('formas count y state', () => {
 });
 
 describe('logros A sobre diarios sintéticos', () => {
+  const normalWorld = createWorld(rules, 1);
   function tracker(state: { stars: number; year: number }) {
     return new AchievementTracker(defs, {
       count: (n) => (n === 'stars_alive' ? state.stars : 0),
-      state: (n) => (n === 'year' ? state.year : 0),
+      // Las leyes son las normales de un universo nuevo (los logros G las miran).
+      state: (n) => (n === 'year' ? state.year : stateOf(normalWorld, n, rules.laws)),
     });
   }
   const born = (mass: number, starType: string, year = 0): SimEvent => ({

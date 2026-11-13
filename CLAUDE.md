@@ -10,7 +10,7 @@ docs/fases/ (índice en docs/PLAN.md).
 - Bug o iteración pequeña: ve directo al archivo y al síntoma; no leas docs salvo que la regla
   de juego no esté clara.
 - Las notas de cada módulo están en el CLAUDE.md de su carpeta (src/sim, src/rules, src/render,
-  src/render/pixi, src/input, src/journal, src/save, src/share), que se carga al trabajar en ella.
+  src/render/pixi, src/input, src/journal, src/save, src/share, src/achievements), que se carga al trabajar en ella.
   Una nota nueva va en el CLAUDE.md de la carpeta del archivo principal que describe, no aquí.
 - Al cerrar una sesión de trabajo en una fase, reescribe su «Estado y siguiente paso» (15 líneas
   como máximo): qué quedó hecho, archivos tocados, decisiones abiertas y la siguiente tarea. Marca

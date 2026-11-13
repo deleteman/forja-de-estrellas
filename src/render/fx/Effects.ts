@@ -8,6 +8,7 @@ import type { Camera } from '../camera';
 import type { Painter } from '../painter';
 import { VIEW_H, VIEW_W } from '../screen';
 import { EFFECT_TABLE } from './registry';
+import { drawTidalStream, type StreamSpec } from './tidalStream';
 import type { EffectHost, RingSpec } from './types';
 
 interface Ring extends RingSpec {
@@ -59,6 +60,7 @@ export class Effects implements EffectHost {
   private particles: Particle[] = [];
   private disks: DiskFx[] = [];
   private beams: Beam[] = [];
+  private streams: Array<StreamSpec & { t: number }> = [];
   private flashFx = { color: '#ffffff', t: 1, duration: 0.25, strength: 0 };
   private shakeFx = { t: 0, amount: 0 };
   private seed = 1;
@@ -79,7 +81,13 @@ export class Effects implements EffectHost {
 
   /** Cuántas cosas hay en marcha (para las pruebas y el panel). */
   get active(): number {
-    return this.rings.length + this.particles.length + this.disks.length + this.beams.length;
+    return (
+      this.rings.length +
+      this.particles.length +
+      this.disks.length +
+      this.beams.length +
+      this.streams.length
+    );
   }
 
   ring(r: RingSpec): void {
@@ -126,7 +134,13 @@ export class Effects implements EffectHost {
     this.beams.push({ x, y, dx, dy, length, t: 0, duration: BEAM_SECONDS });
   }
 
+  stream(spec: StreamSpec): void {
+    this.streams.push({ ...spec, t: 0 });
+  }
+
   update(dt: number): void {
+    for (const s of this.streams) s.t += dt;
+    this.streams = this.streams.filter((s) => s.t < s.duration);
     for (const b of this.beams) b.t += dt;
     this.beams = this.beams.filter((b) => b.t < b.duration);
     for (const d of this.disks) d.t += dt;
@@ -192,6 +206,7 @@ export class Effects implements EffectHost {
   draw(p: Painter, camera: Pick<Camera, 'toScreen' | 'cellPx' | 'zoom'>): void {
     for (const d of this.disks) this.drawDisk(p, camera as Camera, d);
     for (const b of this.beams) this.drawBeam(p, camera as Camera, b);
+    for (const s of this.streams) drawTidalStream(p, camera, s, s.t);
     p.layer('glow');
     for (const r of this.rings) {
       const k = r.t / r.duration;

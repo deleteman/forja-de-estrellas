@@ -1,0 +1,20 @@
+[
+  { "reward": "power:push", "price": 3, "text": "Empuja estrellas y planetas con el dedo." },
+  { "reward": "power:ignite", "price": 3, "text": "Enciende a la fuerza una estrella que no llegaba." },
+  { "reward": "power:asteroid", "price": 3, "text": "Lanza un asteroide de un elemento a un planeta." },
+  { "reward": "power:attract", "price": 6, "text": "Junta dos estrellas hasta que choquen." },
+  { "reward": "power:comet", "price": 6, "text": "Lanza un cometa con agua contra un planeta." },
+  { "reward": "power:bless", "price": 8, "text": "Ayuda a la vida de un planeta a avanzar." },
+  { "reward": "power:supernova", "price": 10, "text": "Haz estallar una estrella grande cuando quieras." },
+  { "reward": "power:black_hole", "price": 10, "text": "Suelta un agujero negro donde toques." },
+  { "reward": "power:seed_life", "price": 10, "text": "Siembra vida en un planeta que pueda tenerla." },
+  { "reward": "power:plague", "price": 12, "text": "Una pandemia salta por los sistemas de una civilización." },
+  { "reward": "power:microbes", "price": 6, "text": "Pon microbios en una casilla del planeta." },
+  { "reward": "power:animals", "price": 8, "text": "Pon animales en una casilla del planeta." },
+  { "reward": "power:tribe", "price": 10, "text": "Pon una tribu y elige cómo es." },
+  { "reward": "power:meteor", "price": 6, "text": "Deja caer un meteorito en la superficie." },
+  { "reward": "power:drought", "price": 6, "text": "Seca una zona y la vuelve desierto." },
+  { "reward": "power:surface_plague", "price": 8, "text": "Una plaga deja una zona sin ciudades." },
+  { "reward": "scenario:cementerio", "price": 8, "text": "Escenario: enanas blancas y estrellas de neutrones por parejas, para chocarlas." },
+  { "reward": "scenario:fin_de_los_tiempos", "price": 12, "text": "Escenario: un universo viejo con pocas estrellas y cuatro civilizaciones." }
+]

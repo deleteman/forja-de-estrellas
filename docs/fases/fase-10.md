@@ -19,6 +19,7 @@
 - [ ] M · Influencia del dios sobre un proyecto en curso: Bendecir (mitad del paso), Maldecir (cancela), Calentar o Enfriar (completan el paso 1), Cometa (un nivel del paso 2), Asteroide con el elemento que falte (esa parte del paso 4), Sembrar vida (completa el 3 con agua y temperatura); Al agujero, Empujar fuera o un choque acaban con proyecto y colonia.
 - [ ] M · Logros: Europa, Bajo el hielo, Pandora, Mareas, Eclipse, Marte verde, Luna verde, Jardineros, Obra abandonada, Manos a la obra (categoría I), Ío y Deshielo lunar (D), Primer paso (E).
 - [ ] M · Pruebas: número y tipo de lunas por tipo de planeta con semilla; probabilidad de océano por índice de marea en 10.000 tiradas; la vida bajo el hielo nunca pasa de Vida compleja y sobrevive a una supernova; una luna habitable de gigante llega a Tribus; el candidato elegido es siempre el de menos pasos; un proyecto completo tarda lo previsto y deja el tipo correcto; cada poder del dios adelanta exactamente su paso; la migración convierte el número de lunas en cuerpos; el zoom de sistema hace tocables las lunas a la escala prevista.
+- [ ] E · (13 nov, pedido del diseñador.) Cara fija al sol: un planeta con un año muy corto (la duración de la órbita de la fase 6) queda acoplado por marea; un lado arde y el otro se hiela, y la vida solo vive en la franja del medio, que se ve en la superficie.
 - [ ] E · Luna volcánica que añade azufre al sistema; anillos del gigante visibles desde la superficie de sus lunas.
 - [ ] E · Espejos orbitales y cometas en fila como animación de los pasos 1 y 2.
 

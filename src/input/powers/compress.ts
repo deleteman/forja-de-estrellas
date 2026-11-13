@@ -61,9 +61,7 @@ export const compress: Power = {
     const rpx = starRadius(proto.mass, env.rules) * camera.cellPx;
     // Antes de encender es una bola oscura; lista para encender ya enseña su color.
     const color =
-      outcome === 'star'
-        ? starLook(starTypeFor(proto.mass, env.rules)).color
-        : '#5a2030';
+      outcome === 'star' ? starLook(starTypeFor(proto.mass, env.rules)).color : '#5a2030';
     const light = outcome === 'star' ? 0.55 + 0.25 * pulse : 0.35 + 0.15 * pulse;
     const sprite = starSprite(color, rpx, light);
     ctx.drawImage(sprite, Math.round(sx - sprite.width / 2), Math.round(sy - sprite.height / 2));

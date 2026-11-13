@@ -360,7 +360,7 @@
     "when": {"event": "element_discovered", "where": {"z": 118}}
   },
   {
-    "id": "polvo_de_estrellas", "category": "D", "name": "Polvo de estrellas",
+    "id": "polvo_de_estrellas", "category": "D", "name": "Segunda generación",
     "how": "Tu primer planeta",
     "hint": "Enciende una estrella en gas con restos de otras estrellas",
     "lesson": "Los planetas se hacen con los restos de estrellas muertas",
@@ -546,7 +546,7 @@
     "lesson": "Agua, CHNOPS, una estrella tranquila y mucho tiempo",
     "points": 3,
     "hidden": false,
-    "unlocks": ["power:seed_life"],
+    "unlocks": ["power:seed_life", "power:microbes"],
     "when": {"event": "life_started"}
   },
   {
@@ -566,7 +566,7 @@
     "lesson": "El oxígeno de la Tierra lo fabricó la vida",
     "points": 2,
     "hidden": false,
-    "unlocks": [],
+    "unlocks": ["power:animals"],
     "when": {"event": "civ_stage", "where": {"stage": "complex"}}
   },
   {
@@ -576,7 +576,7 @@
     "lesson": "Las civilizaciones tienen nombre y bandera",
     "points": 1,
     "hidden": false,
-    "unlocks": [],
+    "unlocks": ["power:tribe"],
     "when": {"event": "civ_born"}
   },
   {
@@ -990,6 +990,46 @@
     "when": {"event": "surface_edited", "where": {"islands": {"gte": 10}}}
   },
   {
+    "id": "anio_expres", "category": "D", "name": "Año exprés",
+    "how": "Un planeta que da la vuelta a su estrella en menos de una semana",
+    "hint": "Los planetas pegados a una enana roja corren mucho",
+    "lesson": "Cuanto más cerca está el planeta, más corto es su año: hay mundos que dan la vuelta en días",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"state": "shortest_year_days", "lte": 7}
+  },
+  {
+    "id": "anio_eterno", "category": "D", "name": "Año eterno",
+    "how": "Un planeta cuyo año dura más de mil años",
+    "hint": "Una estrella muy brillante tiene planetas muy lejos",
+    "lesson": "Neptuno tarda 165 años en dar una vuelta al Sol; más lejos, un año dura milenios",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"state": "longest_year_years", "gte": 1000}
+  },
+  {
+    "id": "anio_terrestre", "category": "D", "name": "Año terrestre",
+    "how": "Vida en un planeta cuyo año dura como el nuestro",
+    "hint": "Una estrella como el Sol y un planeta a la distancia de la Tierra",
+    "lesson": "Nuestros 365 días salen de la masa del Sol y de lo lejos que está la Tierra",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"count": "life_earth_years", "gte": 1}
+  },
+  {
+    "id": "resonancia", "category": "D", "name": "Resonancia",
+    "how": "Dos planetas de la misma estrella con años que van de 2 a 1 o de 3 a 2",
+    "hint": "Empuja un planeta a 1,6 veces la distancia de su vecino y mira su año en la ficha",
+    "lesson": "Neptuno da tres vueltas mientras Plutón da dos: por eso nunca chocan, aunque sus órbitas se crucen",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"count": "resonant_pairs", "gte": 1}
+  },
+  {
     "id": "primera_ciudad", "category": "E", "name": "Primera ciudad",
     "how": "Funda una tribu con tus propias manos",
     "hint": "En la superficie, pon una tribu donde ya haya vida compleja",
@@ -1018,5 +1058,135 @@
     "hidden": false,
     "unlocks": [],
     "when": {"event": "meteor_impact", "where": {"extinction": true}}
+  },
+  {
+    "id": "gravedad_doble", "category": "G", "name": "Gravedad doble",
+    "how": "1.000 millones de años con la gravedad al doble",
+    "hint": "Sube la gravedad al máximo y deja pasar el tiempo",
+    "lesson": "Las estrellas se encienden antes y mueren antes",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"all": [{"state": "law:gravity", "gte": 2}, {"state": "law_held:gravity", "gte": 1000000000}]}
+  },
+  {
+    "id": "universo_perezoso", "category": "G", "name": "Universo perezoso",
+    "how": "Enciende una estrella con la gravedad a la mitad",
+    "hint": "Baja la gravedad y prueba a comprimir gas",
+    "lesson": "Hace falta mucho más gas",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "star_born", "state": {"law:gravity": {"lte": 0.5}}}
+  },
+  {
+    "id": "universo_oscuro", "category": "G", "name": "Universo oscuro",
+    "how": "1.000 millones de años con la fusión a cero",
+    "hint": "Apaga la fusión del todo y espera",
+    "lesson": "Sin fusión no hay luz ni elementos",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"all": [{"state": "law:fusion", "lte": 0}, {"state": "law_held:fusion", "gte": 1000000000}]}
+  },
+  {
+    "id": "ajuste_fino", "category": "G", "name": "Ajuste fino",
+    "how": "Consigue vida con alguna ley alterada",
+    "hint": "Cambia una ley y busca vida igualmente",
+    "lesson": "El universo parece ajustado para la vida, y por poco",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "life_started", "state": {"laws_altered": 1}}
+  },
+  {
+    "id": "primordial", "category": "G", "name": "Primordial",
+    "how": "Carbono, nitrógeno y oxígeno con la metalicidad inicial a cero",
+    "hint": "Empieza solo con hidrógeno y helio",
+    "lesson": "Todo salió del hidrógeno",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"all": [{"event": "element_discovered", "where": {"z": 6}, "state": {"law:initialMetallicity": {"lte": 0}}}, {"event": "element_discovered", "where": {"z": 7}, "state": {"law:initialMetallicity": {"lte": 0}}}, {"event": "element_discovered", "where": {"z": 8}, "state": {"law:initialMetallicity": {"lte": 0}}}]}
+  },
+  {
+    "id": "modo_caos", "category": "G", "name": "Modo caos",
+    "how": "1.000 millones de años en Modo caos con una civilización viva al final",
+    "hint": "Enciende el Modo caos y protege a una civilización",
+    "lesson": "",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"all": [{"state": "law:chaos", "eq": 1}, {"state": "law_held:chaos", "gte": 1000000000}, {"count": "civs", "gte": 1}]}
+  },
+  {
+    "id": "alquimista_veloz", "category": "H", "name": "Alquimista veloz",
+    "how": "Oro antes del año 3.000 millones",
+    "hint": "Dos estrellas masivas, sus restos y un empujón",
+    "lesson": "Hay que planear: dos masivas, dos neutrones, un choque",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "element_discovered", "where": {"z": 79, "year": {"lt": 3000000000}}}
+  },
+  {
+    "id": "ahorrador", "category": "H", "name": "Ahorrador",
+    "how": "Carbono, nitrógeno y oxígeno con una sola estrella",
+    "hint": "Elige bien su masa: no vale una segunda",
+    "lesson": "",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"all": [{"event": "element_discovered", "where": {"z": 6}, "state": {"count:bodies_created": {"lte": 1}}}, {"event": "element_discovered", "where": {"z": 7}, "state": {"count:bodies_created": {"lte": 1}}}, {"event": "element_discovered", "where": {"z": 8}, "state": {"count:bodies_created": {"lte": 1}}}]}
+  },
+  {
+    "id": "el_de_verdad", "category": "H", "name": "El de verdad",
+    "how": "Recrea el Sistema Solar: un sol, cuatro rocosos dentro y cuatro gigantes fuera",
+    "hint": "Una estrella como el Sol en gas rico, y paciencia con sus planetas",
+    "lesson": "",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"count": "solar_systems", "gte": 1}
+  },
+  {
+    "id": "arquitecto", "category": "H", "name": "Arquitecto",
+    "how": "Comparte un escenario con su código",
+    "hint": "Guarda un universo desde el editor o el menú",
+    "lesson": "",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "scenario_shared"}
+  },
+  {
+    "id": "fan", "category": "H", "name": "Fan",
+    "how": "Juega un escenario de otra persona",
+    "hint": "Abre un código desde el menú",
+    "lesson": "",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "scenario_opened"}
+  },
+  {
+    "id": "cronista", "category": "H", "name": "Cronista",
+    "how": "Lee 30 fichas de elementos",
+    "hint": "Toca los elementos de la tabla periódica",
+    "lesson": "",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"distinct": "element_read", "by": "z", "gte": 30}
+  },
+  {
+    "id": "maestro_de_retos", "category": "H", "name": "Maestro de retos",
+    "how": "Completa los cinco retos incluidos",
+    "hint": "Consigue una medalla en cada reto del menú",
+    "lesson": "",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "challenge_won", "where": {"allBuiltin": true}}
   }
 ]

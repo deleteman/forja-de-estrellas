@@ -11,7 +11,7 @@ import { catastropheFor } from '../src/sim/catastrophes';
 import { novaBurst } from '../src/sim/fates/remnants';
 import { addGasAt, forEachInCircle, totalGas } from '../src/sim/gas';
 import { feedStar } from '../src/sim/protostar';
-import { updateStars } from '../src/sim/star';
+import { updateStars } from '../src/sim/starUpdate';
 import { addStar, createWorld, drainEvents, step, totalMass, type World } from '../src/sim/world';
 
 const cool = rules.remnants.whiteDwarfCooling;

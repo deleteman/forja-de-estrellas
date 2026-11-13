@@ -55,9 +55,9 @@ describe('logros D: cada uno salta con su evento', () => {
     expect(unlockedBy(events)).toContain(id);
   });
 
-  it('hay 24 logros D (13 de la fase 3, 8 de choques, Vagabundo, Pangea y Archipiélago); ocultos Diamante y Una estrella de más', () => {
+  it('hay 28 logros D (13 de la fase 3, 8 de choques, Vagabundo, Pangea, Archipiélago y 4 de órbitas); ocultos Diamante y Una estrella de más', () => {
     const d = defs.filter((x) => x.category === 'D');
-    expect(d).toHaveLength(24);
+    expect(d).toHaveLength(28);
     expect(d.filter((x) => x.hidden).map((x) => x.id)).toEqual(['diamante', 'estrella_de_mas']);
   });
 

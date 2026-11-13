@@ -21,7 +21,8 @@ describe('ficha de un logro', () => {
   it('sin conseguir: cómo se consigue y la pista, pero no lo que enseña', () => {
     const d = achievementDetail(def('bum'), undefined);
     expect(d.status).toBe('Todavía no conseguido');
-    expect(titles(d)).toEqual(['Cómo se consigue', 'Pista', 'Recompensa']);
+    expect(titles(d)).toEqual(['Cómo se consigue', 'Pista', 'Recompensa', 'Polvo de estrellas']);
+    expect(d.sections.at(-1)!.text).toMatch(/^2 /);
   });
 
   it('conseguido: lo que enseña y la fecha', () => {
@@ -29,8 +30,9 @@ describe('ficha de un logro', () => {
       def: def('bum'),
       year: 2_300_000_000,
       altered: false,
+      dust: 2,
     });
-    expect(d.status).toBe('Conseguido en el año 2.300 millones');
+    expect(d.status).toBe('Conseguido en el año 2.300 millones · +2 de polvo');
     expect(titles(d)).toEqual(['Cómo se consigue', 'Lo que enseña', 'Recompensa']);
     expect(d.sections.find((s) => s.title === 'Recompensa')?.text).toBe('poder Supernova');
   });

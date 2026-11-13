@@ -4,6 +4,8 @@ import type { Rules } from '../rules/config';
 import { copyLaws, isMapSize } from '../rules/laws';
 import { hashSeed, seededRandom } from '../rules/names';
 import { pickRace } from '../rules/races';
+import type { ShopState } from '../achievements/shop';
+import type { ChallengeState } from '../share/challenge';
 import type { TrackerState } from '../achievements/tracker';
 import type { Body } from '../sim/bodies';
 import type { Civ } from '../sim/civ';
@@ -27,6 +29,10 @@ export interface SaveData {
   chronicle?: SimEvent[];
   /** Índice de nombrados (journal/named.ts); falta en partidas de antes de tenerlo. */
   named?: NamedEntry[];
+  /** Lo comprado en la tienda (achievements/shop.ts); falta en partidas de antes de la tienda. */
+  shop?: ShopState;
+  /** Medallas de los retos y el reto en marcha (share/challenge.ts); falta antes de los retos. */
+  challenges?: ChallengeState;
 }
 
 interface SavedWorld {
@@ -69,6 +75,9 @@ interface SavedWorld {
   /** Leyes del universo (desde la versión 14; las que falten son las normales). */
   laws?: Partial<World['laws']>;
   chaosYears?: number;
+  lawSince?: Record<string, number>;
+  /** Salió de un escenario (las partidas de antes, de cero). */
+  fromScenario?: boolean;
 }
 
 type RawSave = Record<string, unknown>;
@@ -263,6 +272,8 @@ export function serialize(
   now = Date.now(),
   chronicle: SimEvent[] = [],
   named: NamedEntry[] = [],
+  shop: ShopState = { bought: {} },
+  challenges: ChallengeState = { best: {} },
 ): string {
   const layers: Record<string, string> = {};
   for (const g of world.gas.active) layers[g] = floatsToBase64(world.gas.groups[g]!);
@@ -306,11 +317,15 @@ export function serialize(
       mapSeed: world.mapSeed,
       laws: world.laws,
       chaosYears: world.chaosYears,
+      lawSince: world.lawSince,
+      ...(world.fromScenario ? { fromScenario: true } : {}),
     },
     tracker,
     speedIndex,
     chronicle,
     named,
+    shop,
+    challenges,
   };
   return JSON.stringify(data);
 }
@@ -323,6 +338,8 @@ export interface Loaded {
   /** Diario del dios; en partidas de antes de tenerlo, lo que quedaba en el diario del mundo. */
   chronicle: SimEvent[];
   named: NamedEntry[];
+  shop: ShopState;
+  challenges: ChallengeState;
 }
 
 /** Lee una partida. Devuelve null si el texto está roto o es de una versión desconocida. */
@@ -386,6 +403,8 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       // Leyes que falten (partidas viejas o leyes nuevas): las normales de rules.json.
       laws: { ...copyLaws(rules.laws), ...(w.laws ?? {}) },
       chaosYears: w.chaosYears ?? 0,
+      lawSince: w.lawSince ?? {},
+      fromScenario: w.fromScenario === true,
     };
     if (!Array.isArray(world.bodies) || typeof world.year !== 'number') return null;
     return {
@@ -395,6 +414,8 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       savedAt: data.savedAt,
       chronicle: data.chronicle ?? world.journal,
       named: data.named ?? [],
+      shop: data.shop ?? { bought: {} },
+      challenges: data.challenges ?? { best: {} },
     };
   } catch {
     return null;

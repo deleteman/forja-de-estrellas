@@ -1,51 +1,38 @@
 // Lo que hacen los botones del menú que tocan códigos: compartir el universo de ahora y abrir uno.
-// Habla con el navegador (portapapeles, hoja de compartir, diálogos), así que no está en sim/.
+// Habla con el navegador (diálogos con el QR y la cámara), así que no está en sim/.
 import type { Rules } from '../rules/config';
 import type { World } from '../sim/state';
 import { decodeScenario, encodeScenario } from './code';
-import { scenarioFromWorld, worldFromScenario } from './scenario';
+import { scenarioFromWorld, worldFromScenario, type Scenario } from './scenario';
+
+/**
+ * Diálogo para los códigos (render/ui/codeDialog.ts): enseña uno como QR y pide uno con la cámara,
+ * una foto o pegado. Nunca window.prompt (recorta los textos largos).
+ */
+export interface CodeUi {
+  /** Enseña el código como QR (con su título), para compartirlo o guardarlo como imagen. */
+  show(code: string, title: string): void;
+  /** Pide un código: con la cámara, desde una foto o pegado. Null si se cierra sin abrir. */
+  ask(): Promise<string | null>;
+}
 
 /** Lo que necesita del juego. */
 export interface MenuHost {
   world: World;
+  codeUi: CodeUi;
   /** Reglas de rules.json (leyes normales). */
   baseRules: Rules;
   notify(text: string): void;
-  /** Pregunta y, si dice que sí, cambia de universo (recarga el juego). */
-  replaceWorld(world: World, question: string): void;
+  /**
+   * Pregunta y, si dice que sí, cambia de universo (recarga el juego). `from` es el escenario del
+   * que sale (si trae reto, se empieza con él).
+   */
+  replaceWorld(world: World, question: string, from?: Scenario): void;
+  /** Se ha hecho y entregado un código (logro Arquitecto). */
+  shared?(): void;
 }
 
-/** Cómo llegó el código a quien lo comparte. */
-export type ShareOutcome = 'shared' | 'copied' | 'shown' | 'cancelled';
-
-/** Hoja de compartir del móvil; si no hay, portapapeles; si tampoco, un diálogo para copiarlo. */
-export async function deliverCode(code: string, title: string): Promise<ShareOutcome> {
-  const text = `${title} · Forja de Estrellas\n${code}`;
-  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-    try {
-      await navigator.share({ title, text });
-      return 'shared';
-    } catch (e) {
-      if ((e as Error)?.name === 'AbortError') return 'cancelled';
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(code);
-    return 'copied';
-  } catch {
-    window.prompt('Copia este código:', code);
-    return 'shown';
-  }
-}
-
-const OUTCOME_TEXT: Record<ShareOutcome, string> = {
-  shared: 'Código compartido',
-  copied: 'Código copiado: pégalo donde quieras',
-  shown: 'Ahí tienes el código',
-  cancelled: 'No se compartió',
-};
-
-/** Compartir: pide un nombre, hace el código del universo de ahora y lo entrega. */
+/** Compartir: pide un nombre, hace el código del universo de ahora y enseña su QR. */
 export async function shareWorld(host: MenuHost): Promise<void> {
   const name = window.prompt('Nombre del escenario:', 'Mi universo');
   if (name === null) return;
@@ -56,7 +43,8 @@ export async function shareWorld(host: MenuHost): Promise<void> {
       description: description.trim(),
     });
     const code = await encodeScenario(scenario);
-    host.notify(OUTCOME_TEXT[await deliverCode(code, scenario.name)]);
+    host.codeUi.show(code, scenario.name);
+    host.shared?.();
   } catch (e) {
     host.notify((e as Error)?.message || 'No se pudo hacer el código');
   }
@@ -64,7 +52,7 @@ export async function shareWorld(host: MenuHost): Promise<void> {
 
 /** Abrir código: lo pide, lo lee y, si está bien, pregunta antes de cambiar de universo. */
 export async function openCode(host: MenuHost): Promise<void> {
-  const code = window.prompt('Pega el código (empieza por FE1-):', '');
+  const code = await host.codeUi.ask();
   if (!code) return;
   const res = await decodeScenario(code, host.baseRules);
   if (!res.ok) {
@@ -74,5 +62,6 @@ export async function openCode(host: MenuHost): Promise<void> {
   const s = res.scenario;
   const world = worldFromScenario(s, host.baseRules, Date.now() & 0x7fffffff);
   const about = s.description ? ` (${s.description})` : '';
-  host.replaceWorld(world, `¿Abrir «${s.name}»${about}?`);
+  const challenge = s.challenge ? ` Es un reto: ${s.challenge.text}.` : '';
+  host.replaceWorld(world, `¿Abrir «${s.name}»${about}?${challenge}`, s);
 }

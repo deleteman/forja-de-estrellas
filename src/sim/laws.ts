@@ -27,6 +27,7 @@ export function setSliderLaw(
   const before = world.laws[id];
   if (next === before) return null;
   world.laws[id] = next;
+  world.lawSince[id] = world.year;
   emit(world, { type: 'law_changed', law: id, value: next, from: before });
   afterLawChange(world, rules, id);
   return next;
@@ -37,6 +38,7 @@ export function toggleSwitchLaw(world: World, id: SwitchLaw): boolean {
   const next = !world.laws[id];
   world.laws[id] = next;
   if (id === 'chaos') world.chaosYears = 0;
+  world.lawSince[id] = world.year;
   emit(world, { type: 'law_changed', law: id, value: next, from: !next });
   return next;
 }

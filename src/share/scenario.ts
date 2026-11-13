@@ -9,6 +9,11 @@ import { COMPOSITION_LENGTH, GROUP_COUNT } from '../rules/groups';
 import { copyLaws, isMapSize, withLaws, type Laws } from '../rules/laws';
 import { REMNANT_PHASES, type Phase } from '../sim/bodies';
 import { addStar, createWorld, type World } from '../sim/state';
+import { BAR_KEYS, type Bars, type PlanetClass } from '../rules/planets';
+import { isAliveStar } from '../sim/bodies';
+import { addPlanet, formPlanets, startDisk, type Planet } from '../sim/planets';
+import { restoreLife } from '../sim/scenarioLife';
+import { challengeProblem } from './challenge';
 
 export const SCENARIO_VERSION = 1;
 /** Lado del bloque de gas que se guarda (el bloque guarda la media de sus celdas). */
@@ -17,6 +22,10 @@ export const GAS_BLOCK = 4;
 export const SCALE = 1e4;
 /** Más cuerpos que estos no se aceptan al leer (un código no debería poder colgar el juego). */
 export const MAX_BODIES = 300;
+/** Más planetas por estrella que estos no se aceptan al leer. */
+export const MAX_PLANETS = 12;
+/** Escala de las barras de un planeta (milésimas). */
+export const BAR_SCALE = 1000;
 
 /** Fases que se pueden escribir en un escenario: las estables (no las de unos segundos). */
 export const SCENARIO_PHASES: readonly Phase[] = [
@@ -26,12 +35,35 @@ export const SCENARIO_PHASES: readonly Phase[] = [
   ...REMNANT_PHASES,
 ];
 
+/** Restricciones de un reto (cada una es una entrada de LIMITS en challenge.ts). */
+export interface ChallengeLimits {
+  /** Estrellas que pueden llegar a brillar en total (las del escenario y las que se enciendan). */
+  maxStars?: number;
+  noComets?: boolean;
+  /** Sin apagar el Modo caos. */
+  chaos?: boolean;
+}
+
 /** Reto: objetivo con la forma `when` de los logros, restricciones y años de las medallas. */
 export interface Challenge {
+  /** El objetivo en palabras («Forja oro»). */
+  text: string;
   goal: Condition;
-  limits?: { maxStars?: number; noComets?: boolean; chaos?: boolean };
+  limits?: ChallengeLimits;
   /** Millones de años para oro, plata y bronce. */
   medalsMy: [number, number, number];
+}
+
+/** Un planeta de un escenario: lo que no se puede sacar de su estrella. */
+export interface ScenarioPlanet {
+  /** Distancia en UA. */
+  d: number;
+  /** Clase: rocoso o gigante. */
+  k: PlanetClass;
+  /** Barras (hierro, roca, agua, gases, carbono) en milésimas. */
+  b: number[];
+  /** Etapa de su vida (índice en rules.life.stages); sin vida, no está. */
+  l?: number;
 }
 
 export interface ScenarioBody {
@@ -50,6 +82,11 @@ export interface ScenarioBody {
   n?: string;
   /** Composición del gas del que nació, en partes por SCALE (vacía = primordial). */
   c?: number[];
+  /**
+   * Sus planetas. Sin la lista, una estrella viva forma los suyos al abrir el escenario (al azar,
+   * con su gas); con la lista vacía, no tiene ninguno.
+   */
+  pl?: ScenarioPlanet[];
 }
 
 export interface Scenario {
@@ -84,6 +121,17 @@ function lawDiff(laws: Laws, normal: Laws): Partial<Laws> {
   for (const k of Object.keys(normal) as Array<keyof Laws>) {
     if (laws[k] !== normal[k]) (out as Record<string, unknown>)[k] = laws[k];
   }
+  return out;
+}
+
+/** Un planeta como escenario (con la etapa de su vida, si tiene). */
+export function planetToScenario(p: Planet): ScenarioPlanet {
+  const out: ScenarioPlanet = {
+    d: round(p.distance, 2),
+    k: p.cls,
+    b: BAR_KEYS.map((k) => Math.round(p.bars[k] * BAR_SCALE)),
+  };
+  if (p.life) out.l = p.life.stage;
   return out;
 }
 
@@ -133,6 +181,8 @@ export function scenarioFromWorld(
       if (b.phaseYears) out.pa = round(b.phaseYears / 1e6, 2);
       if (b.name) out.n = b.name;
       if (total > 0) out.c = b.composition.map((v) => Math.round((v / total) * SCALE));
+      const planets = world.planets.filter((p) => p.hostId === b.id);
+      if (planets.length || isAliveStar(b)) out.pl = planets.map(planetToScenario);
       return out;
     });
   // El hidrógeno y el helio están siempre: no hace falta escribirlos.
@@ -198,10 +248,29 @@ export function worldFromScenario(s: Scenario, base: Rules, seed: number): World
       rules,
     );
     body.phaseYears = (b.pa ?? 0) * 1e6;
+    if (b.pl) {
+      for (const sp of b.pl) {
+        const bars = Object.fromEntries(
+          BAR_KEYS.map((k, i) => [k, (sp.b[i] ?? 0) / BAR_SCALE]),
+        ) as unknown as Bars;
+        const p = addPlanet(world, rules, body, { distance: sp.d, cls: sp.k, bars });
+        if (sp.l !== undefined) restoreLife(world, rules, p, body, sp.l);
+      }
+    } else if (isAliveStar(body)) {
+      // Sin lista: forma sus planetas ya, como si acabara de nacer (no espera al disco).
+      const count = startDisk(world, rules, body);
+      world.disks = world.disks.filter((d) => d.hostId !== body.id);
+      if (count > 0) formPlanets(world, rules, body, count);
+    }
   }
   for (const z of s.discovered) {
     if (!world.discovered[z]) world.discovered[z] = { year: 0, factory: 'bigbang', names: [] };
   }
+  // Lo que pasó al montar el universo no es de la partida: abrir un escenario no da logros.
+  world.pending = [];
+  world.journal = [];
+  // Los escenarios no dan logros: solo el universo empezado de cero.
+  world.fromScenario = true;
   return world;
 }
 
@@ -245,6 +314,21 @@ export function scenarioProblem(raw: unknown, base: Rules): string | null {
     }
     if (b.c !== undefined && (!Array.isArray(b.c) || !b.c.every(isNum)))
       return 'Un cuerpo está roto';
+    if (b.pl !== undefined) {
+      if (!Array.isArray(b.pl) || b.pl.length > MAX_PLANETS) return 'Un planeta está roto';
+      for (const p of b.pl) {
+        const ok =
+          p &&
+          isNum(p.d) &&
+          p.d > 0 &&
+          (p.k === 'rocky' || p.k === 'giant') &&
+          Array.isArray(p.b) &&
+          p.b.length === BAR_KEYS.length &&
+          p.b.every((v) => isNum(v) && v >= 0) &&
+          (p.l === undefined || (Number.isInteger(p.l) && p.l >= 0));
+        if (!ok) return 'Un planeta está roto';
+      }
+    }
   }
   if (
     !Array.isArray(s.discovered) ||
@@ -252,5 +336,6 @@ export function scenarioProblem(raw: unknown, base: Rules): string | null {
   ) {
     return 'La lista de elementos está rota';
   }
+  if (s.challenge !== undefined) return challengeProblem(s.challenge);
   return null;
 }

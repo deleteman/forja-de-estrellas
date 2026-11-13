@@ -1,11 +1,13 @@
 // Pantalla de logros: una pestaña por categoría, medallas conseguidas y pendientes, ocultos
 // como «???» hasta conseguirlos. Al tocar un logro se abre su ficha completa.
+import type { TitleBar } from '../../achievements/titles';
 import type { AchievementDef, AchievementTracker, Unlock } from '../../achievements/tracker';
 import { POWERS } from '../../input/powers/registry';
 import { drawText, wrapText } from '../font';
 import { formatYear } from '../format';
 import { VIEW_H, VIEW_W } from '../screen';
 import { drawIcon } from '../ui/icons';
+import { drawTitleBar } from '../ui/titleBar';
 import {
   MIN_BUTTON,
   THEME,
@@ -47,6 +49,11 @@ export interface DetailSection {
   text: string;
 }
 
+/** Cuánto polvo da un logro sin conseguir (las leyes fáciles lo bajan). */
+export function dustText(points: number): string {
+  return `${points} (menos si las leyes ponen las cosas fáciles)`;
+}
+
 /** Lo que enseña la ficha de un logro. «Lo que enseña» solo aparece una vez conseguido. */
 export function achievementDetail(def: AchievementDef, unlock: Unlock | undefined) {
   const secret = def.hidden && !unlock;
@@ -61,17 +68,32 @@ export function achievementDetail(def: AchievementDef, unlock: Unlock | undefine
   if (def.unlocks.length && !secret) {
     sections.push({ title: 'Recompensa', text: def.unlocks.map(rewardLabel).join(', ') });
   }
+  if (!unlock && !secret) {
+    sections.push({ title: 'Polvo de estrellas', text: dustText(def.points) });
+  }
   return {
     name: secret ? '???' : def.name,
     status: unlock
-      ? `Conseguido en el ${formatYear(unlock.year).toLowerCase()}`
+      ? `Conseguido en el ${formatYear(unlock.year).toLowerCase()} · +${unlock.dust} de polvo`
       : 'Todavía no conseguido',
     sections,
   };
 }
 
+/** Botón de la tienda: entre las pestañas y el de cerrar. */
+export function shopButtonRect(w = VIEW_W): { x: number; y: number; w: number; h: number } {
+  return { x: w - 34 - 2 - 64, y: 2, w: 64, h: 32 };
+}
+
+/** Borde derecho de la última pestaña de categoría. */
+export function tabsRight(): number {
+  return 2 + Object.keys(CATEGORY_NAMES).length * 35 - 1;
+}
+
 const ROW_H = 26;
 const LIST_TOP = 58;
+/** La línea de aviso, entre el nombre de la categoría y la lista. */
+export const NOTE_Y = 51;
 /** Columna más estrecha que se admite (cabe un nombre y su pista). */
 const MIN_COL_W = 160;
 /** A la derecha quedan las flechas para pasar de página. */
@@ -110,6 +132,12 @@ export class AchievementsScreen {
     ui: UiFrame,
     tracker: AchievementTracker,
     onClose: () => void,
+    /** Botón de la Tienda del dios, con el polvo que queda para gastar. */
+    shop?: { balance: number; open(): void },
+    /** Título de ahora y lo que falta para el siguiente. */
+    title?: TitleBar,
+    /** Por qué no se ganan logros en este universo (un escenario), si es el caso. */
+    note?: string,
   ) {
     drawScreen(ctx, ui, VIEW_W, VIEW_H);
 
@@ -134,10 +162,18 @@ export class AchievementsScreen {
     const close = { x: VIEW_W - 34, y: 2, w: 32, h: 32 };
     drawButton(ctx, close, { icon: 'close' });
     ui.button({ ...close, id: 'ach:close', onPress: onClose });
+    if (shop) {
+      const r = shopButtonRect();
+      drawButton(ctx, r, { label: `Tienda ${shop.balance}`, short: 'Tienda', active: true });
+      ui.button({ ...r, id: 'ach:shop', onPress: shop.open });
+    }
 
     drawText(ctx, CATEGORY_NAMES[this.tab] ?? this.tab, 8, 40, THEME.gold, 2);
-    drawText(ctx, `${tracker.points} puntos`, VIEW_W - 8, 40, THEME.text, 1, 'right');
-    drawText(ctx, 'Toca un logro para verlo entero', VIEW_W - 8, 48, THEME.dim, 1, 'right');
+    if (note) drawText(ctx, note, 8, NOTE_Y, THEME.gold);
+    const earned = ` · polvo ganado: ${tracker.dustEarned}`;
+    if (title) drawTitleBar(ctx, title, VIEW_W - 8, 40, 'right', earned);
+    else
+      drawText(ctx, `Polvo ganado: ${tracker.dustEarned}`, VIEW_W - 8, 40, THEME.text, 1, 'right');
 
     const defs = tracker.defs.filter((d) => d.category === this.tab);
     if (defs.length === 0) {

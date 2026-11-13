@@ -18,7 +18,7 @@ El documento está partido en un archivo por sección, en docs/gdd/. Para trabaj
 - [8. Poderes del dios](gdd/08-poderes.md)
 - [9. Leyes del universo](gdd/09-leyes.md)
 - [10. Logros](gdd/10-logros.md)
-- [11. Rangos, puntos y desbloqueos](gdd/11-rangos.md)
+- [11. Polvo de estrellas, tienda y títulos](gdd/11-rangos.md)
 - [12. Escenarios, retos y códigos para compartir](gdd/12-escenarios.md)
 - [13. Controles, interfaz, estilo visual y sonido](gdd/13-interfaz.md)
 - [14. Plan de desarrollo por fases con Claude Code](gdd/14-fases.md)

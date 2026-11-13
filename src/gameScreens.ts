@@ -11,6 +11,9 @@ import type { World } from './sim/state';
 /** Tras cambiar de universo desde el menú, la recarga va directa al mapa. */
 export const STRAIGHT_TO_MAP = 'forja-de-estrellas:straight-to-map';
 
+/** Tras abrir un código, la recarga lo cuenta para el logro Fan. */
+export const OPENED_CODE = 'forja-de-estrellas:opened-code';
+
 /** Deja una marca para esta pestaña (sobrevive a la recarga). */
 export function setFlag(key: string): void {
   try {
@@ -37,8 +40,10 @@ export function lawsActions(
   rules: Rules,
   normal: Laws,
   close: () => void,
+  warning?: string,
 ): LawsActions {
   return {
+    ...(warning ? { warning } : {}),
     setSlider: (id, value) => setSliderLaw(world, rules, id, value),
     toggle: (id) => toggleSwitchLaw(world, id),
     reset: () => {
@@ -51,12 +56,25 @@ export function lawsActions(
 
 /** Acciones del menú principal. */
 export function menuActions(
-  host: MenuHost & { newGame(sizeIndex: number): void; close(): void },
+  host: MenuHost & {
+    newGame(sizeIndex: number): void;
+    newScenario(id: string): void;
+    close(): void;
+    editor(): void;
+    challenges(): void;
+    backToEditor(): void;
+    exitEditor(): void;
+  },
 ): MenuActions {
   return {
     continue: host.close,
     newGame: (i) => host.newGame(i),
+    newScenario: (id) => host.newScenario(id),
     openCode: () => void openCode(host),
     share: () => void shareWorld(host),
+    editor: () => host.editor(),
+    challenges: () => host.challenges(),
+    backToEditor: () => host.backToEditor(),
+    exitEditor: () => host.exitEditor(),
   };
 }

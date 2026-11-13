@@ -67,8 +67,14 @@ export const CHAOS_EVENTS: Record<string, ChaosEvent> = {
 };
 
 /** Elige un evento por peso entre los que están en la tabla y en rules.json. */
-export function pickChaosEvent(rules: Rules, r: number, skip: readonly string[] = []): string | null {
-  const ids = Object.keys(rules.chaos.events).filter((id) => CHAOS_EVENTS[id] && !skip.includes(id));
+export function pickChaosEvent(
+  rules: Rules,
+  r: number,
+  skip: readonly string[] = [],
+): string | null {
+  const ids = Object.keys(rules.chaos.events).filter(
+    (id) => CHAOS_EVENTS[id] && !skip.includes(id),
+  );
   const total = ids.reduce((s, id) => s + Math.max(0, rules.chaos.events[id]!.weight), 0);
   if (total <= 0) return null;
   let acc = r * total;

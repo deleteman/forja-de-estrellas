@@ -33,4 +33,25 @@ parecidas.
 
 Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo comprobarlo).`
 
-(sin entradas todavía)
+- 2026-11-09 · interfaz · La masa de la Estrella del editor solo salía en un aviso al volver a
+  tocar el botón → Toda opción de un poder (masa, tipo, personalidad) se ve mientras está elegido:
+  fila de botones encima de la barra con la elegida marcada, como la de Tribu (comprobar: con el
+  poder elegido se sabe qué se va a poner sin tocar nada).
+- 2026-11-09 · compartir · Enseñé y pedí los códigos con `window.prompt`, que recorta los textos
+  largos (el código llegó con «...» en medio) → Los textos largos van en un diálogo HTML propio con
+  `<textarea>`, nunca en prompt/alert; un código con caracteres que no son base64url se rechaza
+  diciendo que llegó cortado (prueba en tests/share.test.ts).
+- 2026-11-10 · interfaz · Iba a poner el botón de la Tienda en la barra de arriba del mapa → La
+  tienda se abre desde la pantalla de logros (el polvo se gana y se gasta en el mismo sitio); antes
+  de añadir un botón nuevo al mapa, pregunta dónde va (comprobar: el mapa no gana botones sin que
+  el diseñador lo pida).
+- 2026-11-10 · tienda · Puse en venta dos artículos con el mismo nombre (Plaga del mapa y Plaga de
+  la superficie) → En la tienda, un nombre es un solo artículo; si dos poderes se llaman igual, se
+  juntan o se renombran antes de venderlos (prueba en tests/shop.test.ts: nombres sin repetir).
+- 2026-11-11 · editor · El editor editaba la partida de verdad (lo puesto se quedaba en ella y se
+  guardaba solo; «Continuar» volvía al editor) → Lo que se diseña va en su taller, aparte de la
+  partida: Probar arranca el diseño sin cambiarlo y Salir vuelve a la partida intacta (prueba en
+  tests/workshop.test.ts: entrar, editar, probar y salir no tocan la partida guardada).
+- 2026-11-13 · textos · Escribí una lección que no se entendía («los planetas en resonancia se
+  tiran a la vez y se ordenan») → Una lección cuenta un hecho concreto con un ejemplo real que se
+  entienda sin saber física, en una línea (comprobar: se lee en voz alta y se entiende a la primera).

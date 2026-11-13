@@ -31,7 +31,7 @@ export interface PowerEnv {
 }
 
 /** Pestañas de la barra de poderes (como en WorldBox). */
-export type PowerCategory = 'create' | 'move' | 'energy' | 'destroy' | 'life' | 'info';
+export type PowerCategory = 'create' | 'move' | 'energy' | 'destroy' | 'life' | 'info' | 'editor';
 
 /** Un gesto de un dedo sobre el mapa, en coordenadas de celda. */
 export interface Gesture {
@@ -48,6 +48,16 @@ export interface OverlayContext {
   camera: Camera;
   env: PowerEnv;
   timeSec: number;
+}
+
+/** Una opción de un poder (p. ej. la masa de la Estrella del editor), en su fila de botones. */
+export interface PowerOption {
+  id: string;
+  label: string;
+  /** Nombre corto si el largo no cabe. */
+  short?: string;
+  /** Muestra de color en la esquina del botón. */
+  color?: string;
 }
 
 export interface Power {
@@ -79,4 +89,13 @@ export interface Power {
   tapPlanet?(env: PowerEnv, planet: Planet): void;
   /** En la vista de sistema: arrastrar un planeta y soltarlo a `distanceAU` de su estrella. */
   dropPlanet?(env: PowerEnv, planet: Planet, distanceAU: number): void;
+  /**
+   * Opciones del poder: con él elegido salen en una fila encima de la barra, con la elegida
+   * marcada y `detail` encima, para que siempre se vea qué se va a poner.
+   */
+  options?(env: PowerEnv): PowerOption[];
+  chosen?(env: PowerEnv): string;
+  choose?(env: PowerEnv, id: string): void;
+  /** Texto de lo elegido («Enana roja de 0,20 soles»). */
+  detail?(env: PowerEnv): string;
 }

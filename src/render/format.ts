@@ -64,6 +64,17 @@ export function formatAU(au: number): string {
   return `${formatNumber(au, decimals).replace(/,0+$/, '')} UA`;
 }
 
+/** Duración de un año del planeta: en días hasta dos años («365 días», «687 días»), luego en años. */
+export function formatOrbit(years: number, daysPerYear: number): string {
+  const days = years * daysPerYear;
+  if (days < 1) return 'menos de un día';
+  if (days < 2) return '1 día';
+  if (years < 2) return `${formatNumber(Math.round(days))} días`;
+  const y =
+    years < 10 ? formatNumber(years, 1).replace(/,0$/, '') : formatNumber(Math.round(years));
+  return `${y} años`;
+}
+
 /** Temperatura en grados Celsius a partir de kelvin: «15 °C», «-120 °C». */
 export function formatTemp(kelvin: number): string {
   return `${formatNumber(Math.round(kelvin - 273))} °C`;

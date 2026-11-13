@@ -33,6 +33,7 @@ const CAUSE_TEXT: Record<string, string> = {
   neighbors: 'perdió una guerra',
   interstellar: 'perdió una guerra',
   plague: 'una plaga',
+  pandemic: 'una pandemia',
   flood: 'se ahogó',
   climate: 'el planeta dejó de ser habitable',
   star_died: 'murió su estrella',
@@ -133,6 +134,8 @@ export function historyText(h: PlanetHistory): string {
           return `el meteorito la hunde: vuelve a ${String(h.value).toLowerCase()}`;
         if (h.cause === 'plague')
           return `la plaga la hunde: vuelve a ${String(h.value).toLowerCase()}`;
+        if (h.cause === 'pandemic')
+          return `la pandemia la hunde: vuelve a ${String(h.value).toLowerCase()}`;
         return `retrocede a ${String(h.value).toLowerCase()}`;
       }
       return `llega a ${String(h.value).toLowerCase()}`;
@@ -336,6 +339,8 @@ export function lifeOriginText(h: PlanetHistory): string {
       return 'llega vida de otro planeta (panspermia)';
     case 'debris':
       return 'vida en los escombros de un choque';
+    case 'scenario':
+      return 'tenía vida al empezar el escenario';
     default:
       return 'llega la vida';
   }

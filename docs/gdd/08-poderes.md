@@ -23,7 +23,7 @@ Los poderes viven en una barra inferior con seis pestañas (Crear, Mover, Energ�
 | Sembrar vida | Vida | Pone microbios en un planeta que cumpla las condiciones (si no las cumple, mueren) | Logro «Caldo primordial» |
 | Bendecir | Vida | La civilización avanza una etapa si tiene los elementos | Logro «Entre las estrellas» o rango Jardinero |
 | Maldecir | Vida | La civilización baja una etapa | Rango Jardinero (hoy, gratis) |
-| Plaga | Vida | La civilización pierde la mitad de sus sistemas | Logro «Imperio» |
+| Pandemia | Vida | La civilización pierde la mitad de sus sistemas (la Plaga de la superficie es otro pincel) | Logro «Imperio» |
 | Ficha | Info | Ficha de cualquier cosa que toques: celda de gas, estrella, planeta, civilización | Gratis |
 | Lupa | Info | Entra en un sistema y ve sus planetas (también con doble toque en la estrella) | Gratis |
 | Nombrar | Info | Pone nombre a estrellas y, tras «Bautizo», a planetas y civilizaciones | Gratis |

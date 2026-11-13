@@ -4,14 +4,7 @@
 // semilla, en tiempo real (como el día y la noche).
 import type { SurfaceRules } from './config';
 import { hashSeed, seededRandom } from './names';
-import {
-  SURFACE,
-  latitude,
-  tileTemp,
-  valueNoise,
-  type BiomeDef,
-  type SurfaceMap,
-} from './surface';
+import { SURFACE, latitude, tileTemp, valueNoise, type BiomeDef, type SurfaceMap } from './surface';
 
 /** Fracción del cielo con nubes: más cuanta más agua tiene el planeta. */
 export function cloudCover(water: number, s: SurfaceRules): number {
@@ -45,7 +38,7 @@ export function cloudField(seed: number, planetId: number, s: SurfaceRules): Flo
       const u = (i + twist * shape.warp) / s.cols;
       let h = 0;
       for (const o of octaves) h += o.w * valueNoise(o.grid, o.gw, o.gh, ((u % 1) + 1) % 1, v);
-      out[j * s.cols + i] = (1 - shape.bands) * (h / total) + shape.bands * (band + 1) / 2;
+      out[j * s.cols + i] = (1 - shape.bands) * (h / total) + (shape.bands * (band + 1)) / 2;
     }
   }
   return out;

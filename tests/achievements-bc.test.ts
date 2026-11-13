@@ -5,13 +5,19 @@ import achievementsJson from '../data/achievements.json';
 import { happenedWithin, evaluate } from '../src/achievements/conditions';
 import { AchievementTracker, type AchievementDef } from '../src/achievements/tracker';
 import type { SimEvent } from '../src/sim/events';
+import { rules } from '../src/rules/config';
+import { stateOf } from '../src/sim/counts';
+import { createWorld } from '../src/sim/state';
 
 const defs = achievementsJson as AchievementDef[];
+
+const empty = createWorld(rules, 1);
 
 function tracker(counts: Record<string, number> = {}) {
   return new AchievementTracker(defs, {
     count: (n) => counts[n] ?? 0,
-    state: () => 0,
+    // El estado de un universo vacío (sin planetas no hay año más corto).
+    state: (n) => stateOf(empty, n),
   });
 }
 

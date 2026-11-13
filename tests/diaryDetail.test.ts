@@ -97,6 +97,11 @@ describe('diario: textos con sitio y forma', () => {
       'Desaparece Kanos: una plaga',
     );
     expect(journalText(ev('civ_died', { name: 'Kanos' }), rules)).toBe('Desaparece Kanos');
+    // La Pandemia del mapa no se confunde con la Plaga de la superficie.
+    expect(journalText(ev('civ_died', { name: 'Kanos', cause: 'pandemic' }), rules)).toBe(
+      'Desaparece Kanos: una pandemia',
+    );
+    expect(journalText(ev('plague', { name: 'Kanos' }), rules)).toBe('Pandemia en Kanos');
   });
 });
 

@@ -21,7 +21,8 @@ const CELL_H = 19;
 const x0 = () => Math.round((VIEW_W - 18 * CELL_W) / 2);
 const Y0 = 34;
 
-function cellRect(z: number) {
+/** Casilla del elemento `z` (también la usa la pantalla de elementos del editor). */
+export function cellRect(z: number) {
   const { row, col } = tablePosition(z);
   const extra = row >= 7 ? 4 : 0;
   return { x: x0() + col * CELL_W, y: Y0 + row * CELL_H + extra, w: CELL_W - 1, h: CELL_H - 1 };
@@ -44,6 +45,14 @@ export function forgedText(world: World, z: number): string {
 export class PeriodicTableScreen {
   open = false;
   selected: number | null = null;
+  /** Se abre la ficha de un elemento (logro Cronista). */
+  onRead: (z: number) => void = () => {};
+
+  /** Tocar un elemento: abre su ficha (y avisa de que se leyó) o la cierra si ya estaba. */
+  select(z: number): void {
+    this.selected = this.selected === z ? null : z;
+    if (this.selected === z) this.onRead(z);
+  }
   missing = false;
   /** Momento (segundos de reloj) en que se descubrió cada elemento, para la animación. */
   private fresh = new Map<number, number>();
@@ -131,7 +140,7 @@ export class PeriodicTableScreen {
     ui.button({
       ...r,
       id: `table:${z}`,
-      onPress: () => (this.selected = this.selected === z ? null : z),
+      onPress: () => this.select(z),
     });
   }
 

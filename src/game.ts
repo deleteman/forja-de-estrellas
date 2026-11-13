@@ -6,27 +6,29 @@ import { systemViewHost } from './render/screens/systemCompanions';
 import achievementsJson from '../data/achievements.json';
 import type { Rules } from './rules/config';
 import { lawsAltered, mapSizeIndexOf, withLaws } from './rules/laws';
-import { STRAIGHT_TO_MAP, lawsActions, menuActions, setFlag, takeFlag } from './gameScreens';
+import { dustFactor } from './rules/stardust';
+import { OPENED_CODE, STRAIGHT_TO_MAP, lawsActions, menuActions, takeFlag } from './gameScreens';
 import { discoverInitialElements } from './sim/laws';
-import { AchievementTracker, type AchievementDef, type Unlock } from './achievements/tracker';
+import { AchievementTracker, type AchievementDef } from './achievements/tracker';
 import { currentRadius, type Body } from './sim/bodies';
 import { findCiv, nameCiv } from './sim/civ';
+import { reactToEvent } from './gameReactions';
+import { EditorMode } from './gameEditor';
+import { ShopMode, lockedText } from './gameShop';
 import { countOf, stateOf } from './sim/counts';
 import { advanceImpacts } from './sim/impacts';
 import { advanceBolides } from './sim/bolides';
-import { EventBus, type SimEvent } from './sim/events';
+import { EventBus } from './sim/events';
 import { findPlanet, namePlanet, type Planet } from './sim/planets';
 import { paintSurface } from './sim/surfaceEdit';
 import { strikeSurface } from './sim/surfaceDisasters';
-import { SURFACE_BUTTONS } from './input/surfaceTools';
 import { placeLife, type PlaceOptions } from './sim/placeLife';
 import { planetSurface } from './sim/surface';
 import { planetLook } from './render/planetLook';
 import { touchBody } from './sim/star';
 import { RealSpeedMeter, TimeControl } from './sim/time';
 import { createWorld, drainEvents, findBody, nameBody, step, type World } from './sim/world';
-import { CATEGORIES, POWERS, powerById, powersIn } from './input/powers/registry';
-import type { Power, PowerCategory, PowerEnv } from './input/powers/types';
+import type { Power, PowerEnv } from './input/powers/types';
 import { PointerInput } from './input/pointer';
 import { Background } from './render/background';
 import { Camera } from './render/camera';
@@ -40,7 +42,7 @@ import { VIEW_H, VIEW_W } from './render/screen';
 import { CanvasRenderer } from './render/canvas/CanvasRenderer';
 import type { RegionLayers } from './render/region/drawRegion';
 import { GridOverlay } from './render/gridLayer';
-import { Sound, vibrate } from './render/sound';
+import { Sound } from './render/sound';
 import { drawRing } from './render/starLayer';
 import { AchievementsScreen } from './render/screens/achievementsScreen';
 import { DiaryScreen } from './render/screens/diaryScreen';
@@ -53,24 +55,25 @@ import { SurfaceView } from './render/screens/surfaceView';
 import { sceneFrame } from './render/sceneFrame';
 import { SystemView, type SystemScene } from './render/screens/systemView';
 import { DiscoveryBanner } from './render/ui/discoveries';
-import { debugRect, drawDebug, drawPowerBar, drawSideButtons, drawTimeBar } from './render/ui/hud';
+import { debugRect, drawDebug, drawSideButtons, drawTimeBar } from './render/ui/hud';
 import { NameDialog } from './render/ui/nameDialog';
+import { CodeDialog } from './render/ui/codeDialog';
 import { Notices } from './render/ui/notices';
-import {
-  COLONY_NOTICE_SECONDS,
-  birthNotice,
-  colonyNotice,
-  exodusNotice,
-  placeLifeText,
-  strikeText,
-} from './render/ui/lifeNotices';
-import { chaosNotice } from './render/ui/chaosNotices';
-import { drawPortrait } from './render/portrait/portrait';
+import { placeLifeText, strikeText } from './render/ui/lifeNotices';
 import { UiFrame } from './render/ui/widgets';
-import { deserialize, serialize } from './save/serialize';
-import { clearSave, readSave, startAutosave, writeSave } from './save/storage';
+import { deserialize } from './save/serialize';
+import { readSave } from './save/storage';
 import { drawSheet, type Sheet as SheetKind } from './render/ui/sheets';
 import { VERSION } from './version';
+import { AchievementMode, SCENARIO_NO_AWARDS, worldEarnsAwards } from './gameAchievements';
+import { PowerBarMode } from './gamePowers';
+import { GameSaver } from './gameSave';
+import { missionsLayout } from './render/ui/missionsPanel';
+import { ChallengeMode } from './gameChallenge';
+import type { ChallengeRun } from './share/challenge';
+import { includedChallenges, includedScenarios, scenarioChoices } from './share/included';
+import { readWorkshop } from './share/workshop';
+import { worldFromScenario } from './share/scenario';
 
 type Sheet = SheetKind | null;
 
@@ -94,6 +97,13 @@ export class Game {
   private readonly diary = new DiaryScreen();
   private readonly laws = new LawsScreen();
   private readonly menu = new MainMenu();
+  /** Modo editor: tiempo parado, todos los poderes y Guardar como código. */
+  readonly editor: EditorMode;
+  /** Tienda del dios: lo que se compra con el polvo de estrellas (se abre desde los logros). */
+  readonly shop: ShopMode;
+  /** Logros, títulos y misiones: anuncios y eventos (gameAchievements.ts). */
+  private readonly awards: AchievementMode;
+  readonly challenge: ChallengeMode;
   /** Diario del dios: escucha el bus y se guarda con la partida. */
   readonly chronicle = new Chronicle();
   readonly named = new NamedIndex();
@@ -104,6 +114,7 @@ export class Game {
   private readonly grid = new GridOverlay();
   private readonly input: PointerInput;
   private readonly nameDialog: NameDialog;
+  private readonly codeDialog: CodeDialog;
   private readonly fps = new RateMeter();
   /** Panel de rendimiento (tecla `f` o tocar el FPS). */
   private readonly perf = new PerfMonitor();
@@ -115,11 +126,9 @@ export class Game {
   private readonly regionLayers: RegionLayers;
   private readonly realSpeed = new RealSpeedMeter();
   private readonly env: PowerEnv;
-  private powerId = 'brush';
-  private category: PowerCategory = 'create';
+  /** Poder y pestaña elegidos en la barra (gamePowers.ts). */
+  private readonly bar: PowerBarMode;
   /** Página de la barra de poderes (si la pestaña tiene más poderes de los que caben). */
-  private powerPage = 0;
-  private brushSize = 1;
   private sheet: Sheet = null;
   /** Página de la ficha del sistema. */
   private systemSheetView = { page: 0 };
@@ -142,10 +151,15 @@ export class Game {
     /** Un mundo ya hecho (la escena de referencia, ?bench): ni se lee ni se guarda la partida. */
     bench?: World,
   ) {
-    this.noSave = !!bench;
     const saved = bench ? null : readSave();
+    // Con un taller del editor abierto se abre su universo; la partida sigue guardada aparte.
+    const workshop = bench ? null : readWorkshop();
     const loaded = saved ? deserialize(saved, baseRules) : null;
-    this.world = bench ?? loaded?.world ?? createWorld(baseRules, Date.now() & 0x7fffffff);
+    const seed = Date.now() & 0x7fffffff;
+    this.world =
+      bench ??
+      (workshop ? worldFromScenario(workshop.design, baseRules, seed) : loaded?.world) ??
+      createWorld(baseRules, seed);
     const rules = withLaws(baseRules, this.world.laws, this.world.gas);
     this.rules = rules;
     if (!bench && !loaded) discoverInitialElements(this.world, rules);
@@ -158,26 +172,102 @@ export class Game {
     this.scene = new CanvasRenderer(ctx, this.world.gas);
     this.regionLayers = { background: new Background(), grid: this.grid, effects: this.effects };
     this.nameDialog = new NameDialog(document.body);
+    this.codeDialog = new CodeDialog(document.body);
+    this.bar = new PowerBarMode({
+      env: () => this.env,
+      rules: () => this.rules,
+      isLocked: (p) => this.isLocked(p),
+      sayLocked: (p) => this.sayLocked(p),
+      noElement: () => this.picker.selected === null,
+      editing: () => this.editor.active,
+      inSystem: () => this.system.open,
+    });
+    this.editor = new EditorMode({
+      world: this.world,
+      normalLaws: baseRules.laws,
+      codeUi: this.codeDialog,
+      notify: (text) => this.notices.say(text),
+      pause: () => !this.time.paused && this.time.togglePause(),
+      setTool: (category, powerId) => {
+        this.bar.setTool(category, powerId);
+      },
+      leaveEditorTools: () => {
+        this.bar.leaveEditorTools();
+      },
+      openModal: (open) => this.openModal(open),
+      closeModals: () => this.closeModals(),
+      shared: () => this.extraEvent('scenario_shared'),
+      saveGame: () => this.saver.save(),
+      reload: (prepare) => this.saver.reload(prepare),
+      confirm: (text) => window.confirm(text),
+    });
 
     this.tracker = new AchievementTracker(achievementsJson as AchievementDef[], {
       count: (name) => this.count(name),
-      state: (name) => stateOf(this.world, name),
+      state: (name) => stateOf(this.world, name, baseRules.laws, this.rules),
       lawsAltered: () => lawsAltered(this.world.laws, baseRules.laws),
+      dustFactor: () => dustFactor(this.world.laws, baseRules.laws, baseRules),
     });
     if (loaded?.tracker) this.tracker.restore(loaded.tracker);
-    if (loaded) this.chronicle.restore(loaded.chronicle);
-    if (loaded) this.named.restore(loaded.named);
+    this.shop = new ShopMode(this.tracker);
+    this.awards = new AchievementMode(
+      this.tracker,
+      this.shop,
+      this.notices,
+      this.sound,
+      baseRules.titles,
+      () => this.count('elements'),
+    );
+    if (loaded) this.shop.shop.restore(loaded.shop);
+    this.challenge = new ChallengeMode({
+      world: () => this.world,
+      baseRules,
+      count: (name) => this.count(name),
+      state: (name) => stateOf(this.world, name),
+      replaceWorld: (fresh, question, run) => this.replaceWorld(fresh, question, run),
+      medal: (title, lesson) => {
+        this.notices.medal(title, lesson);
+        this.sound.play('medal');
+      },
+      say: (text) => this.notices.say(text),
+      backToMenu: () => (this.menu.open = true),
+      event: (type, data) => this.extraEvent(type, data),
+    });
+    // En el taller, el diario, los nombres y el reto en marcha son de la partida: no se cargan.
+    const best = loaded?.challenges.best ?? {};
+    this.challenge.restore(workshop ? { best } : loaded?.challenges);
+    if (loaded && !workshop) this.chronicle.restore(loaded.chronicle);
+    if (loaded && !workshop) this.named.restore(loaded.named);
     this.bus.subscribe((e) => this.chronicle.add(e));
     this.bus.subscribe((e) => this.named.onEvent(e));
-    this.bus.subscribe((e) => this.announce(this.tracker.onEvent(e)));
+    // En el editor todo es gratis: lo que se hace ahí no cuenta para los logros.
+    // Los escenarios (y los retos) no dan logros: solo el universo empezado de cero.
+    this.bus.subscribe((e) => {
+      if (this.editor.inWorkshop) return;
+      this.challenge.onEvent(e);
+      if (this.earnsAwards) this.awards.onEvent(e);
+    });
     this.bus.subscribe((e) => this.effects.onEvent(e));
     this.bus.subscribe((e) => this.system.onEvent(e, this.clock));
-    this.bus.subscribe((e) => this.react(e));
+    this.bus.subscribe((e) =>
+      reactToEvent(
+        {
+          world: this.world,
+          rules,
+          sound: this.sound,
+          notices: this.notices,
+          banner: this.banner,
+          table: this.table,
+          clock: () => this.clock,
+        },
+        e,
+      ),
+    );
 
     this.env = {
       world: this.world,
       rules,
-      brushRadius: () => rules.gas.brushRadii[this.brushSize] ?? 1,
+      brushRadius: () => this.bar.brushRadius,
       openSheet: (body) => (this.sheet = { kind: 'star', id: body.id }),
       openGasSheet: (x, y) => {
         const cx = Math.floor(x);
@@ -193,7 +283,7 @@ export class Game {
       openSystem: (body) => this.openSystem(body),
       openPlanetSheet: (planet) => this.openPlanetSheet(planet),
       askPlanetName: (planet) => this.askPlanetName(planet),
-      hasReward: (reward) => this.tracker.hasReward(reward),
+      hasReward: (reward) => this.shop.owns(reward),
       confirm: (text) => window.confirm(text),
     };
 
@@ -201,7 +291,7 @@ export class Game {
       ui: this.ui,
       camera: this.camera,
       env: this.env,
-      power: () => powerById(this.powerId) ?? POWERS[0]!,
+      power: () => this.bar.power,
       canUse: (p) => !this.isLocked(p),
       onPointerDown: () => this.sound.unlock(),
       onBodyTap: (body) => touchBody(this.world, rules, body),
@@ -219,31 +309,36 @@ export class Game {
       else if (this.surface.open) this.closeSurface(true);
       else if (this.system.open) this.closeSystem(true);
     });
-    if (!this.noSave) this.stopAutosave = startAutosave(() => this.save());
+    this.saver = new GameSaver(
+      {
+        world: () => this.world,
+        baseRules,
+        tracker: this.tracker,
+        shop: this.shop,
+        challenge: this.challenge,
+        chronicle: this.chronicle,
+        named: this.named,
+        speedIndex: () => this.time.speedIndex,
+        inWorkshop: () => this.editor.inWorkshop,
+        beforeSave: () => this.editor.persist(),
+      },
+      !!bench,
+    );
     // Al abrir el juego se empieza por el menú, salvo en la escena de referencia o si se acaba
     // de elegir universo en el propio menú (la recarga de replaceWorld).
     if (!bench && !takeFlag(STRAIGHT_TO_MAP)) this.openModal(() => (this.menu.open = true));
+    // Se acaba de abrir un código de otra persona (logro Fan).
+    if (takeFlag(OPENED_CODE)) this.extraEvent('scenario_opened');
+    this.table.onRead = (z) => this.extraEvent('element_read', { z });
+    if (workshop) this.editor.resume(workshop);
   }
 
-  private stopAutosave: () => void = () => {};
-  /** Con la escena de referencia no se guarda: no debe pisar la partida de verdad. */
-  private readonly noSave: boolean;
-  /** Mientras se reinicia el universo no se guarda nada (si no, el viejo pisaría al nuevo). */
-  private resetting = false;
+  /** Guardado y cambio de universo (gameSave.ts). */
+  private readonly saver: GameSaver;
 
   /** Guarda la partida y los logros en el navegador. */
   save(): void {
-    if (this.resetting || this.noSave) return;
-    writeSave(
-      serialize(
-        this.world,
-        this.tracker.toState(),
-        this.time.speedIndex,
-        Date.now(),
-        this.chronicle.toState(),
-        this.named.toState(),
-      ),
-    );
+    this.saver.save();
   }
 
   /** Universo vacío con las leyes de ahora y el tamaño de mapa `sizeIndex` (los logros se quedan). */
@@ -256,18 +351,17 @@ export class Game {
     this.replaceWorld(fresh, `¿Empezar un universo nuevo de ${size} celdas?`);
   }
 
-  /** Pregunta y cambia de universo: lo guarda en lugar del actual y recarga el juego. */
-  replaceWorld(fresh: World, question: string): void {
-    if (!window.confirm(`${question} El actual se borrará (los logros se quedan).`)) return;
-    // Primero se apaga el guardado automático: al recargar, el guardado «al salir» volvería a
-    // escribir el universo viejo encima del nuevo.
-    this.resetting = true;
-    this.stopAutosave();
-    discoverInitialElements(fresh, withLaws(this.baseRules, fresh.laws, fresh.gas));
-    clearSave();
-    writeSave(serialize(fresh, this.tracker.toState(), 0));
-    setFlag(STRAIGHT_TO_MAP);
-    window.location.reload();
+  /** Universo nuevo desde un escenario incluido (si no tiene candado). */
+  newScenario(id: string): void {
+    const s = includedScenarios().find((c) => c.id === id);
+    if (!s || (s.requires && !this.shop.owns(s.requires))) return;
+    const fresh = worldFromScenario(s, this.baseRules, Date.now() & 0x7fffffff);
+    this.replaceWorld(fresh, `¿Empezar el escenario «${s.name}»?`);
+  }
+
+  /** Pregunta y cambia de universo (`run`: el reto con el que empieza). */
+  replaceWorld(fresh: World, question: string, run?: ChallengeRun, fromCode = false): void {
+    this.saver.replaceWorld(fresh, question, run, fromCode);
   }
 
   /** Abre o cierra el panel de rendimiento (tecla `f`, tocar el FPS o `?perf=1`). */
@@ -288,6 +382,8 @@ export class Game {
     this.clock += dtSec;
 
     if (!this.isModal()) this.input.update(dtSec);
+    // En el editor el tiempo no corre (lo que pase al abrir o cerrar pantallas da igual).
+    if (this.editor.active && !this.time.paused) this.time.togglePause();
     const plan = this.time.advance(dtMs);
     if (!this.time.paused) this.orbitClock += dtSec;
     const seconds = plan.steps > 0 ? dtSec / plan.steps : 0;
@@ -303,7 +399,8 @@ export class Game {
       this.time.freeze(DISCOVERY_FREEZE_MS);
       this.sound.play('element');
     }
-    this.announce(this.tracker.check(this.world.year));
+    if (this.earnsAwards) this.awards.check(this.world.year);
+    if (!this.editor.inWorkshop) this.challenge.check();
     this.notices.holdMedals = this.isModal();
     this.notices.update(dtSec);
     this.banner.update(dtSec);
@@ -314,76 +411,24 @@ export class Game {
     this.perf.record(dtMs, performance.now() - started, plan.steps);
   }
 
+  /** ¿Da logros lo que pasa en este universo? (no en escenarios ni en el taller). */
+  private get earnsAwards(): boolean {
+    return worldEarnsAwards(this.world, this.editor.inWorkshop);
+  }
+
   private count(name: string): number {
-    return countOf(this.world, name);
+    return countOf(this.world, name, this.rules);
   }
 
-  /** Sonido, vibración y avisos que dependen de los eventos. */
-  private react(e: SimEvent): void {
-    switch (e.type) {
-      case 'element_discovered':
-        this.banner.add(Number(e.z));
-        this.table.markFresh(Number(e.z), this.clock);
-        break;
-      case 'star_born':
-        this.sound.play('ignite');
-        break;
-      case 'supernova':
-      case 'supernova_ia':
-        this.sound.play('supernova');
-        vibrate([80, 40, 160]);
-        break;
-      case 'kilonova':
-        this.sound.play('kilonova');
-        vibrate([60, 30, 60, 30, 200]);
-        break;
-      case 'black_hole_merge':
-        vibrate(400);
-        break;
-      case 'civ_born': {
-        // Aviso con el retrato de la nueva civilización.
-        const text = birthNotice(this.world, this.rules, e);
-        const civ = findCiv(this.world, Number(e.id));
-        if (text && civ) {
-          this.notices.say(text, COLONY_NOTICE_SECONDS, (c, x, y) => drawPortrait(c, civ, x, y));
-        }
-        break;
-      }
-      case 'civ_claimed': {
-        // Aviso general, en cualquier pantalla.
-        const text = colonyNotice(this.world, e);
-        if (text) this.notices.say(text, COLONY_NOTICE_SECONDS);
-        break;
-      }
-      case 'chaos_event': {
-        const text = chaosNotice(e);
-        if (text) this.notices.say(text, COLONY_NOTICE_SECONDS);
-        break;
-      }
-      case 'planet_steered':
-      case 'civ_exodus': {
-        const text = exodusNotice(e);
-        if (text) this.notices.say(text, COLONY_NOTICE_SECONDS);
-        break;
-      }
-    }
-  }
-
-  private announce(unlocks: Unlock[]): void {
-    for (const u of unlocks) {
-      this.notices.medal(u.def.name, u.def.lesson);
-      this.sound.play('medal');
-      for (const reward of u.def.unlocks) {
-        const power =
-          POWERS.find((p) => p.requires === reward) ??
-          SURFACE_BUTTONS.find((b) => b.requires === reward);
-        if (power) this.notices.say(`Nuevo poder: ${power.label}`);
-      }
-    }
+  /** Un evento para los logros que no sale de la simulación (compartir, leer una ficha...). */
+  private extraEvent(type: string, data: Record<string, unknown> = {}): void {
+    this.awards.extra(type, this.world.year, data);
   }
 
   private isLocked(p: Power): boolean {
-    return !!p.requires && !this.tracker.hasReward(p.requires);
+    if (this.editor.active) return false;
+    if (!p.requires) return false;
+    return !this.shop.owns(p.requires) || this.challenge.locks(p.requires);
   }
 
   private sayLocked(p: Power): void {
@@ -391,29 +436,8 @@ export class Game {
   }
 
   private sayLockedReward(reward: string): void {
-    const source = this.tracker.sourceOf(reward);
-    this.notices.say(source ? `Se desbloquea con «${source.name}»` : 'Todavía no disponible');
-  }
-
-  private get power(): Power {
-    return powerById(this.powerId) ?? POWERS[0]!;
-  }
-
-  private selectPower(p: Power): void {
-    if (this.isLocked(p)) {
-      this.sayLocked(p);
-      return;
-    }
-    if (p.id === this.powerId) {
-      // Tocar otra vez Pincel, Borrar o Sembrar cambia el tamaño del pincel.
-      if (p.id === 'brush' || p.id === 'eraser') {
-        this.brushSize = (this.brushSize + 1) % this.rules.gas.brushRadii.length;
-      }
-      p.onReselect?.(this.env);
-    } else if (p.needsElement && this.picker.selected === null) {
-      this.env.openElementPicker();
-    }
-    this.powerId = p.id;
+    if (this.challenge.locks(reward)) this.notices.say('Este reto no deja usarlo');
+    else this.notices.say(lockedText(this.shop.shop, this.tracker, reward));
   }
 
   private askName(body: Body): void {
@@ -507,7 +531,7 @@ export class Game {
 
   /** Toque sobre un planeta en la vista de sistema: actúa el poder o se abre la ficha. */
   private tapPlanet(planet: Planet): void {
-    const p = this.power;
+    const p = this.bar.power;
     if (!p.tapPlanet) {
       this.openPlanetSheet(planet);
     } else if (this.isLocked(p)) {
@@ -521,10 +545,13 @@ export class Game {
     return (
       this.table.open ||
       this.achievements.open ||
+      this.shop.screen.open ||
+      this.challenge.screen.open ||
       this.picker.open ||
       this.diary.open ||
       this.laws.open ||
-      this.menu.open
+      this.menu.open ||
+      this.editor.elements.open
     );
   }
 
@@ -575,17 +602,22 @@ export class Game {
   private closeModals(): void {
     this.table.open = false;
     this.achievements.open = false;
+    this.shop.screen.open = false;
+    this.challenge.screen.open = false;
+    this.challenge.screen.selected = null;
     this.achievements.selected = null;
     this.picker.open = false;
     this.diary.open = false;
     this.laws.open = false;
     this.menu.close();
+    this.editor.elements.open = false;
     if (this.pausedBeforeModal === false && this.time.paused) this.time.togglePause();
     this.pausedBeforeModal = null;
   }
 
   private key(e: KeyboardEvent): void {
-    if (this.nameDialog.isOpen) return;
+    if (this.nameDialog.isOpen || this.codeDialog.isOpen) return;
+    if (this.editor.active && (e.key === ' ' || (e.key >= '1' && e.key <= '9'))) return;
     if (e.key === ' ') {
       this.time.togglePause();
       e.preventDefault();
@@ -677,7 +709,24 @@ export class Game {
     if (this.table.open) {
       this.table.draw(ctx, this.ui, world, this.clock, () => this.closeModals());
     } else if (this.achievements.open) {
-      this.achievements.draw(ctx, this.ui, this.tracker, () => this.closeModals());
+      this.achievements.draw(
+        ctx,
+        this.ui,
+        this.tracker,
+        () => this.closeModals(),
+        {
+          balance: this.shop.shop.balance,
+          open: () => {
+            this.achievements.open = false;
+            this.shop.screen.open = true;
+          },
+        },
+        this.awards.titles.bar(),
+        this.earnsAwards || this.editor.inWorkshop ? undefined : SCENARIO_NO_AWARDS,
+      );
+    } else if (this.shop.screen.open) {
+      const back = () => (this.achievements.open = true);
+      this.shop.draw(ctx, this.ui, back, (t) => this.notices.say(t), this.awards.titles.bar());
     } else if (this.picker.open) {
       this.picker.draw(ctx, this.ui, world, () => this.closeModals());
     } else if (this.diary.open) {
@@ -690,6 +739,10 @@ export class Game {
       this.drawLaws();
     } else if (this.menu.open) {
       this.drawMenu();
+    } else if (this.challenge.screen.open) {
+      this.challenge.drawScreen(ctx, this.ui);
+    } else {
+      this.editor.drawElements(ctx, this.ui);
     }
     this.notices.draw(ctx);
     if (this.perf.open) {
@@ -707,7 +760,7 @@ export class Game {
         paint: (planet, tool, tiles) => this.paintSurface(planet, tool, tiles),
         placeLife: (planet, kind, tile, opts) => this.placeLife(planet, kind, tile, opts),
         strike: (planet, kind, tile) => this.strikeSurface(planet, kind, tile),
-        isLocked: (reward) => !this.tracker.hasReward(reward),
+        isLocked: (reward) => !this.editor.active && !this.shop.owns(reward),
         sayLocked: (reward) => this.sayLockedReward(reward),
       });
     } else if (this.system.open) {
@@ -718,7 +771,7 @@ export class Game {
         const [sx, sy] = camera.toScreen(selected.x, selected.y);
         drawRing(ctx, sx, sy, currentRadius(selected, rules) * camera.cellPx + 4, '#ffd65a');
       }
-      const power = this.input.activePower ?? powerById(this.powerId);
+      const power = this.input.activePower ?? this.bar.power;
       power?.draw?.({ ctx, camera, env: this.env, timeSec: this.clock }, this.input.activeGesture);
     }
   }
@@ -750,43 +803,39 @@ export class Game {
           this.systemSheetView.page = 0;
           this.system.selectedPlanet = null;
         },
-        dropPlanet: (p, d) => this.power.dropPlanet?.(this.env, p, d),
-        canDrag: () => !!this.power.dropPlanet && !this.isLocked(this.power),
+        dropPlanet: (p, d) => this.bar.power.dropPlanet?.(this.env, p, d),
+        canDrag: () => !!this.bar.power.dropPlanet && !this.isLocked(this.bar.power),
         close: () => this.closeSystem(),
       },
     );
   }
 
-  private drawPowers(): void {
-    drawPowerBar(this.ctx, this.ui, {
-      categories: CATEGORIES,
-      activeCategory: this.category,
-      powers: powersIn(this.category),
-      activeId: this.powerId,
-      brushSize: this.brushSize,
-      brushSizes: this.rules.gas.brushRadii.length,
-      isLocked: (p) => this.isLocked(p),
-      onSelect: (p) => this.selectPower(p),
-      onCategory: (id) => {
-        this.category = id as PowerCategory;
-        this.powerPage = 0;
-      },
-      page: this.powerPage,
-      onPage: (page) => (this.powerPage = page),
-    });
-  }
-
   private drawHud(selected: Body | undefined): void {
     const { ctx, world, rules } = this;
     const onMap = !this.surface.open && !this.system.open;
-    drawTimeBar(
-      ctx,
-      this.ui,
-      this.time,
-      world.year,
-      this.realSpeed.yearsPerSecond,
-      onMap ? { on: this.grid.open, toggle: () => this.grid.toggle() } : undefined,
-    );
+    if (this.editor.active) this.editor.drawBar(ctx, this.ui);
+    else {
+      drawTimeBar(
+        ctx,
+        this.ui,
+        this.time,
+        world.year,
+        this.realSpeed.yearsPerSecond,
+        onMap ? { on: this.grid.open, toggle: () => this.grid.toggle() } : undefined,
+      );
+      // Durante un reto, la franja ocupa el sitio de las misiones; acabado, va antes del botón.
+      const missions = onMap && this.earnsAwards;
+      if (missions) {
+        this.awards.missions.draw(ctx, this.ui, this.clock, (def) => {
+          this.openModal(() => (this.achievements.open = true));
+          this.achievements.tab = def.category;
+          this.achievements.selected = def.id;
+        });
+      }
+      const right = missions ? missionsLayout(0).button.x - 2 : undefined;
+      if (this.editor.testing) this.editor.drawTestStrip(ctx, this.ui);
+      else if (!this.surface.open) this.challenge.drawStrip(ctx, this.ui, right);
+    }
     drawSideButtons(ctx, this.ui, {
       table: () => this.openModal(() => (this.table.open = true)),
       achievements: () => this.openModal(() => (this.achievements.open = true)),
@@ -796,7 +845,7 @@ export class Game {
     });
     if (onMap) this.grid.drawLegend(ctx, this.ui, rules, !!selected);
     // Dentro de la superficie no hay poderes del mapa (llegarán sus pinceles).
-    if (!this.surface.open) this.drawPowers();
+    if (!this.surface.open) this.bar.draw(ctx, this.ui);
 
     const sheet = this.sheet;
     const shown =
@@ -836,7 +885,8 @@ export class Game {
   private drawLaws(): void {
     const { world, rules } = this;
     const normal = this.baseRules.laws;
-    const actions = lawsActions(world, rules, normal, () => this.closeModals());
+    const close = () => this.closeModals();
+    const actions = lawsActions(world, rules, normal, close, this.challenge.lawsWarning);
     this.laws.draw(this.ctx, this.ui, world.laws, normal, rules, actions);
   }
 
@@ -845,15 +895,30 @@ export class Game {
     const actions = menuActions({
       world: this.world,
       baseRules: this.baseRules,
+      codeUi: this.codeDialog,
       notify: (text) => this.notices.say(text),
-      replaceWorld: (fresh, question) => this.replaceWorld(fresh, question),
+      replaceWorld: (fresh, question, from) =>
+        this.replaceWorld(fresh, question, from && this.challenge.runForCode(from, fresh), !!from),
+      shared: () => this.extraEvent('scenario_shared'),
       newGame: (i) => this.newGame(i),
+      newScenario: (id) => this.newScenario(id),
+      challenges: () => {
+        this.menu.close();
+        this.challenge.screen.open = true;
+      },
       close: () => this.closeModals(),
+      editor: () => this.editor.enter(),
+      backToEditor: () => this.editor.backToEditor(),
+      exitEditor: () => this.editor.exit(),
     });
     const state = {
       mapSizes: this.rules.map.sizes,
       currentSize: this.mapSizeIndex(),
-      challengesReady: false,
+      challengesReady: includedChallenges().length > 0,
+      workshop: this.editor.mode,
+      scenarios: scenarioChoices((r) =>
+        this.shop.owns(r) ? null : lockedText(this.shop.shop, this.tracker, r),
+      ),
     };
     this.menu.draw(this.ctx, this.ui, state, actions);
   }

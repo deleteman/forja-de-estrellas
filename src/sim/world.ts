@@ -11,7 +11,7 @@ import { updateLife } from './life';
 import { updateMultiples } from './multipleInteractions';
 import { updateDisks, updatePlanets } from './planets';
 import { updateRogues } from './rogues';
-import { updateStars } from './star';
+import { updateStars } from './starUpdate';
 import { emit, findBody, type World } from './state';
 import { moveSystems } from './starSystems';
 

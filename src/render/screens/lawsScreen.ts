@@ -11,7 +11,8 @@ import {
   type SliderLaw,
   type SwitchLaw,
 } from '../../rules/laws';
-import { drawText, wrapText } from '../font';
+import { dustFactor, dustPercentText, lawDustCut } from '../../rules/stardust';
+import { drawText, measureText, wrapText } from '../font';
 import { LAWS_INTRO, NORMAL_LABEL, NOW_LABEL, lawEffect, lawText } from '../ui/lawText';
 import { VIEW_H, VIEW_W } from '../screen';
 import {
@@ -31,6 +32,8 @@ export interface LawsActions {
   /** Todas las leyes (menos el tamaño del mapa) a su valor normal. */
   reset(): void;
   close(): void;
+  /** Aviso en lugar de la nota del asterisco (con un reto en marcha). */
+  warning?: string;
 }
 
 const TOP = 40;
@@ -89,6 +92,12 @@ export function sliderValueAt(id: SliderLaw, bar: Rect, sx: number, rules: Rules
   return clampLaw(id, lim.min + f * (lim.max - lim.min), rules);
 }
 
+/** «-40 %»: lo que esta ley quita ahora del polvo de cada logro ('' si no quita nada). */
+export function dustCutText(id: string, laws: Laws, normal: Laws, rules: Rules): string {
+  const cut = lawDustCut(id, laws, normal, rules);
+  return cut > 0.005 ? `-${Math.round(cut * 100)} %` : '';
+}
+
 /** Valor con coma decimal: «×1,5» en las leyes que multiplican, «0,3» en la metalicidad. */
 export function lawValueText(id: SliderLaw, value: number): string {
   const n = String(Math.round(value * 100) / 100).replace('.', ',');
@@ -136,7 +145,14 @@ export class LawsScreen {
     drawScreen(ctx, ui, VIEW_W, VIEW_H);
     const layout = lawsLayout();
     drawText(ctx, 'Leyes del universo', MARGIN, 10, THEME.gold, 2);
-    drawText(ctx, 'Logros con leyes cambiadas: *', MARGIN, 28, THEME.dim);
+    // Polvo de estrellas por logro con las leyes de ahora (en directo mientras se arrastra).
+    const liveLaws = this.dragging ? { ...laws, [this.dragging.id]: this.dragging.value } : laws;
+    const dust = `Polvo por logro: ${dustPercentText(dustFactor(liveLaws, normal, rules))}`;
+    const full = dustFactor(liveLaws, normal, rules) >= 1;
+    drawText(ctx, dust, MARGIN, 28, full ? THEME.text : THEME.warn);
+    const note = actions.warning ?? '· logros con leyes cambiadas: *';
+    const noteColor = actions.warning ? THEME.warn : THEME.dim;
+    drawText(ctx, note, MARGIN + measureText(dust) + 4, 28, noteColor);
     drawButton(ctx, layout.close, { icon: 'close' });
     ui.button({ ...layout.close, id: 'laws:close', onPress: actions.close });
     drawButton(ctx, layout.reset, { label: 'Normales', short: 'Norm.' });
@@ -149,8 +165,13 @@ export class LawsScreen {
       const value = lawValueText(def.id, live);
       const name = lawText(def.id).label;
       const color = this.selected === def.id ? THEME.gold : THEME.text;
-      drawText(ctx, fitLabel([name], bar.w - 40), label.x, label.y, color);
+      drawText(ctx, fitLabel([name], bar.w - 64), label.x, label.y, color);
       drawText(ctx, value, bar.x + bar.w, label.y, changed ? THEME.gold : THEME.dim, 1, 'right');
+      const cut = dustCutText(def.id, liveLaws, normal, rules);
+      if (cut) {
+        const x = bar.x + bar.w - measureText(value) - 4;
+        drawText(ctx, cut, x, label.y, THEME.warn, 1, 'right');
+      }
       this.drawBar(
         ctx,
         bar,
@@ -181,7 +202,8 @@ export class LawsScreen {
       const r = layout.switches[i]!;
       const on = laws[def.id];
       const t = lawText(def.id);
-      const mark = `${on ? 'sí' : 'no'}${on !== normal[def.id] ? ' *' : ''}`;
+      const cut = dustCutText(def.id, liveLaws, normal, rules);
+      const mark = `${on ? 'sí' : 'no'}${on !== normal[def.id] ? ' *' : ''}${cut ? ` ${cut}` : ''}`;
       drawButton(ctx, r, {
         label: `${t.short ?? t.label}: ${mark}`,
         short: `${(t.short ?? t.label).slice(0, 6)}: ${mark}`,

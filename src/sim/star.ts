@@ -1,5 +1,6 @@
 // Máquina de estados de las estrellas. Las transiciones de cada tipo viven en sim/fates/;
-// aquí están las acciones comunes (cambiar de fase, morir) y el bucle que las aplica.
+// aquí están las acciones comunes (cambiar de fase, morir). El bucle que las aplica está en
+// starUpdate.ts: así los destinos importan este archivo sin formar un ciclo con su tabla.
 //
 //   main_sequence → red_giant → nebula → white_dwarf          (tipo Sol y blanca)
 //   main_sequence → iron_flash → supernova → neutron_star     (gigante azul)
@@ -11,7 +12,6 @@ import { lifetimeMy, remnantMass, starTypeFor } from '../rules/stars';
 import { displayName, isLiving, type Body, type Phase } from './bodies';
 import { eject } from './ejecta';
 import { blastSystem } from './planets';
-import { FATES, REMNANT_FATES } from './fates/registry';
 import { touchEphemeral } from './lateElements';
 import type { FateContext } from './fates/types';
 import { emit, removeBody, type World } from './state';
@@ -125,19 +125,6 @@ export function explodeIa(world: World, rules: Rules, star: Body, cause: string)
     x: star.x,
     y: star.y,
   });
-}
-
-/** Avanza la edad de todos los cuerpos y aplica su destino. */
-export function updateStars(world: World, rules: Rules, years: number, seconds: number): void {
-  const ctx: FateContext = { world, rules, years, seconds };
-  for (const star of [...world.bodies]) {
-    if (!world.bodies.includes(star)) continue;
-    star.age += years;
-    star.phaseYears += years;
-    star.phaseSeconds += seconds;
-    const fate = isLiving(star) ? FATES[star.type] : REMNANT_FATES[star.phase];
-    fate?.update(star, ctx);
-  }
 }
 
 /**

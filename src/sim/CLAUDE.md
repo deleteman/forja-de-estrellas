@@ -13,7 +13,8 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Eventos: `star_born` (con `starType`, porque `type` es el tipo de evento), `star_grew`,
   `star_named`, `gas_painted`, `star_phase`, `star_died`, `nebula`, `supernova`, `supernova_ia`,
   `kilonova`, `black_hole_merge`, `merge`, `tidal_disruption`, `cannibal`, `iron_touched`,
-  `element_discovered`, `black_hole_placed`, `attract`. Se publican en el EventBus desde game.ts.
+  `element_discovered`, `black_hole_placed`, `attract`. `tidal_disruption` lleva `fromX`/`fromY`
+  (dónde estaba la estrella) y `starType` para su efecto. Se publican en el EventBus desde game.ts.
 - Planetas (fase 3): reglas puras en src/rules/planets.ts; tipos como estrategias en
   src/rules/planetTypes/ (registry.ts, orden = prioridad). Simulación en src/sim/planets.ts:
   `world.planets` (con `hostId`), discos (`world.disks`) que se condensan en
@@ -148,3 +149,12 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Modo caos: src/sim/chaos.ts (`CHAOS_EVENTS`, `rules.chaos`, `world.chaosYears`): estrella
   errante, agujero negro vagabundo y cometa gigante; evento `chaos_event` (`kind`), aviso en
   render/ui/chaosNotices.ts.
+- Modo editor: src/sim/editor.ts (`EDITOR_BODIES`: restos con su masa de rules.json;
+  `editorStarMasses`, una por banda; `placeEditorStar`/`placeEditorBody` emiten `body_placed`;
+  `toggleDiscovered` marca un elemento como `bigbang`, H y He fijos).
+- El bucle de las estrellas (`updateStars`) está en src/sim/starUpdate.ts, no en star.ts: los
+  destinos de fates/ importan star.ts y la tabla no puede formar ciclo con él
+  (tests/fatesCycle.test.ts).
+- Universo de un escenario: `world.fromScenario` (worldFromScenario lo pone, se guarda). Lo que
+  pasa en él no da logros (`worldEarnsAwards` en src/gameAchievements.ts); solo los de fuera de la
+  simulación. Duración de la órbita de un planeta: sim/orbits.ts (`planetYear`, `orbitMass`).

@@ -13,8 +13,8 @@ describe('menú principal', () => {
     [384, 256],
     [640, 256],
     [384, 320],
-  ])('cinco opciones caben bajo el título en %i × %i', (w, h) => {
-    const items = menuItems(5, w, h);
+  ])('seis opciones caben bajo el título en %i × %i', (w, h) => {
+    const items = menuItems(6, w, h);
     for (const r of items) {
       expect(inside(r, w, h)).toBe(true);
       expect(r.h).toBeGreaterThanOrEqual(MIN_BUTTON);

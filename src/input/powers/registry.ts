@@ -6,6 +6,8 @@ import { blackHole } from './blackHole';
 import { brush } from './brush';
 import { comet } from './comet';
 import { compress } from './compress';
+import { EDITOR_REMNANTS } from './editorRemnants';
+import { editorStar } from './editorStar';
 import { eraseBody } from './eraseBody';
 import { eraser } from './eraser';
 import { grb } from './grb';
@@ -48,12 +50,16 @@ export const POWERS: readonly Power[] = [
   info,
   lens,
   name,
+  editorStar,
+  ...EDITOR_REMNANTS,
 ];
 
 export interface CategoryInfo {
   id: PowerCategory;
   label: string;
   icon: string;
+  /** Solo sale en el modo editor. */
+  editorOnly?: boolean;
 }
 
 export const CATEGORIES: readonly CategoryInfo[] = [
@@ -63,7 +69,13 @@ export const CATEGORIES: readonly CategoryInfo[] = [
   { id: 'destroy', label: 'Destruir', icon: 'boom' },
   { id: 'life', label: 'Vida', icon: 'leaf' },
   { id: 'info', label: 'Info', icon: 'info' },
+  { id: 'editor', label: 'Editor', icon: 'new', editorOnly: true },
 ];
+
+/** Pestañas que se ven: las del editor solo con el editor abierto. */
+export function categoriesFor(editor: boolean): CategoryInfo[] {
+  return CATEGORIES.filter((c) => editor || !c.editorOnly);
+}
 
 export function powerById(id: string): Power | undefined {
   return POWERS.find((p) => p.id === id);

@@ -11,10 +11,20 @@ export interface Comparison {
   lte?: number;
 }
 
-/** Ha ocurrido un evento de ese tipo, con filtros opcionales sobre sus datos. */
+/**
+ * Ha ocurrido un evento de ese tipo, con filtros opcionales sobre sus datos (`where`) y sobre el
+ * estado del mundo en ese momento (`state`: { "law:gravity": { "lte": 0.5 } }).
+ */
 export interface EventCondition {
   event: string;
   where?: Record<string, unknown>;
+  state?: Record<string, unknown>;
+}
+
+/** Cuántos valores distintos de `by` han traído los eventos `distinct` (30 fichas leídas...). */
+export interface DistinctCondition extends Comparison {
+  distinct: string;
+  by: string;
 }
 
 /** Recuento sobre el estado: `elements`, `stars_alive`, `planets`... */
@@ -42,7 +52,13 @@ export interface WithinCondition extends EventCondition {
 }
 
 export type Condition =
-  EventCondition | WithinCondition | CountCondition | StateCondition | AllCondition | AnyCondition;
+  | EventCondition
+  | WithinCondition
+  | CountCondition
+  | StateCondition
+  | DistinctCondition
+  | AllCondition
+  | AnyCondition;
 
 export interface ConditionContext {
   /** ¿Se ha visto ya algún evento que cumpla esta condición? */
@@ -51,6 +67,8 @@ export interface ConditionContext {
   years(cond: EventCondition): readonly number[];
   count(name: string): number;
   state(name: string): number;
+  /** Valores distintos vistos para una condición `distinct` (0 si no se lleva la cuenta). */
+  distinct?(cond: DistinctCondition): number;
 }
 
 const COMPARISON_KEYS = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'] as const;
@@ -76,16 +94,25 @@ export function compare(value: unknown, cmp: Comparison): boolean {
   return true;
 }
 
-/** ¿Cumple el evento la condición? Un valor suelto en `where` significa igualdad. */
-export function matchesEvent(cond: EventCondition, event: SimEvent): boolean {
+function fits(value: unknown, expected: unknown): boolean {
+  return isComparison(expected) ? compare(value, expected) : value === expected;
+}
+
+/**
+ * ¿Cumple el evento la condición? Un valor suelto en `where` o `state` significa igualdad.
+ * `state` mira el estado en ese momento: sin `state()` no se cumple nunca.
+ */
+export function matchesEvent(
+  cond: EventCondition,
+  event: SimEvent,
+  state?: (name: string) => number,
+): boolean {
   if (event.type !== cond.event) return false;
   for (const [key, expected] of Object.entries(cond.where ?? {})) {
-    const value = event[key];
-    if (isComparison(expected)) {
-      if (!compare(value, expected)) return false;
-    } else if (value !== expected) {
-      return false;
-    }
+    if (!fits(event[key], expected)) return false;
+  }
+  for (const [name, expected] of Object.entries(cond.state ?? {})) {
+    if (!state || !fits(state(name), expected)) return false;
   }
   return true;
 }
@@ -95,6 +122,7 @@ export function evaluate(cond: Condition, ctx: ConditionContext): boolean {
   if ('any' in cond) return cond.any.some((c) => evaluate(c, ctx));
   if ('within_my' in cond) return happenedWithin(ctx.years(cond), cond.times, cond.within_my);
   if ('event' in cond) return ctx.seen(cond);
+  if ('distinct' in cond) return compare(ctx.distinct?.(cond) ?? 0, cond);
   if ('count' in cond) return compare(ctx.count(cond.count), cond);
   if ('state' in cond) return compare(ctx.state(cond.state), cond);
   return false;
@@ -117,7 +145,23 @@ export function eventLeaves(cond: Condition): EventCondition[] {
   return [];
 }
 
+/** Todas las condiciones `distinct` que aparecen dentro de una condición. */
+export function distinctLeaves(cond: Condition): DistinctCondition[] {
+  if ('all' in cond) return cond.all.flatMap(distinctLeaves);
+  if ('any' in cond) return cond.any.flatMap(distinctLeaves);
+  if ('distinct' in cond) return [cond];
+  return [];
+}
+
 /** Clave estable de una condición de evento (para recordar que ya se cumplió). */
 export function leafKey(cond: EventCondition): string {
-  return JSON.stringify([cond.event, cond.where ?? {}]);
+  const base: unknown[] = [cond.event, cond.where ?? {}];
+  // Las de antes no tienen `state`: su clave no cambia (las partidas guardadas la reconocen).
+  if (cond.state) base.push(cond.state);
+  return JSON.stringify(base);
+}
+
+/** Clave de una condición `distinct`. */
+export function distinctKey(cond: DistinctCondition): string {
+  return JSON.stringify([cond.distinct, cond.by]);
 }

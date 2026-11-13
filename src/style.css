@@ -98,3 +98,46 @@ body {
   border-color: #ffd65a;
   color: #ffd65a;
 }
+.code-dialog textarea {
+  font: inherit;
+  font-size: 13px;
+  padding: 8px;
+  background: #04040a;
+  color: #ffd65a;
+  border: 1px solid #3c4580;
+  resize: none;
+  word-break: break-all;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.code-dialog .status {
+  margin: 0;
+  min-height: 1em;
+  color: #ffd65a;
+}
+.code-dialog [hidden] {
+  display: none !important;
+}
+/* El juego va en horizontal: el QR y la cámara caben en lo que queda de alto. */
+.code-dialog canvas.qr {
+  display: block;
+  margin: 0 auto;
+  max-height: 58vh;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  image-rendering: pixelated;
+  background: #ffffff;
+}
+.code-dialog video.camera {
+  display: block;
+  margin: 0 auto;
+  max-height: 50vh;
+  max-width: 100%;
+  background: #000000;
+}
+.code-dialog .ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

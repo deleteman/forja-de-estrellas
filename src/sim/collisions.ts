@@ -248,6 +248,10 @@ export function tidalDisruption(star: Body, bh: Body): Resolution {
         blackHole: bh.id,
         x: bh.x,
         y: bh.y,
+        // De dónde viene y qué era: el efecto la dibuja estirándose hacia el agujero.
+        fromX: star.x,
+        fromY: star.y,
+        starType: star.type,
       },
     ],
     ejecta: [

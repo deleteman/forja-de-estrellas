@@ -77,7 +77,7 @@ export function cursePlanet(world: World, rules: Rules, p: Planet): BlessResult 
 }
 
 /**
- * Plaga: pierde la mitad de sus sistemas (los últimos que reclamó) y su vida allí. Si solo tiene
+ * Pandemia (poder Plaga del mapa): pierde la mitad de sus sistemas (los últimos que reclamó) y su vida allí. Si solo tiene
  * uno, baja una etapa. Devuelve cuántos sistemas perdió, o null si no hay civilización.
  */
 export function plaguePlanet(world: World, rules: Rules, p: Planet): number | null {
@@ -94,10 +94,10 @@ export function plaguePlanet(world: World, rules: Rules, p: Planet): number | nu
     y: host?.y,
   });
   if (lost === 0) {
-    regressCiv(world, rules, civ, 'plague');
+    regressCiv(world, rules, civ, 'pandemic');
     return 0;
   }
-  for (const starId of civ.systems.slice(-lost)) loseSystem(world, rules, civ, starId, 'plague');
+  for (const starId of civ.systems.slice(-lost)) loseSystem(world, rules, civ, starId, 'pandemic');
   return lost;
 }
 

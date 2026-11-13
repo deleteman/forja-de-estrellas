@@ -108,3 +108,31 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   juego (no tras `replaceWorld`, que deja una marca en sessionStorage) y con el botón `menu` de
   arriba a la derecha del mapa. Universo nuevo = `Game.newGame(tamaño)` con las leyes de ahora;
   abrir un código o empezar otro universo pasa por `Game.replaceWorld` (confirma, guarda y recarga).
+  La página de Universo nuevo tiene una fila de escenarios (Vacío + los incluidos, `newPageLayout`,
+  `choiceLines`); el tamaño del mapa solo sale con Vacío. Tienda: pestañas Mapa, Superficie y
+  Extras; de dónde sale cada artículo es la tabla `ENTRY_SOURCES` (poder, pincel o escenario).
+- Opciones de un poder (`options`/`chosen`/`choose`/`detail` en Power): fila de botones encima de
+  la barra con la elegida marcada y el texto encima (render/ui/powerOptions.ts); la usa la Estrella
+  del editor. Barra del editor en render/ui/editorBar.ts; elementos en screens/editorElements.ts.
+- Desgarro de marea visible (render/fx/tidalStream.ts, `Effects.stream`): durante STREAM_SECONDS
+  reales la estrella se estira en lágrima hacia el agujero y se encoge (`starLeft`), un chorro de su
+  color cae en espiral calentándose (`streamPoints`, puro) y el gas del agujero brilla. Lee
+  `fromX`/`fromY`/`starType` del evento `tidal_disruption`. Va por el Painter: igual en Canvas y Pixi.
+- Misiones en el mapa (render/ui/missionsPanel.ts): botón a la izquierda del Menú y panel debajo.
+  Al reordenarse se mueven con render/ui/missionsMotion.ts (puro, segundos reales del reloj del
+  juego): la que sigue se desliza (MOVE_SECONDS), la que entra y la que se va hacen un fundido
+  (FADE_SECONDS); al desplegar el panel no se anima (`snap`). La que se va no se puede tocar.
+- QR de los códigos: render/ui/qr.ts (`qrcode` cargado al primer QR; modo alfanumérico, corrección
+  M, imagen con título) y render/ui/qrScan.ts (BarcodeDetector si existe, si no `jsqr`; fotogramas
+  de la cámara cada SCAN_EVERY_MS y fotos reducidas a SCAN_MAX_SIDE). Diálogo en
+  render/ui/codeDialog.ts; estilos `.code-dialog` en style.css (cabe en horizontal: max-height vh).
+- Año del planeta en la ficha: fila «Dist.» con `distanceText` (planetSheet.ts, varios textos de
+  largo a corto: `row` de hud.ts enseña el primero que cabe en `rowValueWidth`) y `formatOrbit`
+  (días hasta dos años). La animación de las órbitas lleva la masa de la estrella
+  (`SystemFrame.mass`, `planetAngle`; en el mapa, planetLayer.ts). En Logros, `note` (la línea
+  `SCENARIO_NO_AWARDS` en un universo de escenario) va en NOTE_Y, bajo el nombre de la categoría.
+- Compartir y guardar la imagen del QR: render/ui/shareImage.ts (`shareWay`: en la APK la hoja de
+  Android con @capacitor/share, la imagen escrita en la caché con @capacitor/filesystem; en el
+  navegador `navigator.share`, solo en páginas seguras). Guardar en la APK va a Documentos. El
+  botón Compartir no se esconde: si no se puede, `shareBlockedText` dice por qué (http, navegador
+  sin compartir archivos). Los plugins se cargan con import dinámico, solo en la APK.

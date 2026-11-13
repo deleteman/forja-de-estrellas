@@ -20,4 +20,4 @@ Las leyes son deslizadores e interruptores que cambian las constantes del univer
 - Desintegración radiactiva: apagado, no aparecen los elementos por desintegración (más sencillo para empezar).
 - Modo caos: cada 100 millones de años un evento aleatorio (estrella errante, agujero negro vagabundo, cometa gigante). Para quien quiere ver el mundo arder.
 
-**Regla de honestidad.** Los logros conseguidos con las leyes alteradas se marcan con un asterisco en la lista, salvo los de la categoría Científico loco, que precisamente piden alterarlas. Así el jugador puede hacer trampas para divertirse sin que la colección «de verdad» pierda valor.
+**Regla de honestidad.** Los logros conseguidos con las leyes alteradas se marcan con un asterisco en la lista, salvo los de la categoría Científico loco, que precisamente piden alterarlas. Así el jugador puede hacer trampas para divertirse sin que la colección «de verdad» pierda valor. Además, cuanto más fáciles ponen las cosas las leyes, menos polvo de estrellas da cada logro: la pantalla de leyes enseña «Polvo por logro: N %» y qué leyes lo están bajando (sección 11).
