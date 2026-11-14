@@ -13,13 +13,16 @@ import { pickerPages, pickerPerPage, pickerTile } from '../src/render/screens/el
 import {
   BAR_BUTTON,
   SHEET,
+  TIP_SECONDS,
   barTipRect,
   barTop,
   powerBarLayout,
   sheetMaxH,
 } from '../src/render/ui/hud';
 import { planetSheetFit } from '../src/render/ui/planetSheet';
-import { MIN_BUTTON, fitLabel, type Rect } from '../src/render/ui/widgets';
+import { MIN_BUTTON, UiFrame, fitLabel, type Rect } from '../src/render/ui/widgets';
+import { SURFACE_BUTTONS } from '../src/input/surfaceTools';
+import { drawSurfaceToolbar, toolButtonLook } from '../src/render/screens/surfaceToolbar';
 
 const inside = (r: Rect) => r.x >= 0 && r.y >= 0 && r.x + r.w <= VIEW_W && r.y + r.h <= VIEW_H;
 const overlap = (a: Rect, b: Rect) =>
@@ -142,5 +145,60 @@ describe('selector de elementos', () => {
     expect(pickerPages(118) * pickerPerPage()).toBeGreaterThanOrEqual(118);
     expect(pickerPages(66)).toBe(Math.ceil(66 / pickerPerPage()));
     expect(pickerPages(0)).toBe(1);
+  });
+});
+
+describe('barra de la superficie', () => {
+  /** Un ctx que solo cuenta las llamadas (para saber si se dibujó algo más). */
+  function countingCtx(): { ctx: CanvasRenderingContext2D; calls: () => number } {
+    let n = 0;
+    const state: Record<string | symbol, unknown> = { fillStyle: '', globalAlpha: 1 };
+    const ctx = new Proxy(state, {
+      get: (t, k) => (k in t ? t[k] : () => void n++),
+      set: (t, k, v) => ((t[k] = v), true),
+    }) as unknown as CanvasRenderingContext2D;
+    return { ctx, calls: () => n };
+  }
+  const base = {
+    tool: 'pan',
+    brush: 0,
+    brushSizes: 3,
+    page: 0,
+    onTool: () => {},
+    onBrush: () => {},
+    onPage: () => {},
+  };
+
+  it('sus botones son solo icono, como los del mapa (el texto se solapaba con el icono)', () => {
+    for (const b of SURFACE_BUTTONS) {
+      for (const look of [toolButtonLook(b, false, false), toolButtonLook(b, true, true)]) {
+        expect(look.label, b.id).toBeUndefined();
+        expect(look.short, b.id).toBeUndefined();
+        expect(look.icon).toBeTruthy();
+      }
+    }
+  });
+
+  it('tocar un botón avisa para enseñar su nombre, que sale entero encima y se apaga', () => {
+    const ui = new UiFrame();
+    const tipped: string[] = [];
+    drawSurfaceToolbar(countingCtx().ctx, ui, { ...base, onTip: (id) => tipped.push(id) });
+    const raise = ui.buttons.find((b) => b.id === 'surface:tool:raise')!;
+    raise.onPress();
+    expect(tipped).toEqual(['raise']);
+    const label = SURFACE_BUTTONS.find((b) => b.id === 'raise')!.label;
+    const tip = barTipRect(raise, label);
+    expect(inside(tip)).toBe(true);
+    expect(tip.w).toBeGreaterThanOrEqual(measureText(label));
+
+    const drawn = (now: number) => {
+      const c = countingCtx();
+      drawSurfaceToolbar(c.ctx, new UiFrame(), { ...base, tip: { id: 'raise', at: 10 }, now });
+      return c.calls();
+    };
+    const without = countingCtx();
+    drawSurfaceToolbar(without.ctx, new UiFrame(), base);
+    expect(drawn(10.5)).toBeGreaterThan(without.calls());
+    expect(drawn(10 + TIP_SECONDS + 0.1)).toBe(without.calls());
   });
 });

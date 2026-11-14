@@ -146,6 +146,8 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Barra de poderes (fase 8, decisión del diseñador): botones y pestañas de `BAR_BUTTON` (26) solo
   con icono; al tocar uno sale su nombre encima `TIP_SECONDS` (hud.ts `drawBarTip`,
   `PowerBarMode.tip`). Lo que va encima de la barra se coloca con `barTop()`, nunca con MIN_BUTTON.
+  La barra de la superficie (screens/surfaceToolbar.ts) usa la misma disposición: también solo
+  icono (`toolButtonLook`) y el mismo globo (`SurfaceView.toolTip`).
 - Ciudades galácticas (fase 8): surface.json `stages.galactic` con `dome` (sin tiles, la ciudad
   bajo la cúpula `DOME_SHAPE` de render/surface/cities.ts) y `beacon` (baliza que late encima de
   cada ciudad en los dos renders, `beaconAlphas`); con tiles, `kenney:star_system` y

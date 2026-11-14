@@ -77,3 +77,7 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   número que usa la física, nunca de una fórmula aparte; al añadir un caso nuevo a la física, busca
   todo lo que dibuja ese alcance (pruebas en tests/galaxy.test.ts: «la grilla pinta su alcance de
   verdad» y «Órbita dibuja su alcance de verdad»).
+- 2026-11-14 · interfaz · Achiqué la barra de poderes a 26 px solo con icono, pero la barra de la
+  superficie usa la misma disposición y seguía con texto, que se solapaba con el icono → Al cambiar
+  algo compartido (powerBarLayout, BAR_BUTTON), busca a todos los que lo usan y adáptalos en el
+  mismo cambio (prueba en tests/uiLayout.test.ts: «barra de la superficie»).

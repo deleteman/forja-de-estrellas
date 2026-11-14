@@ -122,6 +122,8 @@ export class SurfaceView {
   private painted: Painted | null = null;
   /** Lo que se tocó con Mover y qué es (se calcula al tocar: lo que se mueve sigue su camino). */
   private tip: { at: number; text: string; civId?: number } | null = null;
+  /** El último botón de la barra tocado (su nombre sale en un globo). */
+  private toolTip: { id: string; at: number } | null = null;
   /** Herramienta elegida en la barra (Mover o un pincel) y tamaño del pincel. */
   tool = PAN_TOOL;
   brush = 1;
@@ -443,6 +445,9 @@ export class SurfaceView {
         onTool: (id) => (this.tool = id),
         onBrush: (i) => (this.brush = i),
         onPage: (page) => (this.toolPage = page),
+        tip: this.toolTip,
+        now: clock,
+        onTip: (id) => (this.toolTip = { id, at: clock }),
         ...(actions.isLocked && { isLocked: (r: string) => actions.isLocked!(r) }),
         ...(actions.sayLocked && { onLocked: (r: string) => actions.sayLocked!(r) }),
       });

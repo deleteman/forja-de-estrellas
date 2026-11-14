@@ -194,7 +194,12 @@ export function barTipRect(r: Rect, text: string): Rect {
   return { x, y: r.y - h - 2, w, h };
 }
 
-function drawBarTip(ctx: CanvasRenderingContext2D, r: Rect, text: string, age: number): void {
+export function drawBarTip(
+  ctx: CanvasRenderingContext2D,
+  r: Rect,
+  text: string,
+  age: number,
+): void {
   const t = barTipRect(r, text);
   const fade = Math.min(1, (TIP_SECONDS - age) / 0.4);
   ctx.globalAlpha = fade;
