@@ -203,3 +203,9 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   las que llegan con `claimSystem` (colonia, vida propia, asentarse o guerra) o las desvía al
   siguiente más cercano desde donde están (`retarget`). Una por civilización (`shipOf`).
   `shipPosition` va en línea recta hacia donde está ahora la estrella destino.
+- Galaxias: src/sim/galaxy.ts. `body.supermassive` (poder Supermasivo, `placeSupermassive`): su
+  masa es la de verdad; en la gravedad, el radio, el desgarro y la deriva cuenta `gravityMass`
+  (rules/physics.ts, `supermassive.gravityMass`). `applyGalaxies` (en step, tras applyGravity)
+  atrae hasta `reachCells` sin raíles; los ligados (energía < 0, `body.boundTo`) van sin rozamiento
+  (moveBodies `frictionless`). No hace pareja en applyGravity ni forma sistemas: bindStars con un
+  supermasivo de centro es `orbitGalaxy` (setCircularOrbit con `centralPull`).

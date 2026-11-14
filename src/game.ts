@@ -168,7 +168,8 @@ export class Game {
     if (!bench && !loaded) discoverInitialElements(this.world, rules);
     this.time = new TimeControl(rules.sim);
     if (loaded) this.time.setSpeed(loaded.speedIndex);
-    this.camera = new Camera(rules.map.cols, rules.map.rows, this.world.gas.infinite);
+    const gas = this.world.gas;
+    this.camera = new Camera(rules.map.cols, rules.map.rows, gas.infinite, gas.infinite ? gas : undefined);
     // Al girar o cambiar el tamaño de la pantalla, la cámara se reencuadra.
     onViewResize(() => this.camera.clamp());
     this.effects = new Effects(rules);

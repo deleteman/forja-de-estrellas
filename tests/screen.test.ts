@@ -18,6 +18,7 @@ import { pickerPerPage, pickerTile } from '../src/render/screens/elementPicker';
 import { SHEET, powerBarLayout, sheetMaxH } from '../src/render/ui/hud';
 import { planetSheetFit } from '../src/render/ui/planetSheet';
 import { MIN_BUTTON, type Rect } from '../src/render/ui/widgets';
+import { barTop } from '../src/render/ui/hud';
 import { Camera } from '../src/render/camera';
 
 afterEach(() => {
@@ -103,7 +104,7 @@ describe.each([
         expect(inside(s.rect), `${c.id} ${JSON.stringify(s.rect)}`).toBe(true);
     }
     expect(SHEET.x + SHEET.w).toBeLessThanOrEqual(VIEW_W - MIN_BUTTON - 2);
-    expect(SHEET.y + sheetMaxH()).toBeLessThanOrEqual(VIEW_H - MIN_BUTTON - 2);
+    expect(SHEET.y + sheetMaxH()).toBeLessThanOrEqual(barTop() - 2);
     expect(planetSheetFit(6, 2, 5, sheetMaxH()).h).toBeLessThanOrEqual(sheetMaxH());
     for (let i = 0; i < pickerPerPage(); i++) expect(inside(pickerTile(i))).toBe(true);
   });

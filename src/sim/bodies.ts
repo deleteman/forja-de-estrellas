@@ -64,6 +64,13 @@ export interface Body {
   systemId?: number;
   /** Perdida en el vacío del infinito (sim/void.ts): quieta hasta que algo se le acerque. */
   adrift?: boolean;
+  /**
+   * Agujero negro supermasivo: centro de una galaxia (sim/galaxy.ts). Su masa es la de verdad; en
+   * la gravedad, el radio y los efectos cuenta como `supermassive.gravityMass` (`gravityMass`).
+   */
+  supermassive?: boolean;
+  /** Supermasivo al que está ligada (gira a su alrededor sin rozamiento; sim/galaxy.ts). */
+  boundTo?: number;
   /** Brillo de la compañera que también ilumina sus planetas (pareja cerrada). */
   companionL?: number;
   /** Enana blanca: hidrógeno tragado que aún no ha estallado en nova (soles). */
@@ -84,6 +91,8 @@ export interface StarSpec {
   composition?: Composition;
   phase?: Phase;
   age?: number;
+  /** Agujero negro supermasivo (centro de galaxia). */
+  supermassive?: boolean;
 }
 
 /** Fábrica de cuerpos: el tipo sale siempre de la masa y de las bandas de rules.json. */
@@ -106,6 +115,7 @@ export function createStar(id: number, spec: StarSpec, rules: Rules): Body {
     name: spec.name ?? '',
     generation: generationFromComposition(composition),
     composition,
+    ...(spec.supermassive ? { supermassive: true } : {}),
   };
 }
 
@@ -168,6 +178,7 @@ export function bodyRadius(body: Body, rules: Rules, giantProgress = 0): number 
     case 'neutron_star':
       return r.neutronStarPx / CELL_PX;
     case 'black_hole':
+      if (body.supermassive) return rules.supermassive.radiusCells;
       return (r.blackHolePx * Math.sqrt(body.mass)) / CELL_PX;
     case 'red_giant':
     case 'nebula': {

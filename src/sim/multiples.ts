@@ -17,7 +17,9 @@ import {
 } from '../rules/multiples';
 import { displayName, type Body } from './bodies';
 import { ejectPlanet, planetsOf } from './planets';
+import { setCircularOrbit } from './godPowers';
 import { nextRandom } from './rng';
+import { nearPairs } from './spatialGrid';
 import { retype } from './star';
 import { addStar, emit, findBody, type World } from './state';
 import {
@@ -266,7 +268,7 @@ export function refreshPlanets(world: World, rules: Rules, sys: StarSystem): voi
   }
 }
 
-export type BindOutcome = 'formed' | AddOutcome | 'too_far' | 'same';
+export type BindOutcome = 'formed' | AddOutcome | 'too_far' | 'same' | 'galaxy';
 
 /**
  * Órbita: la más ligera de las dos pasa a girar con la más pesada, se toquen en el orden que
@@ -277,6 +279,8 @@ export type BindOutcome = 'formed' | AddOutcome | 'too_far' | 'same';
 export function bindStars(world: World, rules: Rules, first: Body, second: Body): BindOutcome {
   const [body, center] = first.mass > second.mass ? [second, first] : [first, second];
   if (body.id === center.id || sameSystem(body, center)) return 'same';
+  // Alrededor de un supermasivo no hay sistema: órbita libre en su galaxia (sim/galaxy.ts).
+  if (center.supermassive) return orbitGalaxy(world, rules, body, center);
   const m = rules.multiples;
   const d = Math.hypot(body.x - center.x, body.y - center.y);
   // Un centro pesado (un agujero negro) liga desde más lejos, como su gravedad.
@@ -293,15 +297,31 @@ export function bindStars(world: World, rules: Rules, first: Body, second: Body)
   return 'formed';
 }
 
+/**
+ * Órbita sobre un supermasivo: sale de su sistema (si tenía) y gira en círculo a la distancia a la
+ * que está, sin raíles. `too_far` si su gravedad no llega; `galaxy` si queda en órbita.
+ */
+function orbitGalaxy(world: World, rules: Rules, body: Body, center: Body): BindOutcome {
+  if (body.supermassive) return 'too_far';
+  const d = Math.hypot(body.x - center.x, body.y - center.y);
+  if (d <= 0 || d > rules.supermassive.reachCells) return 'too_far';
+  if (body.systemId !== undefined) leaveSystem(world, rules, body);
+  return setCircularOrbit(world, rules, body, center) ? 'galaxy' : 'too_far';
+}
+
 /** Captura: dos cuerpos que se cruzan muy cerca y despacio quedan ligados. */
 export function captureStars(world: World, rules: Rules): void {
   const m = rules.multiples;
   const busy = new Set(world.attractions.flat());
   const bodies = world.bodies;
+  // Rejilla espacial: las mismas parejas y en el mismo orden que el doble bucle de antes.
+  const partners = nearPairs(bodies, new Float64Array(bodies.length).fill(m.captureCells));
   for (let i = 0; i < bodies.length; i++) {
     const a = bodies[i]!;
-    for (let j = i + 1; j < bodies.length; j++) {
+    for (const j of partners[i]!) {
       const b = bodies[j]!;
+      // El supermasivo no forma sistemas: lo suyo son las galaxias (sim/galaxy.ts).
+      if (a.supermassive || b.supermassive) continue;
       if (sameSystem(a, b) || busy.has(a.id) || busy.has(b.id)) continue;
       if (a.systemId !== undefined && b.systemId !== undefined) continue;
       const d = Math.hypot(a.x - b.x, a.y - b.y);

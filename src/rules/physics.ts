@@ -3,6 +3,14 @@
 import type { Rules } from './config';
 
 /**
+ * La masa con la que atrae un cuerpo en el mapa: la suya, salvo el agujero negro supermasivo, que
+ * cuenta como `supermassive.gravityMass` (con sus millones de soles arrastraría el mapa entero).
+ */
+export function gravityMass(body: { mass: number; supermassive?: boolean }, rules: Rules): number {
+  return body.supermassive ? rules.supermassive.gravityMass : body.mass;
+}
+
+/**
  * Cuánto más lejos llega la gravedad de un cuerpo de `mass` soles: masa ^ exponent, entre 1 (un
  * sol o menos: el alcance de siempre) y maxScale (un agujero negro enorme no atrae todo el mapa).
  */

@@ -1,6 +1,7 @@
 // Choques entre cuerpos (tabla de combos de la sección 3 del GDD). `resolveCollision` es pura:
 // recibe dos cuerpos y devuelve qué queda, qué eventos ocurren y qué gas se expulsa.
 import type { Rules } from '../rules/config';
+import { gravityMass } from '../rules/physics';
 import { lifetimeMy, remnantForMass, starTypeFor } from '../rules/stars';
 import { displayName, isLiving, type Body } from './bodies';
 import type { Ejection } from './ejecta';
@@ -279,5 +280,5 @@ export function resolveCollision(a: Body, b: Body, rules: Rules): Resolution {
 
 /** Distancia a la que un agujero negro desgarra una estrella viva (además de los radios). */
 export function tidalRange(bh: Body, rules: Rules): number {
-  return rules.collisions.tidalCells * Math.cbrt(Math.max(bh.mass, 1) / 10);
+  return rules.collisions.tidalCells * Math.cbrt(Math.max(gravityMass(bh, rules), 1) / 10);
 }

@@ -1,7 +1,7 @@
 // Gravedad de Newton simplificada entre las parejas de cuerpos al alcance (rejilla espacial), y
 // arrastre del gas.
 import type { Rules } from '../rules/config';
-import { gravityFactor, gravityLimit } from '../rules/physics';
+import { gravityFactor, gravityLimit, gravityMass } from '../rules/physics';
 import type { Body } from './bodies';
 import { chunkAt, ensureChunk, type Chunk } from './chunks';
 import { moveBetween, type GasGrid } from './gas';
@@ -13,7 +13,8 @@ import { nearPairs } from './spatialGrid';
  * Las parejas salen de la rejilla espacial en el mismo orden que el doble bucle de siempre.
  */
 export function applyGravity(bodies: Body[], rules: Rules): void {
-  const reach = bodies.map((b) => gravityLimit(b.mass, rules));
+  // El supermasivo atrae aparte (sim/galaxy.ts): aquí no hace pareja con nadie.
+  const reach = bodies.map((b) => (b.supermassive ? 0 : gravityLimit(b.mass, rules)));
   const partners = nearPairs(bodies, reach);
   for (let i = 0; i < bodies.length; i++) {
     const a = bodies[i]!;
@@ -21,6 +22,7 @@ export function applyGravity(bodies: Body[], rules: Rules): void {
       const b = bodies[j]!;
       // Dentro de un sistema múltiple giran sobre raíles: no se atraen entre ellas.
       if (a.systemId !== undefined && a.systemId === b.systemId) continue;
+      if (a.supermassive || b.supermassive) continue;
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       // El alcance lo pone el más pesado: un agujero negro atrae desde más lejos.
@@ -36,11 +38,19 @@ export function applyGravity(bodies: Body[], rules: Rules): void {
 }
 
 /** Mueve los cuerpos, con rozamiento, velocidad máxima y rebote suave en los bordes. */
-export function moveBodies(bodies: Body[], rules: Rules, gas: GasGrid): void {
+export function moveBodies(
+  bodies: Body[],
+  rules: Rules,
+  gas: GasGrid,
+  /** Ligados a un supermasivo (sim/galaxy.ts): sin rozamiento, así su órbita no decae. */
+  frictionless?: ReadonlySet<Body>,
+): void {
   const p = rules.physics;
   for (const b of bodies) {
-    b.vx *= 1 - p.friction;
-    b.vy *= 1 - p.friction;
+    if (!frictionless?.has(b)) {
+      b.vx *= 1 - p.friction;
+      b.vy *= 1 - p.friction;
+    }
     softBorder(b, gas, rules);
     const speed = Math.hypot(b.vx, b.vy);
     if (speed > p.maxSpeed) {
@@ -72,17 +82,18 @@ function fieldOf(c: Chunk): { fx: Float32Array; fy: Float32Array } {
 export function driftGas(gas: GasGrid, bodies: Body[], rules: Rules): void {
   const { drift, driftRadius, hazeDensity } = rules.gas;
   if (drift <= 0 || bodies.length === 0) return;
-  const { cols, rows, size } = gas;
+  const { size } = gas;
   touchedChunks.length = 0;
   touchedCells.length = 0;
   const r2max = driftRadius * driftRadius;
 
   for (const b of bodies) {
-    const strength = drift * b.mass * rules.laws.gravity;
-    const x0 = Math.max(0, Math.floor(b.x - driftRadius));
-    const x1 = Math.min(cols - 1, Math.floor(b.x + driftRadius));
-    const y0 = Math.max(0, Math.floor(b.y - driftRadius));
-    const y1 = Math.min(rows - 1, Math.floor(b.y + driftRadius));
+    const strength = drift * gravityMass(b, rules) * rules.laws.gravity;
+    // Las celdas válidas del gas (en el infinito, no solo la zona del principio).
+    const x0 = Math.max(gas.minX, Math.floor(b.x - driftRadius));
+    const x1 = Math.min(gas.maxX - 1, Math.floor(b.x + driftRadius));
+    const y0 = Math.max(gas.minY, Math.floor(b.y - driftRadius));
+    const y1 = Math.min(gas.maxY - 1, Math.floor(b.y + driftRadius));
     for (let cy = y0; cy <= y1; cy++) {
       const dy = b.y - (cy + 0.5);
       const iy = Math.floor(cy / size);
@@ -134,7 +145,7 @@ export function driftGas(gas: GasGrid, bodies: Body[], rules: Rules): void {
     const sy = Math.abs(ay) >= Math.abs(ax) * 0.5 ? Math.sign(ay) : 0;
     const tx = cx + sx;
     const ty = cy + sy;
-    if (tx < 0 || ty < 0 || tx >= cols || ty >= rows) continue;
+    if (tx < gas.minX || ty < gas.minY || tx >= gas.maxX || ty >= gas.maxY) continue;
     const to = ensureChunk(gas, Math.floor(tx / size), Math.floor(ty / size));
     moveBetween(gas, c, j, to, (ty - to.y0) * size + (tx - to.x0), Math.min(0.5, mag));
   }

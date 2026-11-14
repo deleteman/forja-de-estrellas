@@ -9,6 +9,7 @@ import { seedsIn } from '../../sim/seeds';
 import { systemText } from '../../sim/starSystems';
 import { findBody, type World } from '../../sim/state';
 import { sceneOf } from '../surfaceScene';
+import { galaxyText } from './galaxyText';
 import { drawGasSheet, drawStarSheet } from './hud';
 import { drawPlanetSheet } from './planetSheet';
 import { drawSystemSheet } from './systemSheet';
@@ -49,11 +50,13 @@ export const SHEETS: { [K in Sheet['kind']]: Drawer<K> } = {
   star(sheet, env) {
     const star = findBody(env.world, sheet.id);
     if (!star) return false;
-    drawStarSheet(env.ctx, env.ui, star, env.rules, systemText(env.world, star), {
+    const actions = {
       onClose: () => env.close(),
       onName: () => env.nameStar(star),
       onSystem: env.inSystem ? undefined : () => env.openSystem(star),
-    });
+    };
+    const system = systemText(env.world, star);
+    drawStarSheet(env.ctx, env.ui, star, env.rules, system, actions, galaxyText(env.world, star));
     return true;
   },
   gas(sheet, env) {

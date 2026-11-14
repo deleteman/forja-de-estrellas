@@ -4,6 +4,7 @@
 import type { Rules } from '../rules/config';
 import { reachScale } from '../rules/physics';
 import { LIVING_PHASES, type Body } from '../sim/bodies';
+import { galaxyFullReach } from '../sim/galaxy';
 
 /** `fill`: celdas pintadas. `outline`: solo el borde de la zona (para ver si coincide con otra). */
 export type RangeStyle = 'fill' | 'outline';
@@ -31,6 +32,17 @@ export interface RangeDef {
 const living = (b: Body) => LIVING_PHASES.includes(b.phase);
 const any = () => true;
 
+/**
+ * Hasta dónde atrae entera la gravedad de un cuerpo y dónde se acaba. El supermasivo atrae aparte
+ * (sim/galaxy.ts `centralPull`): entera hasta el 90 % de `supermassive.reachCells` y se apaga en
+ * el último décimo; los demás, con su masa (`reachScale`).
+ */
+export function gravityCells(rules: Rules, b?: Body): [number, number] {
+  if (b?.supermassive) return [galaxyFullReach(rules), rules.supermassive.reachCells];
+  const s = reachScale(b?.mass ?? 1, rules);
+  return [rules.physics.gravityRange * s, (rules.physics.gravityRange + rules.physics.gravityFade) * s];
+}
+
 export const RANGES: readonly RangeDef[] = [
   {
     id: 'gravity',
@@ -38,7 +50,7 @@ export const RANGES: readonly RangeDef[] = [
     color: '#ff4a4a',
     style: 'fill',
     on: true,
-    cells: (r, b) => [0, r.physics.gravityRange * reachScale(b?.mass ?? 1, r)],
+    cells: (r, b) => [0, gravityCells(r, b)[0]],
     from: any,
     byMass: true,
   },
@@ -48,10 +60,7 @@ export const RANGES: readonly RangeDef[] = [
     color: '#ff9a3a',
     style: 'fill',
     on: true,
-    cells: (r, b) => {
-      const s = reachScale(b?.mass ?? 1, r);
-      return [r.physics.gravityRange * s, (r.physics.gravityRange + r.physics.gravityFade) * s];
-    },
+    cells: (r, b) => gravityCells(r, b),
     from: any,
     byMass: true,
   },

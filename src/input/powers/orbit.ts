@@ -23,9 +23,14 @@ export interface OrbitRange {
 /**
  * Los alcances de Órbita alrededor de una estrella de `mass` soles: a tightCells o menos queda en
  * pareja cerrada (las dos se pasan gas si una es gigante roja o enana blanca); hasta bindReach,
- * pareja lejana, que no se toca. Si el centro pesa más, liga desde más lejos.
+ * pareja lejana, que no se toca. Si el centro pesa más, liga desde más lejos. Un supermasivo
+ * (`supermassive`) no forma parejas: pone en órbita a cualquiera hasta `supermassive.reachCells`
+ * (sim/multiples.ts `orbitGalaxy`).
  */
-export function orbitRanges(rules: Rules, mass = 1): OrbitRange[] {
+export function orbitRanges(rules: Rules, mass = 1, supermassive = false): OrbitRange[] {
+  if (supermassive) {
+    return [{ cells: rules.supermassive.reachCells, label: 'Galaxia: gira a su alrededor', color: '#7a9aff' }];
+  }
   return [
     { cells: rules.multiples.tightCells, label: 'Cerrada: se pasan gas', color: '#ffb07a' },
     { cells: bindReach(mass, rules), label: 'Lejana', color: '#7a9aff' },
@@ -50,6 +55,12 @@ export const orbit: Power = {
     const first = firstId === null ? undefined : findBody(env.world, firstId);
     if (!first || first.id === body.id) {
       firstId = body.id;
+      if (body.supermassive) {
+        env.notify(
+          `Ahora toca una estrella a ${env.rules.supermassive.reachCells} casillas o menos: girará alrededor del agujero`,
+        );
+        return;
+      }
       const close = env.rules.multiples.tightCells;
       env.notify(
         `Ahora toca la otra: la ligera girará alrededor de la pesada. A ${close} casillas o menos, se pasan gas; un centro pesado liga desde más lejos`,
@@ -73,7 +84,7 @@ export const orbit: Power = {
     const [sx, sy] = camera.toScreen(body.x, body.y);
     const r = currentRadius(body, env.rules) * camera.cellPx + 4 + Math.sin(timeSec * 6);
     drawRing(ctx, sx, sy, r, '#9affb0');
-    for (const range of orbitRanges(env.rules, body.mass)) {
+    for (const range of orbitRanges(env.rules, body.mass, body.supermassive)) {
       const rr = range.cells * camera.cellPx;
       drawRing(ctx, sx, sy, rr, range.color);
       drawText(ctx, range.label, Math.round(sx), Math.round(sy - rr - 7), range.color, 1, 'center');

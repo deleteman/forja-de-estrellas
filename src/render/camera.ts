@@ -1,6 +1,6 @@
 // Cámara: traduce entre celdas del mapa y píxeles de pantalla, con zoom y desplazamiento. Con
 // bordes nunca deja ver fuera del mapa (el zoom mínimo es el que lo cubre); en el infinito no hay
-// mapa que cubrir: se aleja hasta FAR_ZOOM y se mueve sin límites.
+// mapa que cubrir: se aleja hasta FAR_ZOOM y lo que se ve solo para en el tope del gas (`limits`).
 import { CELL_PX } from '../rules/stars';
 import { VIEW_H, VIEW_W } from './screen';
 
@@ -21,6 +21,11 @@ export class Camera {
     readonly cols: number,
     readonly rows: number,
     readonly infinite = false,
+    /**
+     * Infinito: hasta dónde llega el gas (`gas.minX`..`maxX`). La vista no sale de ahí: más allá
+     * no se puede pintar ni poner nada.
+     */
+    readonly limits?: { minX: number; minY: number; maxX: number; maxY: number },
   ) {
     this.clamp();
     this.home();
@@ -96,7 +101,14 @@ export class Camera {
       this.x = cx - VIEW_W / this.cellPx / 2;
       this.y = cy - VIEW_H / this.cellPx / 2;
     }
-    if (this.infinite) return;
+    if (this.infinite) {
+      const l = this.limits;
+      if (!l) return;
+      // Lo que se ve no pasa del tope: el borde de la pantalla es el final del universo.
+      this.x = clamp(this.x, l.minX, l.maxX - VIEW_W / this.cellPx);
+      this.y = clamp(this.y, l.minY, l.maxY - VIEW_H / this.cellPx);
+      return;
+    }
     const viewW = VIEW_W / this.cellPx;
     const viewH = VIEW_H / this.cellPx;
     this.x = viewW >= this.cols ? (this.cols - viewW) / 2 : clamp(this.x, 0, this.cols - viewW);

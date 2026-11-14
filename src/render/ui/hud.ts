@@ -14,7 +14,7 @@ import { cellKey, densityAt, metallicity, type GasGrid } from '../../sim/gas';
 import type { TimeControl } from '../../sim/time';
 import type { Power } from '../../input/powers/types';
 import type { CategoryInfo } from '../../input/powers/registry';
-import { drawText, wrapText } from '../font';
+import { drawText, measureText, wrapText } from '../font';
 import { formatAge, formatMass, formatPercent, formatSpeed, formatYear } from '../format';
 import { VIEW_H, VIEW_W } from '../screen';
 import { phaseLabel, starLook } from '../starLayer';
@@ -89,9 +89,25 @@ export interface PowerBarState {
   /** Página de poderes de la pestaña (si no caben todos). */
   page: number;
   onPage(page: number): void;
+  /** Lo último tocado (`power:<id>` o `cat:<id>`) y cuándo, para enseñar su nombre un rato. */
+  tip?: { id: string; at: number } | null;
+  /** Segundos de reloj real ahora (para el nombre que se apaga). */
+  now?: number;
 }
 
-export const POWER_BUTTON_W = 40;
+/**
+ * Lado de los botones de la barra de poderes y de sus pestañas: solo icono (el nombre sale al
+ * tocar, TIP_SECONDS). Más pequeños que MIN_BUTTON (unos 7 mm en un móvil): van juntos en una barra
+ * fija y así caben más.
+ */
+export const BAR_BUTTON = 26;
+/** Segundos que se ve el nombre de un poder o de una pestaña tras tocarlo. */
+export const TIP_SECONDS = 2;
+
+/** Altura de la barra de abajo desde el borde (lo que se coloca encima la deja libre). */
+export function barTop(h = VIEW_H): number {
+  return h - BAR_BUTTON - 2;
+}
 
 /** Dónde va cada botón de poder de la barra (y la flecha de página, si hace falta). */
 export interface PowerBarLayout {
@@ -103,19 +119,18 @@ export interface PowerBarLayout {
 }
 
 /**
- * Reparte `count` poderes en el hueco que queda a la derecha de las pestañas: botones de 32 a 40
- * píxeles; si ni a 32 caben, se enseñan por páginas con una flecha al final.
+ * Reparte `count` poderes en el hueco que queda a la derecha de las pestañas: botones de
+ * BAR_BUTTON; si no caben, se enseñan por páginas con una flecha al final.
  */
 export function powerBarLayout(count: number, categories: number, page: number): PowerBarLayout {
-  const h = MIN_BUTTON;
-  const y = VIEW_H - h - 2;
-  const start = 2 + categories * (MIN_BUTTON + GAP) + 4;
+  const h = BAR_BUTTON;
+  const y = barTop();
+  const start = 2 + categories * (BAR_BUTTON + GAP) + 4;
   const avail = VIEW_W - 2 - start + GAP;
-  const fitAtMin = Math.max(1, Math.floor(avail / (MIN_BUTTON + GAP)));
-  const paged = count > fitAtMin;
-  const perPage = paged ? Math.max(1, fitAtMin - 1) : Math.max(count, 1);
-  const room = paged ? avail - (MIN_BUTTON + GAP) : avail;
-  const w = Math.max(MIN_BUTTON, Math.min(POWER_BUTTON_W, Math.floor(room / perPage) - GAP));
+  const fit = Math.max(1, Math.floor(avail / (BAR_BUTTON + GAP)));
+  const paged = count > fit;
+  const perPage = paged ? Math.max(1, fit - 1) : Math.max(count, 1);
+  const w = BAR_BUTTON;
   const pages = Math.max(1, Math.ceil(count / perPage));
   const current = ((page % pages) + pages) % pages;
   const slots: PowerBarLayout['slots'] = [];
@@ -123,47 +138,69 @@ export function powerBarLayout(count: number, categories: number, page: number):
     const k = i - current * perPage;
     slots.push({ index: i, rect: { x: start + k * (w + GAP), y, w, h } });
   }
-  const pager = paged ? { x: start + perPage * (w + GAP), y, w: MIN_BUTTON, h } : null;
+  const pager = paged ? { x: start + perPage * (w + GAP), y, w: BAR_BUTTON, h } : null;
   return { slots, pager, pages };
 }
 
 /** Barra inferior: pestañas por categoría a la izquierda y los poderes de la pestaña elegida. */
 export function drawPowerBar(ctx: CanvasRenderingContext2D, ui: UiFrame, s: PowerBarState): void {
-  const h = MIN_BUTTON;
-  const y = VIEW_H - h - 2;
+  const h = BAR_BUTTON;
+  const y = barTop();
+  /** Dónde quedó cada botón y su nombre (para el globo del nombre). */
+  const named = new Map<string, { r: Rect; text: string }>();
   let x = 2;
   for (const cat of s.categories) {
-    const r = { x, y, w: MIN_BUTTON, h };
+    const r = { x, y, w: BAR_BUTTON, h };
     drawButton(ctx, r, { icon: cat.icon, active: cat.id === s.activeCategory });
     ui.button({ ...r, id: `cat:${cat.id}`, onPress: () => s.onCategory(cat.id) });
-    x += MIN_BUTTON + GAP;
+    named.set(`cat:${cat.id}`, { r, text: cat.label });
+    x += BAR_BUTTON + GAP;
   }
   const layout = powerBarLayout(s.powers.length, s.categories.length, s.page);
   if (layout.pager) {
     const r = layout.pager;
-    drawButton(ctx, r, { label: `${(s.page % layout.pages) + 1}/${layout.pages}`, icon: 'next' });
+    drawButton(ctx, r, { icon: 'next' });
     ui.button({ ...r, id: 'power:page', onPress: () => s.onPage((s.page + 1) % layout.pages) });
   }
   for (const { index, rect: r } of layout.slots) {
     const p = s.powers[index]!;
     const locked = s.isLocked(p);
     const active = p.id === s.activeId;
-    drawButton(ctx, r, {
-      icon: locked ? 'lock' : p.icon,
-      label: p.label,
-      short: p.short,
-      active,
-      disabled: locked,
-    });
+    drawButton(ctx, r, { icon: locked ? 'lock' : p.icon, active, disabled: locked });
     if (p.id === 'brush' || p.id === 'eraser') {
       // Puntitos con el tamaño del pincel (compartido por Pincel y Borrar).
       for (let i = 0; i < s.brushSizes; i++) {
         ctx.fillStyle = i <= s.brushSize ? (active ? THEME.gold : THEME.text) : THEME.dim;
-        ctx.fillRect(r.x + r.w - 5, r.y + 4 + i * 3, 2, 2);
+        ctx.fillRect(r.x + r.w - 4, r.y + 3 + i * 3, 2, 2);
       }
     }
     ui.button({ ...r, id: `power:${p.id}`, onPress: () => s.onSelect(p) });
+    named.set(`power:${p.id}`, { r, text: p.label });
   }
+  const tip = s.tip;
+  const age = tip && s.now !== undefined ? s.now - tip.at : Infinity;
+  const shown = tip ? named.get(tip.id) : undefined;
+  if (shown && age >= 0 && age < TIP_SECONDS) drawBarTip(ctx, shown.r, shown.text, age);
+}
+
+/**
+ * El nombre de un botón de la barra, encima de él, durante TIP_SECONDS (se apaga al final). No
+ * se sale de la pantalla.
+ */
+export function barTipRect(r: Rect, text: string): Rect {
+  const w = measureText(text) + 8;
+  const h = 11;
+  const x = Math.max(2, Math.min(VIEW_W - w - 2, Math.round(r.x + r.w / 2 - w / 2)));
+  return { x, y: r.y - h - 2, w, h };
+}
+
+function drawBarTip(ctx: CanvasRenderingContext2D, r: Rect, text: string, age: number): void {
+  const t = barTipRect(r, text);
+  const fade = Math.min(1, (TIP_SECONDS - age) / 0.4);
+  ctx.globalAlpha = fade;
+  drawPanel(ctx, t);
+  drawText(ctx, text, t.x + t.w / 2, t.y + 3, THEME.gold, 1, 'center');
+  ctx.globalAlpha = 1;
 }
 
 /** Cuántos botones hay en el lateral derecho (el FPS va debajo). */
@@ -215,7 +252,7 @@ export const SHEET = {
 
 /** Las fichas no bajan de aquí: debajo está la barra de poderes. */
 export function sheetMaxH(): number {
-  return VIEW_H - MIN_BUTTON - 4 - SHEET.y - 2;
+  return barTop() - 2 - SHEET.y - 2;
 }
 
 /** Botón de icono en la cabecera de una ficha (junto a la X). */
@@ -304,11 +341,13 @@ export function drawStarSheet(
   rules: Rules,
   system: string | null,
   actions: { onClose(): void; onName(): void; onSystem?: () => void },
+  /** Su galaxia (render/ui/galaxyText.ts): «12 estrellas» o «gira en Sagitario». */
+  galaxy: string | null = null,
 ): void {
   const life = lifeInfo(body, rules);
   const lines = wrapText(milestoneText(life), SHEET.w - 18);
   const seeded = body.seeded?.length ? seededText(body.seeded) : '';
-  const extra = (system ? 1 : 0) + (seeded ? 1 : 0);
+  const extra = (system ? 1 : 0) + (seeded ? 1 : 0) + (galaxy ? 1 : 0);
   const rows = 7 + extra + lines.length;
   const h = 20 + rows * 9 + MIN_BUTTON + 6;
   const look = starLook(body.type);
@@ -317,7 +356,8 @@ export function drawStarSheet(
   ctx.fillRect(x, y, 3, 6 * 9 - 4);
   const tx = x + 6;
   const remnant = isRemnant(body) || body.phase === 'nebula';
-  row(ctx, tx, y, 'Tipo', remnant ? phaseLabel(body.phase) : look.label);
+  const kind = body.supermassive ? 'Supermasivo' : phaseLabel(body.phase);
+  row(ctx, tx, y, 'Tipo', remnant ? kind : look.label);
   row(ctx, tx, y + 9, 'Fase', remnant ? '-' : phaseLabel(body.phase));
   row(ctx, tx, y + 18, 'Masa', formatMass(body.mass));
   row(ctx, tx, y + 27, 'Edad', formatAge(body.age));
@@ -326,6 +366,7 @@ export function drawStarSheet(
   row(ctx, tx, y + 54, 'Vida', life.lifeYears === null ? '-' : formatAge(life.lifeYears));
   if (system) row(ctx, tx, y + 63, 'Sist.', system);
   if (seeded) row(ctx, tx, y + 63 + (system ? 9 : 0), 'Semb.', seeded);
+  if (galaxy) row(ctx, tx, y + 63 + ((system ? 1 : 0) + (seeded ? 1 : 0)) * 9, 'Gal.', galaxy);
   const textY = y + 63 + extra * 9;
   lines.forEach((line, i) => drawText(ctx, line, tx, textY + i * 9, THEME.gold));
 

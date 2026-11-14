@@ -9,8 +9,9 @@ import type { World } from '../../sim/state';
 import type { Camera } from '../camera';
 import { civColor, civRoutes } from '../civLayer';
 import { gasColor, gasIntensity } from '../gasLayer';
-import { VIEW_H, VIEW_W } from '../screen';
+import { VIEW_W } from '../screen';
 import { mixHex, starLook } from '../starColors';
+import { barTop } from './hud';
 import { drawIcon } from './icons';
 import { MIN_BUTTON, THEME, drawButton, type Rect, type UiFrame } from './widgets';
 
@@ -40,7 +41,7 @@ export function minimapShown(world: World, camera: Camera): boolean {
  * la derecha (hud.ts `drawSideButtons`); el botón del centro, a su izquierda.
  */
 export function minimapLayout(): { map: Rect; home: Rect } {
-  const bottom = VIEW_H - MIN_BUTTON - 4;
+  const bottom = barTop() - 2;
   const right = VIEW_W - MIN_BUTTON - 4;
   const map = { x: right - MINIMAP_W, y: bottom - MINIMAP_H, w: MINIMAP_W, h: MINIMAP_H };
   const home = { x: map.x - MIN_BUTTON - 2, y: bottom - MIN_BUTTON, w: MIN_BUTTON, h: MIN_BUTTON };
@@ -92,6 +93,38 @@ export function toMinimap(v: MinimapView, x: number, y: number): [number, number
 export function fromMinimap(v: MinimapView, px: number, py: number): [number, number] {
   return [v.x0 + px * v.scale, v.y0 + py * v.scale];
 }
+
+/**
+ * Adónde lleva tocar el minimapa en la celda (wx, wy). Cada píxel del minimapa puede abarcar
+ * cientos de celdas, así que caer en el píxel de una estrella no basta para verla: si hay algo
+ * creado a menos de `reach` celdas (un cuerpo o, si no, un trozo con gas), la vista se centra en
+ * lo más cercano. Si no hay nada, en el punto tocado.
+ */
+export function minimapTarget(world: World, wx: number, wy: number, reach: number): [number, number] {
+  let best: [number, number] = [wx, wy];
+  let bestD = reach;
+  for (const b of world.bodies) {
+    const d = Math.hypot(b.x - wx, b.y - wy);
+    if (d <= bestD) {
+      bestD = d;
+      best = [b.x, b.y];
+    }
+  }
+  if (best[0] !== wx || best[1] !== wy) return best;
+  const half = world.gas.size / 2;
+  for (const c of world.gas.chunks.values()) {
+    const cx = c.x0 + half;
+    const cy = c.y0 + half;
+    const d = Math.hypot(cx - wx, cy - wy);
+    if (d > bestD || !c.density.some((v) => v > 0)) continue;
+    bestD = d;
+    best = [cx, cy];
+  }
+  return best;
+}
+
+/** Píxeles del minimapa alrededor del dedo en los que se busca algo creado. */
+export const MINIMAP_SNAP_PX = 4;
 
 interface GasDot {
   rgb: [number, number, number];
@@ -285,21 +318,24 @@ export class Minimap {
     }
 
     // Toques: tocar o arrastrar lleva allí (la vista no se mueve mientras el dedo está encima).
-    const go = (sx: number, sy: number) => {
+    // Al tocar o soltar, se centra en lo creado más cercano al dedo (minimapTarget).
+    const go = (sx: number, sy: number, snap = false) => {
       this.held ??= view;
       const [wx, wy] = fromMinimap(this.held, sx - ox, sy - oy);
-      jump(wx, wy);
+      const reach = MINIMAP_SNAP_PX * this.held.scale;
+      const [tx, ty] = snap ? minimapTarget(world, wx, wy, reach) : [wx, wy];
+      jump(tx, ty);
     };
     ui.draggable({
       ...map,
       id: 'minimap',
       onTap: (sx = map.x + map.w / 2, sy = map.y + map.h / 2) => {
-        go(sx, sy);
+        go(sx, sy, true);
         this.held = null;
       },
-      onDrag: go,
+      onDrag: (sx, sy) => go(sx, sy),
       onDrop: (sx, sy) => {
-        go(sx, sy);
+        go(sx, sy, true);
         this.held = null;
       },
     });

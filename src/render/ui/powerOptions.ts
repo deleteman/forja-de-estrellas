@@ -3,6 +3,7 @@
 import type { PowerOption } from '../../input/powers/types';
 import { drawText } from '../font';
 import { VIEW_H, VIEW_W } from '../screen';
+import { barTop } from './hud';
 import { MIN_BUTTON, THEME, drawButton, type Rect, type UiFrame } from './widgets';
 
 const MAX_W = 72;
@@ -10,7 +11,7 @@ const GAP = 2;
 
 /** Dónde va cada botón: una fila encima de la barra, desde la izquierda. */
 export function powerOptionRects(count: number, w = VIEW_W, h = VIEW_H): Rect[] {
-  const y = h - 2 * MIN_BUTTON - 6;
+  const y = barTop(h) - MIN_BUTTON - 4;
   const avail = w - 4 + GAP;
   const bw = Math.max(MIN_BUTTON, Math.min(MAX_W, Math.floor(avail / Math.max(1, count)) - GAP));
   return Array.from({ length: count }, (_, i) => ({

@@ -692,6 +692,19 @@ export interface Rules {
   };
   lateElements: LateElementRules;
   planets: PlanetRules;
+  /**
+   * Agujero negro supermasivo (fase 8): centro de una galaxia. `mass` es la de verdad (la que se
+   * ve); en el mapa atrae como `gravityMass` soles (simplificación: si no, arrastraría el mapa),
+   * con un núcleo suavizado de `coreCells` y hasta `reachCells` celdas. Se dibuja con
+   * `radiusCells`. Las estrellas ligadas a él no tienen rozamiento (sim/galaxy.ts).
+   */
+  supermassive: {
+    mass: number;
+    gravityMass: number;
+    coreCells: number;
+    reachCells: number;
+    radiusCells: number;
+  };
   multiples: MultipleRules;
   life: LifeRules;
   surface: SurfaceRules;

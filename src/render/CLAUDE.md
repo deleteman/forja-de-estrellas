@@ -8,7 +8,10 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   La cámara nunca deja ver fuera de un mapa con bordes (`minZoom`); en el infinito se aleja hasta
   `FAR_ZOOM` sin límites y `home()` vuelve al centro. Gas por teselas de trozo (`GasTiles` en
   gasLayer.ts; de lejos, `gasIsFar`, un cuadrado del color medio). Minimapa y botón casa:
-  render/ui/minimap.ts (solo infinito, zoom ≤ `MINIMAP_ZOOM`, a la izquierda de la columna derecha). El texto usa la fuente pixel 3×5 de
+  render/ui/minimap.ts (solo infinito, zoom ≤ `MINIMAP_ZOOM`, a la izquierda de la columna derecha;
+  al tocar o soltar, `minimapTarget` centra en lo creado a `MINIMAP_SNAP_PX` del dedo, porque un
+  píxel puede ser cientos de celdas). En el infinito la cámara recibe `limits` (el tope del gas) y
+  lo que se ve no sale de ahí. El texto usa la fuente pixel 3×5 de
   src/render/font.ts.
 - Vista de sistema: datos de la estrella siempre a la izquierda (`starInfoLines`, la fase brilla al
   cambiar) y tocar la estrella abre su ficha. En la ficha de planeta, cada elemento es una casilla
@@ -25,7 +28,8 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Modo grilla del mapa (botón tras las velocidades o tecla `g`): src/render/gridLayer.ts dibuja las
   celdas y los rangos de la tabla RANGES (src/render/ranges.ts: un rango = una entrada con sus
   números de rules.json); la leyenda enciende/apaga cada uno y marca con `*` los que quedan dentro
-  de la gravedad (`insideGravity`, `stableDistance`). Con una estrella elegida, solo los suyos.
+  de la gravedad (`insideGravity`, `stableDistance`). Con una estrella elegida, solo los suyos. La
+  gravedad de cada cuerpo sale de `gravityCells` (el supermasivo, con su `reachCells`).
 - Zoom de la vista de sistema: src/render/systemZoom.ts escala el marco (rMin/rMax) desde la
   estrella y agranda planetas y estrella con `bodyScale` (zoom^BODY_GROWTH, más despacio que las
   órbitas; radio de planeta con `planetPx(p, f)` de systemGeometry.ts); el pellizco y la rueda van a `zoomTarget()` (cámara del mapa o la vista de sistema) y
@@ -139,3 +143,6 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   navegador `navigator.share`, solo en páginas seguras). Guardar en la APK va a Documentos. El
   botón Compartir no se esconde: si no se puede, `shareBlockedText` dice por qué (http, navegador
   sin compartir archivos). Los plugins se cargan con import dinámico, solo en la APK.
+- Barra de poderes (fase 8, decisión del diseñador): botones y pestañas de `BAR_BUTTON` (26) solo
+  con icono; al tocar uno sale su nombre encima `TIP_SECONDS` (hud.ts `drawBarTip`,
+  `PowerBarMode.tip`). Lo que va encima de la barra se coloca con `barTop()`, nunca con MIN_BUTTON.

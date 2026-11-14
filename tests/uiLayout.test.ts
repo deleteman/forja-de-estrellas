@@ -10,9 +10,16 @@ import {
 import { measureText } from '../src/render/font';
 import { VIEW_H, VIEW_W } from '../src/render/screen';
 import { pickerPages, pickerPerPage, pickerTile } from '../src/render/screens/elementPicker';
-import { SHEET, powerBarLayout, sheetMaxH } from '../src/render/ui/hud';
+import {
+  BAR_BUTTON,
+  SHEET,
+  barTipRect,
+  barTop,
+  powerBarLayout,
+  sheetMaxH,
+} from '../src/render/ui/hud';
 import { planetSheetFit } from '../src/render/ui/planetSheet';
-import { LABEL_PAD, MIN_BUTTON, fitLabel, type Rect } from '../src/render/ui/widgets';
+import { MIN_BUTTON, fitLabel, type Rect } from '../src/render/ui/widgets';
 
 const inside = (r: Rect) => r.x >= 0 && r.y >= 0 && r.x + r.w <= VIEW_W && r.y + r.h <= VIEW_H;
 const overlap = (a: Rect, b: Rect) =>
@@ -24,10 +31,10 @@ const shownTabs = (c: CategoryInfo) => categoriesFor(!!c.editorOnly).length;
 /** Las `n` pestañas de la barra (a la izquierda de los poderes). */
 const tabRects = (n: number): Rect[] =>
   Array.from({ length: n }, (_, i) => ({
-    x: 2 + i * (MIN_BUTTON + 1),
-    y: VIEW_H - MIN_BUTTON - 2,
-    w: MIN_BUTTON,
-    h: MIN_BUTTON,
+    x: 2 + i * (BAR_BUTTON + 1),
+    y: barTop(),
+    w: BAR_BUTTON,
+    h: BAR_BUTTON,
   }));
 
 describe('barra de poderes', () => {
@@ -39,7 +46,7 @@ describe('barra de poderes', () => {
       const rects = [...layout.slots.map((s) => s.rect), ...(layout.pager ? [layout.pager] : [])];
       for (const r of rects) {
         expect(inside(r), JSON.stringify(r)).toBe(true);
-        expect(r.w).toBeGreaterThanOrEqual(MIN_BUTTON);
+        expect(r.w).toBeGreaterThanOrEqual(BAR_BUTTON);
         for (const t of tabRects(shownTabs(c as CategoryInfo))) expect(overlap(r, t)).toBe(false);
       }
       for (let i = 0; i < rects.length; i++) {
@@ -56,16 +63,25 @@ describe('barra de poderes', () => {
     }
   });
 
-  it('el nombre de cada poder cabe entero en su botón (el largo o el corto)', () => {
+  it('al tocar un poder su nombre sale entero encima del botón, sin salirse de la pantalla', () => {
     for (const c of CATEGORIES) {
       const powers = powersIn(c.id);
       const { slots } = powerBarLayout(powers.length, shownTabs(c), 0);
       for (const { index, rect } of slots) {
         const p = powers[index]!;
-        const shown = fitLabel([p.label, ...(p.short ? [p.short] : [])], rect.w - 2 * LABEL_PAD);
-        expect([p.label, p.short], `${p.id} en ${rect.w}px`).toContain(shown);
+        const tip = barTipRect(rect, p.label);
+        expect(inside(tip), p.id).toBe(true);
+        expect(tip.y + tip.h).toBeLessThanOrEqual(rect.y);
+        expect(tip.w).toBeGreaterThanOrEqual(measureText(p.label));
       }
     }
+  });
+
+  it('los botones de la barra son de BAR_BUTTON (solo icono) y la barra deja libre lo de encima', () => {
+    expect(BAR_BUTTON).toBe(26);
+    const { slots } = powerBarLayout(3, CATEGORIES.length, 0);
+    for (const s of slots) expect([s.rect.w, s.rect.h]).toEqual([BAR_BUTTON, BAR_BUTTON]);
+    expect(barTop()).toBe(VIEW_H - BAR_BUTTON - 2);
   });
 
   it('los nombres cortos tienen 7 letras como mucho (caben en un botón de 32 a 36 px)', () => {
@@ -100,7 +116,7 @@ describe('textos de botón', () => {
 
 describe('fichas', () => {
   it('no bajan hasta la barra de poderes', () => {
-    expect(SHEET.y + sheetMaxH()).toBeLessThanOrEqual(VIEW_H - MIN_BUTTON - 2);
+    expect(SHEET.y + sheetMaxH()).toBeLessThanOrEqual(barTop() - 2);
     expect(SHEET.x + SHEET.w).toBeLessThanOrEqual(VIEW_W - MIN_BUTTON - 2);
   });
 

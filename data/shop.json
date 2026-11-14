@@ -7,6 +7,7 @@
   { "reward": "power:bless", "price": 8, "text": "Ayuda a la vida de un planeta a avanzar." },
   { "reward": "power:supernova", "price": 10, "text": "Haz estallar una estrella grande cuando quieras." },
   { "reward": "power:black_hole", "price": 10, "text": "Suelta un agujero negro donde toques." },
+  { "reward": "power:supermassive", "price": 15, "text": "Suelta un agujero negro supermasivo: el centro de una galaxia." },
   { "reward": "power:seed_life", "price": 10, "text": "Siembra vida en un planeta que pueda tenerla." },
   { "reward": "power:plague", "price": 12, "text": "Una pandemia salta por los sistemas de una civilización." },
   { "reward": "power:microbes", "price": 6, "text": "Pon microbios en una casilla del planeta." },

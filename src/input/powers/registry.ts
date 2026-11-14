@@ -3,6 +3,7 @@ import { asteroid } from './asteroid';
 import { attract } from './attract';
 import { bless, curse } from './bless';
 import { blackHole } from './blackHole';
+import { supermassive } from './supermassive';
 import { brush } from './brush';
 import { comet } from './comet';
 import { compress } from './compress';
@@ -39,6 +40,7 @@ export const POWERS: readonly Power[] = [
   cool,
   supernova,
   blackHole,
+  supermassive,
   swallow,
   grb,
   eraseBody,

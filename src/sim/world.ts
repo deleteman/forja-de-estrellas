@@ -5,6 +5,7 @@ import { updateAccretion } from './accretion';
 import { activeBodies } from './activeBodies';
 import { updateChaos } from './chaos';
 import { updateChunkSleep } from './chunkSleep';
+import { applyGalaxies } from './galaxy';
 import { diffuse, totalGas } from './gas';
 import { applyGravity, driftGas, moveBodies } from './gravity';
 import { applyAttractions, handleCannibals, handleCollisions } from './interactions';
@@ -66,8 +67,10 @@ export function step(
   // Por encima de chunks.maxActiveBodies, los lejos de lo que se ve se quedan quietos.
   const moving = activeBodies(world, rules);
   applyGravity(moving, rules);
+  // Los supermasivos atraen de lejos; lo ligado a ellos gira sin rozamiento (sim/galaxy.ts).
+  const bound = applyGalaxies(world, moving, rules);
   applyAttractions(world, rules);
-  moveBodies(moving, rules, world.gas);
+  moveBodies(moving, rules, world.gas, bound);
   // Las estrellas de un sistema múltiple vuelven a sus raíles alrededor de su centro.
   moveSystems(world, rules, seconds);
   handleCollisions(world, rules);

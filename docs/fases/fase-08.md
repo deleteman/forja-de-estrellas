@@ -37,7 +37,7 @@
 - [ ] E · Cúmulos y nubes de gas primordial ya repartidos al empezar una partida grande (opcional en la pantalla de nueva partida), para que no esté todo vacío.
 - [ ] E · Marcadores: el jugador pone nombre a una zona («Nebulosa del Dragón») y aparece en el minimapa.
 - [ ] E · Vista de galaxia: al alejarse del todo, los cúmulos se ven como brazos de una espiral dibujada a mano por el diseñador.
-- [ ] M · Galaxias alrededor de un agujero negro (pedido del diseñador): la gravedad y Órbita ya llegan más lejos con la masa (`physics.reachByMass`); falta que un centro masivo admita muchas más estrellas que `multiples.maxStars` (hoy 5), que con el mapa grande el tope de `reachByMass.maxScale` suba, y que muchas órbitas alrededor del mismo centro no cuesten de más (la rejilla espacial).
+- [x] M · Galaxias alrededor de un agujero negro (pedido del diseñador): la gravedad y Órbita ya llegan más lejos con la masa (`physics.reachByMass`); falta que un centro masivo admita muchas más estrellas que `multiples.maxStars` (hoy 5), que con el mapa grande el tope de `reachByMass.maxScale` suba, y que muchas órbitas alrededor del mismo centro no cuesten de más (la rejilla espacial).
 
 - [x] M · (14 nov, idea del hijo del diseñador.) Interestelares sin límite de alcance (docs/gdd/07-vida.md, «Interestelares y galácticas»): `updateClaims` en expansion.ts busca el sistema más cercano sin el tope `reachCells`, y la expansión se hace con una nave (`world.ships`: origen, destino, salida y llegada) que tarda en proporción a la distancia (`life.expansion.shipCellsPerMy`), se dibuja como un punto sobre la ruta y se resuelve al llegar con lo de siempre (colonia, asentarse o guerra). Si al llegar el destino ya no sirve, la nave busca el siguiente libre más cercano. Hay una nave por civilización y la ficha dice «Nave hacia X: llega en Y M años». Va en esta fase porque, con el mapa grande, buscar en todo el mapa tiene que ser barato (rejilla espacial o recorrer solo los sistemas vivos). Migración del guardado (`ships` vacío). Pruebas: elige el más cercano aunque esté a 100 celdas, tarda lo que dice la regla y cambia de destino si el suyo se ocupa.
 - [ ] M · (14 nov, idea del hijo del diseñador.) Etapa Galáctica después de Interestelar (docs/gdd/07-vida.md): una entrada nueva en `life.stages` con requisitos de elementos, un mínimo de sistemas (un requisito nuevo del árbol de etapas, `systems`) y su laboratorio. Sus habilidades nuevas van en `life.abilities`, cada una como un módulo registrado en una tabla (`src/sim/galactic/`): llegada al instante y varias expansiones a la vez (`galacticShips`), apartar su estrella de un peligro con Empujar, encender una estrella con Comprimir cuando el gas basta, formar un planeta con el polvo de un sistema suyo y reciclar en polvo un planeta sin vida propia para formar otro. Todas reutilizan las funciones de la simulación, cada una con su evento, su efecto visible y su ritmo en rules.json. Pruebas: no llega sin los sistemas ni sin los elementos; cada habilidad hace exactamente lo mismo que su poder del dios; reciclar nunca toca un planeta con vida.
@@ -68,17 +68,16 @@
 
 ## Estado y siguiente paso
 
-Hecho (13–14 nov), con pruebas: gas por trozos, trozos dormidos, pasos limitados por tiempo,
-rejilla espacial, cuerpos activos; tamaños 96×64, 128×96, 512×512 e infinito (tienda 25 o
-título Dios); bordes suaves (sim/border.ts) y vacío (sim/void.ts, `body_lost`); guardado por
-trozos (SAVE_VERSION 15); cámara sin bordes, gas por teselas, minimapa y botón casa
-(render/ui/minimap.ts); pincel que crece al alejarse (`powers.maxZoomedBrush`). Commit 694a4bf.
-Naves interestelares (sin commit aún): sim/ships.ts (`world.ships`, una por civilización, sin
-límite de alcance, `life.expansion.shipCellsPerMy` = 1 provisional, sale de `reachCells`, que
-desaparece con su rango del modo grilla); `ship_launched` (con `retarget`) en el diario; nave y
-estela en civLayer.ts (`drawShip`) y en el minimapa; «Nave: hacia X: llega en Y» en la pestaña
-Vida (ui/shipText.ts). Partidas sin `ships` cargan con ninguna (sin cambiar SAVE_VERSION).
-Grilla: sigue a la cámara (bugs.md), anillos de lejos. Abierto: escenarios/FE1- de un
-infinito solo guardan la zona del principio;
-números de `map.border`, `map.void` y la velocidad de las naves a probar en el móvil.
-Siguiente: galaxias alrededor de un agujero negro, o la etapa Galáctica (faltan sus números).
+Hecho (13–14 nov), con pruebas: gas por trozos, trozos dormidos, pasos por tiempo, rejilla
+espacial, cuerpos activos; tamaños e infinito (tienda 25 o título Dios); bordes suaves y vacío;
+guardado por trozos (SAVE_VERSION 15); cámara sin bordes, gas por teselas, minimapa y botón casa;
+pincel que crece al alejarse; naves interestelares (sim/ships.ts, `shipCellsPerMy` provisional);
+grilla que sigue a la cámara. Commits 694a4bf y b61fd61.
+Sin commit aún: agujero negro supermasivo y galaxias (sim/galaxy.ts, `supermassive` en rules.json:
+4 M soles que atraen como 190 hasta 300 celdas; ligadas sin rozamiento, captura, encuentros que
+cambian órbitas, `galaxy_joined`/`galaxy_left`); Órbita sobre él; poder Supermasivo (tienda 15,
+logro «Ondas», editor); barra de poderes solo con icono a 26 px (`BAR_BUTTON`) con el nombre al
+tocar (decisión del diseñador); arreglo: driftGas y captureStars (ahora con la rejilla) en el infinito.
+Abierto: escenarios/FE1- de un infinito solo guardan la zona del principio; números de
+`map.border`, `map.void`, naves, `supermassive` y el tamaño 26 a probar en el móvil.
+Siguiente: etapa Galáctica (faltan sus números) o los opcionales (cúmulos, marcadores).

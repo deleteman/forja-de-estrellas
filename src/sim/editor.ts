@@ -15,6 +15,8 @@ export interface EditorBody {
   icon: string;
   phase: Phase;
   mass(rules: Rules): number;
+  /** Agujero negro supermasivo (centro de galaxia). */
+  supermassive?: boolean;
 }
 
 /**
@@ -60,6 +62,15 @@ export const EDITOR_BODIES: readonly EditorBody[] = [
     phase: 'black_hole',
     mass: (rules) => rules.powers.blackHoleMass,
   },
+  {
+    id: 'supermassive',
+    label: 'Supermasivo',
+    short: 'Galaxia',
+    icon: 'galaxy',
+    phase: 'black_hole',
+    mass: (rules) => rules.supermassive.mass,
+    supermassive: true,
+  },
 ];
 
 export function editorBodyById(id: string): EditorBody | undefined {
@@ -88,7 +99,8 @@ export function placeEditorBody(
   y: number,
 ): Body {
   const mass = kind.mass(rules);
-  const body = addStar(world, { mass, x, y, phase: kind.phase }, rules);
+  const extra = kind.supermassive ? { supermassive: true } : {};
+  const body = addStar(world, { mass, x, y, phase: kind.phase, ...extra }, rules);
   emit(world, { type: 'body_placed', id: body.id, phase: body.phase, mass, x, y });
   return body;
 }

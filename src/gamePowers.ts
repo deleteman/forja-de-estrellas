@@ -85,6 +85,13 @@ export class PowerBarMode {
     this.powerId = p.id;
   }
 
+  /** Lo último tocado de la barra: su nombre se ve unos segundos (hud.ts `TIP_SECONDS`). */
+  tip: { id: string; at: number } | null = null;
+
+  private showTip(id: string): void {
+    this.tip = { id, at: performance.now() / 1000 };
+  }
+
   draw(ctx: CanvasRenderingContext2D, ui: UiFrame): void {
     const h = this.host;
     drawPowerBar(ctx, ui, {
@@ -95,13 +102,19 @@ export class PowerBarMode {
       brushSize: this.brushSize,
       brushSizes: h.rules().gas.brushRadii.length,
       isLocked: (p) => h.isLocked(p),
-      onSelect: (p) => this.select(p),
+      onSelect: (p) => {
+        this.select(p);
+        this.showTip(`power:${p.id}`);
+      },
       onCategory: (id) => {
         this.category = id as PowerCategory;
         this.page = 0;
+        this.showTip(`cat:${id}`);
       },
       page: this.page,
       onPage: (page) => (this.page = page),
+      tip: this.tip,
+      now: performance.now() / 1000,
     });
     // Las opciones del poder elegido (la masa de la Estrella del editor...) siempre a la vista.
     const p = this.power;

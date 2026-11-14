@@ -64,3 +64,16 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   el infinito no se veía al moverse → Lo que se dibuja en el mapa se recorre por lo que ve la
   cámara, nunca por el tamaño del mapa, y de lejos tiene un dibujo barato (anillos, color medio)
   (prueba en tests/gridRanges.test.ts: «la grilla sigue a la cámara»).
+- 2026-11-14 · interfaz · El minimapa llevaba la cámara a la celda exacta del dedo, pero cada
+  píxel abarcaba cientos de celdas: tocando el punto de una galaxia se caía al lado y no se veía
+  nada; y la cámara dejaba ir más allá del tope del gas, donde no se puede pintar (primero topé el
+  centro de la vista y media pantalla seguía fuera) → Un control que resume mucho espacio en poco
+  lleva a lo que enseña (imán a lo creado más cercano), no a la coordenada bruta; y lo que se ve
+  (el recuadro entero, no su centro) nunca sale de donde se puede hacer algo (prueba en
+  tests/minimap.test.ts: «tocar junto a lo creado lleva justo encima» y «el tope del gas»).
+- 2026-11-14 · grilla · El supermasivo atrae hasta `supermassive.reachCells` (300) pero la grilla
+  pintaba su gravedad como la de un agujero normal (unas 40 celdas), y Órbita dibujaba sobre él los
+  alcances de una pareja → Lo que dibuja un rango (grilla o poder) sale de la misma función o
+  número que usa la física, nunca de una fórmula aparte; al añadir un caso nuevo a la física, busca
+  todo lo que dibuja ese alcance (pruebas en tests/galaxy.test.ts: «la grilla pinta su alcance de
+  verdad» y «Órbita dibuja su alcance de verdad»).

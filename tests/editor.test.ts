@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { POWERS, categoriesFor, powerById, powersIn } from '../src/input/powers/registry';
 import { powerOptionRects } from '../src/render/ui/powerOptions';
 import { LABEL_PAD, MIN_BUTTON, fitLabel } from '../src/render/ui/widgets';
+import { barTop } from '../src/render/ui/hud';
 import { editorStarMass } from '../src/input/powers/editorStar';
 import { editorBarButtons } from '../src/render/ui/editorBar';
 import { menuItems } from '../src/render/screens/mainMenu';
@@ -176,7 +177,7 @@ describe('opciones de la Estrella del editor', () => {
     expect(last.x + last.w).toBeLessThanOrEqual(w);
     for (const r of rects) {
       expect(r.w).toBeGreaterThanOrEqual(MIN_BUTTON);
-      expect(r.y + r.h).toBeLessThanOrEqual(h - MIN_BUTTON - 2);
+      expect(r.y + r.h).toBeLessThanOrEqual(barTop(h) - 2);
     }
     // La etiqueta (larga o corta) cabe entera en cada botón.
     for (const o of powerById('editor_star')!.options!({ rules } as never)) {

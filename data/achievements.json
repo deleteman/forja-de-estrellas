@@ -196,7 +196,7 @@
     "lesson": "Las fusiones producen ondas gravitatorias",
     "points": 2,
     "hidden": true,
-    "unlocks": [],
+    "unlocks": ["power:supermassive"],
     "when": {"event": "black_hole_merge"}
   },
   {

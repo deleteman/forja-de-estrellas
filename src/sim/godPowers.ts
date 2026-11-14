@@ -1,6 +1,7 @@
 // Lo que hacen en la simulación los poderes que cambian el universo de golpe. La parte de
 // gestos está en src/input/powers; aquí solo las reglas, sin dibujar nada.
 import type { Rules } from '../rules/config';
+import { centralPull } from './galaxy';
 import { groupForZ } from '../rules/elements';
 import { gravityFactor } from '../rules/physics';
 import { ignitionMass } from '../rules/stars';
@@ -60,6 +61,25 @@ export function placeBlackHole(world: World, rules: Rules, x: number, y: number)
   return bh;
 }
 
+/**
+ * Suelta un agujero negro supermasivo (`supermassive.mass` soles de verdad) donde se toque: el
+ * centro de una galaxia (sim/galaxy.ts).
+ */
+export function placeSupermassive(world: World, rules: Rules, x: number, y: number): Body {
+  const spec = { mass: rules.supermassive.mass, x, y, phase: 'black_hole' as const };
+  const bh = addStar(world, { ...spec, supermassive: true }, rules);
+  emit(world, {
+    type: 'black_hole_placed',
+    id: bh.id,
+    mass: bh.mass,
+    supermassive: true,
+    name: displayName(bh),
+    x,
+    y,
+  });
+  return bh;
+}
+
 /** Atraer: marca una pareja para que se junte hasta chocar. */
 export function attract(world: World, a: Body, b: Body): boolean {
   if (a.id === b.id || !findBody(world, a.id) || !findBody(world, b.id)) return false;
@@ -114,9 +134,12 @@ export function setCircularOrbit(world: World, rules: Rules, body: Body, center:
   const dy = body.y - center.y;
   const r = Math.hypot(dx, dy);
   if (r <= 0) return false;
-  // Aceleración hacia el centro = G·M·r / (r² + ε²)^1,5 × alcance = v² / r.
+  // Aceleración hacia el centro = G·M·r / (r² + ε²)^1,5 × alcance = v² / r. Un supermasivo
+  // atrae con su propia regla (sim/galaxy.ts).
   const heavier = Math.max(body.mass, center.mass);
-  const accel = gravityFactor(dx, dy, rules, heavier) * center.mass * r;
+  const accel = center.supermassive
+    ? centralPull(dx, dy, rules) * r
+    : gravityFactor(dx, dy, rules, heavier) * center.mass * r;
   // Fuera del alcance de su gravedad no hay órbita posible.
   if (accel <= 0) return false;
   const v = Math.min(Math.sqrt(accel * r), rules.physics.maxSpeed);
