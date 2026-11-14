@@ -4,6 +4,7 @@
 // civilizaciones, la cruz del centro y el recuadro dorado de lo que se ve. Tocarlo o arrastrar el
 // dedo encima lleva la cámara allí. A su izquierda, el botón «volver al centro» (solo el icono).
 import type { Chunk } from '../../sim/chunks';
+import { shipPosition } from '../../sim/ships';
 import type { World } from '../../sim/state';
 import type { Camera } from '../camera';
 import { civColor, civRoutes } from '../civLayer';
@@ -207,6 +208,21 @@ export class Minimap {
           if (inside(px, py)) ctx.fillRect(ox + px, oy + py, 1, 1);
         }
       }
+    }
+    // Naves interestelares en camino: un píxel blanco con el color de su civilización al lado.
+    for (const ship of world.ships) {
+      const civ = world.civs.find((c) => c.id === ship.civId);
+      if (!civ) continue;
+      const at = shipPosition(world, ship);
+      const [px, py] = toMinimap(view, at.x, at.y);
+      const x = Math.floor(px);
+      const y = Math.floor(py);
+      if (!inside(x, y)) continue;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = civColor(civ);
+      if (inside(x - 1, y)) ctx.fillRect(ox + x - 1, oy + y, 1, 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(ox + x, oy + y, 1, 1);
     }
     ctx.globalAlpha = 1;
 

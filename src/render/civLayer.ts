@@ -4,6 +4,7 @@ import type { Rules } from '../rules/config';
 import { NAMES } from '../rules/names';
 import { currentRadius } from '../sim/bodies';
 import type { Civ } from '../sim/civ';
+import { shipPosition, type Ship } from '../sim/ships';
 import { findBody, type World } from '../sim/state';
 import type { Camera } from './camera';
 import type { Painter } from './painter';
@@ -71,4 +72,61 @@ export function drawCivs(
       paintRing(p, sx, sy, currentRadius(star, rules) * camera.cellPx + 6, color, 16);
     }
   }
+  for (const ship of world.ships) {
+    const civ = world.civs.find((c) => c.id === ship.civId);
+    if (civ) drawShip(p, camera, world, ship, civColor(civ), timeSec);
+  }
+}
+
+/** Píxeles de la nave (una cruz pequeña) y de su estela, en píxeles de pantalla. */
+const SHIP_PIXELS: ReadonlyArray<[number, number]> = [
+  [0, -1],
+  [-1, 0],
+  [0, 0],
+  [1, 0],
+  [0, 1],
+];
+/** Puntos de estela detrás de la nave, cada uno más tenue. */
+const TRAIL = 6;
+
+/**
+ * Una nave interestelar (sim/ships.ts): lo recorrido en puntos tenues de su color, lo que le
+ * queda en puntos más separados hasta la estrella destino, y la nave con su estela y un centro
+ * blanco que parpadea.
+ */
+export function drawShip(
+  p: Painter,
+  camera: Camera,
+  world: World,
+  ship: Ship,
+  color: string,
+  timeSec: number,
+): void {
+  const to = findBody(world, ship.toId);
+  if (!to) return;
+  const at = shipPosition(world, ship);
+  const [x0, y0] = camera.toScreen(ship.fromX, ship.fromY);
+  const [x1, y1] = camera.toScreen(to.x, to.y);
+  const [sx, sy] = camera.toScreen(at.x, at.y);
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  if (len < 1) return;
+  const ux = (x1 - x0) / len;
+  const uy = (y1 - y0) / len;
+  const done = len * at.t;
+  // Lo que queda: puntos cada 6 px que avanzan hacia el destino.
+  const shift = Math.floor(timeSec * 6) % 6;
+  for (let d = done + 6 - shift; d < len; d += 6) {
+    p.rect(Math.round(x0 + ux * d), Math.round(y0 + uy * d), 1, 1, color, 0.35);
+  }
+  // Estela: los últimos píxeles recorridos, cada vez más tenues.
+  for (let k = 1; k <= TRAIL; k++) {
+    const d = done - k * 2;
+    if (d < 0) break;
+    p.rect(Math.round(x0 + ux * d), Math.round(y0 + uy * d), 1, 1, color, 0.8 * (1 - k / (TRAIL + 1)));
+  }
+  const cx = Math.round(sx);
+  const cy = Math.round(sy);
+  for (const [dx, dy] of SHIP_PIXELS) p.rect(cx + dx, cy + dy, 1, 1, color, 1);
+  const blink = 0.6 + 0.4 * Math.sin(timeSec * 6 + ship.id);
+  p.rect(cx, cy, 1, 1, '#ffffff', blink);
 }

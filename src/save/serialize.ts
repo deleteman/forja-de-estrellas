@@ -17,6 +17,7 @@ import { decodeGas, encodeGas, flatToChunks, seedsFromIndex, type SavedGas } fro
 import type { Belt, Disk, Impact, Planet, Rogue } from '../sim/planets';
 import type { Bolide } from '../sim/bolides';
 import type { LateEvent, World } from '../sim/state';
+import type { Ship } from '../sim/ships';
 import type { StarSystem } from '../sim/starSystems';
 
 export const SAVE_VERSION = 15;
@@ -73,6 +74,9 @@ interface SavedWorld {
   belts: Belt[];
   nextBeltId: number;
   rogues: Rogue[];
+  /** Naves interestelares (fase 8); faltan en las partidas de antes (ninguna en camino). */
+  ships?: Ship[];
+  nextShipId?: number;
   systems: StarSystem[];
   nextSystemId: number;
   systemSeq: number;
@@ -312,6 +316,8 @@ export function serialize(
       bolides: world.bolides,
       nextBolideId: world.nextBolideId,
       rogues: world.rogues,
+      ships: world.ships,
+      nextShipId: world.nextShipId,
       systems: world.systems,
       nextSystemId: world.nextSystemId,
       systemSeq: world.systemSeq,
@@ -392,6 +398,8 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       bolides: w.bolides ?? [],
       nextBolideId: w.nextBolideId ?? 1,
       rogues: w.rogues ?? [],
+      ships: w.ships ?? [],
+      nextShipId: w.nextShipId ?? 1,
       systems: w.systems ?? [],
       nextSystemId: w.nextSystemId ?? 1,
       systemSeq: w.systemSeq ?? (w.nextSeq ?? 1) - 1,

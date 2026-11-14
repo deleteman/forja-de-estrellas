@@ -241,25 +241,33 @@ describe('expansión', () => {
     expect(lava.life).toBeNull();
   });
 
-  it('una interestelar reclama un sistema habitable a 10 celdas o menos cada 50 millones de años', () => {
+  it('una interestelar lanza una nave cada 50 millones de años y reclama el sistema al llegar', () => {
     const world = createWorld(rules, 1);
     const home = star(world, 40, 30);
     const near = star(world, 48, 30);
     const far = star(world, 60, 30);
     const { civ } = civAt(world, home, 'interstellar');
     const target = planet(world, near);
-    const tooFar = planet(world, far);
-    // Con alcance 10: el cercano (8 celdas) entra, el lejano (12 del nuevo) no.
-    const r = calm((x) => (x.life.expansion.reachCells = 10));
-    expect(types(pass(world, r, 40))).not.toContain('civ_claimed');
+    const later = planet(world, far);
+    const r = calm();
+    expect(types(pass(world, r, 40))).not.toContain('ship_launched');
+    // A los 50: nave al más cercano (8 celdas), que tarda 8 / shipCellsPerMy millones de años.
+    const launched = pass(world, r, 10);
+    expect(find(launched, 'ship_launched')).toMatchObject({ starId: near.id, retarget: false });
+    expect(types(launched)).not.toContain('civ_claimed');
+    expect(world.ships[0]!.arriveYear - world.ships[0]!.departYear).toBeCloseTo(
+      (8 / r.life.expansion.shipCellsPerMy) * 1e6,
+      0,
+    );
     const events = pass(world, r, 10);
     expect(find(events, 'civ_claimed')).toMatchObject({ kind: 'system', starId: near.id });
     expect(civ.systems).toEqual([home.id, near.id]);
     expect(target.life?.civId).toBe(civ.id);
-    pass(world, r, 500);
-    // El lejano está a 12 celdas del sistema nuevo: no llega.
-    expect(civ.systems).not.toContain(far.id);
-    expect(tooFar.life?.civId ?? null).toBeNull();
+    expect(world.ships).toEqual([]);
+    // Sin límite de alcance: el lejano también acaba siendo suyo.
+    pass(world, r, 100);
+    expect(civ.systems).toContain(far.id);
+    expect(later.life?.civId).toBe(civ.id);
   });
 
   it('salta de sistema en sistema: desde el nuevo llega más lejos', () => {
@@ -270,7 +278,8 @@ describe('expansión', () => {
     const { civ } = civAt(world, home, 'interstellar');
     planet(world, mid);
     planet(world, far);
-    pass(world, calm(), 100);
+    // Dos naves de 8 celdas: salen a los 50 y a los 100 millones de años y llegan 8 después.
+    pass(world, calm(), 120);
     expect(civ.systems).toEqual([home.id, mid.id, far.id]);
     expect(countOf(world, 'systems_of_biggest_civ')).toBe(3);
   });
@@ -282,7 +291,8 @@ describe('guerras', () => {
     const world = createWorld(rules, seed);
     const a = civAt(world, star(world, 40, 30), 'interstellar');
     const b = civAt(world, star(world, 48, 30), 'space');
-    const events = pass(world, r, 50);
+    // Sale a los 50 millones de años y la nave tarda 8 en cruzar las 8 celdas.
+    const events = pass(world, r, 60);
     return { world, a, b, events };
   }
 
@@ -412,7 +422,8 @@ describe('poderes de vida', () => {
     const { civ, p } = civAt(world, home, 'interstellar');
     const extra = [48, 56, 64].map((x) => star(world, x, 30));
     for (const s of extra) planet(world, s);
-    pass(world, calm(), 150);
+    // Tres naves (a los 50, 100 y 150 millones de años), cada una tarda 8 en llegar.
+    pass(world, calm(), 170);
     expect(civ.systems).toHaveLength(4);
     expect(plaguePlanet(world, rules, p)).toBe(2);
     expect(civ.systems).toEqual([home.id, extra[0]!.id]);

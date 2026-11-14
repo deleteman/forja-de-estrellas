@@ -15,6 +15,9 @@ import {
 } from '../src/render/ranges';
 import { addStar, createWorld, step } from '../src/sim/world';
 import { UiFrame } from '../src/render/ui/widgets';
+import { Camera } from '../src/render/camera';
+import { infiniteSizeIndex, withLaws } from '../src/rules/laws';
+import { RecordingPainter } from './helpers/recordingPainter';
 
 const byId = (id: string): RangeDef => RANGES.find((r) => r.id === id)!;
 
@@ -33,7 +36,6 @@ describe('rangos del modo grilla', () => {
       rules.physics.gravityRange + rules.physics.gravityFade,
     ]);
     expect(byId('panspermia').cells(rules)).toEqual([0, rules.life.panspermia.reachCells]);
-    expect(byId('expansion').cells(rules)).toEqual([0, rules.life.expansion.reachCells]);
     expect(byId('supernova').cells(rules)).toEqual([0, rules.life.supernovaDangerCells]);
     expect(byId('capture').cells(rules)).toEqual([0, rules.multiples.captureCells]);
   });
@@ -83,9 +85,12 @@ describe('los rangos frente a la gravedad', () => {
     expect(gravityReach(stableDistance(rules), rules)).toBe(0);
   });
 
-  it('con rules.json, panspermia y expansión llegan más allá de la gravedad', () => {
+  it('con rules.json, la panspermia llega más allá de la gravedad', () => {
     expect(insideGravity(byId('panspermia'), rules)).toBe(false);
-    expect(insideGravity(byId('expansion'), rules)).toBe(false);
+  });
+
+  it('la expansión interestelar ya no tiene rango: va con naves sin límite (fase 8)', () => {
+    expect(RANGES.some((d) => d.id === 'expansion')).toBe(false);
   });
 
   it('marca los rangos que caen dentro de la gravedad (y nunca los de gravedad)', () => {
@@ -93,9 +98,7 @@ describe('los rangos frente a la gravedad', () => {
     r.physics.gravityRange = 6;
     r.physics.gravityFade = 4;
     r.life.panspermia.reachCells = 6;
-    r.life.expansion.reachCells = 14;
     expect(insideGravity(byId('panspermia'), r)).toBe(true);
-    expect(insideGravity(byId('expansion'), r)).toBe(false);
     expect(insideGravity(byId('gravity'), r)).toBe(false);
     expect(insideGravity(byId('gravity_fade'), r)).toBe(false);
     expect(legendLines(r, false)[1]).toContain('de 10 celdas');
@@ -184,5 +187,45 @@ describe('la gravedad de cada cuerpo, con su masa', () => {
     expect(mask[30 * cols + 60 + Math.floor(big) - 1]).toBe(1);
     const small = rangeMask(byId('gravity'), [sun], rules, cols, rows);
     expect(small[30 * cols + 20 + rules.physics.gravityRange + 2]).toBe(0);
+  });
+});
+
+describe('la grilla sigue a la cámara (bugs.md)', () => {
+  const inf = withLaws(rules, { ...rules.laws, mapSize: infiniteSizeIndex(rules) });
+
+  /** La grilla con la gravedad encendida, en una cámara que mira a (x, y) con ese zoom. */
+  function drawAt(infinite: boolean, x: number, y: number, zoom: number) {
+    const r = infinite ? inf : rules;
+    const world = createWorld(r, 1);
+    const star = addStar(world, { mass: 1, x, y }, r);
+    const cam = infinite ? new Camera(128, 96, true) : new Camera(96, 64);
+    cam.zoomAt(0, 0, zoom);
+    cam.centerOn(x, y);
+    const grid = new GridOverlay();
+    grid.toggle();
+    const p = new RecordingPainter();
+    grid.draw(p, cam, world, withLaws(r, world.laws, world.gas), undefined);
+    const [sx, sy] = cam.toScreen(star.x, star.y);
+    const gravity = p.rects.filter((q) => q.color === byId('gravity').color);
+    return { p, sx, sy, gravity };
+  }
+
+  it('en el infinito, lejos de la zona del principio, se ven los rangos y las líneas', () => {
+    const { p, sx, sy, gravity } = drawAt(true, 3000, -800, 1);
+    expect(gravity.length).toBeGreaterThan(0);
+    expect(gravity.every((q) => Math.abs(q.x - sx) < 100 && Math.abs(q.y - sy) < 100)).toBe(true);
+    expect(p.rects.some((q) => q.color === '#8090ff')).toBe(true);
+  });
+
+  it('muy lejos, los rangos son anillos alrededor del cuerpo (y no millones de celdas)', () => {
+    const { p, gravity } = drawAt(true, 3000, -800, 1 / 4);
+    expect(gravity.length).toBeGreaterThan(0);
+    expect(p.rects.length).toBeLessThan(2000);
+  });
+
+  it('con bordes, igual que siempre: solo dentro del mapa', () => {
+    const { gravity, sx, sy } = drawAt(false, 48, 32, 1);
+    expect(gravity.length).toBeGreaterThan(0);
+    expect(gravity.every((q) => Math.abs(q.x - sx) < 100 && Math.abs(q.y - sy) < 100)).toBe(true);
   });
 });

@@ -39,7 +39,7 @@
 - [ ] E · Vista de galaxia: al alejarse del todo, los cúmulos se ven como brazos de una espiral dibujada a mano por el diseñador.
 - [ ] M · Galaxias alrededor de un agujero negro (pedido del diseñador): la gravedad y Órbita ya llegan más lejos con la masa (`physics.reachByMass`); falta que un centro masivo admita muchas más estrellas que `multiples.maxStars` (hoy 5), que con el mapa grande el tope de `reachByMass.maxScale` suba, y que muchas órbitas alrededor del mismo centro no cuesten de más (la rejilla espacial).
 
-- [ ] M · (14 nov, idea del hijo del diseñador.) Interestelares sin límite de alcance (docs/gdd/07-vida.md, «Interestelares y galácticas»): `updateClaims` en expansion.ts busca el sistema más cercano sin el tope `reachCells`, y la expansión se hace con una nave (`world.ships`: origen, destino, salida y llegada) que tarda en proporción a la distancia (`life.expansion.shipCellsPerMy`), se dibuja como un punto sobre la ruta y se resuelve al llegar con lo de siempre (colonia, asentarse o guerra). Si al llegar el destino ya no sirve, la nave busca el siguiente libre más cercano. Hay una nave por civilización y la ficha dice «Nave hacia X: llega en Y M años». Va en esta fase porque, con el mapa grande, buscar en todo el mapa tiene que ser barato (rejilla espacial o recorrer solo los sistemas vivos). Migración del guardado (`ships` vacío). Pruebas: elige el más cercano aunque esté a 100 celdas, tarda lo que dice la regla y cambia de destino si el suyo se ocupa.
+- [x] M · (14 nov, idea del hijo del diseñador.) Interestelares sin límite de alcance (docs/gdd/07-vida.md, «Interestelares y galácticas»): `updateClaims` en expansion.ts busca el sistema más cercano sin el tope `reachCells`, y la expansión se hace con una nave (`world.ships`: origen, destino, salida y llegada) que tarda en proporción a la distancia (`life.expansion.shipCellsPerMy`), se dibuja como un punto sobre la ruta y se resuelve al llegar con lo de siempre (colonia, asentarse o guerra). Si al llegar el destino ya no sirve, la nave busca el siguiente libre más cercano. Hay una nave por civilización y la ficha dice «Nave hacia X: llega en Y M años». Va en esta fase porque, con el mapa grande, buscar en todo el mapa tiene que ser barato (rejilla espacial o recorrer solo los sistemas vivos). Migración del guardado (`ships` vacío). Pruebas: elige el más cercano aunque esté a 100 celdas, tarda lo que dice la regla y cambia de destino si el suyo se ocupa.
 - [ ] M · (14 nov, idea del hijo del diseñador.) Etapa Galáctica después de Interestelar (docs/gdd/07-vida.md): una entrada nueva en `life.stages` con requisitos de elementos, un mínimo de sistemas (un requisito nuevo del árbol de etapas, `systems`) y su laboratorio. Sus habilidades nuevas van en `life.abilities`, cada una como un módulo registrado en una tabla (`src/sim/galactic/`): llegada al instante y varias expansiones a la vez (`galacticShips`), apartar su estrella de un peligro con Empujar, encender una estrella con Comprimir cuando el gas basta, formar un planeta con el polvo de un sistema suyo y reciclar en polvo un planeta sin vida propia para formar otro. Todas reutilizan las funciones de la simulación, cada una con su evento, su efecto visible y su ritmo en rules.json. Pruebas: no llega sin los sistemas ni sin los elementos; cada habilidad hace exactamente lo mismo que su poder del dios; reciclar nunca toca un planeta con vida.
 - [ ] M · (14 nov, pedido del diseñador.) Vista geopolítica (docs/gdd/13-interfaz.md). La regla pura de influencia va en src/rules/geo.ts: fuerza por sistema (población más planetas), radio según la fuerza y la etapa, y en cada punto la civilización dominante o la pareja disputada, con sus números en `geo`. La capa se dibuja en los dos renders, a baja resolución (una muestra cada pocas celdas), con rayado en las zonas disputadas y parpadeo si hay guerra. Se enciende sola por debajo de un nivel de zoom y también desde la leyenda del modo grilla. Solo se recalcula cuando llega un evento de civilización (`civ_claimed`, `war`, `civ_stage`, `civ_died`…), suscrita al diario. Pruebas: una civilización sola pinta su zona y nada más; entre dos, gana la de más planetas y población; con fuerzas parecidas sale disputada; una civilización muerta desaparece del velo.
 
@@ -69,17 +69,16 @@
 ## Estado y siguiente paso
 
 Hecho (13–14 nov), con pruebas: gas por trozos, trozos dormidos, pasos limitados por tiempo,
-rejilla espacial y cuerpos activos (igualdad bit a bit con el código viejo, tests/helpers/).
-Tamaños (decisión del diseñador): 96×64, 128×96 y 512×512 en `map.sizes`; 64×48 solo carga
-(`legacySizes`); infinito = ley `sizes.length`, `map.infinite` (tienda 25 o título Dios,
-`unlocks` en `titles`). Bordes suaves (sim/border.ts, `map.border`); vacío del infinito
-(sim/void.ts, `map.void`, `body_lost`, `adrift`). Guardado por trozos (save/gasSave.ts,
-SAVE_VERSION 15, migración 14 → 15 rehace la ley de tamaño). Cámara sin bordes en el infinito
-(FAR_ZOOM), gas por teselas con color medio de lejos (gasLayer.ts `GasTiles`, Pixi y Canvas),
-minimapa y botón casa (render/ui/minimap.ts, solo infinito y zoom ≤ 0,5). Probado en el navegador.
-Pincel alejado crece como 1/zoom (`powers.maxZoomedBrush`, decisión del diseñador).
-Abierto: los escenarios y los códigos FE1- de un mapa infinito solo guardan la zona del principio;
-el modo grilla solo cubre el mapa (en infinito, la zona del principio); números de `map.border`
-y `map.void` a probar en el móvil.
-Siguiente: probar en el móvil 512×512 e infinito con 100 cuerpos; luego interestelares sin
-límite de alcance (naves) o galaxias alrededor de un agujero negro.
+rejilla espacial, cuerpos activos; tamaños 96×64, 128×96, 512×512 e infinito (tienda 25 o
+título Dios); bordes suaves (sim/border.ts) y vacío (sim/void.ts, `body_lost`); guardado por
+trozos (SAVE_VERSION 15); cámara sin bordes, gas por teselas, minimapa y botón casa
+(render/ui/minimap.ts); pincel que crece al alejarse (`powers.maxZoomedBrush`). Commit 694a4bf.
+Naves interestelares (sin commit aún): sim/ships.ts (`world.ships`, una por civilización, sin
+límite de alcance, `life.expansion.shipCellsPerMy` = 1 provisional, sale de `reachCells`, que
+desaparece con su rango del modo grilla); `ship_launched` (con `retarget`) en el diario; nave y
+estela en civLayer.ts (`drawShip`) y en el minimapa; «Nave: hacia X: llega en Y» en la pestaña
+Vida (ui/shipText.ts). Partidas sin `ships` cargan con ninguna (sin cambiar SAVE_VERSION).
+Grilla: sigue a la cámara (bugs.md), anillos de lejos. Abierto: escenarios/FE1- de un
+infinito solo guardan la zona del principio;
+números de `map.border`, `map.void` y la velocidad de las naves a probar en el móvil.
+Siguiente: galaxias alrededor de un agujero negro, o la etapa Galáctica (faltan sus números).

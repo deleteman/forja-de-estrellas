@@ -25,7 +25,11 @@ import type { SurfaceScene } from '../surfaceScene';
 import { SHEET, sheetFrame, sheetMaxH } from './hud';
 import { lifeOriginText, PAGER_H } from './planetHistory';
 import { POP_COUNTER } from './popCounter';
+import { shipText } from './shipText';
 import { THEME, drawButton, fitLabel, type UiFrame } from './widgets';
+
+/** Color de la línea de la nave (el de las rutas interestelares). */
+const SHIP_COLOR = '#5ad8ff';
 
 const LINE = 8;
 const CIV_H = 35;
@@ -162,6 +166,9 @@ export function lifeRows(
         drawText(ctx, fitLabel([`En total ${total}`, total], tw), tx, y + 25, THEME.dim);
       },
     });
+    // La nave interestelar en camino (sim/ships.ts).
+    const ship = shipText(world, civ);
+    if (ship) rows.push(textRow('Nave', ship, SHIP_COLOR));
   }
   rows.push(textRow('Animales', shortCount(pop.animals)));
   if (stats) rows.push(textRow('Plantas', `${pct(stats.plants)} tierra`));

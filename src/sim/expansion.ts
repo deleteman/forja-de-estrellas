@@ -1,7 +1,7 @@
 // Expansión y conflicto de las civilizaciones (sección 7 del GDD):
 // - Espacial: coloniza los planetas de sus sistemas, uno cada colonyEveryMy (`civ_claimed`).
-// - Interestelar: reclama un sistema con un planeta que colonizar (o con vida propia) a reachCells o
-//   menos cada claimEveryMy.
+// - Interestelar: cada claimEveryMy lanza una nave al sistema más cercano con un planeta que
+//   colonizar (o con vida propia), sin límite de alcance (sim/ships.ts); al llegar lo reclama.
 //   Si ya es de otra (no aliada), hay guerra (`war`).
 // - Electrónica: detecta a las vecinas de su mismo sistema; se alían (`alliance`) o pelean.
 // La perdedora de una guerra pierde ese sistema (sus planetas pasan a la ganadora) o desaparece si
@@ -23,6 +23,7 @@ import {
 } from './planets';
 import { nextRandom } from './rng';
 import { meetPlanetmates, rollSettle, settle, settleTarget, sharePlanet } from './sharedPlanets';
+import { launchShip, shipOf, updateShips } from './ships';
 import { emit, findBody, type World } from './state';
 
 /** Planetas de la civilización alrededor de una estrella. */
@@ -211,16 +212,6 @@ function updateColonies(world: World, rules: Rules, civ: Civ, years: number): vo
   }
 }
 
-/** Distancia (celdas) de una estrella al sistema más cercano de la civilización. */
-function reachTo(world: World, civ: Civ, star: Body): number {
-  let best = Infinity;
-  for (const id of civ.systems) {
-    const s = findBody(world, id);
-    if (s) best = Math.min(best, Math.hypot(s.x - star.x, s.y - star.y));
-  }
-  return best;
-}
-
 /**
  * ¿Se puede poner una colonia en este planeta? Vacío, de un tipo de colonyTypes, sin radiación y
  * sin abrasar (por encima de life.exodus.domeMaxK ni las cúpulas aguantan: moriría enseguida).
@@ -272,51 +263,47 @@ export function preferClimate(
   return [...planets.filter(fits), ...planets.filter((p) => !fits(p))];
 }
 
-/** Interestelar: el sistema más cercano a su alcance con algo que reclamar, cada claimEveryMy. */
+/**
+ * Interestelar: cada claimEveryMy (con su ritmo) lanza una nave al sistema más cercano con algo que
+ * reclamar, sin límite de alcance (sim/ships.ts). Con una nave en camino, espera a que llegue.
+ */
 function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void {
   if (!hasAbility(civ.stage, 'claim', rules)) return;
   const e = rules.life.expansion;
   civ.claimYears += years;
   const pace = civBias(civ.personality, civ.race, rules).expansionPace;
-  if (civ.claimYears < e.claimEveryMy * 1e6 * pace) return;
-  civ.claimYears = 0;
-  let best: { star: Body; planet: Planet; d: number } | null = null;
-  for (const star of world.bodies) {
-    if (!isAliveStar(star) || civ.systems.includes(star.id)) continue;
-    const owner = ownerOf(world, star.id);
-    if (owner && civ.allies.includes(owner.id)) continue;
-    const d = reachTo(world, civ, star);
-    if (d > e.reachCells || (best && d >= best.d)) continue;
-    const planet = claimTarget(world, star, rules, civ);
-    if (planet) best = { star, planet, d };
-  }
-  if (!best) return;
-  const owner = ownerOf(world, best.star.id);
+  if (civ.claimYears < e.claimEveryMy * 1e6 * pace || shipOf(world, civ)) return;
+  if (launchShip(world, rules, civ, claimTarget)) civ.claimYears = 0;
+}
+
+/** Lo que pasa al llegar la nave: asentarse, guerra, reclamar con vida propia o colonia. */
+export function claimSystem(world: World, rules: Rules, civ: Civ, star: Body, planet: Planet) {
+  const owner = ownerOf(world, star.id);
   if (owner) {
     // A veces, en vez de pelear por el sistema, se asienta junto a la dueña en su planeta.
-    const home = settleTarget(world, owner, best.star.id);
-    if (home && rollSettle(world, rules, civ, best.star.id)) settle(world, civ, home, best.star);
-    else war(world, rules, civ, owner, best.star.id, 'interstellar');
+    const home = settleTarget(world, owner, star.id);
+    if (home && rollSettle(world, rules, civ, star.id)) settle(world, civ, home, star);
+    else war(world, rules, civ, owner, star.id, 'interstellar');
     return;
   }
-  if (best.planet.life) {
+  if (planet.life) {
     // Ya hay vida propia (microbios, animales): reclama el sistema sin tocarla.
-    civ.systems.push(best.star.id);
+    civ.systems.push(star.id);
     emit(world, {
       type: 'civ_claimed',
       civId: civ.id,
       kind: 'system',
-      starId: best.star.id,
+      starId: star.id,
       planetId: null,
       name: civ.name,
       systems: civ.systems.length,
-      star: displayName(best.star),
+      star: displayName(star),
       how: 'native',
-      x: best.star.x,
-      y: best.star.y,
+      x: star.x,
+      y: star.y,
     });
   } else {
-    colonize(world, civ, best.planet, best.star, 'system');
+    colonize(world, civ, planet, star, 'system');
   }
 }
 
@@ -350,6 +337,8 @@ export function tidySystems(world: World, civ: Civ): void {
 /** Cada comprobación de la vida: las de un mismo planeta, vecinas, colonias y reclamaciones. */
 export function updateExpansion(world: World, rules: Rules, years: number): void {
   meetPlanetmates(world, rules);
+  // Las naves que llegan reclaman su sistema (o siguen hacia el siguiente).
+  updateShips(world, rules, claimTarget, claimSystem);
   for (const civ of [...world.civs]) {
     if (!world.civs.includes(civ)) continue;
     tidySystems(world, civ);

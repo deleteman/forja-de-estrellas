@@ -9,6 +9,7 @@ import { createGas, type GasGrid } from './gas';
 import type { Civ } from './civ';
 import type { Belt, Disk, Impact, Planet, Rogue } from './planets';
 import type { Bolide } from './bolides';
+import type { Ship } from './ships';
 import type { RngState } from './rng';
 import type { StarSystem } from './starSystems';
 import type { Watch } from './chunkSleep';
@@ -69,6 +70,9 @@ export interface World {
   nextBolideId: number;
   /** Planetas errantes que cruzan el mapa. */
   rogues: Rogue[];
+  /** Naves interestelares en camino (sim/ships.ts). */
+  ships: Ship[];
+  nextShipId: number;
   /** Estrellas dobles, triples... (sim/starSystems.ts). */
   systems: StarSystem[];
   nextSystemId: number;
@@ -145,6 +149,8 @@ export function createWorld(rules: Rules, seed = 1, size: MapSize = mapSizeFor(r
     nextBeltId: 1,
     bolides: [],
     nextBolideId: 1,
+    ships: [],
+    nextShipId: 1,
     rogues: [],
     systems: [],
     nextSystemId: 1,

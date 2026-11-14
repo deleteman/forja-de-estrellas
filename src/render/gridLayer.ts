@@ -16,12 +16,35 @@ import {
 } from './ranges';
 import type { Painter } from './painter';
 import { VIEW_H, VIEW_W } from './screen';
+import { paintRing } from './starLayer';
 import { THEME, drawPanel, type UiFrame } from './ui/widgets';
 
 const FILL_ALPHA = 0.22;
 const EDGE_ALPHA = 0.9;
 const GRID_LINE = '#8090ff';
 const ROW_H = 13;
+/** Con celdas de menos de estos píxeles, los rangos se dibujan como anillos (no celda a celda). */
+export const RING_BELOW_PX = 2;
+
+/**
+ * Las celdas que se ven con la cámara. Con bordes (`map`), solo las del mapa; en el infinito
+ * (`map` null), todas: la grilla sigue a la cámara adonde vaya.
+ */
+export function gridView(
+  camera: Camera,
+  map: { cols: number; rows: number } | null,
+): { x0: number; y0: number; x1: number; y1: number } {
+  const [wx0, wy0] = camera.toWorld(0, 0);
+  const [wx1, wy1] = camera.toWorld(VIEW_W, VIEW_H);
+  const view = { x0: Math.floor(wx0), y0: Math.floor(wy0), x1: Math.ceil(wx1), y1: Math.ceil(wy1) };
+  if (!map) return view;
+  return {
+    x0: Math.max(0, view.x0),
+    y0: Math.max(0, view.y0),
+    x1: Math.min(map.cols - 1, view.x1),
+    y1: Math.min(map.rows - 1, view.y1),
+  };
+}
 
 export class GridOverlay {
   open = false;
@@ -48,23 +71,24 @@ export class GridOverlay {
   /** Celdas y rangos, debajo de las estrellas. `focus`: solo los rangos de esa estrella. */
   draw(p: Painter, camera: Camera, world: World, rules: Rules, focus?: Body) {
     if (!this.open) return;
-    const { cols, rows } = rules.map;
     const bodies = focus ? [focus] : world.bodies;
-    const [wx0, wy0] = camera.toWorld(0, 0);
-    const [wx1, wy1] = camera.toWorld(VIEW_W, VIEW_H);
-    const view = {
-      x0: Math.max(0, Math.floor(wx0)),
-      y0: Math.max(0, Math.floor(wy0)),
-      x1: Math.min(cols - 1, Math.ceil(wx1)),
-      y1: Math.min(rows - 1, Math.ceil(wy1)),
-    };
+    const view = gridView(camera, world.gas.infinite ? null : rules.map);
+    // Los rangos se calculan solo en lo que se ve: sigue a la cámara (también en el infinito).
+    const mw = view.x1 - view.x0 + 1;
+    const mh = view.y1 - view.y0 + 1;
     const cell = camera.cellPx;
+    if (cell < RING_BELOW_PX) {
+      // De lejos, celda a celda serían millones: cada rango es un anillo alrededor de su cuerpo.
+      this.drawRings(p, camera, bodies, rules);
+      return;
+    }
     for (const def of RANGES) {
-      if (!this.on.has(def.id)) continue;
-      const mask = rangeMask(def, bodies, rules, cols, rows);
+      if (!this.on.has(def.id) || mw <= 0 || mh <= 0) continue;
+      const mask = rangeMask(def, bodies, rules, mw, mh, view.x0, view.y0);
+      const at = (x: number, y: number) => mask[(y - view.y0) * mw + (x - view.x0)];
       for (let y = view.y0; y <= view.y1; y++) {
         for (let x = view.x0; x <= view.x1; x++) {
-          if (!mask[y * cols + x]) continue;
+          if (!at(x, y)) continue;
           const [sx, sy] = camera.toScreen(x, y);
           if (def.style === 'fill') {
             const s = Math.ceil(cell);
@@ -74,7 +98,7 @@ export class GridOverlay {
           const out = (dx: number, dy: number) => {
             const nx = x + dx;
             const ny = y + dy;
-            return nx < 0 || ny < 0 || nx >= cols || ny >= rows || !mask[ny * cols + nx];
+            return nx < view.x0 || ny < view.y0 || nx > view.x1 || ny > view.y1 || !at(nx, ny);
           };
           const l = Math.round(sx);
           const t = Math.round(sy);
@@ -95,6 +119,23 @@ export class GridOverlay {
     for (let y = view.y0; y <= view.y1 + 1; y++) {
       const alpha = y % 10 === 0 ? 0.35 : 0.1;
       p.rect(0, Math.round(camera.toScreen(0, y)[1]), VIEW_W, 1, GRID_LINE, alpha);
+    }
+  }
+
+  /** Los rangos encendidos como anillos punteados (sus dos bordes), para verlos de lejos. */
+  private drawRings(p: Painter, camera: Camera, bodies: readonly Body[], rules: Rules): void {
+    for (const def of RANGES) {
+      if (!this.on.has(def.id)) continue;
+      for (const b of bodies) {
+        if (!def.from(b)) continue;
+        const [sx, sy] = camera.toScreen(b.x, b.y);
+        for (const r of def.cells(rules, b)) {
+          const px = r * camera.cellPx;
+          if (px < 2) continue;
+          if (sx + px < 0 || sy + px < 0 || sx - px > VIEW_W || sy - px > VIEW_H) continue;
+          paintRing(p, sx, sy, px, def.color, 24);
+        }
+      }
     }
   }
 

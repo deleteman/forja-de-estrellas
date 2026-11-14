@@ -60,3 +60,7 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   imagen RGBA se guarda sin premultiplicar y quien la dibuja aplica el alfa una sola vez; todo lo
   que brilla compuesto sobre el fondo da algo igual o más claro que el fondo (prueba en
   tests/regionRender.test.ts: «el gas fino nunca se ve más oscuro que el espacio»).
+- 2026-11-14 · render · El modo grilla seguía recortado a `rules.map` (la zona del principio) y en
+  el infinito no se veía al moverse → Lo que se dibuja en el mapa se recorre por lo que ve la
+  cámara, nunca por el tamaño del mapa, y de lejos tiene un dibujo barato (anillos, color medio)
+  (prueba en tests/gridRanges.test.ts: «la grilla sigue a la cámara»).

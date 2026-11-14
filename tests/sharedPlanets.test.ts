@@ -224,6 +224,14 @@ describe('resolver el territorio', () => {
 });
 
 describe('asentarse en un planeta ocupado', () => {
+  /** Sale la nave (sim/ships.ts) y se espera a que llegue. */
+  function sailAndArrive(world: World, r: Rules): void {
+    updateExpansion(world, r, 1e4);
+    expect(world.ships).toHaveLength(1);
+    world.year = world.ships[0]!.arriveYear;
+    updateExpansion(world, r, 1e4);
+  }
+
   function claimer(r: Rules): { world: World; p: Planet; owner: Civ; settler: Civ } {
     const { world, host, p } = setup();
     const owner = createCiv(world, r, p, host)!;
@@ -241,7 +249,7 @@ describe('asentarse en un planeta ocupado', () => {
   it('con settleChance segura se asienta junto a la dueña en vez de pelear', () => {
     const r = shared((x) => (x.settleChance = 1));
     const { world, p, owner, settler } = claimer(r);
-    updateExpansion(world, r, 1e4);
+    sailAndArrive(world, r);
     const events = drainEvents(world);
     expect(find(events, 'war')).toBeUndefined();
     const e = find(events, 'civ_claimed')!;
@@ -258,7 +266,7 @@ describe('asentarse en un planeta ocupado', () => {
   it('con settleChance 0, como antes, es la guerra', () => {
     const r = shared((x) => (x.settleChance = 0));
     const { world } = claimer(r);
-    updateExpansion(world, r, 1e4);
+    sailAndArrive(world, r);
     expect(find(drainEvents(world), 'war')).toMatchObject({ kind: 'interstellar' });
   });
 

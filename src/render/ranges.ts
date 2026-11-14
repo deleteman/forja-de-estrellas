@@ -65,15 +65,6 @@ export const RANGES: readonly RangeDef[] = [
     from: living,
   },
   {
-    id: 'expansion',
-    label: 'expansión interestelar',
-    color: '#5ad8ff',
-    style: 'outline',
-    on: true,
-    cells: (r) => [0, r.life.expansion.reachCells],
-    from: living,
-  },
-  {
     id: 'supernova',
     label: 'peligro de supernova',
     color: '#d070ff',
@@ -138,6 +129,9 @@ export function rangeMask(
   rules: Rules,
   cols: number,
   rows: number,
+  /** Celda de la esquina del recuadro (el que se ve; 0, 0 = el mapa entero con bordes). */
+  ox = 0,
+  oy = 0,
 ): Uint8Array {
   const mask = new Uint8Array(cols * rows);
   // Un rango con borde interior (la gravedad que se apaga) es el anillo que no cubre el de
@@ -148,13 +142,15 @@ export function rangeMask(
       if (!def.from(b)) continue;
       const radius = def.cells(rules, b)[side];
       if (side === 0 && radius <= 0) continue;
-      const x0 = Math.max(0, Math.floor(b.x - radius));
-      const x1 = Math.min(cols - 1, Math.ceil(b.x + radius));
-      const y0 = Math.max(0, Math.floor(b.y - radius));
-      const y1 = Math.min(rows - 1, Math.ceil(b.y + radius));
+      const x0 = Math.max(ox, Math.floor(b.x - radius));
+      const x1 = Math.min(ox + cols - 1, Math.ceil(b.x + radius));
+      const y0 = Math.max(oy, Math.floor(b.y - radius));
+      const y1 = Math.min(oy + rows - 1, Math.ceil(b.y + radius));
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
-          if (Math.hypot(x + 0.5 - b.x, y + 0.5 - b.y) <= radius) mask[y * cols + x] = value;
+          if (Math.hypot(x + 0.5 - b.x, y + 0.5 - b.y) <= radius) {
+            mask[(y - oy) * cols + (x - ox)] = value;
+          }
         }
       }
     }

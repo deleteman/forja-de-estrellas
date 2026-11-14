@@ -53,7 +53,8 @@ function claimTime(personality: string): number {
   for (let t = 1; t <= 200; t++) {
     world.year += 1e6;
     updateLife(world, r, 1e6);
-    if (civ.systems.length > 1) return t;
+    // Lo que marca su ritmo es cuándo sale la nave (llegar tarda lo mismo para todas).
+    if (world.ships.length > 0 || civ.systems.length > 1) return t;
   }
   return Infinity;
 }

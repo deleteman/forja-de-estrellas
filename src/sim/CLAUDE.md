@@ -197,3 +197,9 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Pincel alejado (input, gamePowers.ts `zoomedBrushRadius`): por debajo de zoom 1, Pincel, Borrar y
   Sembrar crecen como 1/zoom hasta `powers.maxZoomedBrush`, así una pasada deja la misma densidad
   que de cerca (tests/brushZoom.test.ts). Comprimir no cambia (las estrellas salen igual).
+- Naves interestelares: src/sim/ships.ts. updateClaims (expansion.ts) lanza una nave al sistema
+  reclamable más cercano, sin límite de alcance (`launchShip`, `ship_launched`); tarda distancia /
+  `life.expansion.shipCellsPerMy` M años. `updateShips` (al principio de updateExpansion) resuelve
+  las que llegan con `claimSystem` (colonia, vida propia, asentarse o guerra) o las desvía al
+  siguiente más cercano desde donde están (`retarget`). Una por civilización (`shipOf`).
+  `shipPosition` va en línea recta hacia donde está ahora la estrella destino.

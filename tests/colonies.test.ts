@@ -210,8 +210,11 @@ describe('qué sistemas reclama una interestelar', () => {
     const lava = planetOf(world, far, 0.2);
     lava.type = 'lava';
     expect(claimTarget(world, far, r)).toBe(lava);
-    world.year += 20e6;
-    updateLife(world, r, 20e6);
+    // Le toca a los 10 millones de años y la nave tarda lo que dice shipCellsPerMy.
+    for (let i = 0; i < 4; i++) {
+      world.year += 20e6;
+      updateLife(world, r, 20e6);
+    }
     expect(civ.systems).toContain(far.id);
     expect(lava.life?.civId).toBe(civ.id);
     expect(lava.life?.origin).toBe('colony');
@@ -246,7 +249,7 @@ describe('qué sistemas reclama una interestelar', () => {
 
   it('una colonia sirve para saltar más lejos: desde ella llega al siguiente sistema', () => {
     const { r, world, civ, far } = claimWorld();
-    const next = sun(world, 28 + r.life.expansion.reachCells - 1, 20);
+    const next = sun(world, 28 + 14, 20);
     const a = planetOf(world, far, 0.2);
     a.type = 'iron';
     const b = planetOf(world, next, 3);

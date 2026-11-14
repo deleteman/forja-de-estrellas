@@ -50,6 +50,8 @@
     { "event": "civ_stage",              "category": "life",     "text": "{name} llega a {stage}" },
     { "event": "collapse",               "category": "life",     "text": "{name} se derrumba y vuelve a {stage}" },
     { "event": "civ_named",              "category": "life",     "text": "Una civilización se llama ahora {name}" },
+    { "event": "ship_launched", "where": { "retarget": true }, "category": "life", "text": "La nave de {name} cambia de rumbo hacia {star}" },
+    { "event": "ship_launched",          "category": "life",     "text": "{name} lanza una nave hacia {star}" },
     { "event": "civ_claimed", "where": { "kind": "system", "how": "settled" }, "category": "life", "text": "{name} se asienta en {planet} ({star}), donde ya vive otra civilización" },
     { "event": "civ_claimed", "where": { "kind": "system", "how": "native" }, "category": "life", "text": "{name} reclama el sistema {star}, que ya tenía vida propia" },
     { "event": "civ_claimed", "where": { "kind": "system", "how": "colony" }, "category": "life", "text": "{name} coloniza {planet} y se queda el sistema {star}" },

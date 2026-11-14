@@ -232,7 +232,7 @@ export interface LifeRules {
     detect: string;
     /** Coloniza los planetas de sus sistemas. */
     colonize: string;
-    /** Reclama sistemas con planetas habitables a reachCells o menos. */
+    /** Reclama sistemas (con naves, sin límite de alcance: sim/ships.ts). */
     claim: string;
     /** Sobrevive a una supernova cercana. */
     surviveSupernova: string;
@@ -255,8 +255,8 @@ export interface LifeRules {
     colonyTypes: string[];
     /** Cada cuánto reclama un sistema nuevo. */
     claimEveryMy: number;
-    /** Distancia máxima (celdas) desde uno de sus sistemas. */
-    reachCells: number;
+    /** Velocidad de las naves interestelares (celdas por millón de años); sin límite de alcance. */
+    shipCellsPerMy: number;
   };
   /**
    * Personalidades de civilización: `alliance` se suma a la probabilidad de aliarse; los ritmos

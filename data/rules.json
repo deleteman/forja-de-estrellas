@@ -140,7 +140,7 @@
       "colonyEveryMy": 10,
       "colonyTypes": ["rocky", "ocean", "snowball", "lava", "iron", "carbon"],
       "claimEveryMy": 50,
-      "reachCells": 15
+      "shipCellsPerMy": 1
     },
     "war": { "surprise": 0.2, "allianceChance": 0.5 },
     "sharedPlanet": { "birthChance": 0.3, "extraMax": 2, "meetAfterMy": 50, "settleChance": 0.5 },
