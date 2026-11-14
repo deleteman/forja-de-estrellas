@@ -1,9 +1,14 @@
-// Cámara: traduce entre celdas del mapa y píxeles de pantalla, con zoom y desplazamiento.
+// Cámara: traduce entre celdas del mapa y píxeles de pantalla, con zoom y desplazamiento. Con
+// bordes nunca deja ver fuera del mapa (el zoom mínimo es el que lo cubre); en el infinito no hay
+// mapa que cubrir: se aleja hasta FAR_ZOOM y se mueve sin límites.
 import { CELL_PX } from '../rules/stars';
 import { VIEW_H, VIEW_W } from './screen';
 
-export const MIN_ZOOM = 1;
+/** Zoom más lejano posible (con bordes, solo si el mapa es tan grande que hace falta). */
+export const MIN_ZOOM = 1 / 32;
 export const MAX_ZOOM = 6;
+/** Infinito: lo más lejos que se puede ver (una celda = 1/8 de píxel: 5.000 celdas de ancho). */
+export const FAR_ZOOM = 1 / 32;
 
 export class Camera {
   /** Celda que queda en la esquina superior izquierda de la pantalla. */
@@ -12,24 +17,32 @@ export class Camera {
   zoom = 1;
 
   constructor(
-    private readonly cols: number,
-    private readonly rows: number,
+    /** El mapa; en el infinito, la zona del principio (adonde vuelve «volver al centro»). */
+    readonly cols: number,
+    readonly rows: number,
+    readonly infinite = false,
   ) {
     this.clamp();
+    this.home();
   }
 
   /**
-   * Zoom mínimo: el que hace que el mapa cubra toda la pantalla (nunca menos de MIN_ZOOM). En una
-   * pantalla más alargada que el mapa, el mapa llena el ancho y lo que sobra arriba o abajo se ve
-   * arrastrando.
+   * Zoom mínimo. Con bordes, el que hace que el mapa cubra toda la pantalla: en una pantalla más
+   * alargada que el mapa, el mapa llena el ancho y lo que sobra arriba o abajo se ve arrastrando.
    */
   get minZoom(): number {
+    if (this.infinite) return FAR_ZOOM;
     return Math.max(MIN_ZOOM, VIEW_W / (this.cols * CELL_PX), VIEW_H / (this.rows * CELL_PX));
   }
 
   /** Píxeles de pantalla por celda. */
   get cellPx(): number {
     return CELL_PX * this.zoom;
+  }
+
+  /** Celdas que se ven a lo ancho y a lo alto. */
+  get viewCells(): { w: number; h: number } {
+    return { w: VIEW_W / this.cellPx, h: VIEW_H / this.cellPx };
   }
 
   toScreen(wx: number, wy: number): [number, number] {
@@ -54,6 +67,16 @@ export class Camera {
     this.clamp();
   }
 
+  /** El punto del mapa que está en el centro de la pantalla. */
+  get center(): [number, number] {
+    return this.toWorld(VIEW_W / 2, VIEW_H / 2);
+  }
+
+  /** Vuelve al centro de la zona del principio (el botón junto al minimapa). */
+  home(): void {
+    this.centerOn(this.cols / 2, this.rows / 2);
+  }
+
   /** Cambia el zoom dejando quieto el punto de pantalla (sx, sy). */
   zoomAt(sx: number, sy: number, zoom: number): void {
     const [wx, wy] = this.toWorld(sx, sy);
@@ -73,6 +96,7 @@ export class Camera {
       this.x = cx - VIEW_W / this.cellPx / 2;
       this.y = cy - VIEW_H / this.cellPx / 2;
     }
+    if (this.infinite) return;
     const viewW = VIEW_W / this.cellPx;
     const viewH = VIEW_H / this.cellPx;
     this.x = viewW >= this.cols ? (this.cols - viewW) / 2 : clamp(this.x, 0, this.cols - viewW);

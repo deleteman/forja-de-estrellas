@@ -19,6 +19,7 @@
 - [ ] M · Influencia del dios sobre un proyecto en curso: Bendecir (mitad del paso), Maldecir (cancela), Calentar o Enfriar (completan el paso 1), Cometa (un nivel del paso 2), Asteroide con el elemento que falte (esa parte del paso 4), Sembrar vida (completa el 3 con agua y temperatura); Al agujero, Empujar fuera o un choque acaban con proyecto y colonia.
 - [ ] M · Logros: Europa, Bajo el hielo, Pandora, Mareas, Eclipse, Marte verde, Luna verde, Jardineros, Obra abandonada, Manos a la obra (categoría I), Ío y Deshielo lunar (D), Primer paso (E).
 - [ ] M · Pruebas: número y tipo de lunas por tipo de planeta con semilla; probabilidad de océano por índice de marea en 10.000 tiradas; la vida bajo el hielo nunca pasa de Vida compleja y sobrevive a una supernova; una luna habitable de gigante llega a Tribus; el candidato elegido es siempre el de menos pasos; un proyecto completo tarda lo previsto y deja el tipo correcto; cada poder del dios adelanta exactamente su paso; la migración convierte el número de lunas en cuerpos; el zoom de sistema hace tocables las lunas a la escala prevista.
+- [ ] M · (14 nov, idea del hijo del diseñador.) Eclipses que cambian una sociedad (docs/gdd/anexo1-02-lunas.md, «Eclipses que cambian una sociedad»). Cuentan los de una luna grande o los del gigante en su luna habitable, de Tribus a Espacial, con una tirada de azar propio (hashSeed). Mito o estudio según la etapa y la personalidad, como una tabla de efectos en `moons.eclipse`. Al llegar, oscurece la superficie y sale el aviso con Mito y Ciencia durante unos segundos reales (también en pausa). El mito congela la etapa X M años y la ficha lo dice; el estudio acorta la espera de la etapa, nunca sus elementos. Historia del planeta y diario `eclipse_myth`/`eclipse_study` (con `forced`). Pruebas: en Tribus sale mito la mayoría de las veces y en Industrial, estudio (10.000 tiradas); la científica estudia más; el botón cambia el resultado; el estudio no pasa de etapa si faltan elementos.
 - [ ] E · (13 nov, pedido del diseñador.) Cara fija al sol: un planeta con un año muy corto (la duración de la órbita de la fase 6) queda acoplado por marea; un lado arde y el otro se hiela, y la vida solo vive en la franja del medio, que se ve en la superficie.
 - [ ] E · Luna volcánica que añade azufre al sistema; anillos del gigante visibles desde la superficie de sus lunas.
 - [ ] E · Espejos orbitales y cometas en fila como animación de los pasos 1 y 2.
@@ -28,6 +29,7 @@
 - [ ] Sprites de los cinco tipos de luna a 16 × 16 y 4 × 4; tiles de hielo con grietas, grietas con vida y cúpulas.
 - [ ] Revisar `data/moons.json` y escribir los textos de los pasos de terraformación para el diario.
 - [ ] Decidir cuántas lunas por gigante se ven bien en el móvil; medallas de los trece logros.
+- [ ] (14 nov.) Revisar los números de los eclipses (`moons.eclipse`), los textos del aviso y del diario, y si hay logros de eclipse (por ejemplo, una civilización que llega al espacio gracias a uno).
 
 **Peticiones de ejemplo para Claude Code**
 

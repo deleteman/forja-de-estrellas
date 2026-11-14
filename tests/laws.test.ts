@@ -152,8 +152,8 @@ describe('tamaño del mapa', () => {
   });
 
   it('las reglas de la partida llevan el tamaño de su mapa', () => {
-    const { r } = game({ mapSize: 2 });
-    expect([r.map.cols, r.map.rows]).toEqual(rules.map.sizes[2]);
+    const { r } = game({ mapSize: 1 });
+    expect([r.map.cols, r.map.rows]).toEqual(rules.map.sizes[1]);
     expect(isMapSize(rules, 128, 96)).toBe(true);
     expect(isMapSize(rules, 100, 100)).toBe(false);
   });
@@ -285,7 +285,7 @@ describe('las leyes se guardan con la partida', () => {
   const tracker = () => new AchievementTracker([], { count: () => 0, state: () => 0 }).toState();
 
   it('ida y vuelta con leyes cambiadas y un mapa grande', () => {
-    const { world, r } = game({ mapSize: 2 });
+    const { world, r } = game({ mapSize: 1 });
     setSliderLaw(world, r, 'gravity', 1.5);
     toggleSwitchLaw(world, 'chaos');
     world.chaosYears = 12345;
@@ -303,7 +303,7 @@ describe('las leyes se guardan con la partida', () => {
     delete data.world.laws;
     delete data.world.chaosYears;
     const loaded = deserialize(JSON.stringify(data), rules)!;
-    expect(SAVE_VERSION).toBe(14);
+    expect(SAVE_VERSION).toBe(15);
     expect(loaded.world.laws).toEqual(rules.laws);
     expect(loaded.world.chaosYears).toBe(0);
   });

@@ -1,7 +1,8 @@
 {
   "version": 1,
-  "sim": { "stepYears": 1000, "stepsPerSecond": 60, "speeds": [1, 10, 100, 1000], "maxStepsPerFrame": 50 },
-  "map": { "cols": 96, "rows": 64, "cellAU": 20000, "sizes": [[64, 48], [96, 64], [128, 96]] },
+  "sim": { "stepYears": 1000, "stepsPerSecond": 60, "speeds": [1, 10, 100, 1000], "maxStepsPerFrame": 50, "stepBudgetMs": 8 },
+  "map": { "cols": 96, "rows": 64, "cellAU": 20000, "sizes": [[96, 64], [128, 96], [512, 512]], "legacySizes": [[64, 48]], "infinite": { "reward": "map:infinite", "cols": 128, "rows": 96, "limit": 500000 }, "border": { "cells": 8, "push": 0.0004, "brake": 0.03 }, "void": { "checkSteps": 60, "lostCells": 300 } },
+  "chunks": { "size": 32, "spawnDensity": 0.001, "holdSteps": 600, "viewMargin": 1, "maxAwake": 50, "maxActiveBodies": 300 },
   "gas": {
     "gasToSolar": 0.03,
     "maxDensity": 4,
@@ -24,7 +25,7 @@
     "accretion": { "radius": 1.5, "perStep": { "main_sequence": 0.002, "brown_dwarf": 0.002, "white_dwarf": 0.001, "neutron_star": 0.001 } }
   },
   "physics": { "gravity": 0.005, "softening": 1.5, "gravityRange": 6, "gravityFade": 4, "reachByMass": { "exponent": 0.5, "maxScale": 4 }, "maxSpeed": 0.4, "friction": 0.002, "edgeBounce": 0.5 },
-  "powers": { "pushStrength": 0.01, "blackHoleMass": 10, "attractStrength": 0.004, "seedRate": 2, "igniteCost": 2, "eraseRadius": 3 },
+  "powers": { "pushStrength": 0.01, "blackHoleMass": 10, "attractStrength": 0.004, "seedRate": 2, "igniteCost": 2, "eraseRadius": 3, "maxZoomedBrush": 24 },
   "remnants": {
     "whiteDwarf": { "base": 0.5, "perSolar": 0.08, "max": 1.3 },
     "neutronStarMass": 1.4,
@@ -208,7 +209,7 @@
       "fishSchools": 10, "herds": 8, "birdFlocks": 6, "whalePods": 3, "decorSpacing": 12, "shimmerShare": 0.08, "visualSteps": 32
     }
   },
-  "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "mapSize": 1, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false },
+  "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "mapSize": 0, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false },
   "lawLimits": {
     "gravity": { "min": 0.5, "max": 2, "step": 0.1 },
     "fusion": { "min": 0, "max": 2, "step": 0.1 },
@@ -221,7 +222,7 @@
     { "id": "forjador", "name": "Forjador de estrellas", "dust": 20 },
     { "id": "arquitecto", "name": "Arquitecto de mundos", "dust": 50 },
     { "id": "jardinero", "name": "Jardinero de la vida", "dust": 90 },
-    { "id": "dios", "name": "Dios de las estrellas", "dust": 135 },
+    { "id": "dios", "name": "Dios de las estrellas", "dust": 135, "unlocks": ["map:infinite"] },
     { "id": "supremo", "name": "Forjador Supremo", "elements": 118 }
   ],
   "stardust": {

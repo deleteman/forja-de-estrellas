@@ -2,7 +2,9 @@
 // toca el DOM. El estado y sus operaciones básicas están en state.ts.
 import type { Rules } from '../rules/config';
 import { updateAccretion } from './accretion';
+import { activeBodies } from './activeBodies';
 import { updateChaos } from './chaos';
+import { updateChunkSleep } from './chunkSleep';
 import { diffuse, totalGas } from './gas';
 import { applyGravity, driftGas, moveBodies } from './gravity';
 import { applyAttractions, handleCannibals, handleCollisions } from './interactions';
@@ -14,6 +16,7 @@ import { updateRogues } from './rogues';
 import { updateStars } from './starUpdate';
 import { emit, findBody, type World } from './state';
 import { moveSystems } from './starSystems';
+import { updateVoid } from './void';
 
 export {
   addStar,
@@ -60,9 +63,11 @@ export function step(
   world.year += years;
   updateStars(world, rules, years, seconds);
 
-  applyGravity(world.bodies, rules);
+  // Por encima de chunks.maxActiveBodies, los lejos de lo que se ve se quedan quietos.
+  const moving = activeBodies(world, rules);
+  applyGravity(moving, rules);
   applyAttractions(world, rules);
-  moveBodies(world.bodies, rules, world.gas.cols, world.gas.rows);
+  moveBodies(moving, rules, world.gas);
   // Las estrellas de un sistema múltiple vuelven a sus raíles alrededor de su centro.
   moveSystems(world, rules, seconds);
   handleCollisions(world, rules);
@@ -70,8 +75,11 @@ export function step(
   handleCannibals(world, rules, years);
   updateMultiples(world, rules, years);
 
-  driftGas(world.gas, world.bodies, rules);
-  updateAccretion(world, rules);
+  // Los choques pueden haber cambiado la lista: se vuelve a elegir.
+  const active = activeBodies(world, rules);
+  updateChunkSleep(world.gas, active, world.watch, rules);
+  driftGas(world.gas, active, rules);
+  updateAccretion(world, rules, active);
   diffuse(world.gas, rules.gas.diffusion);
 
   updateDisks(world, rules, seconds);
@@ -79,4 +87,5 @@ export function step(
   updateLate(world, rules);
   updateLife(world, rules, years);
   updateChaos(world, rules, years);
+  updateVoid(world, rules);
 }

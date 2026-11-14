@@ -7,6 +7,7 @@
 // cada nivel de fuera tiene una estrella que gira alrededor de todo lo de dentro, a al menos
 // hierarchyFactor veces la separación del nivel anterior (así es estable, como Alfa Centauri).
 import type { Rules } from '../rules/config';
+import { mapBox } from './border';
 import {
   circumbinaryLimits,
   fitCenter,
@@ -171,8 +172,9 @@ export function systemRadiusCells(world: World, rules: Rules, sys: StarSystem): 
 function keepInside(world: World, rules: Rules, sys: StarSystem): void {
   const radius = systemRadiusCells(world, rules, sys);
   const bounce = rules.physics.edgeBounce;
-  const x = fitCenter(sys.x, radius, world.gas.cols);
-  const y = fitCenter(sys.y, radius, world.gas.rows);
+  const box = mapBox(world.gas);
+  const x = box.x0 + fitCenter(sys.x - box.x0, radius, box.x1 - box.x0);
+  const y = box.y0 + fitCenter(sys.y - box.y0, radius, box.y1 - box.y0);
   if (x !== sys.x) sys.vx = Math.sign(x - sys.x) * Math.abs(sys.vx) * bounce;
   if (y !== sys.y) sys.vy = Math.sign(y - sys.y) * Math.abs(sys.vy) * bounce;
   sys.x = x;

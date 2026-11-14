@@ -9,6 +9,7 @@
   "entries": [
     { "event": "star_born",              "category": "stars",    "text": "Nace {name}, {starType}" },
     { "event": "star_named",             "category": "stars",    "text": "Una estrella se llama ahora {name}" },
+    { "event": "body_lost",              "category": "stars",    "text": "{name} se pierde en el vacío" },
     { "event": "nebula",                 "category": "stars",    "text": "{name} suelta sus capas en una nebulosa" },
     { "event": "supernova",              "category": "stars",    "text": "¡{name} explota en supernova!" },
     { "event": "supernova_ia",           "category": "stars",    "text": "¡{name} estalla entera (supernova Ia)!" },

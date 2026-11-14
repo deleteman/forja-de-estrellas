@@ -67,7 +67,9 @@ export function updateRogues(world: World, rules: Rules): void {
   world.rogues = world.rogues.filter((r) => {
     r.x += r.dx * speed;
     r.y += r.dy * speed;
-    if (r.x < 0 || r.y < 0 || r.x >= cols || r.y >= rows) {
+    // En el infinito no hay borde: se pierde lejos de todo (sim/void.ts).
+    const out = !world.gas.infinite && (r.x < 0 || r.y < 0 || r.x >= cols || r.y >= rows);
+    if (out) {
       emit(world, {
         type: 'rogue_lost',
         id: r.planet.id,

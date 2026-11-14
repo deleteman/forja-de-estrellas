@@ -9,7 +9,7 @@ import {
   benchSystemStar,
   buildBenchWorld,
 } from '../src/render/perf/benchScene';
-import { metallicity, totalGas } from '../src/sim/gas';
+import { cellKey, densityAt, metallicity, totalGas } from '../src/sim/gas';
 
 describe('escena de referencia', () => {
   it('es siempre la misma', () => {
@@ -34,13 +34,12 @@ describe('escena de referencia', () => {
   it('el gas va de pobre en metal a la izquierda a rico a la derecha', () => {
     const w = buildBenchWorld(rules);
     const { cols } = w.gas;
-    const row = 10 * cols;
     let left = -1;
     let right = -1;
     for (let x = 0; x < cols; x++) {
-      if (w.gas.density[row + x]! > 0.05) {
-        if (left < 0) left = metallicity(w.gas, row + x);
-        right = metallicity(w.gas, row + x);
+      if (densityAt(w.gas, cellKey(x, 10)) > 0.05) {
+        if (left < 0) left = metallicity(w.gas, cellKey(x, 10));
+        right = metallicity(w.gas, cellKey(x, 10));
       }
     }
     expect(right).toBeGreaterThan(left);

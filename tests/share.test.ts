@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rules } from '../src/rules/config';
 import { copyLaws, withLaws } from '../src/rules/laws';
-import { addGasAt, forEachInCircle, totalGas } from '../src/sim/gas';
+import { addGasAt, cellKey, densityAt, forEachInCircle, totalGas } from '../src/sim/gas';
 import { addStar, createWorld } from '../src/sim/world';
 import {
   CODE_PREFIX,
@@ -84,19 +84,19 @@ describe('escenario ↔ mundo', () => {
 
   it('el gas se guarda por bloques: cada bloque guarda la media de sus celdas', () => {
     const world = createWorld(rules, 1);
-    addGasAt(world.gas, 0, 4, rules.gas.primordial); // celda (0, 0) del primer bloque
+    addGasAt(world.gas, cellKey(0, 0), 4, rules.gas.primordial); // celda (0, 0) del primer bloque
     const s = scenarioFromWorld(world, rules.laws, meta);
     const back = worldFromScenario(s, rules, 1);
     const per = 4 / (GAS_BLOCK * GAS_BLOCK);
-    expect(back.gas.density[0]).toBeCloseTo(per, 4);
-    expect(back.gas.density[GAS_BLOCK - 1]).toBeCloseTo(per, 4);
-    expect(back.gas.density[GAS_BLOCK]).toBe(0);
+    expect(densityAt(back.gas, cellKey(0, 0))).toBeCloseTo(per, 4);
+    expect(densityAt(back.gas, cellKey(GAS_BLOCK - 1, 0))).toBeCloseTo(per, 4);
+    expect(densityAt(back.gas, cellKey(GAS_BLOCK, 0))).toBe(0);
   });
 
   it('solo viajan las leyes cambiadas, y el tamaño del mapa', () => {
-    const laws = { ...copyLaws(rules.laws), gravity: 1.5, chaos: true, mapSize: 2 };
+    const laws = { ...copyLaws(rules.laws), gravity: 1.5, chaos: true, mapSize: 1 };
     const s = scenarioFromWorld(sampleWorld(laws), rules.laws, meta);
-    expect(s.laws).toEqual({ gravity: 1.5, chaos: true, mapSize: 2 });
+    expect(s.laws).toEqual({ gravity: 1.5, chaos: true, mapSize: 1 });
     const back = worldFromScenario(s, rules, 1);
     expect(back.laws.gravity).toBe(1.5);
     expect([back.gas.cols, back.gas.rows]).toEqual([128, 96]);

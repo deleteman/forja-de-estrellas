@@ -22,6 +22,7 @@ import { starSprite } from '../../starLayer';
 import { pixelText, setPixelText } from '../assets/Fonts';
 import { NO_TINT, PALETTE } from '../assets/Palette';
 import { GasTexture } from './GasTexture';
+import { farColor, gasIsFar, viewCells } from '../../gasLayer';
 import { bloomStrength } from './shaderFx';
 
 const CSS_CACHE = new Map<string, { hex: string; alpha: number } | null>();
@@ -281,13 +282,35 @@ export class PixiPainter implements Painter {
       this.gasTexture?.destroy();
       this.gasTexture = new GasTexture(gas);
     }
-    this.gasDirty = this.gasTexture.update();
-    const s = this.next(this.gasTexture.texture);
+    const gt = this.gasTexture;
+    const view = viewCells(camera);
     const ppc = camera.cellPx;
-    s.position.set(Math.round(-camera.x * ppc), Math.round(-camera.y * ppc));
-    s.setSize(Math.round(gas.cols * ppc), Math.round(gas.rows * ppc));
-    s.tint = NO_TINT;
-    s.alpha = 1;
+    const size = gas.size;
+    if (gasIsFar(gas, camera)) {
+      // De lejos, cada trozo es un cuadrado de su color medio.
+      for (const t of gt.tiles.farTiles(view)) {
+        const [sx, sy] = camera.toScreen(t.chunk.x0, t.chunk.y0);
+        const side = Math.ceil(size * ppc);
+        this.rect(Math.floor(sx), Math.floor(sy), side, side, farColor(t.far!.rgb), t.far!.alpha);
+      }
+      gt.release();
+      this.gasDirty = 0;
+      return;
+    }
+    this.gasDirty = gt.tiles.update(view);
+    gt.release();
+    for (const t of gt.tiles.visible) {
+      const s = this.next(gt.textureOf(t));
+      // Bordes redondeados igual a los dos lados: las teselas vecinas no dejan rendija.
+      const x0 = Math.round((t.chunk.x0 - camera.x) * ppc);
+      const y0 = Math.round((t.chunk.y0 - camera.y) * ppc);
+      const x1 = Math.round((t.chunk.x0 + size - camera.x) * ppc);
+      const y1 = Math.round((t.chunk.y0 + size - camera.y) * ppc);
+      s.position.set(x0, y0);
+      s.setSize(x1 - x0, y1 - y0);
+      s.tint = NO_TINT;
+      s.alpha = 1;
+    }
   }
 
   layer(layer: PaintLayer): void {

@@ -79,7 +79,7 @@ describe('explicación de las leyes', () => {
     expect(lawEffect('gravity', withPatch({ gravity: 2 }))).toContain('0,04');
     expect(lawEffect('gravity', rules)).toContain('0,08');
     expect(lawEffect('fusion', withPatch({ fusion: 2 }))).toContain('×2');
-    expect(lawEffect('mapSize', withPatch({ mapSize: 2 }))).toContain('128 × 96');
+    expect(lawEffect('mapSize', withPatch({ mapSize: 1 }))).toContain('128 × 96');
   });
 
   it('a cero, el texto de «a cero»', () => {

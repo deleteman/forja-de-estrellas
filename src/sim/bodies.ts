@@ -62,6 +62,8 @@ export interface Body {
   ephemeralSeen?: boolean;
   /** Sistema múltiple al que pertenece (world.systems), si gira con otras estrellas. */
   systemId?: number;
+  /** Perdida en el vacío del infinito (sim/void.ts): quieta hasta que algo se le acerque. */
+  adrift?: boolean;
   /** Brillo de la compañera que también ilumina sus planetas (pareja cerrada). */
   companionL?: number;
   /** Enana blanca: hidrógeno tragado que aún no ha estallado en nova (soles). */

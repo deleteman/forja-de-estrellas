@@ -64,7 +64,8 @@
     "mapSize": {
       "label": "Tamaño del mapa",
       "what": "Cuántas estrellas caben. El grande admite más civilizaciones a la vez, pero pesa más en móviles viejos. Solo vale para un universo nuevo.",
-      "effect": "Mapa de {cols} × {rows} celdas."
+      "effect": "Mapa de {cols} × {rows} celdas.",
+      "infinite": "Sin bordes: el universo llega hasta donde quieras ir."
     }
   }
 }

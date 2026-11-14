@@ -10,7 +10,7 @@ import {
 import { LINEAGE } from '../src/rules/groups';
 import { createWorld } from '../src/sim/world';
 import { discoverFromFactory, depositEjecta } from '../src/sim/ejecta';
-import { totalGas, metallicity } from '../src/sim/gas';
+import { cellKey, totalGas, metallicity } from '../src/sim/gas';
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const lit = (id: string) => elementsForFactory(factory(rules, id), ELEMENTS);
@@ -91,7 +91,7 @@ describe('gas expulsado', () => {
       names: ['X'],
     });
     expect(totalGas(world.gas) * rules.gas.gasToSolar).toBeCloseTo(8, 3);
-    expect(metallicity(world.gas, 30 * world.gas.cols + 40)).toBeGreaterThan(0.05);
+    expect(metallicity(world.gas, cellKey(40, 30))).toBeGreaterThan(0.05);
   });
 });
 

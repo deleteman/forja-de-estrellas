@@ -26,28 +26,34 @@
 
 **Tareas de programación**
 
-- [ ] M · Medir antes de tocar: con el panel de rendimiento que ya hay (src/render/perf: tecla `f`, `?bench=region`), cuánto cuesta hoy el gas por celda y la gravedad por cuerpo, y cuántas celdas y cuerpos aguanta el móvil del diseñador a 60 fotogramas por segundo. Esa cifra decide el tamaño de los trozos y el máximo de cuerpos activos.
-- [ ] M · Gas por trozos en `src/sim/chunks.ts`: crear, borrar y recorrer trozos; difusión y deriva entre trozos vecinos; mismas funciones de fuera (pintar, comprimir, sembrar, expulsar), así que el resto de la simulación no se entera del cambio.
-- [ ] M · Trozos dormidos y despertar: un trozo se duerme si no tiene cuerpos vivos ni gas en movimiento y nadie lo mira; se despierta al pintar en él, al entrar un cuerpo o al acercarse la cámara.
-- [ ] M · Rejilla espacial para gravedad y choques, con prueba de que da los mismos resultados que el cálculo de todos contra todos en un caso pequeño.
-- [ ] M · Cámara sin límites con zoom amplio (de ×6 a ver todo lo creado), dibujo por niveles de detalle y minimapa en una esquina que enseña dónde hay cosas y permite saltar tocándolo; botón «volver al centro».
-- [ ] M · Tamaños de mundo en `rules.json` (`map.size`: pequeño = el de hoy, mediano, grande, infinito) con bordes suaves que frenan y devuelven a los cuerpos; en infinito, los cuerpos muy lejos de todo lo demás se apuntan en el diario («se pierde en el vacío») y dejan de simularse.
-- [ ] M · Guardado por trozos con migración desde el formato de la rejilla única, y prueba que carga una partida de la fase 6 sin cambios en las estrellas ni en el gas.
-- [ ] M · Pruebas: misma masa total antes y después de pasar gas entre trozos; un trozo dormido no cambia y uno despertado sigue igual que si no hubiera dormido (en un caso sin cuerpos); la rejilla espacial da la misma gravedad que el cálculo completo; los bordes devuelven a un cuerpo; la migración del guardado conserva todo; rendimiento con el máximo de cuerpos activos por debajo del umbral medido.
+- [x] M · Medir antes de tocar: con el panel de rendimiento que ya hay (src/render/perf: tecla `f`, `?bench=region`), cuánto cuesta hoy el gas por celda y la gravedad por cuerpo, y cuántas celdas y cuerpos aguanta el móvil del diseñador a 60 fotogramas por segundo. Esa cifra decide el tamaño de los trozos y el máximo de cuerpos activos.
+- [x] M · Gas por trozos en `src/sim/chunks.ts`: crear, borrar y recorrer trozos; difusión y deriva entre trozos vecinos; mismas funciones de fuera (pintar, comprimir, sembrar, expulsar), así que el resto de la simulación no se entera del cambio.
+- [x] M · Trozos dormidos y despertar: un trozo se duerme si no tiene cuerpos vivos ni gas en movimiento y nadie lo mira; se despierta al pintar en él, al entrar un cuerpo o al acercarse la cámara.
+- [x] M · Rejilla espacial para gravedad y choques, con prueba de que da los mismos resultados que el cálculo de todos contra todos en un caso pequeño.
+- [x] M · Cámara sin límites con zoom amplio (de ×6 a ver todo lo creado), dibujo por niveles de detalle y minimapa en una esquina que enseña dónde hay cosas y permite saltar tocándolo; botón «volver al centro».
+- [x] M · Tamaños de mundo en `rules.json` (`map.size`: pequeño = el de hoy, mediano, grande, infinito) con bordes suaves que frenan y devuelven a los cuerpos; en infinito, los cuerpos muy lejos de todo lo demás se apuntan en el diario («se pierde en el vacío») y dejan de simularse.
+- [x] M · Guardado por trozos con migración desde el formato de la rejilla única, y prueba que carga una partida de la fase 6 sin cambios en las estrellas ni en el gas.
+- [x] M · Pruebas: misma masa total antes y después de pasar gas entre trozos; un trozo dormido no cambia y uno despertado sigue igual que si no hubiera dormido (en un caso sin cuerpos); la rejilla espacial da la misma gravedad que el cálculo completo; los bordes devuelven a un cuerpo; la migración del guardado conserva todo; rendimiento con el máximo de cuerpos activos por debajo del umbral medido.
 - [ ] E · Cúmulos y nubes de gas primordial ya repartidos al empezar una partida grande (opcional en la pantalla de nueva partida), para que no esté todo vacío.
 - [ ] E · Marcadores: el jugador pone nombre a una zona («Nebulosa del Dragón») y aparece en el minimapa.
 - [ ] E · Vista de galaxia: al alejarse del todo, los cúmulos se ven como brazos de una espiral dibujada a mano por el diseñador.
 - [ ] M · Galaxias alrededor de un agujero negro (pedido del diseñador): la gravedad y Órbita ya llegan más lejos con la masa (`physics.reachByMass`); falta que un centro masivo admita muchas más estrellas que `multiples.maxStars` (hoy 5), que con el mapa grande el tope de `reachByMass.maxScale` suba, y que muchas órbitas alrededor del mismo centro no cuesten de más (la rejilla espacial).
 
+- [ ] M · (14 nov, idea del hijo del diseñador.) Interestelares sin límite de alcance (docs/gdd/07-vida.md, «Interestelares y galácticas»): `updateClaims` en expansion.ts busca el sistema más cercano sin el tope `reachCells`, y la expansión se hace con una nave (`world.ships`: origen, destino, salida y llegada) que tarda en proporción a la distancia (`life.expansion.shipCellsPerMy`), se dibuja como un punto sobre la ruta y se resuelve al llegar con lo de siempre (colonia, asentarse o guerra). Si al llegar el destino ya no sirve, la nave busca el siguiente libre más cercano. Hay una nave por civilización y la ficha dice «Nave hacia X: llega en Y M años». Va en esta fase porque, con el mapa grande, buscar en todo el mapa tiene que ser barato (rejilla espacial o recorrer solo los sistemas vivos). Migración del guardado (`ships` vacío). Pruebas: elige el más cercano aunque esté a 100 celdas, tarda lo que dice la regla y cambia de destino si el suyo se ocupa.
+- [ ] M · (14 nov, idea del hijo del diseñador.) Etapa Galáctica después de Interestelar (docs/gdd/07-vida.md): una entrada nueva en `life.stages` con requisitos de elementos, un mínimo de sistemas (un requisito nuevo del árbol de etapas, `systems`) y su laboratorio. Sus habilidades nuevas van en `life.abilities`, cada una como un módulo registrado en una tabla (`src/sim/galactic/`): llegada al instante y varias expansiones a la vez (`galacticShips`), apartar su estrella de un peligro con Empujar, encender una estrella con Comprimir cuando el gas basta, formar un planeta con el polvo de un sistema suyo y reciclar en polvo un planeta sin vida propia para formar otro. Todas reutilizan las funciones de la simulación, cada una con su evento, su efecto visible y su ritmo en rules.json. Pruebas: no llega sin los sistemas ni sin los elementos; cada habilidad hace exactamente lo mismo que su poder del dios; reciclar nunca toca un planeta con vida.
+- [ ] M · (14 nov, pedido del diseñador.) Vista geopolítica (docs/gdd/13-interfaz.md). La regla pura de influencia va en src/rules/geo.ts: fuerza por sistema (población más planetas), radio según la fuerza y la etapa, y en cada punto la civilización dominante o la pareja disputada, con sus números en `geo`. La capa se dibuja en los dos renders, a baja resolución (una muestra cada pocas celdas), con rayado en las zonas disputadas y parpadeo si hay guerra. Se enciende sola por debajo de un nivel de zoom y también desde la leyenda del modo grilla. Solo se recalcula cuando llega un evento de civilización (`civ_claimed`, `war`, `civ_stage`, `civ_died`…), suscrita al diario. Pruebas: una civilización sola pinta su zona y nada más; entre dos, gana la de más planetas y población; con fuerzas parecidas sale disputada; una civilización muerta desaparece del velo.
+
 **Tareas del diseñador**
 
+- [ ] (14 nov.) Números de la vista geopolítica (`geo`), el nivel de zoom en que se enciende y cómo se ven el rayado y la frontera.
+- [ ] (14 nov.) Decidir los números de las galácticas (elementos, sistemas mínimos y ritmo de cada habilidad) y la velocidad de las naves interestelares; nombre, color y medalla de la etapa y posibles logros (por ejemplo, el primer planeta forjado por una civilización).
 - [ ] (De la fase 6.) Diseñar al menos tres escenarios propios con el editor.
 - [ ] (De la fase 6.) Probar los QR con dos amigos en móviles distintos y apuntar lo que no entienden.
 - [ ] (De la fase 6.) Escribir las descripciones de las leyes (una frase cada una, qué pasa si la subes o la bajas).
 - [ ] (De la fase 6.) Medallas G, H y de órbitas, los iconos de título y repasar los precios de la tienda (`data/shop.json`).
 - [ ] (De la fase 6.) Probar en el móvil: cámara y foto, Compartir y Guardar imagen en la APK, el taller del editor, los cuatro escenarios y el año en la ficha.
-- [ ] Decidir los tamaños de mundo y si el infinito se ofrece desde el principio o se desbloquea (por ejemplo, con el rango Dios de las estrellas).
-- [ ] Dibujar el minimapa, el icono de «volver al centro» y el aspecto de un cúmulo visto desde muy lejos.
+- [x] Decidir los tamaños de mundo y si el infinito se ofrece desde el principio o se desbloquea (por ejemplo, con el rango Dios de las estrellas).
+- [ ] Dibujar el aspecto de un cúmulo visto desde muy lejos. (El minimapa y el icono de «volver al centro» los hizo Claude a petición del diseñador, 14 nov.)
 - [ ] Probar a perderse: ¿se encuentra uno a sí mismo sin ayuda? Apuntar qué falta.
 
 **Peticiones de ejemplo para Claude Code**
@@ -62,4 +68,18 @@
 
 ## Estado y siguiente paso
 
-Sin empezar.
+Hecho (13–14 nov), con pruebas: gas por trozos, trozos dormidos, pasos limitados por tiempo,
+rejilla espacial y cuerpos activos (igualdad bit a bit con el código viejo, tests/helpers/).
+Tamaños (decisión del diseñador): 96×64, 128×96 y 512×512 en `map.sizes`; 64×48 solo carga
+(`legacySizes`); infinito = ley `sizes.length`, `map.infinite` (tienda 25 o título Dios,
+`unlocks` en `titles`). Bordes suaves (sim/border.ts, `map.border`); vacío del infinito
+(sim/void.ts, `map.void`, `body_lost`, `adrift`). Guardado por trozos (save/gasSave.ts,
+SAVE_VERSION 15, migración 14 → 15 rehace la ley de tamaño). Cámara sin bordes en el infinito
+(FAR_ZOOM), gas por teselas con color medio de lejos (gasLayer.ts `GasTiles`, Pixi y Canvas),
+minimapa y botón casa (render/ui/minimap.ts, solo infinito y zoom ≤ 0,5). Probado en el navegador.
+Pincel alejado crece como 1/zoom (`powers.maxZoomedBrush`, decisión del diseñador).
+Abierto: los escenarios y los códigos FE1- de un mapa infinito solo guardan la zona del principio;
+el modo grilla solo cubre el mapa (en infinito, la zona del principio); números de `map.border`
+y `map.void` a probar en el móvil.
+Siguiente: probar en el móvil 512×512 e infinito con 100 cuerpos; luego interestelares sin
+límite de alcance (naves) o galaxias alrededor de un agujero negro.

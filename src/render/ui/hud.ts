@@ -10,7 +10,7 @@ import {
   type LifeInfo,
 } from '../../sim/bodies';
 import { elementByZ } from '../../rules/elements';
-import { metallicity, type GasGrid } from '../../sim/gas';
+import { cellKey, densityAt, metallicity, type GasGrid } from '../../sim/gas';
 import type { TimeControl } from '../../sim/time';
 import type { Power } from '../../input/powers/types';
 import type { CategoryInfo } from '../../input/powers/registry';
@@ -349,8 +349,8 @@ export function drawGasSheet(
   onClose: () => void,
   seeded: readonly number[] = [],
 ): void {
-  const i = cy * gas.cols + cx;
-  const d = gas.density[i] ?? 0;
+  const i = cellKey(cx, cy);
+  const d = densityAt(gas, i);
   const h = 20 + (seeded.length ? 4 : 3) * 9 + 2;
   const { x, y } = sheetFrame(ctx, ui, 'Gas', h, onClose);
   row(ctx, x, y, 'Masa', d > 0 ? formatMass(d * rules.gas.gasToSolar) : 'vacío');

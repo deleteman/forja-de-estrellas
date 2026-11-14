@@ -2,8 +2,10 @@
 // de simulación toca ejecutar y cuántos años dura cada uno.
 //
 // A ×1 se ejecutan stepsPerSecond pasos por segundo de stepYears años. A más velocidad se
-// ejecutan más pasos por fotograma, hasta maxStepsPerFrame; si con eso no basta, cada paso
-// cubre más años. La velocidad real se mide aparte (RealSpeedMeter) para enseñarla.
+// ejecutan más pasos por fotograma, hasta maxStepsPerFrame y hasta los que caben en
+// stepBudgetMs según lo que han tardado los últimos (`recordSteps`); si con eso no basta, cada
+// paso cubre más años: los años no se pierden, lo que se frena es el movimiento. La velocidad
+// real se mide aparte (RealSpeedMeter) para enseñarla.
 
 export interface TimeOptions {
   stepYears: number;
@@ -12,7 +14,12 @@ export interface TimeOptions {
   maxStepsPerFrame: number;
   /** Tiempo máximo que se acepta de un fotograma (p. ej. al volver de otra pestaña). */
   maxFrameMs?: number;
+  /** Milisegundos de simulación por fotograma como mucho (sin él, solo cuenta maxStepsPerFrame). */
+  stepBudgetMs?: number;
 }
+
+/** Peso de la última medida en la media de lo que tarda un paso. */
+const STEP_COST_WEIGHT = 0.2;
 
 export interface TimePlan {
   steps: number;
@@ -27,6 +34,8 @@ export class TimeControl {
   private yearsOwed = 0;
   private frozenMs = 0;
   private readonly maxFrameMs: number;
+  /** Media de lo que tarda un paso, en milisegundos (0 = aún sin medir). */
+  private stepMs = 0;
 
   constructor(private readonly opts: TimeOptions) {
     if (opts.stepsPerSecond <= 0) throw new Error('stepsPerSecond debe ser mayor que 0');
@@ -63,6 +72,21 @@ export class TimeControl {
     this.frozenMs = Math.max(this.frozenMs, ms);
   }
 
+  /** Apunta lo que tardaron `steps` pasos (en milisegundos reales). */
+  recordSteps(steps: number, ms: number): void {
+    if (steps <= 0 || !(ms >= 0)) return;
+    const per = ms / steps;
+    this.stepMs = this.stepMs === 0 ? per : this.stepMs + (per - this.stepMs) * STEP_COST_WEIGHT;
+  }
+
+  /** Pasos que se dan como mucho en un fotograma: los que caben en el presupuesto, al menos 1. */
+  get stepCap(): number {
+    const max = this.opts.maxStepsPerFrame;
+    const budget = this.opts.stepBudgetMs;
+    if (!budget || this.stepMs <= 0) return max;
+    return Math.max(1, Math.min(max, Math.floor(budget / this.stepMs)));
+  }
+
   /** Pasos y años por paso para un fotograma de dtMs milisegundos reales. */
   advance(dtMs: number): TimePlan {
     if (this.frozenMs > 0) {
@@ -74,12 +98,13 @@ export class TimeControl {
     this.yearsOwed += dt * this.speed * this.baseYearsPerSecond;
     const stepYears = this.opts.stepYears;
     const wanted = Math.floor(this.yearsOwed / stepYears + 1e-9);
-    if (wanted <= this.opts.maxStepsPerFrame) {
+    const cap = this.stepCap;
+    if (wanted <= cap) {
       this.yearsOwed -= wanted * stepYears;
       if (this.yearsOwed < 1e-6) this.yearsOwed = Math.max(0, this.yearsOwed);
       return { steps: wanted, yearsPerStep: stepYears };
     }
-    const steps = this.opts.maxStepsPerFrame;
+    const steps = cap;
     const yearsPerStep = this.yearsOwed / steps;
     this.yearsOwed = 0;
     return { steps, yearsPerStep };

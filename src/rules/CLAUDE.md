@@ -61,11 +61,13 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   en caliente. La gravedad escala la masa (`effectiveMass`, `starTypeFor` en rules/stars.ts: tipo,
   ignición y destino) y divide la vida; fusión 0 = nada se enciende. La metalicidad inicial mezcla
   `gas.primordial` con `gas.neighborhood` en el Pincel y da por existentes los elementos de
-  `gas.neighborhoodSources`. Tamaño del mapa (`map.sizes`) solo al crear el universo. Asterisco:
+  `gas.neighborhoodSources`. Tamaño del mapa (`map.sizes`; el valor `sizes.length` es el infinito, `mapSizeFor` da
+  `infinite`; `legacySizes` solo para cargar) solo al crear el universo. Los títulos pueden regalar
+  (`titles[].unlocks`, `titleRewards` → `tracker.titleRewards`): Dios regala `map:infinite`. Asterisco:
   `lawsAltered` en el StateProvider del tracker, salvo `HONEST_EXEMPT` (categoría G). Pantalla en
   src/render/screens/lawsScreen.ts: tocar una ley la explica en un panel
   (`infoLines`) con su efecto ahora y lo normal; textos y plantillas con {huecos} en data/laws.json,
-  rellenados por render/ui/lawText.ts (`lawEffect`, `lawValues`). SAVE_VERSION 14.
+  rellenados por render/ui/lawText.ts (`lawEffect`, `lawValues`). SAVE_VERSION 14 (15: gas por trozos).
 - Polvo de estrellas (fase 6, GDD 11): src/rules/stardust.ts. `lawDustCut` (cada ley de
   `rules.stardust.laws` quita su `weight` en proporción a lo que se aleja hacia su lado `easy`),
   `dustFactor` (1 − la suma, con `stardust.min`), `dustFor` (ceil, mínimo 1, G entero). El tracker

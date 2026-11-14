@@ -14,7 +14,7 @@ import { currentRadius, type Body } from './sim/bodies';
 import { findCiv, nameCiv } from './sim/civ';
 import { reactToEvent } from './gameReactions';
 import { EditorMode } from './gameEditor';
-import { ShopMode, lockedText } from './gameShop';
+import { ShopMode } from './gameShop';
 import { countOf, stateOf } from './sim/counts';
 import { advanceImpacts } from './sim/impacts';
 import { advanceBolides } from './sim/bolides';
@@ -32,6 +32,8 @@ import type { Power, PowerEnv } from './input/powers/types';
 import { PointerInput } from './input/pointer';
 import { Background } from './render/background';
 import { Camera } from './render/camera';
+import { Minimap } from './render/ui/minimap';
+import { sizeChoices, sizePick } from './render/screens/mapSizes';
 import { onViewResize } from './render/screen';
 import { Effects } from './render/fx/Effects';
 import { RateMeter } from './render/fps';
@@ -84,6 +86,7 @@ export class Game {
   readonly world: World;
   readonly time: TimeControl;
   readonly camera: Camera;
+  private readonly minimap = new Minimap();
   readonly bus = new EventBus();
   readonly tracker: AchievementTracker;
   private readonly ui = new UiFrame();
@@ -165,7 +168,7 @@ export class Game {
     if (!bench && !loaded) discoverInitialElements(this.world, rules);
     this.time = new TimeControl(rules.sim);
     if (loaded) this.time.setSpeed(loaded.speedIndex);
-    this.camera = new Camera(rules.map.cols, rules.map.rows);
+    this.camera = new Camera(rules.map.cols, rules.map.rows, this.world.gas.infinite);
     // Al girar o cambiar el tamaño de la pantalla, la cámara se reencuadra.
     onViewResize(() => this.camera.clamp());
     this.effects = new Effects(rules);
@@ -209,7 +212,7 @@ export class Game {
       dustFactor: () => dustFactor(this.world.laws, baseRules.laws, baseRules),
     });
     if (loaded?.tracker) this.tracker.restore(loaded.tracker);
-    this.shop = new ShopMode(this.tracker);
+    this.shop = new ShopMode(this.tracker, baseRules.titles);
     this.awards = new AchievementMode(
       this.tracker,
       this.shop,
@@ -267,7 +270,7 @@ export class Game {
     this.env = {
       world: this.world,
       rules,
-      brushRadius: () => this.bar.brushRadius,
+      brushRadius: () => this.bar.brushRadiusAt(this.camera.zoom),
       openSheet: (body) => (this.sheet = { kind: 'star', id: body.id }),
       openGasSheet: (x, y) => {
         const cx = Math.floor(x);
@@ -343,12 +346,11 @@ export class Game {
 
   /** Universo vacío con las leyes de ahora y el tamaño de mapa `sizeIndex` (los logros se quedan). */
   newGame(sizeIndex = this.mapSizeIndex()): void {
-    const fresh = createWorld(
-      withLaws(this.baseRules, { ...this.world.laws, mapSize: sizeIndex }),
-      Date.now() & 0x7fffffff,
-    );
-    const size = this.rules.map.sizes[sizeIndex]?.join(' × ') ?? '';
-    this.replaceWorld(fresh, `¿Empezar un universo nuevo de ${size} celdas?`);
+    const pick = sizePick(this.baseRules, sizeIndex, (r) => this.shop.owns(r));
+    if (pick.locked) return this.notices.say(this.shop.lockedText(pick.locked));
+    const laws = { ...this.world.laws, mapSize: pick.index };
+    const fresh = createWorld(withLaws(this.baseRules, laws), Date.now() & 0x7fffffff);
+    this.replaceWorld(fresh, `¿Empezar un universo nuevo ${pick.text}?`);
   }
 
   /** Universo nuevo desde un escenario incluido (si no tiene candado). */
@@ -385,9 +387,20 @@ export class Game {
     // En el editor el tiempo no corre (lo que pase al abrir o cerrar pantallas da igual).
     if (this.editor.active && !this.time.paused) this.time.togglePause();
     const plan = this.time.advance(dtMs);
+    // Lo que se ve decide qué trozos de gas se difunden (sim/chunkSleep.ts).
+    const c = this.camera;
+    this.world.watch = {
+      x0: c.x,
+      y0: c.y,
+      x1: c.x + VIEW_W / c.cellPx,
+      y1: c.y + VIEW_H / c.cellPx,
+    };
     if (!this.time.paused) this.orbitClock += dtSec;
     const seconds = plan.steps > 0 ? dtSec / plan.steps : 0;
+    const simStart = performance.now();
     for (let i = 0; i < plan.steps; i++) step(this.world, this.rules, plan.yearsPerStep, seconds);
+    // Lo que tarda cada paso decide cuántos caben en el siguiente fotograma (sim.stepBudgetMs).
+    this.time.recordSteps(plan.steps, performance.now() - simStart);
     // Los choques de planetas se ven en tiempo real, también en pausa.
     advanceImpacts(this.world, this.rules, dtSec);
     advanceBolides(this.world, this.rules, dtSec);
@@ -437,7 +450,7 @@ export class Game {
 
   private sayLockedReward(reward: string): void {
     if (this.challenge.locks(reward)) this.notices.say('Este reto no deja usarlo');
-    else this.notices.say(lockedText(this.shop.shop, this.tracker, reward));
+    else this.notices.say(this.shop.lockedText(reward));
   }
 
   private askName(body: Body): void {
@@ -846,6 +859,10 @@ export class Game {
     if (onMap) this.grid.drawLegend(ctx, this.ui, rules, !!selected);
     // Dentro de la superficie no hay poderes del mapa (llegarán sus pinceles).
     if (!this.surface.open) this.bar.draw(ctx, this.ui);
+    // Infinito y lejos: minimapa y «volver al centro» (render/ui/minimap.ts).
+    const cam = this.camera;
+    const go = (x: number, y: number) => cam.centerOn(x, y);
+    if (onMap) this.minimap.draw(ctx, this.ui, world, cam, this.clock, go, () => cam.home());
 
     const sheet = this.sheet;
     const shown =
@@ -912,12 +929,13 @@ export class Game {
       exitEditor: () => this.editor.exit(),
     });
     const state = {
-      mapSizes: this.rules.map.sizes,
+      mapSizes: sizeChoices(this.baseRules, (r) => this.shop.owns(r)),
+      lockedText: (r: string) => this.shop.lockedText(r),
       currentSize: this.mapSizeIndex(),
       challengesReady: includedChallenges().length > 0,
       workshop: this.editor.mode,
       scenarios: scenarioChoices((r) =>
-        this.shop.owns(r) ? null : lockedText(this.shop.shop, this.tracker, r),
+        this.shop.owns(r) ? null : this.shop.lockedText(r),
       ),
     };
     this.menu.draw(this.ctx, this.ui, state, actions);
@@ -925,7 +943,8 @@ export class Game {
 
   /** Tamaño del mapa de esta partida (índice en rules.map.sizes). */
   private mapSizeIndex(): number {
-    return mapSizeIndexOf(this.rules, this.world.gas.cols, this.world.gas.rows);
+    const g = this.world.gas;
+    return Math.max(0, mapSizeIndexOf(this.rules, g.cols, g.rows, g.infinite));
   }
 
   /** Para depurar desde la consola del navegador. */

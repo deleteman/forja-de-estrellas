@@ -13,7 +13,7 @@ import {
   type IncludedScenario,
 } from '../src/share/included';
 import { scenarioProblem, worldFromScenario } from '../src/share/scenario';
-import { metallicity } from '../src/sim/gas';
+import { cellKey, flatLayer, metallicity } from '../src/sim/gas';
 import { countOf } from '../src/sim/counts';
 import { isAliveStar } from '../src/sim/bodies';
 import { createProtostar, gatherGas, releaseProtostar } from '../src/sim/protostar';
@@ -82,14 +82,14 @@ describe('los cuatro escenarios incluidos', () => {
     const w = open(byId('guarderia'));
     expect(w.bodies).toEqual([]);
     expect(countOf(w, 'elements')).toBe(2);
-    const max = Math.max(...w.gas.density);
+    const max = Math.max(...flatLayer(w.gas, -1));
     expect(max).toBeGreaterThan(base.gas.maxDensity / 2);
     expect(compress(w, 48, 32, 1)?.mass ?? 0).toBeGreaterThan(0.9);
   });
 
   it('Barrio del Sol: gas como el nuestro, y la primera estrella tiene planetas', () => {
     const w = open(byId('barrio_del_sol'));
-    const center = 30 * w.gas.cols + 30;
+    const center = cellKey(30, 30);
     expect(metallicity(w.gas, center)).toBeGreaterThan(0.01);
     const star = compress(w, 30, 30, 1)!;
     expect(star).toBeTruthy();
@@ -138,7 +138,7 @@ describe('Cementerio y Fin de los tiempos en la tienda', () => {
 
   it('salen en la pestaña Extras, que cabe junto al título', () => {
     const extras = shopEntries(shopJson).filter((e) => e.tab === 'extras');
-    expect(extras.map((e) => e.label)).toEqual(['Cementerio', 'Fin de los tiempos']);
+    expect(extras.map((e) => e.label)).toEqual(['Cementerio', 'Fin de los tiempos', 'Universo infinito']);
     expect(SHOP_TABS.map((t) => t.id)).toContain('extras');
     const first = shopTabRects(384 - 34)[0]!;
     expect(first.x).toBeGreaterThan(8 + measureText('Tienda del dios', 2));

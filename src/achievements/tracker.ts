@@ -152,9 +152,12 @@ export class AchievementTracker {
     return this.unlocked.get(id);
   }
 
-  /** ¿Se ha ganado esta recompensa ("power:push"...)? */
+  /** Lo que regalan los títulos alcanzados (lo pone gameTitles.ts al mirar el título). */
+  titleRewards: ReadonlySet<string> = new Set();
+
+  /** ¿Se ha ganado esta recompensa ("power:push"...), con un logro o un título? */
   hasReward(reward: string): boolean {
-    return this.rewards.has(reward);
+    return this.rewards.has(reward) || this.titleRewards.has(reward);
   }
 
   /** Quién da una recompensa (para la pista de un poder bloqueado). */

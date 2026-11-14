@@ -13,7 +13,7 @@ Juego web en TypeScript con Canvas 2D, publicado como aplicación web instalable
 | Estrellas múltiples | Sistemas sobre raíles: las estrellas giran alrededor del centro de masas y el sistema se mueve como un cuerpo | Estables y sin gravedad entre ellas |
 | Superficie | Se genera con la semilla del mundo y el id del planeta; solo se guardan las casillas que pinta el jugador, y la vida en casillas sale del tiempo transcurrido | Cien planetas no cuestan nada y la partida no crece |
 | Datos de diseño | Los archivos de `data/` (lista abajo) | El diseñador los edita sin tocar código |
-| Guardado | `localStorage` con guardado automático cada 30 segundos; formato con versión (hoy la 13) y una migración por cada cambio, para que las partidas viejas sigan abriendo. Las ranuras y exportar la partida como código, en la fase 6 | Sin servidor |
+| Guardado | `localStorage` con guardado automático cada 30 segundos; formato con versión (hoy la 13) y una migración por cada cambio, para que las partidas viejas sigan abriendo. Partidas con nombre (14 nov 2026, en vez de tres ranuras): tantas como se quiera, con nombre, fecha y año del universo; se guardan, cargan, renombran y borran, y el guardado automático sigue siendo «Continuar». Si `localStorage` se queda corto (unos 5 MB), se pasan a IndexedDB, que no necesita dependencias | Sin servidor |
 | Pruebas | Vitest sobre las reglas puras y la simulación (más de 1.000 pruebas); toda regla numérica tiene la suya y nada se da por hecho sin la suite en verde | Son las que se rompen al ajustar números |
 | Publicación | GitHub Pages con despliegue automático al hacer push; manifest y service worker para instalar en la pantalla de inicio | Gratis y un solo comando |
 

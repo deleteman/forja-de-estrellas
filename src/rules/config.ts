@@ -493,13 +493,53 @@ export interface SurfaceLifeRules {
 
 export interface Rules {
   version: number;
-  sim: { stepYears: number; stepsPerSecond: number; speeds: number[]; maxStepsPerFrame: number };
+  sim: {
+    stepYears: number;
+    stepsPerSecond: number;
+    speeds: number[];
+    maxStepsPerFrame: number;
+    /** Milisegundos de simulación por fotograma como mucho: con pasos lentos se dan menos. */
+    stepBudgetMs: number;
+  };
   map: {
     cols: number;
     rows: number;
     cellAU: number;
     /** Tamaños de mapa que elige la ley «Tamaño del mapa» (columnas, filas). */
     sizes: number[][];
+    /** Tamaños de antes que ya no se ofrecen, pero con los que aún cargan partidas y escenarios. */
+    legacySizes: number[][];
+    /**
+     * El universo infinito (la ley vale sizes.length): sin bordes. `cols × rows` es la zona del
+     * principio (donde mira la cámara y se centra «volver al centro»); `limit`, hasta dónde llegan
+     * las coordenadas en cada sentido. Se desbloquea con `reward` (tienda o título).
+     */
+    infinite: { reward: string; cols: number; rows: number; limit: number };
+    /**
+     * Bordes suaves (mapas con bordes): a menos de `cells` celdas del borde, un cuerpo que se
+     * aleja frena (`brake` de su velocidad hacia fuera por paso) y se le empuja hacia dentro
+     * (`push` por paso en el mismo borde, menos cuanto más lejos de él).
+     */
+    border: { cells: number; push: number; brake: number };
+    /**
+     * Infinito: cada `checkSteps` pasos, un cuerpo suelto sin nada (cuerpos, gas, la vista) a
+     * `lostCells` celdas se pierde en el vacío y deja de moverse hasta que algo se le acerque.
+     */
+    void: { checkSteps: number; lostCells: number };
+  };
+  /** Universo por trozos (fase 8): el gas vive en trozos de size × size celdas. */
+  chunks: {
+    size: number;
+    /** Un trozo vecino que no existe es pared salvo que el gas del borde pase de esto. */
+    spawnDensity: number;
+    /** Pasos que aguanta despierto un trozo tocado desde fuera (pintar, una explosión). */
+    holdSteps: number;
+    /** Trozos de margen alrededor de lo que se ve que también se difunden. */
+    viewMargin: number;
+    /** Trozos de gas que se difunden a la vez como mucho (los demás duermen). */
+    maxAwake: number;
+    /** Cuerpos que se mueven y atraen a la vez como mucho (los demás duermen). */
+    maxActiveBodies: number;
   };
   gas: {
     /** Soles por unidad de densidad de gas. */
@@ -560,6 +600,11 @@ export interface Rules {
     igniteCost: number;
     /** Radio (celdas) en que se reparte como gas una estrella borrada. */
     eraseRadius: number;
+    /**
+     * Alejado (zoom < 1), el pincel (y Borrar y Sembrar) crece como 1/zoom para dejar la misma
+     * densidad por pasada que de cerca; como mucho este radio en celdas (por el coste por fotograma).
+     */
+    maxZoomedBrush: number;
   };
   remnants: {
     whiteDwarf: { base: number; perSolar: number; max: number };
@@ -656,7 +701,7 @@ export interface Rules {
     starPace: number;
     lifeEase: number;
     initialMetallicity: number;
-    /** Índice en map.sizes; solo cuenta al crear la partida. */
+    /** Índice en map.sizes (sizes.length = infinito); solo cuenta al crear la partida. */
     mapSize: number;
     dangerousSupernovae: boolean;
     civilizations: boolean;
@@ -674,7 +719,7 @@ export interface Rules {
    * Títulos (sección 11 del GDD), de menos a más: se llega a uno con `dust` de polvo ganado en
    * total o con `elements` elementos en el universo.
    */
-  titles: Array<{ id: string; name: string; dust?: number; elements?: number }>;
+  titles: Array<{ id: string; name: string; dust?: number; elements?: number; unlocks?: string[] }>;
   stardust: {
     min: number;
     laws: Record<string, { weight: number; easy: string }>;

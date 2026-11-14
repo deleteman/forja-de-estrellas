@@ -6,9 +6,11 @@ import type { Condition } from '../achievements/conditions';
 import type { Rules } from '../rules/config';
 import { elementByZ } from '../rules/elements';
 import { COMPOSITION_LENGTH, GROUP_COUNT } from '../rules/groups';
-import { copyLaws, isMapSize, withLaws, type Laws } from '../rules/laws';
+import { copyLaws, isMapSize, mapSizeIndexOf, withLaws, type Laws } from '../rules/laws';
 import { REMNANT_PHASES, type Phase } from '../sim/bodies';
 import { addStar, createWorld, type World } from '../sim/state';
+import { rebuildDensity, setFlatLayer } from '../sim/chunks';
+import { flatLayer } from '../sim/gas';
 import { BAR_KEYS, type Bars, type PlanetClass } from '../rules/planets';
 import { isAliveStar } from '../sim/bodies';
 import { addPlanet, formPlanets, startDisk, type Planet } from '../sim/planets';
@@ -145,7 +147,7 @@ export function scenarioFromWorld(
   const { bx, by } = blockGrid(cols, rows);
   const gas: Record<string, number[]> = {};
   for (const g of world.gas.active) {
-    const layer = world.gas.groups[g]!;
+    const layer = flatLayer(world.gas, g);
     const out = new Array<number>(bx * by).fill(0);
     let any = false;
     for (let j = 0; j < by; j++) {
@@ -207,26 +209,26 @@ export function scenarioFromWorld(
 /** Un universo nuevo con lo que dice el escenario. `base` son las reglas de rules.json. */
 export function worldFromScenario(s: Scenario, base: Rules, seed: number): World {
   const laws = { ...copyLaws(base.laws), ...s.laws };
-  const sizeIndex = base.map.sizes.findIndex(([c, r]) => c === s.cols && r === s.rows);
-  laws.mapSize = sizeIndex >= 0 ? sizeIndex : laws.mapSize;
-  const world = createWorld(withLaws(base, laws), seed);
+  // El tamaño es el del escenario (también los de antes, `map.legacySizes`).
+  const sizeIndex = mapSizeIndexOf(base, s.cols, s.rows);
+  laws.mapSize = sizeIndex >= 0 ? sizeIndex : 0;
+  const world = createWorld(withLaws(base, laws), seed, { cols: s.cols, rows: s.rows });
   const rules = withLaws(base, world.laws, world.gas);
   const { cols, rows } = world.gas;
   const { bx } = blockGrid(cols, rows);
   for (const [key, values] of Object.entries(s.gas)) {
     const g = Number(key);
-    const layer = world.gas.groups[g];
-    if (!layer) continue;
-    if (!world.gas.active.includes(g)) world.gas.active.push(g);
+    if (!Number.isInteger(g) || g < 0 || g >= COMPOSITION_LENGTH) continue;
+    const layer = new Float32Array(cols * rows);
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
-        const v = (values[Math.floor(y / GAS_BLOCK) * bx + Math.floor(x / GAS_BLOCK)] ?? 0) / SCALE;
-        layer[y * cols + x] = v;
-        if (g < GROUP_COUNT) world.gas.density[y * cols + x]! += v;
+        layer[y * cols + x] =
+          (values[Math.floor(y / GAS_BLOCK) * bx + Math.floor(x / GAS_BLOCK)] ?? 0) / SCALE;
       }
     }
+    setFlatLayer(world.gas, g, layer);
   }
-  world.gas.active.sort((a, b) => a - b);
+  rebuildDensity(world.gas);
   for (const b of s.bodies) {
     const amount = b.m / rules.gas.gasToSolar;
     const composition = b.c

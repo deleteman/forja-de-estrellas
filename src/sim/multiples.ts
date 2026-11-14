@@ -2,6 +2,7 @@
 // el poder Órbita, la captura de dos cuerpos que se cruzan despacio y la limpieza cuando una
 // estrella desaparece. Lo que pasa entre las estrellas de un sistema está en multipleInteractions.ts.
 import type { Rules } from '../rules/config';
+import { mapBox } from './border';
 import {
   bindReach,
   closeSeparation,
@@ -159,7 +160,8 @@ export function outerOrbitFits(
   if (sys.members.length < 2) return true;
   const sepAU = outerSeparation(outermostAU(sys), wantedAU, rules);
   const radius = mapRadiusCells(sepAU, maxLevel(sys) + 1, rules);
-  return orbitFits(sys.x, sys.y, radius, world.gas.cols, world.gas.rows);
+  const box = mapBox(world.gas);
+  return orbitFits(sys.x - box.x0, sys.y - box.y0, radius, box.x1 - box.x0, box.y1 - box.y0);
 }
 
 /**

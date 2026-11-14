@@ -10,6 +10,8 @@ import { SURFACE_BUTTONS } from '../src/input/surfaceTools';
 import { shopButtonRect, tabsRight } from '../src/render/screens/achievementsScreen';
 import { buyLabel, freeWithText, shopEntries, shopRows } from '../src/render/screens/shopScreen';
 import { rules } from '../src/rules/config';
+import { titleRewards, titleSourceOf } from '../src/achievements/titles';
+import { sizeChoices } from '../src/render/screens/mapSizes';
 import { deserialize, serialize } from '../src/save/serialize';
 import { createWorld } from '../src/sim/world';
 
@@ -83,6 +85,10 @@ describe('lo que se vende (data/shop.json)', () => {
     ...includedScenarios()
       .filter((s) => s.requires)
       .map((s) => s.requires!),
+    // El botón Infinito de Universo nuevo (screens/mapSizes.ts).
+    ...sizeChoices(rules, () => false)
+      .filter((c) => c.locked)
+      .map((c) => c.locked!),
   ];
   /** Lo que el GDD (sección 11) vende sin logro que lo regale. */
   const SHOP_ONLY = ['scenario:fin_de_los_tiempos'];
@@ -100,13 +106,33 @@ describe('lo que se vende (data/shop.json)', () => {
     }
   });
 
-  it('cada artículo tiene también un logro que lo regala (salvo los de solo tienda)', () => {
+  it('cada artículo tiene también un logro o un título que lo regala (salvo los de solo tienda)', () => {
     for (const i of SHOP_ITEMS.filter((x) => !SHOP_ONLY.includes(x.reward))) {
       expect(
-        defs.some((d) => d.unlocks.includes(i.reward)),
+        defs.some((d) => d.unlocks.includes(i.reward)) || !!titleSourceOf(rules.titles, i.reward),
         i.reward,
       ).toBe(true);
     }
+  });
+
+  it('el infinito cuesta caro (25) y lo regala el título Dios de las estrellas', () => {
+    expect(SHOP_ITEMS.find((i) => i.reward === 'map:infinite')?.price).toBe(25);
+    expect(titleSourceOf(rules.titles, 'map:infinite')?.id).toBe('dios');
+    expect(titleRewards(rules.titles, 'jardinero').has('map:infinite')).toBe(false);
+    expect(titleRewards(rules.titles, 'dios').has('map:infinite')).toBe(true);
+    expect(titleRewards(rules.titles, 'supremo').has('map:infinite')).toBe(true);
+  });
+
+  it('el título regala el infinito en el tracker, y el candado lo dice', () => {
+    const t = new AchievementTracker(defs, { count: () => 0, state: () => 0 });
+    const shop = new Shop(SHOP_ITEMS, t);
+    expect(shop.owns('map:infinite')).toBe(false);
+    expect(lockedText(shop, t, 'map:infinite', rules.titles)).toBe(
+      'Cómpralo en la tienda (25 de polvo) o llega al título «Dios de las estrellas»',
+    );
+    t.titleRewards = titleRewards(rules.titles, 'dios');
+    expect(shop.owns('map:infinite')).toBe(true);
+    expect(freeWithText(undefined, rules.titles[4])).toBe('o gratis con el título «Dios de las estrellas»');
   });
 
   it('todo junto se puede comprar sin conseguir todos los logros', () => {

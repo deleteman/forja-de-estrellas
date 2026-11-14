@@ -3,6 +3,7 @@
 // son las de ahora, o uno de los escenarios incluidos), retos, editor de escenarios, abrir un
 // código y compartir este universo.
 import type { ScenarioChoice } from '../../share/included';
+import type { SizeChoice } from './mapSizes';
 import { drawText, wrapText } from '../font';
 import { VIEW_H, VIEW_W } from '../screen';
 import { MIN_BUTTON, THEME, drawButton, drawScreen, type Rect, type UiFrame } from '../ui/widgets';
@@ -26,8 +27,10 @@ export interface MenuActions {
 }
 
 export interface MenuState {
-  /** Tamaños de mapa (columnas, filas) y el de la partida actual. */
-  mapSizes: readonly number[][];
+  /** Tamaños de mapa (screens/mapSizes.ts, el infinito al final) y el de la partida actual. */
+  mapSizes: readonly SizeChoice[];
+  /** Texto del candado de una recompensa (el del infinito). */
+  lockedText?(reward: string): string;
   currentSize: number;
   /** Sin retos incluidos el botón sale apagado. */
   challengesReady: boolean;
@@ -194,12 +197,22 @@ export class MainMenu {
       const chosen = this.size ?? s.currentSize;
       drawText(ctx, 'Tamaño del mapa', VIEW_W / 2, layout.sizes.y - 9, THEME.dim, 1, 'center');
       sizeButtons(s.mapSizes.length, layout.sizes.y).forEach((r, i) => {
-        const [cols, rows] = s.mapSizes[i]!;
-        drawButton(ctx, r, { label: `${cols}×${rows}`, short: `${cols}`, active: i === chosen });
+        const c = s.mapSizes[i]!;
+        drawButton(ctx, r, {
+          label: c.label,
+          short: c.short,
+          active: i === chosen,
+          disabled: !!c.locked,
+        });
         ui.button({ ...r, id: `menu:size:${i}`, onPress: () => (this.size = i) });
       });
     }
-    const blocked = !!picked?.locked;
+    const sizeLock = picked ? null : (s.mapSizes[this.size ?? s.currentSize]?.locked ?? null);
+    if (sizeLock) {
+      const text = s.lockedText?.(sizeLock) ?? 'Todavía no disponible';
+      drawText(ctx, text, VIEW_W / 2, layout.sizes.y - 19, THEME.gold, 1, 'center');
+    }
+    const blocked = !!picked?.locked || !!sizeLock;
     drawButton(ctx, layout.start, { label: 'Empezar', active: !blocked, disabled: blocked });
     if (!blocked) {
       const start = picked

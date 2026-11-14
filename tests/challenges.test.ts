@@ -56,7 +56,8 @@ const gold: Challenge = {
 };
 
 function freshWorld(): World {
-  return createWorld(withLaws(base, { ...base.laws, mapSize: 0 }), 1);
+  // Los retos incluidos son de 64 × 48 (un tamaño de antes, map.legacySizes).
+  return createWorld(base, 1, { cols: 64, rows: 48 });
 }
 
 const ev = (type: string, year: number, extra: Record<string, unknown> = {}) =>

@@ -86,7 +86,8 @@ export class GridOverlay {
         }
       }
     }
-    // Líneas de las celdas: tenues, y una más clara cada 10 para medir.
+    // Líneas de las celdas: tenues, y una más clara cada 10 para medir (de lejos no caben).
+    if (cell < 3) return;
     for (let x = view.x0; x <= view.x1 + 1; x++) {
       const alpha = x % 10 === 0 ? 0.35 : 0.1;
       p.rect(Math.round(camera.toScreen(x, 0)[0]), 0, 1, VIEW_H, GRID_LINE, alpha);

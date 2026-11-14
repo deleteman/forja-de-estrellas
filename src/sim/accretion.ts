@@ -6,7 +6,7 @@
 import type { Rules } from '../rules/config';
 import { retype } from './star';
 import type { Body } from './bodies';
-import { forEachInCircle, takeFraction } from './gas';
+import { densityAt, forEachInCircle, takeFraction } from './gas';
 import { absorbSeeds } from './seeds';
 import { emit, type World } from './state';
 
@@ -37,7 +37,7 @@ export function accrete(world: World, rules: Rules, star: Body): number {
   const floor = rules.gas.hazeDensity;
   let eaten = 0;
   forEachInCircle(gas, star.x, star.y, rules.gas.accretion.radius, (i, weight) => {
-    const d = gas.density[i]!;
+    const d = densityAt(gas, i);
     if (d <= floor) return;
     eaten += takeFraction(gas, i, (rate * weight * (d - floor)) / d, star.composition);
   });
@@ -67,6 +67,10 @@ export function accrete(world: World, rules: Rules, star: Body): number {
 }
 
 /** Cada paso: todas las estrellas tragan el gas que tienen encima. */
-export function updateAccretion(world: World, rules: Rules): void {
-  for (const star of world.bodies) accrete(world, rules, star);
+export function updateAccretion(
+  world: World,
+  rules: Rules,
+  bodies: readonly Body[] = world.bodies,
+): void {
+  for (const star of bodies) accrete(world, rules, star);
 }

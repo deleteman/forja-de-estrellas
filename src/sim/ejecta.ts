@@ -9,7 +9,7 @@ import {
   factory,
   factoryShares,
 } from '../rules/nucleosynthesis';
-import { addComposition, forEachInCircle } from './gas';
+import { addComposition, cellX, cellY, forEachInCircle } from './gas';
 import { mergeSeeds } from './seeds';
 import { emit, type World } from './state';
 
@@ -40,9 +40,8 @@ export function depositEjecta(world: World, rules: Rules, e: Ejection): void {
   const cells: Array<[number, number]> = [];
   let total = 0;
   const inner = e.fromCells ?? 0;
-  const cols = world.gas.cols;
   forEachInCircle(world.gas, e.x, e.y, radius, (i, w) => {
-    if (inner > 0 && Math.hypot((i % cols) + 0.5 - e.x, Math.floor(i / cols) + 0.5 - e.y) < inner) {
+    if (inner > 0 && Math.hypot(cellX(i) + 0.5 - e.x, cellY(i) + 0.5 - e.y) < inner) {
       return;
     }
     cells.push([i, w]);

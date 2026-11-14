@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rules } from '../src/rules/config';
-import { addGasAt, forEachInCircle, totalGas } from '../src/sim/gas';
+import { addGasAt, cellKey, densityAt, forEachInCircle, totalGas } from '../src/sim/gas';
 import {
   compressFraction,
   createProtostar,
@@ -50,7 +50,7 @@ describe('comprimir gas', () => {
     const proto = createProtostar(20, 20);
     for (let i = 0; i < 600; i++)
       gatherGas(world, rules, proto, 20, 20, compressFraction(rules, 1 / 60));
-    expect(world.gas.density[20 * world.gas.cols + 20]!).toBeLessThan(1e-3);
+    expect(densityAt(world.gas, cellKey(20, 20))).toBeLessThan(1e-3);
   });
 
   it('la estrella nace con la masa recogida y emite star_born', () => {
@@ -153,12 +153,12 @@ describe('paso de simulación', () => {
   it('el gas cae hacia una estrella cercana', () => {
     const world = createWorld(rules);
     addStar(world, { mass: 10, x: 30.5, y: 30.5 }, rules);
-    const far = 30 * world.gas.cols + 34;
+    const far = cellKey(34, 30);
     addGasAt(world.gas, far, 2, primordial);
     for (let i = 0; i < 200; i++) step(world, rules);
-    expect(world.gas.density[far]!).toBeLessThan(2);
+    expect(densityAt(world.gas, far)).toBeLessThan(2);
     let near = 0;
-    for (let x = 29; x <= 32; x++) near += world.gas.density[30 * world.gas.cols + x]!;
+    for (let x = 29; x <= 32; x++) near += densityAt(world.gas, cellKey(x, 30));
     expect(near).toBeGreaterThan(0.1);
   });
 

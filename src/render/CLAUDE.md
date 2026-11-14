@@ -5,7 +5,10 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Resolución lógica: altura 256 y ancho que sigue a la pantalla, de 384 a 640 (src/render/screen.ts;
   más alta si la pantalla es más cuadrada que 3:2). `VIEW_W`/`VIEW_H` cambian en caliente: la
   interfaz se coloca respecto a ellos en cada fotograma, nunca en constantes calculadas al cargar.
-  La cámara nunca deja ver fuera del mapa (`minZoom`). El texto usa la fuente pixel 3×5 de
+  La cámara nunca deja ver fuera de un mapa con bordes (`minZoom`); en el infinito se aleja hasta
+  `FAR_ZOOM` sin límites y `home()` vuelve al centro. Gas por teselas de trozo (`GasTiles` en
+  gasLayer.ts; de lejos, `gasIsFar`, un cuadrado del color medio). Minimapa y botón casa:
+  render/ui/minimap.ts (solo infinito, zoom ≤ `MINIMAP_ZOOM`, a la izquierda de la columna derecha). El texto usa la fuente pixel 3×5 de
   src/render/font.ts.
 - Vista de sistema: datos de la estrella siempre a la izquierda (`starInfoLines`, la fase brilla al
   cambiar) y tocar la estrella abre su ficha. En la ficha de planeta, cada elemento es una casilla
@@ -80,7 +83,7 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   los dos renders: `CanvasPainter` (llamadas de ctx de siempre) y `PixiPainter` (sprites
   reutilizados, colores ajustados a la paleta). Aspecto de cada fase como estrategia en
   src/render/region/bodies/ (BODY_LOOKS); efectos del mapa como módulos en src/render/fx/
-  (EFFECTS, tabla evento → efecto; el estado en fx/Effects.ts). El gas se calcula en `GasPixels`
+  (EFFECTS, tabla evento → efecto; el estado en fx/Effects.ts). El gas se calcula en `GasTiles`
   (gasLayer.ts) con caché por celda. `?bench=region` abre una escena fija (perf/benchScene.ts) sin
   leer ni guardar la partida.
 - Vista de sistema en Pixi (sesión 3): SystemView va en tres pasos: `prepare` (SystemScene del

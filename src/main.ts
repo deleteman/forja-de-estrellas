@@ -16,6 +16,7 @@ import {
   benchSystemStar,
   buildBenchWorld,
 } from './render/perf/benchScene';
+import { runSimBenchPage, simBenchFromUrl } from './render/perf/simBenchPage';
 import { tryFullscreen, tryLockLandscape } from './input/orientation';
 import type { SimEvent } from './sim/events';
 
@@ -56,6 +57,12 @@ if (bench && benchView === 'surface') {
   game.setSurfaceView(num('zoom'), num('col'), num('row'), q.get('globe') === '1');
 }
 if (new URLSearchParams(window.location.search).has('perf')) game.togglePerf();
+// ?bench=sim: mide la simulación (gas por celda, cada parte del paso por cuerpo) con el juego en
+// pausa, para decidir el universo grande de la fase 8 con los números del móvil.
+if (simBenchFromUrl(window.location.search)) {
+  if (!game.time.paused) game.time.togglePause();
+  runSimBenchPage(app, rules);
+}
 
 // En la escena de referencia, &at=bh centra el mapa en un agujero negro y &fx=<evento> lo dispara
 // en el centro de la pantalla (&fxDelay=segundos: más tarde), para ver los efectos en los dos renders.

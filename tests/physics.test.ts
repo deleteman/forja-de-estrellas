@@ -33,7 +33,7 @@ describe('alcance de la gravedad', () => {
     const d = addStar(world, { mass: 1, x: 84, y: 10 }, rules);
     for (let i = 0; i < 600; i++) {
       applyGravity(world.bodies, rules);
-      moveBodies(world.bodies, rules, world.gas.cols, world.gas.rows);
+      moveBodies(world.bodies, rules, world.gas);
     }
     expect(b.x - a.x).toBeCloseTo(far, 9);
     expect(d.x - c.x).toBeLessThan(4);

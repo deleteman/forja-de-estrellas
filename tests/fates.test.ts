@@ -4,7 +4,7 @@ import { deathKindForMass, lifetimeMy, remnantForMass, remnantMass } from '../sr
 import { addStar, createWorld, drainEvents, step, totalMass } from '../src/sim/world';
 import { touchBody } from '../src/sim/star';
 import { forceSupernova } from '../src/sim/fates/massive';
-import { addGasAt } from '../src/sim/gas';
+import { addGasAt, cellKey } from '../src/sim/gas';
 import type { Body } from '../src/sim/bodies';
 import type { World } from '../src/sim/state';
 
@@ -172,7 +172,7 @@ describe('máquina de estados de la estrella', () => {
   it('el agujero negro traga gas de su alrededor sin perder masa', () => {
     const world = createWorld(rules);
     const bh = addStar(world, { mass: 10, x: 40.5, y: 30.5, phase: 'black_hole' }, rules);
-    addGasAt(world.gas, 30 * world.gas.cols + 40, 3, rules.gas.primordial);
+    addGasAt(world.gas, cellKey(40, 30), 3, rules.gas.primordial);
     const before = totalMass(world, rules);
     for (let i = 0; i < 50; i++) step(world, rules);
     expect(bh.mass).toBeGreaterThan(10);

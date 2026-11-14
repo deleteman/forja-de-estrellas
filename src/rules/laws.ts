@@ -50,23 +50,50 @@ export function lawsAltered(laws: Laws, normal: Laws): boolean {
   return alteredLaws(laws, normal).length > 0;
 }
 
+/** El tamaño de un mapa: columnas y filas (en el infinito, la zona del principio). */
+export interface MapSize {
+  cols: number;
+  rows: number;
+  /** Sin bordes (map.infinite). */
+  infinite?: boolean;
+}
+
+/** Valor de la ley «Tamaño del mapa» que es el infinito (justo después de los tamaños). */
+export function infiniteSizeIndex(rules: Rules): number {
+  return rules.map.sizes.length;
+}
+
 /** Columnas y filas del mapa según la ley «Tamaño del mapa». */
-export function mapSizeFor(rules: Rules): { cols: number; rows: number } {
+export function mapSizeFor(rules: Rules): MapSize {
   const sizes = rules.map.sizes;
-  const i = Math.min(sizes.length - 1, Math.max(0, Math.round(rules.laws.mapSize)));
-  const size = sizes[i];
-  const [cols, rows] = size ?? [];
+  const i = Math.min(sizes.length, Math.max(0, Math.round(rules.laws.mapSize)));
+  if (i === sizes.length) {
+    const inf = rules.map.infinite;
+    return { cols: inf.cols, rows: inf.rows, infinite: true };
+  }
+  const [cols, rows] = sizes[i] ?? [];
   return cols && rows ? { cols, rows } : { cols: rules.map.cols, rows: rules.map.rows };
 }
 
-/** Índice en map.sizes del tamaño de un mapa (-1 si no es ninguno). */
-export function mapSizeIndexOf(rules: Rules, cols: number, rows: number): number {
+/** Valor de la ley para un mapa (el infinito incluido; -1 si no es ninguno de los de ahora). */
+export function mapSizeIndexOf(rules: Rules, cols: number, rows: number, infinite = false): number {
+  if (infinite) return infiniteSizeIndex(rules);
   return rules.map.sizes.findIndex(([c, r]) => c === cols && r === rows);
 }
 
-/** ¿Es este tamaño uno de los que puede tener un mapa? (para leer partidas guardadas). */
-export function isMapSize(rules: Rules, cols: number, rows: number): boolean {
-  return mapSizeIndexOf(rules, cols, rows) >= 0;
+/**
+ * ¿Es este tamaño uno de los que puede tener un mapa? (para leer partidas y escenarios). Valen
+ * también los de antes (`legacySizes`) y la zona del infinito.
+ */
+export function isMapSize(rules: Rules, cols: number, rows: number, infinite = false): boolean {
+  if (infinite) return cols === rules.map.infinite.cols && rows === rules.map.infinite.rows;
+  const same = ([c, r]: number[]) => c === cols && r === rows;
+  return rules.map.sizes.some(same) || rules.map.legacySizes.some(same);
+}
+
+/** Texto de un tamaño: «128 × 96» o «infinito». */
+export function mapSizeLabel(size: MapSize): string {
+  return size.infinite ? 'infinito' : `${size.cols} × ${size.rows}`;
 }
 
 /**
@@ -75,7 +102,7 @@ export function isMapSize(rules: Rules, cols: number, rows: number): boolean {
  */
 export function withLaws(base: Rules, laws: Laws, map?: { cols: number; rows: number }): Rules {
   const size = map ? { cols: map.cols, rows: map.rows } : mapSizeFor({ ...base, laws });
-  return { ...base, laws, map: { ...base.map, ...size } };
+  return { ...base, laws, map: { ...base.map, cols: size.cols, rows: size.rows } };
 }
 
 /**

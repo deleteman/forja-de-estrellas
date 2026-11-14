@@ -20,6 +20,8 @@ export interface LawText {
   off?: string;
   planetsYes?: string;
   planetsNo?: string;
+  /** Tamaño del mapa: el efecto en el universo infinito. */
+  infinite?: string;
 }
 
 const TEXTS = lawsJson.laws as Record<string, LawText>;
@@ -79,6 +81,7 @@ export function lawEffect(id: string, rules: Rules): string {
     return text ? fillTemplate(text, lawValues(rules)) : '';
   }
   if (value === 0 && t.zero) return t.zero;
+  if (id === 'mapSize' && mapSizeFor(rules).infinite && t.infinite) return t.infinite;
   if (!t.effect) return '';
   const values = lawValues(rules);
   if (id === 'initialMetallicity') {

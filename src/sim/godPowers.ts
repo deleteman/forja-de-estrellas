@@ -7,7 +7,7 @@ import { ignitionMass } from '../rules/stars';
 import { displayName, type Body } from './bodies';
 import { forceSupernova } from './fates/massive';
 import { CARBON, CARBON_ELEMENTS, COMPOSITION_LENGTH, IRON, IRON_ELEMENTS } from '../rules/groups';
-import { addGasAt, forEachInCircle, takeFraction } from './gas';
+import { addGasAt, densityAt, forEachInCircle, takeFraction } from './gas';
 import { markSeeds } from './seeds';
 import { retype } from './star';
 import { addStar, emit, findBody, type World } from './state';
@@ -24,7 +24,7 @@ export function forceIgnite(world: World, rules: Rules, star: Body): IgniteResul
   const need = (deficit * rules.powers.igniteCost) / rules.gas.gasToSolar;
   const radius = rules.gas.compressRadius * 2;
   let available = 0;
-  forEachInCircle(world.gas, star.x, star.y, radius, (i) => (available += world.gas.density[i]!));
+  forEachInCircle(world.gas, star.x, star.y, radius, (i) => (available += densityAt(world.gas, i)));
   if (available < need || available <= 0) return 'no_gas';
   const fraction = need / available;
   let taken = 0;

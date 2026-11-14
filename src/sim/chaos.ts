@@ -16,14 +16,19 @@ export function entryFromEdge(
   world: World,
   speed: number,
 ): { x: number; y: number; vx: number; vy: number } {
-  const { cols, rows } = world.gas;
+  // En el infinito entra por el borde de lo que se ve (o de la zona del principio).
+  const w = world.gas.infinite ? world.watch : undefined;
+  const ox = w ? w.x0 : 0;
+  const oy = w ? w.y0 : 0;
+  const cols = w ? w.x1 - w.x0 : world.gas.cols;
+  const rows = w ? w.y1 - w.y0 : world.gas.rows;
   const side = Math.floor(nextRandom(world.rng) * 4);
   const t = nextRandom(world.rng);
-  const x = side === 0 ? 0 : side === 1 ? cols : t * cols;
-  const y = side === 2 ? 0 : side === 3 ? rows : t * rows;
+  const x = ox + (side === 0 ? 0 : side === 1 ? cols : t * cols);
+  const y = oy + (side === 2 ? 0 : side === 3 ? rows : t * rows);
   // Hacia el tercio central, para que cruce el mapa y no se quede en la esquina.
-  const tx = randomRange(world.rng, cols / 3, (2 * cols) / 3);
-  const ty = randomRange(world.rng, rows / 3, (2 * rows) / 3);
+  const tx = ox + randomRange(world.rng, cols / 3, (2 * cols) / 3);
+  const ty = oy + randomRange(world.rng, rows / 3, (2 * rows) / 3);
   const d = Math.hypot(tx - x, ty - y) || 1;
   return { x, y, vx: ((tx - x) / d) * speed, vy: ((ty - y) / d) * speed };
 }

@@ -1,7 +1,8 @@
 // Partida guardada ↔ texto JSON. Lleva número de versión desde el primer día: si el formato
 // cambia, se añade una migración en MIGRATIONS y las partidas viejas siguen cargando.
 import type { Rules } from '../rules/config';
-import { copyLaws, isMapSize } from '../rules/laws';
+import { rules as baseRules } from '../rules/config';
+import { copyLaws, isMapSize, mapSizeIndexOf } from '../rules/laws';
 import { hashSeed, seededRandom } from '../rules/names';
 import { pickRace } from '../rules/races';
 import type { ShopState } from '../achievements/shop';
@@ -11,13 +12,14 @@ import type { Body } from '../sim/bodies';
 import type { Civ } from '../sim/civ';
 import type { NamedEntry } from '../journal/named';
 import type { SimEvent } from '../sim/events';
-import { createGas, markActive } from '../sim/gas';
+import { createGas } from '../sim/gas';
+import { decodeGas, encodeGas, flatToChunks, seedsFromIndex, type SavedGas } from './gasSave';
 import type { Belt, Disk, Impact, Planet, Rogue } from '../sim/planets';
 import type { Bolide } from '../sim/bolides';
 import type { LateEvent, World } from '../sim/state';
 import type { StarSystem } from '../sim/starSystems';
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 export interface SaveData {
   version: number;
@@ -37,10 +39,13 @@ export interface SaveData {
 
 interface SavedWorld {
   year: number;
+  /** Tamaño del mapa (en el infinito, la zona del principio). */
   cols: number;
   rows: number;
-  /** Capas de gas con contenido, codificadas en base64. */
-  layers: Record<string, string>;
+  /** Universo sin bordes (desde la versión 15). */
+  infinite?: boolean;
+  /** Los trozos de gas con algo (desde la versión 15; antes, `layers` en rejilla plana). */
+  gas: SavedGas;
   bodies: Body[];
   nextId: number;
   journal: World['journal'];
@@ -233,6 +238,21 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
   // 13 → 14: leyes del universo guardadas con el mundo (fase 6). Las partidas viejas se jugaron
   // con las leyes normales: `laws` queda vacío y al leer se toman las de rules.json.
   13: (old) => ({ ...old, version: 14, world: { ...(old.world as RawSave), chaosYears: 0 } }),
+  // 14 → 15 (fase 8): el gas por trozos y las semillas por la clave global de la celda. La ley
+  // Tamaño del mapa cambia de lista (sale 64 × 48, entra 512 × 512): se rehace desde el tamaño.
+  14: (old) => {
+    const world = { ...(old.world as RawSave) };
+    const cols = Number(world.cols);
+    const rows = Number(world.rows);
+    world.gas = flatToChunks(cols, rows, (world.layers as Record<string, string>) ?? {});
+    delete world.layers;
+    world.seeds = seedsFromIndex((world.seeds as Record<string, number[]>) ?? {}, cols);
+    const laws = world.laws as RawSave | undefined;
+    if (laws && 'mapSize' in laws) {
+      laws.mapSize = Math.max(0, mapSizeIndexOf(baseRules, cols, rows));
+    }
+    return { ...old, version: 15, world };
+  },
 };
 
 /** Las cuatro casillas de 192 × 96 que ocupa una de 96 × 48. */
@@ -247,24 +267,6 @@ export function upscaleTile(k: number, oldCols = 96): number[] {
 /** Cuántos eventos del diario se guardan (el diario completo puede ser grande). */
 const JOURNAL_SAVED = 300;
 
-function floatsToBase64(arr: Float32Array): string {
-  const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(bin);
-}
-
-function base64ToFloats(text: string, length: number): Float32Array {
-  const bin = atob(text);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const out = new Float32Array(length);
-  out.set(new Float32Array(bytes.buffer, 0, Math.min(length, bytes.length >> 2)));
-  return out;
-}
-
 export function serialize(
   world: World,
   tracker: TrackerState,
@@ -275,8 +277,6 @@ export function serialize(
   shop: ShopState = { bought: {} },
   challenges: ChallengeState = { best: {} },
 ): string {
-  const layers: Record<string, string> = {};
-  for (const g of world.gas.active) layers[g] = floatsToBase64(world.gas.groups[g]!);
   const data: SaveData = {
     version: SAVE_VERSION,
     savedAt: now,
@@ -284,7 +284,8 @@ export function serialize(
       year: world.year,
       cols: world.gas.cols,
       rows: world.gas.rows,
-      layers,
+      ...(world.gas.infinite ? { infinite: true } : {}),
+      gas: encodeGas(world.gas),
       bodies: world.bodies,
       nextId: world.nextId,
       journal: world.journal.slice(-JOURNAL_SAVED),
@@ -356,16 +357,11 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
     }
     const data = raw as unknown as SaveData;
     const w = data.world;
-    if (!isMapSize(rules, w.cols, w.rows)) return null;
-    const gas = createGas(w.cols, w.rows);
-    const n = w.cols * w.rows;
-    for (const [key, text] of Object.entries(w.layers)) {
-      const g = Number(key);
-      if (!gas.groups[g]) continue;
-      gas.groups[g] = base64ToFloats(text, n);
-      markActive(gas, g);
-      if (g < 8) for (let i = 0; i < n; i++) gas.density[i]! += gas.groups[g]![i]!;
-    }
+    const infinite = w.infinite === true;
+    if (!isMapSize(rules, w.cols, w.rows, infinite)) return null;
+    const limit = infinite ? rules.map.infinite.limit : undefined;
+    const gas = createGas(w.cols, w.rows, rules.chunks, limit);
+    if (!w.gas || !Array.isArray(w.gas.chunks) || !decodeGas(gas, w.gas)) return null;
     const world: World = {
       year: w.year,
       gas,

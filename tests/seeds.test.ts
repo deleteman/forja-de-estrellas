@@ -14,7 +14,7 @@ import { applyResolution } from '../src/sim/interactions';
 import { formPlanets } from '../src/sim/planets';
 import { createProtostar, feedStar, gatherGas, releaseProtostar } from '../src/sim/protostar';
 import { mergeSeeds, seedsIn } from '../src/sim/seeds';
-import { addGasAt, forEachInCircle } from '../src/sim/gas';
+import { addGasAt, cellKey, forEachInCircle, groupAt, takeFraction } from '../src/sim/gas';
 import { explodeIa } from '../src/sim/star';
 import { addStar, createWorld, type World } from '../src/sim/world';
 
@@ -29,7 +29,7 @@ function world(...zs: number[]): World {
   return w;
 }
 
-const cell = (w: World, x: number, y: number) => y * w.gas.cols + x;
+const cell = (_w: World, x: number, y: number) => cellKey(x, y);
 
 describe('marcas de carbono y hierro', () => {
   it('sembrar carbono marca el carbono; hierro, el hierro; oxígeno, ninguna', () => {
@@ -37,10 +37,10 @@ describe('marcas de carbono y hierro', () => {
     seedElement(w, rules, C, 20.5, 20.5, 1, 1);
     seedElement(w, rules, FE, 40.5, 20.5, 1, 1);
     seedElement(w, rules, O, 60.5, 20.5, 1, 1);
-    expect(w.gas.groups[CARBON]![cell(w, 20, 20)]).toBeGreaterThan(0);
-    expect(w.gas.groups[IRON]![cell(w, 40, 20)]).toBeGreaterThan(0);
-    expect(w.gas.groups[CARBON]![cell(w, 60, 20)] ?? 0).toBe(0);
-    expect(w.gas.groups[IRON]![cell(w, 60, 20)] ?? 0).toBe(0);
+    expect(groupAt(w.gas, CARBON, cell(w, 20, 20))).toBeGreaterThan(0);
+    expect(groupAt(w.gas, IRON, cell(w, 40, 20))).toBeGreaterThan(0);
+    expect(groupAt(w.gas, CARBON, cell(w, 60, 20))).toBe(0);
+    expect(groupAt(w.gas, IRON, cell(w, 60, 20))).toBe(0);
   });
 
   it('una estrella de gas sembrado de carbono da planetas con carbono, no agua', () => {
@@ -61,7 +61,7 @@ describe('la nube recuerda lo sembrado', () => {
     expect(seedsIn(w, 30.5, 30.5, 1)).toEqual([P]);
     expect(seedsIn(w, 60.5, 30.5, 2)).toEqual([]);
     const i = cell(w, 30, 30);
-    w.gas.density[i] = 0;
+    takeFraction(w.gas, i, 1);
     seedsIn(w, 30.5, 30.5, 0.5);
     expect(w.seeds[i]).toBeUndefined();
     expect(mergeSeeds([8, 1], [1, 15])).toEqual([1, 8, 15]);

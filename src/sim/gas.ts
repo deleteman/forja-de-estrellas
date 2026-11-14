@@ -1,20 +1,23 @@
-// Rejilla de gas: densidad por celda y 8 grupos de elementos. La densidad es siempre la suma
-// de los grupos. Las unidades son «densidad»; rules.gas.gasToSolar las pasa a soles.
-// Tras los grupos van las marcas (linaje, carbono, hierro; ver rules/groups.ts), que viajan con
-// el gas pero no son masa.
+// Gas: densidad por celda y 8 grupos de elementos. La densidad es siempre la suma de los grupos.
+// Las unidades son «densidad»; rules.gas.gasToSolar las pasa a soles. Tras los grupos van las
+// marcas (linaje, carbono, hierro; ver rules/groups.ts), que viajan con el gas pero no son masa.
+// Vive en trozos (chunks.ts): una celda se nombra con su clave global `i` (cellKey), y estas
+// funciones son lo único que el resto de la simulación necesita para leer y cambiar el gas.
 import { COMPOSITION_LENGTH, isMarker } from '../rules/groups';
+import { cellKey, cellRef, holdChunk, inBounds, markActive, type Chunk, type GasGrid } from './chunks';
 
 export { CARBON, COMPOSITION_LENGTH, GROUPS, GROUP_COUNT, IRON, LINEAGE } from '../rules/groups';
-
-export interface GasGrid {
-  cols: number;
-  rows: number;
-  density: Float32Array;
-  /** 8 grupos de elementos más las marcas (linaje, carbono, hierro). */
-  groups: Float32Array[];
-  /** Capas que alguna vez han tenido algo (las demás se saltan por rendimiento). */
-  active: number[];
-}
+export {
+  cellKey,
+  cellX,
+  cellY,
+  createGas,
+  flatLayer,
+  inBounds,
+  markActive,
+  type GasGrid,
+} from './chunks';
+export { diffuse } from './gasDiffuse';
 
 /** Composición: cantidad (en densidad) de cada grupo, más las marcas tras los grupos. */
 export type Composition = number[];
@@ -23,40 +26,44 @@ export function emptyComposition(): Composition {
   return new Array<number>(COMPOSITION_LENGTH).fill(0);
 }
 
-export function createGas(cols: number, rows: number): GasGrid {
-  const n = cols * rows;
-  return {
-    cols,
-    rows,
-    density: new Float32Array(n),
-    groups: Array.from({ length: COMPOSITION_LENGTH }, () => new Float32Array(n)),
-    active: [],
-  };
-}
-
-export function markActive(gas: GasGrid, g: number): void {
-  if (!gas.active.includes(g)) {
-    gas.active.push(g);
-    gas.active.sort((a, b) => a - b);
-  }
-}
-
-export function inBounds(gas: GasGrid, cx: number, cy: number): boolean {
-  return cx >= 0 && cy >= 0 && cx < gas.cols && cy < gas.rows;
-}
-
-/** Densidad total de la rejilla. */
+/** Densidad total del gas. */
 export function totalGas(gas: GasGrid): number {
   let sum = 0;
-  for (let i = 0; i < gas.density.length; i++) sum += gas.density[i]!;
+  for (const c of gas.chunks.values()) {
+    const d = c.density;
+    for (let j = 0; j < d.length; j++) sum += d[j]!;
+  }
   return sum;
 }
 
-/** Fracción de la celda que no es hidrógeno ni helio (0..1). */
-export function metallicity(gas: GasGrid, i: number): number {
-  const d = gas.density[i]!;
+/** Densidad de la celda `i` (0 si no hay trozo). */
+export function densityAt(gas: GasGrid, i: number): number {
+  const r = cellRef(gas, i);
+  return r ? r.chunk.density[r.j]! : 0;
+}
+
+/** Cantidad de la capa g (grupo o marca) en la celda `i`. */
+export function groupAt(gas: GasGrid, g: number, i: number): number {
+  const r = cellRef(gas, i);
+  return r ? (r.chunk.groups[g]?.[r.j] ?? 0) : 0;
+}
+
+/** Densidad de la celda (cx, cy). */
+export function densityXY(gas: GasGrid, cx: number, cy: number): number {
+  return inBounds(gas, cx, cy) ? densityAt(gas, cellKey(cx, cy)) : 0;
+}
+
+/** Fracción de la celda de un trozo que no es hidrógeno ni helio (0..1). */
+export function chunkMetallicity(c: Chunk, j: number): number {
+  const d = c.density[j]!;
   if (d <= 0) return 0;
-  return Math.max(0, 1 - (gas.groups[0]![i]! + gas.groups[1]![i]!) / d);
+  return Math.max(0, 1 - (c.groups[0]![j]! + c.groups[1]![j]!) / d);
+}
+
+/** Fracción de la celda `i` que no es hidrógeno ni helio (0..1). */
+export function metallicity(gas: GasGrid, i: number): number {
+  const r = cellRef(gas, i);
+  return r ? chunkMetallicity(r.chunk, r.j) : 0;
 }
 
 /** Recorre las celdas de un círculo con un peso que cae hacia el borde (1 en el centro). */
@@ -68,15 +75,15 @@ export function forEachInCircle(
   fn: (i: number, weight: number) => void,
 ): void {
   const r = Math.max(radius, 0.5);
-  const x0 = Math.max(0, Math.floor(x - r));
-  const x1 = Math.min(gas.cols - 1, Math.floor(x + r));
-  const y0 = Math.max(0, Math.floor(y - r));
-  const y1 = Math.min(gas.rows - 1, Math.floor(y + r));
+  const x0 = Math.max(gas.minX, Math.floor(x - r));
+  const x1 = Math.min(gas.maxX - 1, Math.floor(x + r));
+  const y0 = Math.max(gas.minY, Math.floor(y - r));
+  const y1 = Math.min(gas.maxY - 1, Math.floor(y + r));
   for (let cy = y0; cy <= y1; cy++) {
     for (let cx = x0; cx <= x1; cx++) {
       const d = Math.hypot(cx + 0.5 - x, cy + 0.5 - y);
       if (d > r) continue;
-      fn(cy * gas.cols + cx, 1 - (d / (r + 1)) * 0.7);
+      fn(cellKey(cx, cy), 1 - (d / (r + 1)) * 0.7);
     }
   }
 }
@@ -92,18 +99,22 @@ export function addGasAt(
   fractions: number[],
   maxDensity = Infinity,
 ): number {
-  const room = Math.max(0, maxDensity - gas.density[i]!);
+  const r = cellRef(gas, i, true);
+  if (!r) return 0;
+  const { chunk, j } = r;
+  const room = Math.max(0, maxDensity - chunk.density[j]!);
   const add = Math.min(amount, room);
   if (add <= 0) return 0;
+  holdChunk(gas, chunk);
   let total = 0;
   for (let g = 0; g < COMPOSITION_LENGTH; g++) {
     const part = add * (fractions[g] ?? 0);
     if (part <= 0) continue;
     markActive(gas, g);
-    gas.groups[g]![i]! += part;
+    chunk.groups[g]![j]! += part;
     if (!isMarker(g)) total += part;
   }
-  gas.density[i]! += total;
+  chunk.density[j]! += total;
   return total;
 }
 
@@ -115,99 +126,80 @@ export function takeFraction(
   into?: Composition,
 ): number {
   const f = Math.min(1, Math.max(0, fraction));
-  if (f === 0 || gas.density[i]! <= 0) return 0;
+  if (f === 0) return 0;
+  const r = cellRef(gas, i);
+  if (!r) return 0;
+  const { chunk, j } = r;
+  if (chunk.density[j]! <= 0) return 0;
+  holdChunk(gas, chunk);
   let taken = 0;
   for (const g of gas.active) {
-    const arr = gas.groups[g]!;
-    const part = arr[i]! * f;
-    arr[i] = arr[i]! - part;
+    const arr = chunk.groups[g]!;
+    const part = arr[j]! * f;
+    arr[j] = arr[j]! - part;
     if (!isMarker(g)) taken += part;
     if (into) into[g] = (into[g] ?? 0) + part;
   }
-  gas.density[i] = Math.max(0, gas.density[i]! - taken);
-  if (gas.density[i]! < 1e-7) clearCell(gas, i);
+  chunk.density[j] = Math.max(0, chunk.density[j]! - taken);
+  if (chunk.density[j]! < 1e-7) clearCell(gas, chunk, j);
   return taken;
 }
 
 /** Añade una composición absoluta a una celda (sin tope). */
 export function addComposition(gas: GasGrid, i: number, comp: Composition): void {
+  const r = cellRef(gas, i, true);
+  if (!r) return;
+  const { chunk, j } = r;
+  holdChunk(gas, chunk);
   let total = 0;
   for (let g = 0; g < COMPOSITION_LENGTH; g++) {
     const part = comp[g] ?? 0;
     if (part <= 0) continue;
     markActive(gas, g);
-    gas.groups[g]![i]! += part;
+    chunk.groups[g]![j]! += part;
     if (!isMarker(g)) total += part;
   }
-  gas.density[i]! += total;
+  chunk.density[j]! += total;
 }
 
-function clearCell(gas: GasGrid, i: number): void {
-  gas.density[i] = 0;
-  for (const g of gas.active) gas.groups[g]![i] = 0;
+function clearCell(gas: GasGrid, chunk: Chunk, j: number): void {
+  chunk.density[j] = 0;
+  for (const g of gas.active) chunk.groups[g]![j] = 0;
+}
+
+/** Mueve una fracción del gas de una celda de un trozo a otra (conserva la masa). */
+export function moveBetween(
+  gas: GasGrid,
+  a: Chunk,
+  ja: number,
+  b: Chunk,
+  jb: number,
+  fraction: number,
+): void {
+  const f = Math.min(1, Math.max(0, fraction));
+  if (f === 0 || (a === b && ja === jb) || a.density[ja]! <= 0) return;
+  let moved = 0;
+  for (const g of gas.active) {
+    const from = a.groups[g]!;
+    const part = from[ja]! * f;
+    if (part === 0) continue;
+    const to = b.groups[g]!;
+    from[ja] = from[ja]! - part;
+    to[jb] = to[jb]! + part;
+    if (!isMarker(g)) moved += part;
+  }
+  a.density[ja] = a.density[ja]! - moved;
+  b.density[jb] = b.density[jb]! + moved;
 }
 
 /** Mueve una fracción del gas de la celda `from` a la celda `to` (conserva la masa). */
 export function moveFraction(gas: GasGrid, from: number, to: number, fraction: number): void {
-  const f = Math.min(1, Math.max(0, fraction));
-  if (f === 0 || from === to || gas.density[from]! <= 0) return;
-  let moved = 0;
-  for (const g of gas.active) {
-    const arr = gas.groups[g]!;
-    const part = arr[from]! * f;
-    if (part === 0) continue;
-    arr[from] = arr[from]! - part;
-    arr[to] = arr[to]! + part;
-    if (!isMarker(g)) moved += part;
-  }
-  gas.density[from] = gas.density[from]! - moved;
-  gas.density[to] = gas.density[to]! + moved;
-}
-
-const scratch = { buf: new Float32Array(0) };
-
-/**
- * Difusión: cada celda reparte `rate` de su contenido a cada vecina (4 vecinas). Los bordes son
- * cerrados, así que la masa total se conserva. Solo se procesan las capas que tienen algo.
- */
-export function diffuse(gas: GasGrid, rate: number): void {
-  if (rate <= 0) return;
-  const r = Math.min(rate, 0.2);
-  const { cols, rows } = gas;
-  const n = cols * rows;
-  if (scratch.buf.length !== n) scratch.buf = new Float32Array(n);
-  const next = scratch.buf;
-  gas.density.fill(0);
-  for (const g of gas.active) {
-    const src = gas.groups[g]!;
-    for (let y = 0; y < rows; y++) {
-      const row = y * cols;
-      for (let x = 0; x < cols; x++) {
-        const i = row + x;
-        const v = src[i]!;
-        let out = 0;
-        let inflow = 0;
-        if (x > 0) {
-          out += r;
-          inflow += src[i - 1]!;
-        }
-        if (x < cols - 1) {
-          out += r;
-          inflow += src[i + 1]!;
-        }
-        if (y > 0) {
-          out += r;
-          inflow += src[i - cols]!;
-        }
-        if (y < rows - 1) {
-          out += r;
-          inflow += src[i + cols]!;
-        }
-        next[i] = v * (1 - out) + inflow * r;
-      }
-    }
-    src.set(next);
-    if (isMarker(g)) continue;
-    for (let i = 0; i < n; i++) gas.density[i]! += src[i]!;
-  }
+  if (from === to) return;
+  const ra = cellRef(gas, from);
+  if (!ra) return;
+  const a = ra.chunk;
+  const ja = ra.j;
+  const rb = cellRef(gas, to, true);
+  if (!rb) return;
+  moveBetween(gas, a, ja, rb.chunk, rb.j, fraction);
 }

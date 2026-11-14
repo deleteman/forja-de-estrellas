@@ -22,6 +22,16 @@ export interface PowerBarHost {
   inSystem(): boolean;
 }
 
+/**
+ * Alejado (zoom < 1) el pincel crece como 1/zoom: el dedo recorre más celdas por segundo y, con el
+ * pincel del mismo tamaño en pantalla, cada celda recibe el mismo gas por pasada que de cerca.
+ * Nunca más de `max` celdas (y nunca menos que el elegido). Comprimir no cambia.
+ */
+export function zoomedBrushRadius(radius: number, zoom: number, max: number): number {
+  if (zoom >= 1) return radius;
+  return Math.max(radius, Math.min(max, radius / zoom));
+}
+
 export class PowerBarMode {
   powerId = 'brush';
   category: PowerCategory = 'create';
@@ -34,9 +44,14 @@ export class PowerBarMode {
     return powerById(this.powerId) ?? POWERS[0]!;
   }
 
-  /** Radio del pincel en celdas. */
+  /** Radio del pincel en celdas (el elegido, sin el zoom). */
   get brushRadius(): number {
     return this.host.rules().gas.brushRadii[this.brushSize] ?? 1;
+  }
+
+  /** Radio del pincel con el zoom de la cámara: alejado, más grande (`zoomedBrushRadius`). */
+  brushRadiusAt(zoom: number): number {
+    return zoomedBrushRadius(this.brushRadius, zoom, this.host.rules().powers.maxZoomedBrush);
   }
 
   setTool(category: PowerCategory, powerId: string): void {

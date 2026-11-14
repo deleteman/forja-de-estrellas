@@ -7,6 +7,7 @@ import { eject } from './ejecta';
 import { leaveSystem } from './multiples';
 import { retype } from './star';
 import { mergeSeeds } from './seeds';
+import { nearPairs } from './spatialGrid';
 import { sameSystem } from './starSystems';
 import { emit, findBody, removeBody, type World } from './state';
 
@@ -53,15 +54,20 @@ export function handleCollisions(world: World, rules: Rules): void {
   for (let guard = 0; found && guard < 20; guard++) {
     found = false;
     const bodies = world.bodies;
+    // Radio de choque de cada uno y hasta dónde puede tocar (con el desgarro de un agujero).
+    const radius = bodies.map((b) => Math.max(minR, currentRadius(b, rules)));
+    const reach = bodies.map(
+      (b, i) => 2 * (radius[i]! + (b.phase === 'black_hole' ? tidalRange(b, rules) : 0)),
+    );
+    const partners = nearPairs(bodies, reach);
     outer: for (let i = 0; i < bodies.length; i++) {
       const a = bodies[i]!;
-      for (let j = i + 1; j < bodies.length; j++) {
+      for (const j of partners[i]!) {
         const b = bodies[j]!;
         // Las de un mismo sistema no chocan: se acercan en espiral (multipleInteractions.ts).
         if (sameSystem(a, b)) continue;
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        const touch =
-          Math.max(minR, currentRadius(a, rules)) + Math.max(minR, currentRadius(b, rules));
+        const touch = radius[i]! + radius[j]!;
         const bh = a.phase === 'black_hole' ? a : b.phase === 'black_hole' ? b : null;
         const other = bh === a ? b : a;
         if (bh && isLiving(other) && d < touch + tidalRange(bh, rules)) {
@@ -79,12 +85,20 @@ export function handleCollisions(world: World, rules: Rules): void {
   }
 }
 
+/**
+ * Margen del alcance de los caníbales al buscar parejas: las masas cambian durante la pasada y
+ * con ellas los radios (muy poco en un paso).
+ */
+const CANNIBAL_SLACK = 1.5;
+
 /** La estrella grande le roba gas poco a poco a una compañera pequeña muy cercana. */
 export function handleCannibals(world: World, rules: Rules, years: number): void {
   const c = rules.collisions.cannibal;
   const stars = world.bodies.filter(isAliveStar);
+  const reach = stars.map((s) => 2 * CANNIBAL_SLACK * c.rangeFactor * currentRadius(s, rules));
+  const partners = nearPairs(stars, reach);
   for (let i = 0; i < stars.length; i++) {
-    for (let j = i + 1; j < stars.length; j++) {
+    for (const j of partners[i]!) {
       const [big, small] =
         stars[i]!.mass >= stars[j]!.mass ? [stars[i]!, stars[j]!] : [stars[j]!, stars[i]!];
       if (big.mass < small.mass * c.massRatio) continue;

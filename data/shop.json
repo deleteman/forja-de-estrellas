@@ -16,5 +16,6 @@
   { "reward": "power:drought", "price": 6, "text": "Seca una zona y la vuelve desierto." },
   { "reward": "power:surface_plague", "price": 8, "text": "Una plaga deja una zona sin ciudades." },
   { "reward": "scenario:cementerio", "price": 8, "text": "Escenario: enanas blancas y estrellas de neutrones por parejas, para chocarlas." },
-  { "reward": "scenario:fin_de_los_tiempos", "price": 12, "text": "Escenario: un universo viejo con pocas estrellas y cuatro civilizaciones." }
+  { "reward": "scenario:fin_de_los_tiempos", "price": 12, "text": "Escenario: un universo viejo con pocas estrellas y cuatro civilizaciones." },
+  { "reward": "map:infinite", "price": 25, "text": "Universo infinito: sin bordes, con minimapa para no perderse." }
 ]

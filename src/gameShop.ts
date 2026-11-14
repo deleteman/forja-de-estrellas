@@ -3,16 +3,26 @@
 // el texto de un poder con candado.
 import shopJson from '../data/shop.json';
 import { Shop, type ShopItem } from './achievements/shop';
-import type { TitleBar } from './achievements/titles';
+import { titleSourceOf, type TitleBar, type TitleDef } from './achievements/titles';
 import type { AchievementTracker, Unlock } from './achievements/tracker';
 import { ShopScreen, shopEntries } from './render/screens/shopScreen';
 import type { UiFrame } from './render/ui/widgets';
 
 export const SHOP_ITEMS = shopJson as ShopItem[];
 
-/** «Cómpralo en la tienda (10 de polvo) o consigue «Bum»». */
-export function lockedText(shop: Shop, tracker: AchievementTracker, reward: string): string {
+/** «Cómpralo en la tienda (10 de polvo) o consigue «Bum»» (o llega a un título). */
+export function lockedText(
+  shop: Shop,
+  tracker: AchievementTracker,
+  reward: string,
+  titles: readonly TitleDef[] = [],
+): string {
   const item = shop.item(reward);
+  const title = titleSourceOf(titles, reward);
+  if (title && !tracker.sourceOf(reward)) {
+    const reach = `llega al título «${title.name}»`;
+    return item ? `Cómpralo en la tienda (${item.price} de polvo) o ${reach}` : `Se desbloquea si ${reach}`;
+  }
   const source = tracker.sourceOf(reward);
   const achievement = source && !source.hidden ? `«${source.name}»` : 'un logro oculto';
   if (item && source)
@@ -39,12 +49,21 @@ export class ShopMode {
   readonly shop: Shop;
   readonly screen = new ShopScreen();
 
-  constructor(private readonly tracker: AchievementTracker) {
+  constructor(
+    private readonly tracker: AchievementTracker,
+    /** Los títulos (algunos regalan cosas de la tienda). */
+    private readonly titles: readonly TitleDef[] = [],
+  ) {
     this.shop = new Shop(SHOP_ITEMS, tracker);
   }
 
   owns(reward: string): boolean {
     return this.shop.owns(reward);
+  }
+
+  /** Texto del candado de algo que aún no se tiene. */
+  lockedText(reward: string): string {
+    return lockedText(this.shop, this.tracker, reward, this.titles);
   }
 
   /** Dibuja la tienda. `back` vuelve a la pantalla de logros; `say`, los avisos; `title`, la barra. */
@@ -58,6 +77,7 @@ export class ShopMode {
     this.screen.draw(ctx, ui, this.shop, {
       ...(title ? { title } : {}),
       sourceOf: (reward) => this.tracker.sourceOf(reward),
+      titleOf: (reward) => titleSourceOf(this.titles, reward),
       close: () => {
         this.screen.open = false;
         this.screen.selected = null;

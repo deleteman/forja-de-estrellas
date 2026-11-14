@@ -19,7 +19,7 @@ import {
   unpackScenario,
 } from '../src/share/packed';
 import { scenarioFromWorld } from '../src/share/scenario';
-import { forEachInCircle } from '../src/sim/gas';
+import { addComposition, forEachInCircle } from '../src/sim/gas';
 import { createWorld } from '../src/sim/world';
 
 /** Un universo grande con muchas nubes de gas rico (lo más pesado que se suele compartir). */
@@ -30,13 +30,11 @@ function cloudyWorld(mapSize: number) {
     const cx = (k * 37) % w.gas.cols;
     const cy = (k * 23) % w.gas.rows;
     forEachInCircle(w.gas, cx, cy, 7, (i, wt) => {
-      mix.forEach((f, g) => {
-        if (!f) return;
-        const layer = w.gas.groups[g]!;
-        layer[i] = (layer[i] ?? 0) + 2 * wt * f;
-        if (g < 8) w.gas.density[i] = (w.gas.density[i] ?? 0) + 2 * wt * f;
-        if (!w.gas.active.includes(g)) w.gas.active.push(g);
-      });
+      addComposition(
+        w.gas,
+        i,
+        mix.map((f) => 2 * wt * f),
+      );
     });
   }
   return scenarioFromWorld(w, rules.laws, { name: 'Muchas nubes', description: '' });

@@ -11,7 +11,8 @@ import { Camera } from '../src/render/camera';
 import { CanvasPainter } from '../src/render/canvas/CanvasPainter';
 import { Effects } from '../src/render/fx/Effects';
 import { EFFECTS, EFFECT_TABLE, effectTable } from '../src/render/fx/registry';
-import { GasPixels, gasColor, gasStops } from '../src/render/gasLayer';
+import { GasTiles, cellNoise, gasColor, gasIsFar, gasStops } from '../src/render/gasLayer';
+import { addComposition, cellKey } from '../src/sim/gas';
 import { GridOverlay } from '../src/render/gridLayer';
 import type { Painter } from '../src/render/painter';
 import { RecordingPainter } from './helpers/recordingPainter';
@@ -127,29 +128,92 @@ describe('aspecto de cada fase', () => {
 });
 
 describe('gas', () => {
-  it('la primera vez rehace todas las celdas, luego ninguna si nada cambia', () => {
+  const H = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+  it('la primera vez rehace las celdas de cada trozo con gas, luego ninguna si nada cambia', () => {
     const world = createWorld(rules, 1);
-    const px = new GasPixels(world.gas);
-    expect(px.update()).toBe(world.gas.cols * world.gas.rows);
-    expect(px.update()).toBe(0);
+    const tiles = new GasTiles(world.gas);
+    expect(tiles.update()).toBe(0);
+    addComposition(world.gas, cellKey(12, 10), H);
+    addComposition(world.gas, cellKey(70, 50), H);
+    const s = world.gas.size;
+    expect(tiles.update()).toBe(2 * s * s);
+    expect(tiles.visible).toHaveLength(2);
+    expect(tiles.update()).toBe(0);
   });
 
   it('solo rehace las celdas que cambian', () => {
     const world = createWorld(rules, 1);
     const gas = world.gas;
-    const px = new GasPixels(gas);
-    px.update();
-    const i = 10 * gas.cols + 12;
-    const j = 20 * gas.cols + 30;
-    gas.density[i] = 1.5;
-    gas.groups[0]![i] = 1.5;
-    gas.density[j] = 0.8;
-    gas.groups[0]![j] = 0.4;
-    expect(px.update()).toBe(2);
-    expect(px.data[i * 4 + 3]).toBeGreaterThan(0);
+    addComposition(gas, cellKey(12, 10), [0.1]);
+    addComposition(gas, cellKey(30, 20), [0.1]);
+    const tiles = new GasTiles(gas);
+    tiles.update();
+    addComposition(gas, cellKey(12, 10), [1.5]);
+    addComposition(gas, cellKey(30, 20), [0.4, 0, 0, 0.4]);
+    expect(tiles.update()).toBe(2);
+    const t = tiles.visible[0]!;
+    // Dentro de la tesela, la celda va en (y − y0) × size + (x − x0).
+    expect(t.data[(10 * gas.size + 12) * 4 + 3]).toBeGreaterThan(0);
     // Más metal en una celda ya pintada: solo esa.
-    gas.groups[0]![j] = 0.2;
-    expect(px.update()).toBe(1);
+    addComposition(gas, cellKey(30, 20), [0, 0, 0, 0.2]);
+    expect(tiles.update()).toBe(1);
+  });
+
+  it('solo pinta los trozos que se ven, y olvida los que desaparecen', () => {
+    const world = createWorld(rules, 1);
+    const gas = world.gas;
+    addComposition(gas, cellKey(5, 5), H);
+    addComposition(gas, cellKey(70, 50), H);
+    const tiles = new GasTiles(gas);
+    tiles.update({ x0: 0, y0: 0, x1: 20, y1: 20 });
+    expect(tiles.visible.map((t) => t.chunk.x0)).toEqual([0]);
+    gas.chunks.clear();
+    gas.last = null;
+    tiles.update();
+    expect(tiles.removed).toHaveLength(1);
+    expect(tiles.tiles.size).toBe(0);
+  });
+
+  it('de lejos, cada trozo es un cuadrado de su color medio', () => {
+    const world = createWorld(rules, 1);
+    addComposition(world.gas, cellKey(5, 5), [3]);
+    const tiles = new GasTiles(world.gas);
+    const far = tiles.farTiles({ x0: -1000, y0: -1000, x1: 1000, y1: 1000 });
+    expect(far).toHaveLength(1);
+    expect(far[0]!.far!.alpha).toBeGreaterThan(0);
+    const cam = new Camera(128, 96, true);
+    cam.zoomAt(0, 0, 0.01);
+    expect(gasIsFar(world.gas, cam)).toBe(true);
+    expect(gasIsFar(world.gas, new Camera(96, 64))).toBe(false);
+  });
+
+  it('el gas fino nunca se ve más oscuro que el espacio (alfa sin multiplicar dos veces)', () => {
+    const world = createWorld(rules, 1);
+    const bg = [21, 19, 31];
+    for (const [k, d] of [0.004, 0.02, 0.1, 0.5, 3].entries()) {
+      addComposition(world.gas, cellKey(k * 2, 0), [d]);
+    }
+    const tiles = new GasTiles(world.gas);
+    tiles.update();
+    const data = tiles.visible[0]!.data;
+    for (let k = 0; k < 5; k++) {
+      const p = k * 2 * 4;
+      const a = data[p + 3]! / 255;
+      if (a === 0) continue;
+      for (let ch = 0; ch < 3; ch++) {
+        const over = data[p + ch]! * a + bg[ch]! * (1 - a);
+        expect(over, `celda ${k}, canal ${ch}`).toBeGreaterThanOrEqual(bg[ch]! - 0.5);
+      }
+    }
+  });
+
+  it('el ruido de cada celda es fijo y vale en negativo', () => {
+    expect(cellNoise(-5, 7)).toBe(cellNoise(-5, 7));
+    for (const [x, y] of [[0, 0], [-300, 2], [9, -9]] as const) {
+      expect(cellNoise(x, y)).toBeGreaterThanOrEqual(0.85);
+      expect(cellNoise(x, y)).toBeLessThanOrEqual(1.15);
+    }
   });
 
   it('los colores de la niebla se pueden cambiar (Pixi usa los de su paleta)', () => {

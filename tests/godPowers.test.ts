@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rules } from '../src/rules/config';
-import { addGasAt, forEachInCircle, metallicity } from '../src/sim/gas';
+import { addGasAt, cellKey, forEachInCircle, groupAt, metallicity } from '../src/sim/gas';
 import {
   attract,
   forceIgnite,
@@ -76,8 +76,8 @@ describe('Sembrar elemento', () => {
     expect(seedElement(world, rules, 26, 30, 30, 2, 1)).toBe(0);
     world.discovered[26] = { year: 0, factory: 'supernova', names: [] };
     expect(seedElement(world, rules, 26, 30, 30, 2, 1)).toBeGreaterThan(0);
-    const i = 30 * world.gas.cols + 30;
-    expect(world.gas.groups[4]![i]).toBeGreaterThan(0);
+    const i = cellKey(30, 30);
+    expect(groupAt(world.gas, 4, i)).toBeGreaterThan(0);
     expect(metallicity(world.gas, i)).toBe(1);
   });
 });

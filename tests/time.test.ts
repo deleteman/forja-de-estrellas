@@ -63,6 +63,37 @@ describe('TimeControl', () => {
     expect(new TimeControl(opts).advance(10_000).steps).toBe(15); // 250 ms
   });
 
+  it('con pasos lentos da menos por fotograma, sin perder años (sim.stepBudgetMs)', () => {
+    const tc = new TimeControl({ ...opts, stepBudgetMs: 8 });
+    tc.setSpeed(3); // ×1000: querría 1.000 pasos por fotograma, el tope fijo da 50
+    expect(tc.stepCap).toBe(50); // sin medir aún
+    tc.recordSteps(50, 100); // 2 ms por paso: caben 4
+    expect(tc.stepCap).toBe(4);
+    const r = runSecond(tc);
+    expect(r.steps).toBe(60 * 4);
+    expect(r.years).toBeCloseTo(60_000 * 1000, -3);
+  });
+
+  it('el tope por tiempo nunca baja de 1 ni pasa de maxStepsPerFrame, y sigue la media', () => {
+    const tc = new TimeControl({ ...opts, stepBudgetMs: 8 });
+    tc.recordSteps(1, 30); // un paso más lento que el presupuesto entero
+    expect(tc.stepCap).toBe(1);
+    for (let i = 0; i < 60; i++) tc.recordSteps(10, 0.1); // se vuelve rapidísimo
+    expect(tc.stepCap).toBe(50);
+    tc.recordSteps(0, 5); // sin pasos no cuenta
+    expect(tc.stepCap).toBe(50);
+    // A ×1 basta 1 paso por fotograma: el tope no cambia nada.
+    const slow = new TimeControl({ ...opts, stepBudgetMs: 8 });
+    slow.recordSteps(1, 30);
+    expect(runSecond(slow).steps).toBe(60);
+  });
+
+  it('sin presupuesto, solo cuenta maxStepsPerFrame (como antes)', () => {
+    const tc = new TimeControl(opts);
+    tc.recordSteps(1, 1000);
+    expect(tc.stepCap).toBe(50);
+  });
+
   it('rechaza configuraciones imposibles', () => {
     expect(() => new TimeControl({ ...opts, stepsPerSecond: 0 })).toThrow();
     expect(() => new TimeControl({ ...opts, maxStepsPerFrame: 0 })).toThrow();

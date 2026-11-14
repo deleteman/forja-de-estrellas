@@ -2,16 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { rules } from '../src/rules/config';
 import { AchievementTracker } from '../src/achievements/tracker';
 import { SAVE_VERSION, deserialize, serialize } from '../src/save/serialize';
-import { addGasAt } from '../src/sim/gas';
+import { addComposition, addGasAt, cellKey, flatLayer, groupAt } from '../src/sim/gas';
 import { addStar, createWorld, step, totalMass } from '../src/sim/world';
 import { LINEAGE } from '../src/rules/groups';
 
+/** La celda 1000 de la rejilla de antes (96 columnas). */
+const LINEAGE_CELL = cellKey(1000 % 96, Math.floor(1000 / 96));
+
 function sampleWorld() {
   const world = createWorld(rules, 42);
-  for (let i = 0; i < 300; i += 3) addGasAt(world.gas, i, 1.5, rules.gas.primordial);
-  addGasAt(world.gas, 1000, 2, [0.7, 0.2, 0, 0.1, 0, 0, 0, 0]);
-  world.gas.groups[LINEAGE]![1000] = 0.5;
-  world.gas.active.push(LINEAGE);
+  const cols = world.gas.cols;
+  for (let i = 0; i < 300; i += 3) {
+    addGasAt(world.gas, cellKey(i % cols, Math.floor(i / cols)), 1.5, rules.gas.primordial);
+  }
+  addGasAt(world.gas, LINEAGE_CELL, 2, [0.7, 0.2, 0, 0.1, 0, 0, 0, 0]);
+  const lineage = new Array<number>(LINEAGE + 1).fill(0);
+  lineage[LINEAGE] = 0.5;
+  addComposition(world.gas, LINEAGE_CELL, lineage);
   addStar(world, { mass: 1, x: 10, y: 10, name: 'Zorlak' }, rules);
   addStar(world, { mass: 1.4, x: 50, y: 30, phase: 'neutron_star' }, rules);
   world.discovered[79] = { year: 5, factory: 'kilonova', names: ['A', 'B'] };
@@ -35,8 +42,12 @@ describe('guardar y cargar la partida', () => {
     expect(w.discovered).toEqual(world.discovered);
     expect(w.nextId).toBe(world.nextId);
     expect(w.rng.seed).toBe(world.rng.seed);
-    expect(Array.from(w.gas.density)).toEqual(Array.from(world.gas.density));
-    expect(w.gas.groups[LINEAGE]![1000]).toBeCloseTo(world.gas.groups[LINEAGE]![1000]!, 6);
+    expect(Array.from(flatLayer(w.gas, -1))).toEqual(Array.from(flatLayer(world.gas, -1)));
+    expect(groupAt(w.gas, LINEAGE, LINEAGE_CELL)).toBeCloseTo(
+      groupAt(world.gas, LINEAGE, LINEAGE_CELL),
+      6,
+    );
+    expect(groupAt(w.gas, LINEAGE, LINEAGE_CELL)).toBeGreaterThan(0);
     expect(totalMass(w, rules)).toBeCloseTo(totalMass(world, rules), 6);
   });
 

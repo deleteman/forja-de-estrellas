@@ -10,6 +10,8 @@ export interface TitleDef {
   dust?: number;
   /** Elementos que tiene que haber en el universo. */
   elements?: number;
+  /** Lo que regala llegar a él (como los logros: "map:infinite"...). */
+  unlocks?: string[];
 }
 
 /** Lo que mide los títulos: polvo ganado en total y elementos del universo de ahora. */
@@ -80,4 +82,17 @@ export function climbTitle(
   const reached = defs[i]!;
   const before = best === null ? i : defs.findIndex((t) => t.id === best);
   return { best: reached.id, up: i > before ? reached : null };
+}
+
+/** Lo que regalan los títulos que ya se tienen (hasta `best`, incluido). */
+export function titleRewards(defs: readonly TitleDef[], best: string | null): Set<string> {
+  const out = new Set<string>();
+  const upTo = best === null ? -1 : defs.findIndex((t) => t.id === best);
+  for (let k = 0; k <= upTo; k++) for (const r of defs[k]!.unlocks ?? []) out.add(r);
+  return out;
+}
+
+/** El título que regala una recompensa (para la pista del candado). */
+export function titleSourceOf(defs: readonly TitleDef[], reward: string): TitleDef | undefined {
+  return defs.find((t) => t.unlocks?.includes(reward));
 }

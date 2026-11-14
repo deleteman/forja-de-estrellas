@@ -26,6 +26,7 @@ const ID_IS: Record<string, 'planet' | 'star' | 'civ'> = {
   drought: 'planet',
   star_born: 'star',
   star_named: 'star',
+  body_lost: 'star',
   nebula: 'star',
   supernova: 'star',
   supernova_ia: 'star',

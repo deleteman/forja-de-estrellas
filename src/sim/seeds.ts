@@ -4,7 +4,7 @@
 // planetas que forme los tienen seguro. Al morir, la estrella los devuelve a la nube con su gas:
 // pasan a la generación siguiente. Nada aquí dibuja.
 import type { Body } from './bodies';
-import { forEachInCircle } from './gas';
+import { densityAt, forEachInCircle } from './gas';
 import type { World } from './state';
 
 /** Une dos listas de números atómicos, ordenadas y sin repetir. */
@@ -35,7 +35,7 @@ export function seedsIn(world: World, x: number, y: number, radius: number): num
   forEachInCircle(world.gas, x, y, radius, (i) => {
     const zs = world.seeds[i];
     if (!zs) return;
-    if (world.gas.density[i]! <= 0) {
+    if (densityAt(world.gas, i) <= 0) {
       delete world.seeds[i];
       return;
     }

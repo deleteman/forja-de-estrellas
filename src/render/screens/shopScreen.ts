@@ -3,7 +3,8 @@
 // (dos toques: así no se gasta polvo sin querer).
 import type { AchievementDef } from '../../achievements/tracker';
 import type { ItemStatus, Shop, ShopItem } from '../../achievements/shop';
-import type { TitleBar } from '../../achievements/titles';
+import type { TitleBar, TitleDef } from '../../achievements/titles';
+import { rules } from '../../rules/config';
 import { POWERS } from '../../input/powers/registry';
 import { SURFACE_BUTTONS } from '../../input/surfaceTools';
 import { scenarioForReward } from '../../share/included';
@@ -22,6 +23,9 @@ import {
 } from '../ui/widgets';
 
 export type ShopTab = 'map' | 'surface' | 'extras';
+
+/** La recompensa del universo infinito (rules.json `map.infinite.reward`). */
+const INFINITE_REWARD = rules.map.infinite.reward;
 
 export const SHOP_TABS: ReadonlyArray<{ id: ShopTab; label: string }> = [
   { id: 'map', label: 'Mapa' },
@@ -66,6 +70,7 @@ const ENTRY_SOURCES: ReadonlyArray<(reward: string) => Omit<ShopEntry, 'item'> |
     const s = scenarioForReward(r);
     return s && { label: s.name, icon: 'new', tab: 'extras' };
   },
+  (r) => (r === INFINITE_REWARD ? { label: 'Universo infinito', icon: 'infinite', tab: 'extras' } : undefined),
 ];
 
 /** Nombre, icono y pestaña de cada artículo, sacados de lo que abre. */
@@ -78,8 +83,9 @@ export function shopEntries(items: readonly ShopItem[]): ShopEntry[] {
   return out;
 }
 
-/** «o gratis con «Bum»» (sin destripar un logro oculto). */
-export function freeWithText(source: AchievementDef | undefined): string {
+/** «o gratis con «Bum»» (sin destripar un logro oculto), o con un título. */
+export function freeWithText(source: AchievementDef | undefined, title?: TitleDef): string {
+  if (!source && title) return `o gratis con el título «${title.name}»`;
   if (!source) return 'Solo en la tienda';
   return source.hidden ? 'o gratis con un logro oculto' : `o gratis con el logro «${source.name}»`;
 }
@@ -132,6 +138,8 @@ export function shopRows(count: number, w = VIEW_W): Rect[] {
 export interface ShopActions {
   buy(reward: string): void;
   sourceOf(reward: string): AchievementDef | undefined;
+  /** El título que lo regala, si no lo regala un logro. */
+  titleOf?(reward: string): TitleDef | undefined;
   close(): void;
   /** Título de ahora y lo que falta para el siguiente. */
   title?: TitleBar;
@@ -223,7 +231,8 @@ export class ShopScreen {
       drawText(ctx, line, x + 10, ty, THEME.text);
       ty += 8;
     }
-    drawText(ctx, freeWithText(actions.sourceOf(e.item.reward)), x + 10, ty + 2, THEME.dim);
+    const free = freeWithText(actions.sourceOf(e.item.reward), actions.titleOf?.(e.item.reward));
+    drawText(ctx, free, x + 10, ty + 2, THEME.dim);
 
     const status = shop.status(e.item);
     const button = { x: x + 10, y: y + h - MIN_BUTTON - 6, w: w - 20, h: MIN_BUTTON };

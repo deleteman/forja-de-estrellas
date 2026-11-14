@@ -70,7 +70,7 @@ describe('Poner en órbita', () => {
     const r0 = Math.hypot(moon.x - sun.x, moon.y - sun.y);
     for (let i = 0; i < 30; i++) {
       applyGravity(world.bodies, rules);
-      moveBodies(world.bodies, rules, world.gas.cols, world.gas.rows);
+      moveBodies(world.bodies, rules, world.gas);
     }
     const r1 = Math.hypot(moon.x - sun.x, moon.y - sun.y);
     expect(Math.abs(r1 - r0) / r0).toBeLessThan(0.1);

@@ -55,3 +55,8 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
 - 2026-11-13 · textos · Escribí una lección que no se entendía («los planetas en resonancia se
   tiran a la vez y se ordenan») → Una lección cuenta un hecho concreto con un ejemplo real que se
   entienda sin saber física, en una línea (comprobar: se lee en voz alta y se entiende a la primera).
+- 2026-11-14 · render · El gas fino se veía más oscuro que el espacio (la opacidad se aplicaba dos
+  veces: color × brillo y además alfa), así que al pintar alejado parecía que no había gas → Una
+  imagen RGBA se guarda sin premultiplicar y quien la dibuja aplica el alfa una sola vez; todo lo
+  que brilla compuesto sobre el fondo da algo igual o más claro que el fondo (prueba en
+  tests/regionRender.test.ts: «el gas fino nunca se ve más oscuro que el espacio»).

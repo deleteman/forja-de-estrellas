@@ -158,3 +158,42 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Universo de un escenario: `world.fromScenario` (worldFromScenario lo pone, se guarda). Lo que
   pasa en él no da logros (`worldEarnsAwards` en src/gameAchievements.ts); solo los de fuera de la
   simulación. Duración de la órbita de un planeta: sim/orbits.ts (`planetYear`, `orbitMass`).
+- Gas por trozos (fase 8): src/sim/chunks.ts (trozos de `chunks.size` celdas, `gas.chunks`; solo
+  existen los que han tenido gas) y src/sim/gasDiffuse.ts (difusión). Una celda es `i = cellKey(x, y)`
+  (clave global, admite negativas; `cellX`/`cellY` la deshacen), nunca `y × cols + x`. Para leer:
+  `densityAt`, `groupAt`, `metallicity`; para recorrer el mapa, `forEachChunkSlot` o `flatLayer`.
+  Con todos los trozos despiertos da lo mismo bit a bit que la rejilla de antes (tests/chunks.test.ts
+  contra tests/helpers/legacyGas.ts): no cambies el orden de las sumas en gasDiffuse ni en driftGas.
+  Un trozo que falta es pared salvo que el borde pase de `chunks.spawnDensity`; uno dormido
+  (`awake` falso) solo cambia por su borde con uno despierto. Las celdas válidas son
+  [minX, maxX) × [minY, maxY) (con bordes, 0..cols × 0..rows; en el infinito, `gas.infinite`, hasta
+  `map.infinite.limit` en cada sentido, también negativas). El guardado va por trozos
+  (save/gasSave.ts); los escenarios siguen en rejilla plana (`flatLayer`/`setFlatLayer`).
+- Trozos dormidos: src/sim/chunkSleep.ts (`updateChunkSleep` en cada paso, antes de driftGas).
+  Despiertos: los que se ven (`world.watch`, que pone game.ts desde la cámara en cada fotograma; no
+  se guarda) con `chunks.viewMargin`, los que tienen un cuerpo a driftRadius/accretion.radius y los
+  tocados hace poco (addGasAt, takeFraction y addComposition llaman a `holdChunk`:
+  `chunks.holdSteps` pasos). Tope `chunks.maxAwake` (lo visible primero, luego por cercanía). Sin
+  `watch` todo despierto (pruebas, mediciones). Un trozo que se duerme vacío se borra.
+- Pasos por fotograma limitados por tiempo (time.ts, `sim.stepBudgetMs`): game.ts mide los pasos
+  (`recordSteps`) y `stepCap` da los que caben (al menos 1). Los años no se pierden: cada paso
+  cubre más; lo que se frena a ×100/×1000 es el movimiento.
+- Rejilla espacial: src/sim/spatialGrid.ts (`nearPairs(puntos, alcances)`: para cada i, los j > i
+  en orden con distancia ≤ max(alcance i, alcance j); con menos de 24, todas las parejas). La usan
+  applyGravity (alcance `gravityLimit`), handleCollisions (2 × (radio + desgarro del agujero)) y
+  handleCannibals (con margen CANNIBAL_SLACK). Da lo mismo que el doble bucle de antes
+  (tests/spatialGrid.test.ts contra tests/helpers/legacyPairs.ts); un alcance nuevo de una
+  pareja debe caber en el de su cuerpo más grande.
+- Cuerpos activos: src/sim/activeBodies.ts. Por encima de `chunks.maxActiveBodies` (y con
+  `world.watch`), solo los más cercanos a lo que se ve se mueven, atraen, arrastran y tragan gas
+  (step en world.ts pasa esa lista); los demás siguen envejeciendo y pueden chocar.
+- Bordes (fase 8): src/sim/border.ts. moveBodies recibe el gas: `softBorder` (a menos de
+  `map.border.cells` frena lo que sale y empuja hacia dentro) y `hardBorder` (rebote de siempre).
+  Sistemas y órbitas usan `mapBox`. En el infinito no hay bordes; el caos entra por el borde de
+  lo que se ve. Vacío del infinito: src/sim/void.ts (`updateVoid` al final del paso, cada
+  `map.void.checkSteps`): un cuerpo suelto sin nada a `lostCells` (cuerpos, gas, la vista) se
+  pierde (`body_lost`, `body.adrift`: activeBodies lo salta, sigue envejeciendo) y vuelve en cuanto
+  algo se acerca o se mira; los errantes se pierden del todo (`rogue_lost`).
+- Pincel alejado (input, gamePowers.ts `zoomedBrushRadius`): por debajo de zoom 1, Pincel, Borrar y
+  Sembrar crecen como 1/zoom hasta `powers.maxZoomedBrush`, así una pasada deja la misma densidad
+  que de cerca (tests/brushZoom.test.ts). Comprimir no cambia (las estrellas salen igual).

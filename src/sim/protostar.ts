@@ -9,6 +9,7 @@ import { formBirthSystem, splitProtostar } from './multiples';
 import { startDisk } from './planets';
 import {
   addComposition,
+  cellKey,
   emptyComposition,
   forEachInCircle,
   takeFraction,
@@ -118,9 +119,10 @@ export function protostarOutcome(mass: number, rules: Rules): ProtostarOutcome {
 export function releaseProtostar(world: World, rules: Rules, proto: Protostar): Body | null {
   const outcome = protostarOutcome(proto.mass, rules);
   if (outcome === 'dispersed') {
-    const cx = Math.min(world.gas.cols - 1, Math.max(0, Math.floor(proto.x)));
-    const cy = Math.min(world.gas.rows - 1, Math.max(0, Math.floor(proto.y)));
-    addComposition(world.gas, cy * world.gas.cols + cx, proto.composition);
+    const g = world.gas;
+    const cx = Math.min(g.maxX - 1, Math.max(g.minX, Math.floor(proto.x)));
+    const cy = Math.min(g.maxY - 1, Math.max(g.minY, Math.floor(proto.y)));
+    addComposition(world.gas, cellKey(cx, cy), proto.composition);
     proto.mass = 0;
     proto.composition = emptyComposition();
     markSeeds(world, proto.seeded ?? [], cx + 0.5, cy + 0.5, 0.5);

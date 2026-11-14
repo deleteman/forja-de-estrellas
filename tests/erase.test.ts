@@ -10,7 +10,7 @@ import type { Body } from '../src/sim/bodies';
 import { createCiv } from '../src/sim/civ';
 import { eraseBody, erasePlanet } from '../src/sim/erase';
 import type { SimEvent } from '../src/sim/events';
-import { metallicity, totalGas } from '../src/sim/gas';
+import { cellKey, metallicity, totalGas } from '../src/sim/gas';
 import { startLife, updateLife } from '../src/sim/life';
 import { formPlanets, type Planet } from '../src/sim/planets';
 import {
@@ -57,7 +57,7 @@ describe('borrar una estrella', () => {
     const s = star(world, 1, 0.1);
     const elements = elementCount(world);
     eraseBody(world, rules, s);
-    const center = 30 * world.gas.cols + 40;
+    const center = cellKey(40, 30);
     expect(metallicity(world.gas, center)).toBeCloseTo(0.1, 3);
     expect(elementCount(world)).toBe(elements);
     expect(drainEvents(world).map((e) => e.type)).not.toContain('element_discovered');

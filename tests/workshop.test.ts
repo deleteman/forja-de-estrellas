@@ -165,7 +165,7 @@ describe('menú y franja', () => {
     exitEditor: noop,
   };
   const state = (workshop: MenuState['workshop']): MenuState => ({
-    mapSizes: [[64, 48]],
+    mapSizes: [{ label: '96×64', short: '96', locked: null }],
     currentSize: 0,
     challengesReady: true,
     workshop,

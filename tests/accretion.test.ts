@@ -9,7 +9,7 @@ import { accretionRate, accrete, feedWhiteDwarf } from '../src/sim/accretion';
 import { brightness, type Body } from '../src/sim/bodies';
 import { catastropheFor } from '../src/sim/catastrophes';
 import { novaBurst } from '../src/sim/fates/remnants';
-import { addGasAt, forEachInCircle, totalGas } from '../src/sim/gas';
+import { addGasAt, cellKey, densityAt, forEachInCircle, totalGas } from '../src/sim/gas';
 import { feedStar } from '../src/sim/protostar';
 import { updateStars } from '../src/sim/starUpdate';
 import { addStar, createWorld, drainEvents, step, totalMass, type World } from '../src/sim/world';
@@ -60,14 +60,15 @@ describe('las estrellas tragan gas', () => {
     for (let i = 0; i < 3000; i++) accrete(w, rules, s);
     expect(totalGas(w.gas)).toBeLessThan(start * (rules.gas.hazeDensity + 0.02));
     forEachInCircle(w.gas, s.x, s.y, rules.gas.accretion.radius, (i) =>
-      expect(w.gas.density[i]!).toBeGreaterThanOrEqual(rules.gas.hazeDensity - 1e-6),
+      expect(densityAt(w.gas, i)).toBeGreaterThanOrEqual(rules.gas.hazeDensity - 1e-6),
     );
   });
 
   it('el velo casi invisible del mapa no la alimenta: no engorda sin parar', () => {
     const w = world();
     const floor = rules.gas.hazeDensity;
-    for (let i = 0; i < w.gas.density.length; i++) addGasAt(w.gas, i, floor * 0.9, H);
+    for (let y = 0; y < w.gas.rows; y++)
+      for (let x = 0; x < w.gas.cols; x++) addGasAt(w.gas, cellKey(x, y), floor * 0.9, H);
     const s = addStar(w, { mass: 0.3, x: 48.5, y: 32.5 }, rules);
     expect(accrete(w, rules, s)).toBe(0);
     // La gravedad tampoco lo arrastra hasta ella: no engorda nada, ni a la larga.
@@ -166,7 +167,7 @@ describe('nova', () => {
     expect(totalMass(w, rules)).toBeCloseTo(before, 6);
     // El gas cae a ejectFromCells celdas o más: no vuelve a tragárselo.
     let near = 0;
-    forEachInCircle(w.gas, wd.x, wd.y, n.ejectFromCells - 1, (i) => (near += w.gas.density[i]!));
+    forEachInCircle(w.gas, wd.x, wd.y, n.ejectFromCells - 1, (i) => (near += densityAt(w.gas, i)));
     expect(near).toBe(0);
     expect(totalGas(w.gas)).toBeGreaterThan(0);
   });

@@ -6,7 +6,7 @@
 import type { Rules } from '../../rules/config';
 import { COMPOSITION_LENGTH } from '../../rules/groups';
 import type { Phase } from '../../sim/bodies';
-import { addComposition } from '../../sim/gas';
+import { addComposition, cellKey } from '../../sim/gas';
 import { formPlanets, planetsOf } from '../../sim/planets';
 import { stageIndex } from '../../rules/life';
 import { habitableZone } from '../../rules/planets';
@@ -67,7 +67,7 @@ export function buildBenchWorld(rules: Rules, seed = BENCH_SEED): World {
       comp[0] = density * (1 - metal) * 0.75;
       comp[1] = density * (1 - metal) * 0.25;
       comp[2] = density * metal;
-      addComposition(world.gas, y * cols + x, comp);
+      addComposition(world.gas, cellKey(x, y), comp);
     }
   }
   const phases: Phase[] = [];

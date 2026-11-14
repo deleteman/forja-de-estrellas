@@ -2,7 +2,7 @@
 // El paso de simulación está en world.ts.
 import type { Rules } from '../rules/config';
 import { ELEMENTS } from '../rules/elements';
-import { copyLaws, mapSizeFor, type Laws } from '../rules/laws';
+import { copyLaws, mapSizeFor, type Laws, type MapSize } from '../rules/laws';
 import { createStar, type Body, type StarSpec } from './bodies';
 import { JOURNAL_LIMIT, type SimEvent } from './events';
 import { createGas, type GasGrid } from './gas';
@@ -11,6 +11,7 @@ import type { Belt, Disk, Impact, Planet, Rogue } from './planets';
 import type { Bolide } from './bolides';
 import type { RngState } from './rng';
 import type { StarSystem } from './starSystems';
+import type { Watch } from './chunkSleep';
 
 /** Cuándo y cómo se forjó por primera vez un elemento. */
 export interface Discovery {
@@ -89,6 +90,11 @@ export interface World {
    * da logros (solo los de fuera de la simulación: compartir, abrir códigos, ganar retos).
    */
   fromScenario: boolean;
+  /**
+   * Lo que se ve del mapa (lo pone el juego desde la cámara; no se guarda). Decide qué trozos de
+   * gas se difunden (sim/chunkSleep.ts); sin él, todos.
+   */
+  watch?: Watch;
 }
 
 /** Algo que pasará en un año concreto (p. ej. rayos cósmicos 100 millones de años después). */
@@ -100,12 +106,19 @@ export interface LateEvent {
   names: string[];
 }
 
-/** Un universo vacío, con el mapa del tamaño que dice la ley y una copia de las leyes. */
-export function createWorld(rules: Rules, seed = 1): World {
-  const size = mapSizeFor(rules);
+/**
+ * Un universo vacío, con el mapa del tamaño que dice la ley (o `size`, el de un escenario) y una
+ * copia de las leyes.
+ */
+export function createWorld(rules: Rules, seed = 1, size: MapSize = mapSizeFor(rules)): World {
   const world: World = {
     year: 0,
-    gas: createGas(size.cols, size.rows),
+    gas: createGas(
+      size.cols,
+      size.rows,
+      rules.chunks,
+      size.infinite ? rules.map.infinite.limit : undefined,
+    ),
     bodies: [],
     nextId: 1,
     journal: [],

@@ -1,17 +1,23 @@
-// La niebla del gas en Pixi: la imagen de GasPixels (una casilla por celda, con los colores de la
-// paleta) en una textura que solo se vuelve a subir cuando alguna celda cambia.
+// La niebla del gas en Pixi: una textura por tesela de GasTiles (una casilla por celda, con los
+// colores de la paleta), que solo se vuelve a subir cuando alguna celda de su trozo cambia. Las de
+// los trozos que desaparecen se destruyen.
 import { BufferImageSource, Texture } from 'pixi.js';
 import type { GasGrid } from '../../../sim/gas';
-import { GasPixels, gasStops } from '../../gasLayer';
+import { GasTiles, gasStops, type GasTile } from '../../gasLayer';
 import { PALETTE } from '../assets/Palette';
 
+interface TileTexture {
+  texture: Texture;
+  source: BufferImageSource;
+  version: number;
+}
+
 export class GasTexture {
-  readonly texture: Texture;
-  private readonly pixels: GasPixels;
-  private readonly source: BufferImageSource;
+  readonly tiles: GasTiles;
+  private readonly textures = new Map<GasTile, TileTexture>();
 
   constructor(readonly gas: GasGrid) {
-    this.pixels = new GasPixels(
+    this.tiles = new GasTiles(
       gas,
       gasStops(
         PALETTE.roleHex('gas.hydrogen'),
@@ -19,24 +25,38 @@ export class GasTexture {
         PALETTE.roleHex('gas.metal'),
       ),
     );
-    this.source = new BufferImageSource({
-      resource: new Uint8Array(this.pixels.data.buffer),
-      width: gas.cols,
-      height: gas.rows,
-      scaleMode: 'nearest',
-      alphaMode: 'premultiply-alpha-on-upload',
-    });
-    this.texture = new Texture({ source: this.source });
   }
 
-  /** Rehace lo que haya cambiado y lo sube. Devuelve las celdas rehechas. */
-  update(): number {
-    const dirty = this.pixels.update();
-    if (dirty > 0) this.source.update();
-    return dirty;
+  /** Libera las texturas de las teselas que ya no existen. */
+  release(): void {
+    for (const t of this.tiles.removed) {
+      this.textures.get(t)?.texture.destroy(true);
+      this.textures.delete(t);
+    }
+  }
+
+  /** La textura de una tesela, subida si cambió. */
+  textureOf(t: GasTile): Texture {
+    let e = this.textures.get(t);
+    if (!e) {
+      const source = new BufferImageSource({
+        resource: new Uint8Array(t.data.buffer),
+        width: this.gas.size,
+        height: this.gas.size,
+        scaleMode: 'nearest',
+        alphaMode: 'premultiply-alpha-on-upload',
+      });
+      e = { texture: new Texture({ source }), source, version: t.version };
+      this.textures.set(t, e);
+    } else if (e.version !== t.version) {
+      e.source.update();
+      e.version = t.version;
+    }
+    return e.texture;
   }
 
   destroy(): void {
-    this.texture.destroy(true);
+    for (const e of this.textures.values()) e.texture.destroy(true);
+    this.textures.clear();
   }
 }
