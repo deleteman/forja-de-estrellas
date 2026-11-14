@@ -1,5 +1,6 @@
 // Tabla evento → efecto del mapa. Añadir un efecto es un módulo nuevo y una línea en EFFECTS.
 import { flare } from './flare';
+import { galactic } from './galactic';
 import { gammaBurst } from './gammaBurst';
 import { gravitationalWave } from './gravitationalWave';
 import { hawking } from './hawking';
@@ -32,6 +33,7 @@ export const EFFECTS: readonly EffectModule[] = [
   nova,
   systemBond,
   runaway,
+  galactic,
 ];
 
 /** Efecto de cada tipo de evento. Un evento con dos efectos es un error al cargar. */

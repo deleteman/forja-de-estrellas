@@ -4,13 +4,13 @@
 // planeta y la vida solo si cambia algo que se ve. Lo que se dibuja encima en cada fotograma está
 // en render/surface/ (una cosa por módulo).
 import type { Rules } from '../rules/config';
-import { stageAt, stageIndex } from '../rules/life';
+import { stageIndex } from '../rules/life';
 import { surfaceDecor, type SurfaceDecor } from '../rules/surfaceDecor';
 import { SURFACE, generateSurface, type SurfaceMap } from '../rules/surface';
 import {
   LIFE_LOOK,
-  STAGE_LOOKS,
   isBorder,
+  stageLookAt,
   lifeLayer,
   type LifeLayer,
   type StageLook,
@@ -109,10 +109,9 @@ function civsOf(world: World, rules: Rules, layer: LifeLayer): Map<number, Scene
   for (const c of layer.cities) {
     if (out.has(c.civId)) continue;
     const civ = findCiv(world, c.civId);
-    const stage = civ ? stageAt(civ.stage, rules)?.id : undefined;
     out.set(c.civId, {
       color: civ ? paletteColor(civ.flag.colors[0]) : '#c8c8c8',
-      look: (stage && STAGE_LOOKS[stage]) || null,
+      look: civ ? stageLookAt(rules.life.stages, civ.stage) : null,
       rel: civ ? civ.stage - civFrom : 0,
     });
   }

@@ -209,3 +209,13 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   atrae hasta `reachCells` sin raíles; los ligados (energía < 0, `body.boundTo`) van sin rozamiento
   (moveBodies `frictionless`). No hace pareja en applyGravity ni forma sistemas: bindStars con un
   supermasivo de centro es `orbitGalaxy` (setCircularOrbit con `centralPull`).
+- Etapa Galáctica (tras Interestelar, que ahora dura 100 M años): pide oro y torio y `minSystems`
+  (requisito nuevo de la etapa: `checkAdvance(..., systems)` da `missingSystems`, la ficha dice
+  «atascada: faltan N sistemas»). Flota (`fleet`, `expansion.fleet`, `fleetOf` en ships.ts):
+  varias naves a la vez, más rápidas, cada una a un destino distinto. Habilidades en
+  src/sim/galactic/ (tabla GALACTIC_ABILITIES, `updateGalactic` tras updateExpansion en life.ts,
+  cada `life.galactic.everyMy`): shieldStar (Empujar, `pushImpulse` ahora en godPowers.ts),
+  igniteStar (Comprimir: createProtostar/gatherGas/releaseProtostar), formPlanet (formPlanets con
+  el polvo de alrededor) y recyclePlanet (destroyPlanet causa `recycled` + formPlanets; nunca con
+  vida). Eventos `galactic_*` con anillo dorado (render/fx/galactic.ts). Una etapa sin aspecto en
+  surface.json usa el de la anterior (`stageLookAt`).

@@ -155,3 +155,12 @@ export function setCircularOrbit(world: World, rules: Rules, body: Body, center:
   });
   return true;
 }
+
+/**
+ * Velocidad (celdas/paso) que gana un cuerpo al empujarlo con un arrastre de (dx, dy) celdas: los
+ * pesados cuestan más de mover (poder Empujar y la galáctica que aparta su estrella).
+ */
+export function pushImpulse(body: Body, dx: number, dy: number, rules: Rules): [number, number] {
+  const k = rules.powers.pushStrength / Math.sqrt(Math.max(body.mass, 0.01));
+  return [dx * k, dy * k];
+}

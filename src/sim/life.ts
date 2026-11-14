@@ -28,6 +28,7 @@ import { endLife, lifeFacts, startLife } from './lifeState';
 import { cometCarries, spreadLife } from './panspermia';
 import { inFallout, planetClimate, planetName, rememberPlanet, type Planet } from './planets';
 import { samplePopulations } from './population';
+import { updateGalactic } from './galactic/registry';
 import { nextRandom } from './rng';
 import { bornTogether } from './sharedPlanets';
 import { emit, findBody, type World } from './state';
@@ -306,6 +307,7 @@ export function updateLife(world: World, rules: Rules, years: number): void {
   spreadLife(world, rules, dt);
   updateCivs(world, rules, dt);
   updateExpansion(world, rules, dt);
+  updateGalactic(world, rules, dt);
   applyCatastrophes(world, rules);
   samplePopulations(world, rules);
   world.lifeCheckedYear = world.year;

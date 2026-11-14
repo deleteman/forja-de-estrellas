@@ -1,15 +1,11 @@
 // Empujar: arrastra desde un cuerpo y suéltalo; sale disparado en la dirección del gesto.
 // Los cuerpos pesados cuestan más de mover. En un sistema, arrastra planetas de órbita.
-import type { Body } from '../../sim/bodies';
-import type { Rules } from '../../rules/config';
+import { pushImpulse } from '../../sim/godPowers';
 import { movePlanet } from '../../sim/planets';
 import type { Power } from './types';
 
-/** Velocidad (celdas/paso) que gana un cuerpo al empujarlo con un arrastre de (dx, dy) celdas. */
-export function pushImpulse(body: Body, dx: number, dy: number, rules: Rules): [number, number] {
-  const k = rules.powers.pushStrength / Math.sqrt(Math.max(body.mass, 0.01));
-  return [dx * k, dy * k];
-}
+// La regla vive en la simulación: la galáctica aparta su estrella con la misma (sim/galactic/).
+export { pushImpulse };
 
 export const push: Power = {
   id: 'push',

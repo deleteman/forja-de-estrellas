@@ -23,7 +23,7 @@ import {
 } from './planets';
 import { nextRandom } from './rng';
 import { meetPlanetmates, rollSettle, settle, settleTarget, sharePlanet } from './sharedPlanets';
-import { launchShip, shipOf, updateShips } from './ships';
+import { fleetOf, launchShip, shipsOf, updateShips } from './ships';
 import { emit, findBody, type World } from './state';
 
 /** Planetas de la civilización alrededor de una estrella. */
@@ -269,10 +269,11 @@ export function preferClimate(
  */
 function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void {
   if (!hasAbility(civ.stage, 'claim', rules)) return;
-  const e = rules.life.expansion;
+  const fleet = fleetOf(civ, rules);
   civ.claimYears += years;
   const pace = civBias(civ.personality, civ.race, rules).expansionPace;
-  if (civ.claimYears < e.claimEveryMy * 1e6 * pace || shipOf(world, civ)) return;
+  if (civ.claimYears < fleet.claimEveryMy * 1e6 * pace) return;
+  if (shipsOf(world, civ).length >= fleet.ships) return;
   if (launchShip(world, rules, civ, claimTarget)) civ.claimYears = 0;
 }
 

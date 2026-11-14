@@ -49,6 +49,7 @@ const CAUSE_TEXT: Record<string, string> = {
   collapse: 'colapso',
   meteor: 'un meteorito',
   no_planets: 'se quedó sin planetas',
+  recycled: 'una civilización galáctica lo deshizo en polvo',
 };
 
 /** « (motivo)» si se sabe el motivo. */

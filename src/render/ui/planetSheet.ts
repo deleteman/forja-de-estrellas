@@ -103,6 +103,10 @@ export function lifeLines(status: LifeStatus | null): {
     const names = status.missing.map((z) => elementByZ(z)?.name.toLowerCase() ?? String(z));
     return { ...base, stuck: `atascada: falta ${names.join(', ')}` };
   }
+  if (status.missingSystems > 0) {
+    const n = status.missingSystems;
+    return { ...base, stuck: `atascada: faltan ${n} ${n === 1 ? 'sistema' : 'sistemas'}` };
+  }
   return { ...base, stuck: status.needsStability ? 'atascada: necesita calma' : null };
 }
 

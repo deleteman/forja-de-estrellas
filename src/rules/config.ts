@@ -176,6 +176,21 @@ export interface StageRules {
   lab?: string;
   /** Al entrar, riesgo único de autodestrucción (atomSelfDestruct). */
   selfDestruct?: boolean;
+  /** Sistemas que tiene que tener la civilización para entrar en ella (la Galáctica). */
+  minSystems?: number;
+}
+
+/**
+ * Lo que hace una galáctica cada `everyMy` (src/sim/galactic/): apartar su estrella de un peligro
+ * a dangerCells o menos (empujón de pushCells), encender una estrella con el gas que haya a
+ * radiusCells de un sistema suyo (si junta minSolar soles) y formar un planeta con el polvo a
+ * radiusCells de su estrella (minSolar soles).
+ */
+export interface GalacticRules {
+  everyMy: number;
+  shield: { dangerCells: number; pushCells: number };
+  ignite: { radiusCells: number; minSolar: number };
+  formPlanet: { radiusCells: number; minSolar: number };
 }
 
 export interface Personality {
@@ -242,7 +257,19 @@ export interface LifeRules {
     evacuate: string;
     /** Mueve sus planetas a la zona templada cuando su estrella cambia (gigante, enana blanca). */
     steerPlanet: string;
+    /** Flota: varias naves a la vez y mucho más rápidas (`expansion.fleet`). */
+    fleet: string;
+    /** Aparta su estrella de un peligro cercano (como Empujar). */
+    shieldStar: string;
+    /** Enciende una estrella con el gas de sus sistemas (como Comprimir). */
+    igniteStar: string;
+    /** Forma un planeta con el polvo de un sistema suyo (el disco de siempre). */
+    formPlanet: string;
+    /** Deshace en polvo un planeta sin vida que no puede colonizar y forma otro. */
+    recyclePlanet: string;
   };
+  /** Ritmos y umbrales de las habilidades galácticas. */
+  galactic: GalacticRules;
   /**
    * Por encima de domeMaxK ni las cúpulas aguantan. Quien se muda pierde entre lossMin y lossMax
    * de su gente y la recupera en recoverMy.
@@ -257,6 +284,8 @@ export interface LifeRules {
     claimEveryMy: number;
     /** Velocidad de las naves interestelares (celdas por millón de años); sin límite de alcance. */
     shipCellsPerMy: number;
+    /** Con la habilidad `fleet`: naves a la vez, su velocidad y cada cuánto lanza una. */
+    fleet: { ships: number; shipCellsPerMy: number; claimEveryMy: number };
   };
   /**
    * Personalidades de civilización: `alliance` se suma a la probabilidad de aliarse; los ritmos

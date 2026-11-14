@@ -135,11 +135,14 @@ export interface Advance {
   missing: number[];
   /** Le falta tiempo de estabilidad (la etapa siguiente pide stableMy). */
   needsStability: boolean;
+  /** Sistemas que le faltan para la siguiente (la etapa pide minSystems); 0 si no. */
+  missingSystems: number;
 }
 
 /**
  * ¿Puede pasar de la etapa `index` a la siguiente? Hace falta haber cumplido la duración de la
- * actual, tener los elementos de la siguiente y, si la pide, la estabilidad.
+ * actual, tener los elementos de la siguiente y, si los pide, la estabilidad y los sistemas
+ * (`systems`: los de la civilización; la vida sin civilización no tiene).
  */
 export function checkAdvance(
   index: number,
@@ -147,17 +150,20 @@ export function checkAdvance(
   stableYears: number,
   elements: readonly number[],
   rules: Rules,
+  systems = 0,
 ): Advance {
   const current = stageAt(index, rules);
   const next = index < maxStageIndex(rules) ? stageAt(index + 1, rules) : undefined;
   if (!current || !next || current.durationMy === null) {
-    return { ready: false, ok: false, missing: [], needsStability: false };
+    return { ready: false, ok: false, missing: [], needsStability: false, missingSystems: 0 };
   }
   const ready = stageYears >= lifeYears(current.durationMy, rules);
   const missing = missingElements(next.requires, elements);
   const needsStability =
     next.stableMy !== undefined && stableYears < lifeYears(next.stableMy, rules);
-  return { ready, ok: ready && missing.length === 0 && !needsStability, missing, needsStability };
+  const missingSystems = Math.max(0, (next.minSystems ?? 0) - systems);
+  const ok = ready && missing.length === 0 && !needsStability && missingSystems === 0;
+  return { ready, ok, missing, needsStability, missingSystems };
 }
 
 /** Elementos que fabrica cada laboratorio (por su `source` en elements.json), en orden. */

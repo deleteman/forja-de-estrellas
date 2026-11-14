@@ -551,13 +551,14 @@ describe('logros de la sesión', () => {
     expect(unlocked(born, { stars_alive: 1 })).not.toContain('silencio');
   });
 
-  it('hay 26 logros E (Panspermia, Calor prestado y Arca de piedra, ocultos; Doble atardecer; Colonos de las estrellas; Éxodo; Primera ciudad; Arquitecto de continentes...) y 9 F, Silencio oculto', () => {
+  it('hay 31 logros E (Panspermia, Calor prestado, Arca de piedra y Nada se pierde, ocultos; Doble atardecer; Colonos de las estrellas; Éxodo; Primera ciudad; Arquitecto de continentes; los cinco galácticos...) y 9 F, Silencio oculto', () => {
     const e = defs.filter((d) => d.category === 'E');
-    expect(e).toHaveLength(26);
+    expect(e).toHaveLength(31);
     expect(e.filter((d) => d.hidden).map((d) => d.id)).toEqual([
       'panspermia',
       'calor_prestado',
       'arca_de_piedra',
+      'nada_se_pierde',
     ]);
     const f = defs.filter((d) => d.category === 'F');
     expect(f).toHaveLength(9);

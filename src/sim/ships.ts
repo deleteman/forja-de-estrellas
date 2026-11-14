@@ -4,9 +4,11 @@
 // (`ship_launched`) que tarda distancia / `life.expansion.shipCellsPerMy` millones de años. Al
 // llegar pasa lo de siempre (colonia, vida propia, asentarse o guerra: `claimSystem` en
 // expansion.ts). Si el destino ya no sirve, la nave sigue hacia el siguiente más cercano desde
-// donde está (`ship_launched` con `retarget`). Una nave en camino por civilización. La nave va en
-// línea recta desde donde salió hacia donde está ahora su estrella (las estrellas se mueven).
+// donde está (`ship_launched` con `retarget`). Una nave en camino por civilización; con la habilidad
+// galáctica `fleet`, varias a la vez y mucho más rápidas (`expansion.fleet`). La nave va en línea
+// recta desde donde salió hacia donde está ahora su estrella (las estrellas se mueven).
 import type { Rules } from '../rules/config';
+import { hasAbility } from '../rules/civs';
 import { displayName, isAliveStar, type Body } from './bodies';
 import type { Civ } from './civ';
 import type { Planet } from './planets';
@@ -43,6 +45,17 @@ function claimable(world: World, rules: Rules, civ: Civ, star: Body, target: Cla
   return target(world, star, rules, civ);
 }
 
+/** Cuántas naves puede tener en camino, a qué velocidad (celdas/M años) y cada cuánto lanza. */
+export function fleetOf(civ: Civ, rules: Rules): {
+  ships: number;
+  shipCellsPerMy: number;
+  claimEveryMy: number;
+} {
+  const e = rules.life.expansion;
+  if (hasAbility(civ.stage, 'fleet', rules)) return e.fleet;
+  return { ships: 1, shipCellsPerMy: e.shipCellsPerMy, claimEveryMy: e.claimEveryMy };
+}
+
 /**
  * El destino más cercano, sin límite de alcance. Distancia desde `from` (la nave en camino) o, si
  * no se da, desde el sistema más cercano de la civilización. null si no hay ninguno.
@@ -58,6 +71,8 @@ export function nearestClaim(
     ? [from]
     : civ.systems.map((id) => findBody(world, id)).filter((s): s is Body => !!s);
   if (homes.length === 0) return null;
+  // Lo que ya tiene una nave suya en camino no se elige otra vez.
+  const sailing = new Set(shipsOf(world, civ).map((s) => s.toId));
   let best: { star: Body; d: number; fromX: number; fromY: number } | null = null;
   for (const star of world.bodies) {
     let d = Infinity;
@@ -70,20 +85,27 @@ export function nearestClaim(
       }
     }
     if (best && d >= best.d) continue;
+    if (sailing.has(star.id)) continue;
     if (!claimable(world, rules, civ, star, target)) continue;
     best = { star, d, fromX: o.x, fromY: o.y };
   }
   return best;
 }
 
-/** Años que tarda una nave en recorrer `cells` celdas. */
-export function shipYears(cells: number, rules: Rules): number {
-  return (cells / rules.life.expansion.shipCellsPerMy) * 1e6;
+/** Años que tarda una nave en recorrer `cells` celdas (las de una galáctica, más deprisa). */
+export function shipYears(cells: number, rules: Rules, civ?: Civ): number {
+  const speed = civ ? fleetOf(civ, rules).shipCellsPerMy : rules.life.expansion.shipCellsPerMy;
+  return (cells / speed) * 1e6;
 }
 
-/** La nave en camino de la civilización, si tiene. */
+/** La nave en camino de la civilización (la primera, si tiene varias). */
 export function shipOf(world: World, civ: Civ): Ship | undefined {
   return world.ships.find((s) => s.civId === civ.id);
+}
+
+/** Todas sus naves en camino. */
+export function shipsOf(world: World, civ: Civ): Ship[] {
+  return world.ships.filter((s) => s.civId === civ.id);
 }
 
 /** Dónde está la nave ahora (en línea recta hacia donde está su estrella). */
@@ -110,7 +132,7 @@ function launch(
     fromX: dest.fromX,
     fromY: dest.fromY,
     departYear: world.year,
-    arriveYear: world.year + shipYears(dest.d, rules),
+    arriveYear: world.year + shipYears(dest.d, rules, civ),
   };
   world.ships.push(ship);
   emit(world, {
@@ -129,10 +151,10 @@ function launch(
 
 /**
  * Le toca expandirse: lanza una nave al destino más cercano. false si no hay ninguno o ya tiene
- * una en camino (entonces espera).
+ * todas las que puede en camino (entonces espera).
  */
 export function launchShip(world: World, rules: Rules, civ: Civ, target: ClaimTargetFn): boolean {
-  if (shipOf(world, civ)) return false;
+  if (shipsOf(world, civ).length >= fleetOf(civ, rules).ships) return false;
   const dest = nearestClaim(world, rules, civ, target);
   if (!dest) return false;
   launch(world, rules, civ, dest, false);

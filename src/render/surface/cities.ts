@@ -1,7 +1,8 @@
 // El icono de cada ciudad, encima del mapa: una tienda en Tribus, chozas en Metales, un pueblo y
 // luego una ciudad con torres; ventanas encendidas de noche y una bandera en la capital. Encima,
-// el humo de las industriales, los satélites y las naves que despegan.
-import { LIFE_LOOK } from '../../rules/surfaceLife';
+// el humo de las industriales, los satélites y las naves que despegan. La Galáctica (`dome`,
+// `beacon` en surface.json) vive bajo una cúpula de cristal y cada ciudad tiene una baliza que late.
+import { LIFE_LOOK, type StageLook } from '../../rules/surfaceLife';
 import { columnsOf } from '../surfaceScene';
 import type { DrawEnv, SurfaceEntity } from './types';
 
@@ -16,8 +17,18 @@ export const CITY_SHAPES: readonly (readonly string[])[] = [
   ['...B....', '..BW..B.', 'B.BB.BW.', 'BWBBCBBB', 'BBWBBWBB'],
 ];
 
-/** El dibujo de una ciudad según sus etapas desde Tribus. */
-export function cityShape(rel: number): readonly string[] {
+/** La ciudad bajo la cúpula (G: el cristal, del color de su baliza). */
+export const DOME_SHAPE: readonly string[] = [
+  '...GGG...',
+  '..G.B.G..',
+  '.G.BWB.G.',
+  '.GBWBWBG.',
+  'BBBBCBBBB',
+];
+
+/** El dibujo de una ciudad según sus etapas desde Tribus (y su aspecto, si lo tiene). */
+export function cityShape(rel: number, look?: StageLook | null): readonly string[] {
+  if (look?.dome) return DOME_SHAPE;
   if (rel <= 0) return CITY_SHAPES[0]!;
   if (rel === 1) return CITY_SHAPES[1]!;
   if (rel <= 3) return CITY_SHAPES[2]!;
@@ -31,9 +42,11 @@ function drawShape(
   y: number,
   civColor: string,
   night: boolean,
+  glass = LIFE_LOOK.window,
 ): void {
   const { ctx, unit } = env;
   const colors: Record<string, string> = {
+    G: glass,
     C: civColor,
     T: LIFE_LOOK.tent,
     B: LIFE_LOOK.building,
@@ -55,6 +68,32 @@ function drawShape(
       ctx.fillRect(x + i * unit, y + j * unit, unit, unit);
     }
   });
+}
+
+/** Alto de la baliza en unidades y lo que dura un latido (segundos). */
+const BEACON_HEIGHT = 4;
+const BEACON_PERIOD = 1.6;
+
+/**
+ * Brillo de cada punto de la baliza en el instante `time` (de abajo arriba): una onda de luz que
+ * sube por la columna. `offset` desfasa una ciudad de otra.
+ */
+export function beaconAlphas(time: number, offset: number): number[] {
+  const phase = ((time + offset) / BEACON_PERIOD) % 1;
+  return Array.from({ length: BEACON_HEIGHT }, (_, k) => {
+    const d = Math.abs(phase * BEACON_HEIGHT - k);
+    return Math.max(0.15, 1 - d * 0.6);
+  });
+}
+
+function drawBeacon(env: DrawEnv, x: number, y: number, color: string, time: number, n: number) {
+  const { ctx, unit } = env;
+  ctx.fillStyle = color;
+  beaconAlphas(time, n * 0.37).forEach((a, k) => {
+    ctx.globalAlpha = a;
+    ctx.fillRect(x, y - (k + 1) * unit, unit, unit);
+  });
+  ctx.globalAlpha = 1;
 }
 
 /** Fotogramas del humo con tiles (data/tileset.json, effects.smoke). */
@@ -95,7 +134,7 @@ export const cities: SurfaceEntity = {
     const { map } = scene;
     scene.layer.cities.forEach((c, n) => {
       const civ = scene.civs.get(c.civId);
-      const shape = cityShape(civ?.rel ?? 0);
+      const shape = cityShape(civ?.rel ?? 0, civ?.look);
       const w = shape[0]!.length * unit;
       const h = shape.length * unit;
       const night = env.isNight(c.tile % map.cols);
@@ -104,7 +143,11 @@ export const cities: SurfaceEntity = {
       for (const sx of columnsOf(c.tile, map, f)) {
         const x = Math.round(sx + f.cw / 2 - w / 2);
         // Con tiles, la ciudad ya está en el suelo (el tile de su etapa, de su color).
-        if (!env.tiled) drawShape(env, shape, x, y, civ?.color ?? '#c8c8c8', night);
+        const glass = civ?.look?.beacon ?? LIFE_LOOK.window;
+        if (!env.tiled) drawShape(env, shape, x, y, civ?.color ?? '#c8c8c8', night, glass);
+        if (civ?.look?.beacon) {
+          drawBeacon(env, Math.round(sx + f.cw / 2 - unit / 2), y, civ.look.beacon, time, n);
+        }
         if (c.capital) {
           // Bandera: un mástil y un trapo dorado encima.
           ctx.fillStyle = LIFE_LOOK.buildingDark;

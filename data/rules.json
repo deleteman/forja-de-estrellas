@@ -135,13 +135,20 @@
     "dangerEvents": ["supernova", "supernova_ia", "kilonova"],
     "lab": { "everyMyMin": 10, "everyMyMax": 50 },
     "civFrom": "tribes",
-    "abilities": { "detect": "electronic", "colonize": "space", "claim": "interstellar", "surviveSupernova": "space", "surviveClimate": "space", "evacuate": "space", "steerPlanet": "interstellar" },
+    "abilities": { "detect": "electronic", "colonize": "space", "claim": "interstellar", "surviveSupernova": "space", "surviveClimate": "space", "evacuate": "space", "steerPlanet": "interstellar", "fleet": "galactic", "shieldStar": "galactic", "igniteStar": "galactic", "formPlanet": "galactic", "recyclePlanet": "galactic" },
+    "galactic": {
+      "everyMy": 20,
+      "shield": { "dangerCells": 12, "pushCells": 8 },
+      "ignite": { "radiusCells": 10, "minSolar": 0.1 },
+      "formPlanet": { "radiusCells": 4, "minSolar": 0.02 }
+    },
     "exodus": { "domeMaxK": 800, "lossMin": 0.25, "lossMax": 0.6, "recoverMy": 300 },
     "expansion": {
       "colonyEveryMy": 10,
       "colonyTypes": ["rocky", "ocean", "snowball", "lava", "iron", "carbon"],
       "claimEveryMy": 50,
-      "shipCellsPerMy": 1
+      "shipCellsPerMy": 1,
+      "fleet": { "ships": 3, "shipCellsPerMy": 50, "claimEveryMy": 10 }
     },
     "war": { "surprise": 0.2, "allianceChance": 0.5 },
     "sharedPlanet": { "birthChance": 0.3, "extraMax": 2, "meetAfterMy": 50, "settleChance": 0.5 },
@@ -174,7 +181,8 @@
       { "id": "electronic",   "label": "Electrónica",         "durationMy": 5,    "requires": { "all": [14, 29, { "any": [79, 47] }, { "any": [57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71] }] } },
       { "id": "atom",         "label": "Átomo",               "durationMy": 5,    "requires": 92, "lab": "lab_atom", "selfDestruct": true },
       { "id": "space",        "label": "Espacial",            "durationMy": 20,   "requires": { "all": [13, 22, 78] }, "lab": "lab_space" },
-      { "id": "interstellar", "label": "Interestelar",        "durationMy": null, "stableMy": 500, "lab": "lab_interstellar" }
+      { "id": "interstellar", "label": "Interestelar",        "durationMy": 100,  "stableMy": 500, "lab": "lab_interstellar" },
+      { "id": "galactic",     "label": "Galáctica",           "durationMy": null, "requires": { "all": [79, 90] }, "minSystems": 10, "lab": "lab_galactic" }
     ]
   },
   "surface": {

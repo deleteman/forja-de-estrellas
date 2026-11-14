@@ -1,5 +1,6 @@
 // Lo que se ve de las civilizaciones en la vista de región: un anillo de su color alrededor de
 // cada estrella que reclaman y rutas de luz entre sus sistemas (sección 7 del GDD).
+import { hasAbility } from '../rules/civs';
 import type { Rules } from '../rules/config';
 import { NAMES } from '../rules/names';
 import { currentRadius } from '../sim/bodies';
@@ -38,6 +39,13 @@ export function civRoutes(world: World, civ: Civ): Array<[number, number]> {
   return routes;
 }
 
+/** Cómo se ven sus rutas: las de una galáctica (habilidad `fleet`), más gruesas y brillantes. */
+export function routeStyle(civ: Civ, rules: Rules): { size: number; alpha: number; gap: number } {
+  return hasAbility(civ.stage, 'fleet', rules)
+    ? { size: 2, alpha: 0.9, gap: 3 }
+    : { size: 1, alpha: 0.6, gap: 4 };
+}
+
 export function drawCivs(
   p: Painter,
   camera: Camera,
@@ -47,21 +55,23 @@ export function drawCivs(
 ): void {
   for (const civ of world.civs) {
     const color = civColor(civ);
+    const route = routeStyle(civ, rules);
     for (const [a, b] of civRoutes(world, civ)) {
       const sa = findBody(world, a)!;
       const sb = findBody(world, b)!;
       const [x0, y0] = camera.toScreen(sa.x, sa.y);
       const [x1, y1] = camera.toScreen(sb.x, sb.y);
       const steps = Math.hypot(x1 - x0, y1 - y0);
-      const shift = Math.floor(timeSec * 8) % 4;
-      for (let t = shift; t < steps; t += 4) {
+      const shift = Math.floor(timeSec * 8) % route.gap;
+      const half = Math.floor(route.size / 2);
+      for (let t = shift; t < steps; t += route.gap) {
         p.rect(
-          Math.round(x0 + ((x1 - x0) * t) / steps),
-          Math.round(y0 + ((y1 - y0) * t) / steps),
-          1,
-          1,
+          Math.round(x0 + ((x1 - x0) * t) / steps) - half,
+          Math.round(y0 + ((y1 - y0) * t) / steps) - half,
+          route.size,
+          route.size,
           color,
-          0.6,
+          route.alpha,
         );
       }
     }

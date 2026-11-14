@@ -159,6 +159,8 @@ export interface LifeStatus {
   /** Elementos que le faltan para la siguiente etapa. */
   missing: number[];
   needsStability: boolean;
+  /** Sistemas que le faltan a su civilización para la siguiente etapa. */
+  missingSystems: number;
 }
 
 export function lifeStatus(world: World, rules: Rules, p: Planet): LifeStatus | null {
@@ -177,6 +179,7 @@ export function lifeStatus(world: World, rules: Rules, p: Planet): LifeStatus | 
       stuck: civ.stuck,
       missing: civ.missing,
       needsStability: civ.needsStability,
+      missingSystems: civ.missingSystems ?? 0,
     };
   }
   const adv = checkAdvance(index, p.life.stageYears, p.stableYears, p.elements, rules);
@@ -190,5 +193,6 @@ export function lifeStatus(world: World, rules: Rules, p: Planet): LifeStatus | 
     stuck: adv.ready && !adv.ok,
     missing: adv.ready ? adv.missing : [],
     needsStability: adv.ready && adv.needsStability,
+    missingSystems: 0,
   };
 }

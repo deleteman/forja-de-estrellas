@@ -34,7 +34,8 @@
     "electronic":   { "light": "#ffffff", "size": 2, "smoke": true, "satellites": true, "roads": true, "ports": true, "roadLights": true },
     "atom":         { "light": "#ffffff", "size": 2, "smoke": true, "satellites": true, "roads": true, "ports": true, "roadLights": true },
     "space":        { "light": "#ffffff", "size": 3, "smoke": true, "satellites": true, "ships": true, "roads": true, "ports": true, "roadLights": true },
-    "interstellar": { "light": "#ffffff", "size": 3, "satellites": true, "ships": true, "roads": true, "ports": true, "roadLights": true }
+    "interstellar": { "light": "#ffffff", "size": 3, "satellites": true, "ships": true, "roads": true, "ports": true, "roadLights": true },
+    "galactic":     { "light": "#7af0ff", "size": 3, "satellites": true, "ships": true, "roads": true, "ports": true, "roadLights": true, "dome": true, "beacon": "#7af0ff" }
   },
   "bands": {
     "gas_giant": ["#e0a050", "#b8743a", "#f0c890", "#c88a4a"],

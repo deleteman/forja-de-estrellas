@@ -159,13 +159,20 @@ describe('paso de etapa', () => {
       electronic: 5,
       atom: 5,
       space: 20,
-      interstellar: null,
+      interstellar: 100,
+      galactic: null,
     });
   });
 
   it('avanza al cumplir la duración si tiene el elemento', () => {
     const a = checkAdvance(idx('electronic'), 5e6, 0, EVERYTHING, rules);
-    expect(a).toEqual({ ready: true, ok: true, missing: [], needsStability: false });
+    expect(a).toEqual({
+      ready: true,
+      ok: true,
+      missing: [],
+      needsStability: false,
+      missingSystems: 0,
+    });
   });
 
   it('antes de la duración no avanza aunque tenga los elementos', () => {

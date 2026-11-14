@@ -37,6 +37,10 @@ export interface StageLook {
   roads?: boolean;
   ports?: boolean;
   roadLights?: boolean;
+  /** Ciudad bajo una cúpula de cristal (el dibujo de la Galáctica sin tiles). */
+  dome?: boolean;
+  /** Color de la baliza que late encima de cada ciudad (la Galáctica). */
+  beacon?: string;
 }
 
 export interface SurfaceLifeLook {
@@ -92,6 +96,18 @@ const data = surfaceJson as unknown as {
 };
 export const LIFE_LOOK = data.life;
 export const STAGE_LOOKS = data.stages;
+
+/**
+ * El aspecto de las ciudades de la etapa `index` (de rules.life.stages): el suyo o, si surface.json
+ * aún no lo tiene (una etapa nueva, como la Galáctica), el de la etapa anterior más alta que sí.
+ */
+export function stageLookAt(stages: readonly { id: string }[], index: number): StageLook | null {
+  for (let i = Math.min(index, stages.length - 1); i >= 0; i--) {
+    const look = STAGE_LOOKS[stages[i]!.id];
+    if (look) return look;
+  }
+  return null;
+}
 
 /** Un pueblo de una civilización en el planeta: su capital (null: donde empezó la vida). */
 export interface PeopleInput {

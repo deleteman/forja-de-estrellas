@@ -44,6 +44,10 @@ export interface Civ {
   missing: number[];
   /** Le falta tiempo de estabilidad para la siguiente etapa. */
   needsStability: boolean;
+  /** Sistemas que le faltan para la siguiente etapa (la Galáctica pide minSystems). */
+  missingSystems?: number;
+  /** Años desde que probó sus habilidades galácticas (sim/galactic/). */
+  galacticYears?: number;
   /** Años acumulados para la próxima tirada de colapso. */
   collapseYears: number;
   /** Años desde el último elemento de laboratorio y años que tardará el siguiente (0: sin fecha). */
@@ -276,6 +280,7 @@ function setStage(
   civ.stuck = false;
   civ.missing = [];
   civ.needsStability = false;
+  civ.missingSystems = 0;
   civ.labYears = 0;
   civ.labDue = 0;
   for (const p of civPlanets(world, civ)) {
@@ -453,6 +458,7 @@ export function updateCivs(world: World, rules: Rules, years: number): void {
       civ.stableYears,
       civElements(world, civ),
       rules,
+      civ.systems.length,
     );
     if (adv.ok) {
       // «Desatascada»: estaba parada por un elemento que ya tiene (se lo han regalado).
@@ -461,6 +467,7 @@ export function updateCivs(world: World, rules: Rules, years: number): void {
       civ.stuck = adv.ready;
       civ.missing = adv.missing;
       civ.needsStability = adv.needsStability;
+      civ.missingSystems = adv.missingSystems;
     }
   }
 }

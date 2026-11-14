@@ -1050,6 +1050,56 @@
     "when": {"event": "civ_born", "where": {"builtLand": true}}
   },
   {
+    "id": "imperio_galactico", "category": "E", "name": "Imperio galáctico",
+    "how": "Etapa Galáctica",
+    "hint": "Una civilización interestelar con 10 sistemas, oro y torio",
+    "lesson": "El astrónomo Kardashev imaginó civilizaciones que usarían la energía de una galaxia entera",
+    "points": 4,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_stage", "where": {"stage": "galactic"}}
+  },
+  {
+    "id": "escudo_estelar", "category": "E", "name": "Escudo estelar",
+    "how": "Una civilización galáctica aparta su estrella de un peligro",
+    "hint": "Acerca un agujero negro a una civilización galáctica",
+    "lesson": "Para mover el Sol se ha propuesto un espejo gigante que lo empuje con su propia luz",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "galactic_shield"}
+  },
+  {
+    "id": "jardineros_de_estrellas", "category": "E", "name": "Jardineros de estrellas",
+    "how": "Una civilización galáctica enciende una estrella",
+    "hint": "Deja gas cerca de los sistemas de una civilización galáctica",
+    "lesson": "Una estrella se enciende cuando el gas se aprieta tanto que el hidrógeno empieza a fundirse",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "galactic_ignite"}
+  },
+  {
+    "id": "forjadores_de_mundos", "category": "E", "name": "Forjadores de mundos",
+    "how": "Una civilización galáctica forma un planeta con polvo",
+    "hint": "Pinta gas junto a la estrella de una civilización galáctica",
+    "lesson": "La Tierra se formó así: polvo que chocaba y se pegaba alrededor del Sol joven",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "galactic_planet"}
+  },
+  {
+    "id": "nada_se_pierde", "category": "E", "name": "Nada se pierde",
+    "how": "Una civilización galáctica deshace un planeta en polvo para formar otro",
+    "hint": "Una civilización galáctica que ya no tiene dónde vivir en sus sistemas",
+    "lesson": "Los átomos de tu cuerpo estuvieron antes dentro de otras estrellas",
+    "points": 3,
+    "hidden": true,
+    "unlocks": [],
+    "when": {"event": "galactic_recycle"}
+  },
+  {
     "id": "como_los_dinosaurios", "category": "F", "name": "Como los dinosaurios",
     "how": "Un meteorito acaba con la vida compleja de un planeta",
     "hint": "Hay vida que no sobrevive al invierno de un impacto",
