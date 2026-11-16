@@ -111,6 +111,7 @@
     "impacts": { "travelSeconds": 1.2, "aftermathSeconds": 1.8, "softMax": 0.5, "hardMin": 1.2, "brutalMin": 1.6, "waterComets": 3, "magmaK": 700, "magmaMy": 50, "swallowShare": 0.15, "stripKeep": 0.15, "grazeChance": 0.3, "brownDwarfMass": 0.013, "debrisLifeChance": 0.5 }
   },
   "supermassive": { "mass": 4000000, "gravityMass": 190, "coreCells": 4, "reachCells": 300, "radiusCells": 2.5 },
+  "geo": { "baseCells": 8, "perStageCells": 4, "fromStage": "space", "popWeight": 1, "planetPoints": 1, "systemPoints": 1, "strengthCells": 1, "disputedShare": 0.8, "showBelowZoom": 0.25, "warMy": 50 },
   "multiples": {
     "maxStars": 5,
     "splitChance": 0.2, "minSplitMass": 0.5, "extraChance": 0.3, "massShareMin": 0.2,
@@ -148,7 +149,10 @@
       "colonyTypes": ["rocky", "ocean", "snowball", "lava", "iron", "carbon"],
       "claimEveryMy": 50,
       "shipCellsPerMy": 1,
-      "fleet": { "ships": 3, "shipCellsPerMy": 50, "claimEveryMy": 10 }
+      "fleet": { "ships": 3, "shipCellsPerMy": 50, "claimEveryMy": 10 },
+      "sprawlFrom": 10,
+      "sprawlSystems": 25,
+      "secession": { "minSystems": 30, "chancePerMy": 0.01, "share": 0.25, "stageDrop": 1 }
     },
     "war": { "surprise": 0.2, "allianceChance": 0.5 },
     "sharedPlanet": { "birthChance": 0.3, "extraMax": 2, "meetAfterMy": 50, "settleChance": 0.5 },

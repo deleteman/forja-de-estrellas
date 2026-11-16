@@ -29,6 +29,7 @@ const IMPACT_TEXT: Record<string, string> = {
 /** Por qué se acabó algo, en pocas palabras (sin entrada: no se dice). */
 const CAUSE_TEXT: Record<string, string> = {
   self_destruct: 'se autodestruye',
+  nuclear: 'una guerra nuclear',
   war: 'perdió una guerra',
   neighbors: 'perdió una guerra',
   interstellar: 'perdió una guerra',
@@ -131,6 +132,8 @@ export function historyText(h: PlanetHistory): string {
       if (h.from === 'down') {
         if (h.cause === 'collapse') return `colapso: vuelve a ${String(h.value).toLowerCase()}`;
         if (h.cause === 'curse') return `maldición: vuelve a ${String(h.value).toLowerCase()}`;
+        if (h.cause === 'nuclear')
+          return `la guerra nuclear la hunde: vuelve a ${String(h.value).toLowerCase()}`;
         if (h.cause === 'meteor')
           return `el meteorito la hunde: vuelve a ${String(h.value).toLowerCase()}`;
         if (h.cause === 'plague')
@@ -149,16 +152,24 @@ export function historyText(h: PlanetHistory): string {
         ? `${by} daña la vida: vuelve a ${stage}`
         : `${by} provoca mutaciones: llega a ${stage}`;
     }
-    case 'nuclear':
+    case 'nuclear': {
+      const war = h.who ? `${h.who} desata una guerra nuclear` : 'guerra nuclear';
       return Number(h.value) > 0
-        ? `guerra nuclear: ${h.value} ciudades arrasadas, queda radiactivo`
-        : 'guerra nuclear: queda radiactivo';
+        ? `${war}: ${h.value} ciudades arrasadas, queda radiactivo`
+        : `${war}: queda radiactivo`;
+    }
+    case 'nuclear_survivor':
+      return h.from
+        ? `${h.value} sobrevive a la guerra nuclear de ${h.from} y queda al mando`
+        : `${h.value} sobrevive a la guerra nuclear y queda al mando`;
     case 'fallout_end':
       return 'la radiación se disipa';
     case 'survived':
       return `la vida resiste${causeText(h.cause)}`;
     case 'conquered':
       return h.from ? `${h.value} conquista a ${h.from}` : `lo conquista ${h.value}`;
+    case 'seceded':
+      return h.from ? `se independiza de ${h.from}: nace ${h.value}` : `nace ${h.value}`;
     case 'captured':
       return `lo captura ${h.value}`;
     case 'impact':

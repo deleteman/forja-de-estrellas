@@ -3,6 +3,7 @@
 import planetsJson from '../../data/planets.json';
 import type { Planet } from '../sim/planets';
 import type { PixelCtx } from './painter';
+import { shadePlanet, type Light, type Occluder } from './planetShading';
 
 interface Look {
   label: string;
@@ -25,7 +26,10 @@ export function planetRadiusPx(p: Planet): number {
   return p.cls === 'giant' ? 4 : 2;
 }
 
-/** Disco pixelado del color del tipo, con un detalle por tipo (nubes, grietas, franjas). */
+/**
+ * Disco pixelado del color del tipo, con un detalle por tipo (nubes, grietas, franjas). Con
+ * `shade`, la mitad de atrás y lo que tapa otro planeta salen más oscuros.
+ */
 export function drawPlanet(
   ctx: PixelCtx,
   p: Planet,
@@ -33,9 +37,23 @@ export function drawPlanet(
   sy: number,
   r: number,
   timeSec: number,
+  shade?: PlanetShade,
 ): void {
   const cx = Math.round(sx);
   const cy = Math.round(sy);
+  drawDisc(ctx, p, cx, cy, r, timeSec);
+  // Luz y sombra encima de todo el disco (también de sus detalles): planetShading.ts.
+  if (shade) shadePlanet(ctx, cx, cy, r, shade.light, shade.occluders, shade.color);
+}
+
+/** Con qué se ilumina: la estrella, los planetas que pueden taparla y el color de la sombra. */
+export interface PlanetShade {
+  light: Light;
+  occluders: readonly Occluder[];
+  color: string;
+}
+
+function drawDisc(ctx: PixelCtx, p: Planet, cx: number, cy: number, r: number, timeSec: number) {
   ctx.fillStyle = planetLook(p.type).color;
   for (let y = -r; y <= r; y++) {
     const w = Math.floor(Math.sqrt(r * r - y * y + r * 0.5));

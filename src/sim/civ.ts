@@ -93,16 +93,22 @@ export function civPlanets(world: World, civ: Civ): Planet[] {
 }
 
 /**
- * La civilización deja el planeta. Con `heir` (quien la vence), sus pueblos pasan a ella y sus
- * ciudades cambian de color; sin ella, se van. Si mandaba, manda la siguiente. Devuelve si queda
+ * La civilización deja el planeta. Con `heir` (quien la vence, o la parte que se independiza con
+ * `how` = seceded), sus pueblos pasan a ella y sus ciudades cambian de color; sin ella, se van. Si mandaba, manda la siguiente. Devuelve si queda
  * alguna civilización en el planeta.
  */
-export function leavePlanet(world: World, p: Planet, civId: number, heir?: Civ): boolean {
+export function leavePlanet(
+  world: World,
+  p: Planet,
+  civId: number,
+  heir?: Civ,
+  how: 'conquered' | 'seceded' = 'conquered',
+): boolean {
   const life = p.life;
   if (!life) return false;
   if (heir) {
     const loser = findCiv(world, civId);
-    rememberPlanet(p, { year: world.year, kind: 'conquered', value: heir.name, from: loser?.name });
+    rememberPlanet(p, { year: world.year, kind: how, value: heir.name, from: loser?.name });
   }
   if (life.peoples) {
     life.peoples = heir
@@ -172,6 +178,52 @@ export function createCiv(
   opts: { personality?: string; placed?: boolean } = {},
 ): Civ | null {
   if (!planet.life) return null;
+  const civ = newCiv(world, rules, planet, host, opts.personality);
+  if (join && planet.life.civId !== null) {
+    addPeople(world, planet, civ.id, join.tile);
+  } else {
+    planet.life.civId = civ.id;
+    planet.life.stage = civ.stage;
+    planet.life.stageYears = 0;
+  }
+  rememberPlanet(planet, { year: world.year, kind: 'civ', value: civ.name });
+  // Vecinos: otra civilización ya vive en este mismo sistema.
+  const neighbors = world.civs.some(
+    (c) => c.id !== civ.id && civPlanets(world, c).some((p) => p.hostId === host.id),
+  );
+  emit(world, {
+    type: 'civ_born',
+    id: civ.id,
+    planetId: planet.id,
+    hostId: host.id,
+    name: civ.name,
+    planet: planetName(planet),
+    star: displayName(host),
+    neighbors,
+    personality: civ.personality,
+    race: civ.race,
+    // Fundada a mano con el pincel Tribu, y en un planeta al que el jugador le hizo la tierra.
+    placed: !!opts.placed,
+    builtLand: !!planet.builtLand,
+    x: host.x,
+    y: host.y,
+  });
+  emitStage(world, rules, civ, 'time', false);
+  return civ;
+}
+
+/**
+ * Fábrica de la ficha de una civilización nueva con natal en `planet` (nombre, bandera,
+ * personalidad, raza y retrato con un azar propio), ya en `world.civs`. No toca el planeta ni
+ * emite nada: eso lo hace quien la crea (createCiv, la secesión).
+ */
+export function newCiv(
+  world: World,
+  rules: Rules,
+  planet: Planet,
+  host: Body,
+  personality?: string,
+): Civ {
   const civ: Civ = {
     id: world.nextCivId++,
     name: '',
@@ -207,42 +259,11 @@ export function createCiv(
   const kinds = rules.life.personalities;
   civ.personality = kinds[Math.floor(rnd() * kinds.length) % kinds.length]?.id ?? '';
   // Elegida a mano (pincel Tribu): la tirada se hace igual, para no cambiar lo que sigue.
-  if (opts.personality && kinds.some((k) => k.id === opts.personality))
-    civ.personality = opts.personality;
+  if (personality && kinds.some((k) => k.id === personality)) civ.personality = personality;
   // La raza, inclinada por el planeta donde nace; y la semilla de su retrato.
   civ.race = pickRace(rnd(), planet.type, planetClimate(planet, host, rules).tempK).id;
   civ.look = Math.floor(rnd() * 0x7fffffff);
   world.civs.push(civ);
-  if (join && planet.life.civId !== null) {
-    addPeople(world, planet, civ.id, join.tile);
-  } else {
-    planet.life.civId = civ.id;
-    planet.life.stage = civ.stage;
-    planet.life.stageYears = 0;
-  }
-  rememberPlanet(planet, { year: world.year, kind: 'civ', value: civ.name });
-  // Vecinos: otra civilización ya vive en este mismo sistema.
-  const neighbors = world.civs.some(
-    (c) => c.id !== civ.id && civPlanets(world, c).some((p) => p.hostId === host.id),
-  );
-  emit(world, {
-    type: 'civ_born',
-    id: civ.id,
-    planetId: planet.id,
-    hostId: host.id,
-    name: civ.name,
-    planet: planetName(planet),
-    star: displayName(host),
-    neighbors,
-    personality: civ.personality,
-    race: civ.race,
-    // Fundada a mano con el pincel Tribu, y en un planeta al que el jugador le hizo la tierra.
-    placed: !!opts.placed,
-    builtLand: !!planet.builtLand,
-    x: host.x,
-    y: host.y,
-  });
-  emitStage(world, rules, civ, 'time', false);
   return civ;
 }
 

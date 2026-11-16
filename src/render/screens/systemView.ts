@@ -7,7 +7,7 @@
 import type { Rules } from '../../rules/config';
 import { habitableZone, iceLineAU, luminosityForPhase } from '../../rules/planets';
 import { orbitAllowed, type OrbitLimits } from '../../rules/multiples';
-import { currentRadius, type Body } from '../../sim/bodies';
+import { currentRadius, shinesOnPlanets, type Body } from '../../sim/bodies';
 import type { SimEvent } from '../../sim/events';
 import { planetsOf, type Planet } from '../../sim/planets';
 import { findBody, type World } from '../../sim/state';
@@ -21,6 +21,7 @@ import { drawLifeMarks, lifeLegend } from '../lifeMarks';
 import type { Painter } from '../painter';
 import { PlanetAlarms } from '../planetAlarms';
 import { drawPlanet } from '../planetLook';
+import { occludersFor, type Light } from '../planetShading';
 import { VIEW_H, VIEW_W } from '../screen';
 import { drawStar, paintRing } from '../starLayer';
 import {
@@ -189,12 +190,26 @@ export class SystemView {
       f,
       rules,
     );
-    for (const planet of planets) {
+    // La luz sale de la estrella central; los planetas más cercanos a ella pueden tapar a otros.
+    const [, hx, hy] = this.stars(s)[0]!;
+    const light: Light = {
+      x: f.cx + hx,
+      y: f.cy + hy,
+      radius: starPx,
+      shines: shinesOnPlanets(host),
+    };
+    const placed = planets
       // El que va de camino a chocar se dibuja en su viaje (abajo), no en su órbita.
-      if (isTravelling(world, planet)) continue;
-      const [sx, sy] = planetPosition(planet, orbitClock, f, rules);
-      const r = planetPx(planet, f);
-      drawPlanet(ctx, planet, sx, sy, r, clock);
+      .filter((planet) => !isTravelling(world, planet))
+      .map((planet) => {
+        const [sx, sy] = planetPosition(planet, orbitClock, f, rules);
+        const r = planetPx(planet, f);
+        return { planet, sx, sy, r, disc: { x: Math.round(sx), y: Math.round(sy), r } };
+      });
+    const discs = placed.map((q) => q.disc);
+    for (const { planet, sx, sy, r, disc } of placed) {
+      const occluders = occludersFor(disc, discs, light);
+      drawPlanet(ctx, planet, sx, sy, r, clock, { light, occluders, color: BACKGROUND });
       if (planet.rings) drawRings(ctx, sx, sy, r);
       drawLifeMarks(ctx, world, rules, planet, sx, sy, r, f.cx, f.cy, clock);
       for (let m = 0; m < planet.moons; m++) {

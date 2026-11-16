@@ -63,6 +63,7 @@ se compruebe que sigue igual sobre la escena nueva.
 - [ ] `system_formed` / `system_grew`
 - [ ] `runaway_star`
 - [ ] `galactic_shield` / `galactic_ignite` / `galactic_planet` / `galactic_recycle` (anillo dorado, fase 8)
+- [ ] `civ_seceded` (anillo rojo y blanco donde se independiza una parte de un imperio, fase 8)
 
 ## Sistema (Lupa)
 - [ ] Estrella en el centro con el aspecto de su fase

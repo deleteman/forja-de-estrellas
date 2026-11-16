@@ -6,7 +6,13 @@
 // - Electrónica: detecta a las vecinas de su mismo sistema; se alían (`alliance`) o pelean.
 // La perdedora de una guerra pierde ese sistema (sus planetas pasan a la ganadora) o desaparece si
 // no le queda ninguno. Todo el azar sale del generador del mundo. Nada aquí dibuja.
-import { allianceChance, civBias, hasAbility, resolveWar } from '../rules/civs';
+import {
+  allianceChance,
+  civBias,
+  claimIntervalYears,
+  hasAbility,
+  resolveWar,
+} from '../rules/civs';
 import { scorching } from '../rules/exodus';
 import { raceOf, raceTolerates } from '../rules/races';
 import type { Rules } from '../rules/config';
@@ -154,9 +160,12 @@ export function war(
 function meetNeighbors(world: World, rules: Rules, civ: Civ): void {
   if (!hasAbility(civ.stage, 'detect', rules)) return;
   const mine = new Set(civPlanets(world, civ).map((p) => p.hostId));
+  // Estrellas de los planetas de cada una, una vez y no por cada pareja (con cien civilizaciones,
+  // civPlanets por pareja era lo más caro del paso). Una guerra mueve planetas: se rehace.
+  let hosts = hostsByCiv(world);
   for (const other of [...world.civs]) {
     if (other === civ || civ.met.includes(other.id) || !world.civs.includes(civ)) continue;
-    const shared = civPlanets(world, other).find((p) => mine.has(p.hostId))?.hostId;
+    const shared = hosts.get(other.id)?.find((h) => mine.has(h));
     if (shared === undefined) continue;
     // Las que comparten planeta lo resuelven en él (sharedPlanets.ts).
     if (sharePlanet(world, civ, other)) continue;
@@ -182,8 +191,25 @@ function meetNeighbors(world: World, rules: Rules, civ: Civ): void {
       });
     } else {
       war(world, rules, civ, other, shared, 'neighbors');
+      hosts = hostsByCiv(world);
     }
   }
+}
+
+/**
+ * Las estrellas de los planetas de cada civilización, en el orden de world.planets (el mismo que
+ * daría civPlanets(world, civ).map((p) => p.hostId)).
+ */
+export function hostsByCiv(world: World): Map<number, number[]> {
+  const out = new Map<number, number[]>();
+  for (const p of world.planets) {
+    for (const id of planetCivIds(p)) {
+      const list = out.get(id);
+      if (list) list.push(p.hostId);
+      else out.set(id, [p.hostId]);
+    }
+  }
+  return out;
 }
 
 /** Espacial: un planeta vacío de sus sistemas cada colonyEveryMy. */
@@ -264,15 +290,18 @@ export function preferClimate(
 }
 
 /**
- * Interestelar: cada claimEveryMy (con su ritmo) lanza una nave al sistema más cercano con algo que
- * reclamar, sin límite de alcance (sim/ships.ts). Con una nave en camino, espera a que llegue.
+ * Interestelar: cada claimEveryMy (con su ritmo y el freno de tamaño, claimIntervalYears) lanza
+ * una nave al sistema más cercano con algo que reclamar, sin límite de alcance (sim/ships.ts).
+ * Con todas sus naves en camino, espera a que llegue alguna.
  */
 function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void {
   if (!hasAbility(civ.stage, 'claim', rules)) return;
   const fleet = fleetOf(civ, rules);
   civ.claimYears += years;
   const pace = civBias(civ.personality, civ.race, rules).expansionPace;
-  if (civ.claimYears < fleet.claimEveryMy * 1e6 * pace) return;
+  if (civ.claimYears < claimIntervalYears(fleet.claimEveryMy, pace, civ.systems.length, rules)) {
+    return;
+  }
   if (shipsOf(world, civ).length >= fleet.ships) return;
   if (launchShip(world, rules, civ, claimTarget)) civ.claimYears = 0;
 }

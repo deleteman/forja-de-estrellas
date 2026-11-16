@@ -43,6 +43,7 @@ import { drawPerfOverlay } from './render/perf/perfOverlay';
 import { VIEW_H, VIEW_W } from './render/screen';
 import { CanvasRenderer } from './render/canvas/CanvasRenderer';
 import type { RegionLayers } from './render/region/drawRegion';
+import { GeoOverlay } from './render/geoLayer';
 import { GridOverlay } from './render/gridLayer';
 import { Sound } from './render/sound';
 import { drawRing } from './render/starLayer';
@@ -115,6 +116,7 @@ export class Game {
   private readonly surface = new SurfaceView();
   /** Modo grilla del mapa: celdas y rangos con su leyenda. */
   private readonly grid = new GridOverlay();
+  private readonly geo = new GeoOverlay();
   private readonly input: PointerInput;
   private readonly nameDialog: NameDialog;
   private readonly codeDialog: CodeDialog;
@@ -174,7 +176,12 @@ export class Game {
     onViewResize(() => this.camera.clamp());
     this.effects = new Effects(rules);
     this.scene = new CanvasRenderer(ctx, this.world.gas);
-    this.regionLayers = { background: new Background(), grid: this.grid, effects: this.effects };
+    this.regionLayers = {
+      background: new Background(),
+      grid: this.grid,
+      effects: this.effects,
+      geo: this.geo,
+    };
     this.nameDialog = new NameDialog(document.body);
     this.codeDialog = new CodeDialog(document.body);
     this.bar = new PowerBarMode({
@@ -252,6 +259,7 @@ export class Game {
       if (this.earnsAwards) this.awards.onEvent(e);
     });
     this.bus.subscribe((e) => this.effects.onEvent(e));
+    this.bus.subscribe((e) => this.geo.onEvent(e));
     this.bus.subscribe((e) => this.system.onEvent(e, this.clock));
     this.bus.subscribe((e) =>
       reactToEvent(

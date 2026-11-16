@@ -75,3 +75,6 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Duración de la órbita: src/rules/orbit.ts (Kepler: años = UA^auExponent / masa^massExponent,
   `planets.orbit` en rules.json; `orbitSpeedFactor` = √masa para la animación). La masa que rodea
   un planeta la da sim/orbits.ts (`orbitMass`: con `circumbinary`, las dos de la pareja).
+- Influencia geopolítica: src/rules/geo.ts (`systemStrength`, `influenceRadius`, `influenceAt`,
+  `geoAt`; números en `rules.geo`). Manda quien más influencia suma; la zona que comparten dos está
+  disputada si la fuerza de la segunda allí llega a `disputedShare` de la primera.

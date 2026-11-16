@@ -107,3 +107,33 @@ export function civBias(
 export function allianceChance(a: Personality, b: Personality, rules: Rules): number {
   return Math.min(1, Math.max(0, rules.life.war.allianceChance + a.alliance + b.alliance));
 }
+
+/**
+ * Años entre dos reclamaciones de sistema: el ritmo base (M años) por el de su personalidad y por
+ * el freno de tamaño, 1 + (sistemas − sprawlFrom) / sprawlSystems por encima de `sprawlFrom`. Un
+ * imperio pequeño no lo nota; uno grande crece despacio.
+ */
+export function claimIntervalYears(
+  everyMy: number,
+  pace: number,
+  systems: number,
+  rules: Rules,
+): number {
+  const { sprawlFrom, sprawlSystems } = rules.life.expansion;
+  const extra = Math.max(0, systems - sprawlFrom);
+  const brake = sprawlSystems > 0 ? 1 + extra / sprawlSystems : 1;
+  return everyMy * 1e6 * pace * brake;
+}
+
+/** Probabilidad de que se escinda una parte en esta comprobación (0 por debajo de minSystems). */
+export function secessionChance(systems: number, years: number, rules: Rules): number {
+  const s = rules.life.expansion.secession;
+  if (systems < s.minSystems) return 0;
+  return Math.min(1, s.chancePerMy * (years / 1e6));
+}
+
+/** Cuántos sistemas se lleva la parte que se escinde (al menos el suyo, nunca la capital). */
+export function secessionSize(systems: number, rules: Rules): number {
+  const share = rules.life.expansion.secession.share;
+  return Math.max(1, Math.min(systems - 1, Math.round(systems * share)));
+}

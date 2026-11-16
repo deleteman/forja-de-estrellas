@@ -286,6 +286,18 @@ export interface LifeRules {
     shipCellsPerMy: number;
     /** Con la habilidad `fleet`: naves a la vez, su velocidad y cada cuánto lanza una. */
     fleet: { ships: number; shipCellsPerMy: number; claimEveryMy: number };
+    /**
+     * Freno por tamaño: por encima de `sprawlFrom` sistemas, el tiempo entre reclamaciones se
+     * multiplica por 1 + (sistemas − sprawlFrom) / sprawlSystems. Cuanto más grande, más despacio.
+     */
+    sprawlFrom: number;
+    sprawlSystems: number;
+    /**
+     * Secesión: desde `minSystems`, cada comprobación tiene `chancePerMy` (por millón de años) de
+     * que su sistema más lejano a la capital se independice con `share` de sus sistemas (los más
+     * cercanos a él), `stageDrop` etapas por debajo.
+     */
+    secession: { minSystems: number; chancePerMy: number; share: number; stageDrop: number };
   };
   /**
    * Personalidades de civilización: `alliance` se suma a la probabilidad de aliarse; los ritmos
@@ -733,6 +745,27 @@ export interface Rules {
     coreCells: number;
     reachCells: number;
     radiusCells: number;
+  };
+  /**
+   * Vista geopolítica (fase 8, rules/geo.ts): cada sistema de una civilización tiene una fuerza
+   * (`systemPoints` por tenerlo, `popWeight` × log10 de su población y `planetPoints` por planeta
+   * suyo) y un radio de
+   * influencia (`baseCells`, + `perStageCells` por etapa desde `fromStage`, + `strengthCells` por
+   * punto de fuerza). Una zona está disputada si la segunda llega a `disputedShare` de la primera;
+   * parpadea si las dos pelearon hace menos de `warMy` M años. Se enciende sola con el zoom en
+   * `showBelowZoom` o menos.
+   */
+  geo: {
+    baseCells: number;
+    perStageCells: number;
+    fromStage: string;
+    popWeight: number;
+    planetPoints: number;
+    systemPoints: number;
+    strengthCells: number;
+    disputedShare: number;
+    showBelowZoom: number;
+    warMy: number;
   };
   multiples: MultipleRules;
   life: LifeRules;

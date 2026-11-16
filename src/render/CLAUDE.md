@@ -152,3 +152,18 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   bajo la cúpula `DOME_SHAPE` de render/surface/cities.ts) y `beacon` (baliza que late encima de
   cada ciudad en los dos renders, `beaconAlphas`); con tiles, `kenney:star_system` y
   `kenney:starburst` (data/tileset.json), que no usa ninguna otra etapa.
+- Vista geopolítica (fase 8): render/geoLayer.ts (`GeoOverlay`, en RegionLayers.geo; drawRegion la
+  pinta tras el gas). Sale sola con el zoom ≤ `geo.showBelowZoom` o con la fila «fronteras de las
+  civilizaciones» de la leyenda de la grilla (`GridOverlay.geoOn`). Muestra cada `SAMPLE_PX` de
+  pantalla (`geoSamples`), tramos del mismo color en un rect, frontera de 1 px donde cambia la
+  dueña, rayas en diagonal (`rivalStripe`) en lo disputado y parpadeo si pelearon hace menos de
+  `geo.warMy`. Las fuentes (sim/geo.ts `geoSources`) solo se rehacen con eventos de
+  civilización (`changesGeo`, suscrito al bus en game.ts), como mucho cada `EVENT_SECONDS`; entre
+  tanto siguen a sus estrellas. Cada muestra solo mira las fuentes de su cubo (`SourceBuckets`).
+  Rutas y anillos de civilizaciones (civLayer.ts): solo el tramo que se ve (`visibleSpan`).
+- Luz y sombra de los planetas en la vista de sistema: render/planetShading.ts (puro). `drawPlanet`
+  recibe `shade` (la estrella como `Light`, los planetas más cercanos a ella como `Occluder` con
+  `occludersFor`, y el color del espacio): cara de atrás oscura con terminador (`dayTone`, tres
+  tonos `TONE_ALPHA`) y eclipses con umbra y penumbra según los radios de la estrella y del que
+  tapa (`eclipseTone`). Se pinta por tramos de fila; las luces de las ciudades (lifeMarks) van
+  encima. Sin `shade` (el planeta en vuelo de un choque) no cambia nada.

@@ -92,6 +92,9 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   siembra, coloniza ni llega la panspermia. Eventos `nuclear_war`, `fallout_ended`; historia
   `nuclear` y `fallout_end`. Se ve en surfaceFx (explosiones con hongo, cráteres que brillan, tono
   radiactivo de la escena) y en planetAlarms (explosiones y halo verde en la vista de sistema).
+  Las otras civilizaciones del planeta sobreviven y queda al mando la primera, pero cada una baja
+  una etapa (`regressCiv` causa `nuclear`): evento `nuclear_survived` (`regressed`), historia
+  `nuclear_survivor`; la entrada `nuclear` lleva `who`. Aviso `nuclearNotice` (lifeNotices.ts).
 - Varias civilizaciones en un planeta: `planet.life.peoples` (civId + capital); `planetCivIds`,
   `civPlanets` y `leavePlanet` en civ.ts. Al perder una guerra, sus pueblos pasan a la ganadora.
 - Colonias: la entrada `life` de la historia lleva el origen (`lifeOriginText`; la colonia con
@@ -219,3 +222,13 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   el polvo de alrededor) y recyclePlanet (destroyPlanet causa `recycled` + formPlanets; nunca con
   vida). Eventos `galactic_*` con anillo dorado (render/fx/galactic.ts). Una etapa sin aspecto en
   surface.json usa el de la anterior (`stageLookAt`).
+- Balance de los imperios (fase 8): freno por tamaño en `claimIntervalYears` (rules/civs.ts; por
+  encima de `expansion.sprawlFrom` sistemas, ×(1 + extra / sprawlSystems)) y secesión en
+  src/sim/secession.ts (`updateSecession` tras updateExpansion; `expansion.secession`, azar propio
+  con hashSeed): el sistema más lejano a la capital se independiza con los suyos más cercanos
+  (`newCiv` de civ.ts, misma raza, `stageDrop` etapas menos; `leavePlanet(..., 'seceded')`, historia
+  `seceded`). Evento `civ_seceded` (diario, aviso `secessionNotice`, anillo en fx/secession.ts).
+- Rendimiento con muchas colonias: `findBody` usa un índice id → posición por lista (WeakMap en
+  state.ts, se comprueba en cada consulta y se rehace si la lista cambió). `spreadLife` mira los
+  candidatos una vez por comprobación, no por cada planeta con vida (da lo mismo que antes:
+  tests/galacticBalance.test.ts). Al recorrer planetas × planetas, nunca `find` dentro del bucle.

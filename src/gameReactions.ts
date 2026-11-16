@@ -14,6 +14,8 @@ import {
   birthNotice,
   colonyNotice,
   exodusNotice,
+  nuclearNotice,
+  secessionNotice,
 } from './render/ui/lifeNotices';
 import type { Notices } from './render/ui/notices';
 
@@ -60,6 +62,17 @@ export function reactToEvent(h: ReactionHost, e: SimEvent): void {
     case 'civ_claimed': {
       // Aviso general, en cualquier pantalla.
       const text = colonyNotice(h.world, e);
+      if (text) h.notices.say(text, COLONY_NOTICE_SECONDS);
+      break;
+    }
+    case 'nuclear_war':
+    case 'nuclear_survived': {
+      const text = nuclearNotice(e, h.rules);
+      if (text) h.notices.say(text, COLONY_NOTICE_SECONDS);
+      break;
+    }
+    case 'civ_seceded': {
+      const text = secessionNotice(e);
       if (text) h.notices.say(text, COLONY_NOTICE_SECONDS);
       break;
     }

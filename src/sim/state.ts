@@ -194,8 +194,31 @@ export function addStar(world: World, spec: StarSpec, rules: Rules): Body {
   return star;
 }
 
+/**
+ * Índice id → posición de cada lista de cuerpos (no se guarda). Se comprueba en cada consulta y se
+ * rehace si la lista cambió (push, filter, splice): así da siempre lo mismo que buscar uno a uno,
+ * pero en O(1) cuando nada se ha movido. Con miles de colonias, findBody se llama millones de veces.
+ */
+const bodyIndex = new WeakMap<Body[], Map<number, number>>();
+
+function indexBodies(bodies: Body[]): Map<number, number> {
+  const index = new Map<number, number>();
+  for (let i = 0; i < bodies.length; i++) {
+    if (!index.has(bodies[i]!.id)) index.set(bodies[i]!.id, i);
+  }
+  bodyIndex.set(bodies, index);
+  return index;
+}
+
 export function findBody(world: World, id: number): Body | undefined {
-  return world.bodies.find((b) => b.id === id);
+  const bodies = world.bodies;
+  const at = bodyIndex.get(bodies)?.get(id);
+  if (at !== undefined && bodies[at]?.id === id) return bodies[at];
+  // Falla el índice: o la lista cambió (se rehace) o ese cuerpo ya no existe (no se rehace, así
+  // preguntar por uno borrado cuesta lo mismo que antes y no reconstruye nada).
+  const found = bodies.find((b) => b.id === id);
+  if (found) indexBodies(bodies);
+  return found;
 }
 
 export function removeBody(world: World, id: number): void {

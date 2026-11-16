@@ -27,16 +27,25 @@ export function spreadLife(world: World, rules: Rules, years: number): void {
   const pan = rules.life.panspermia;
   const chance = Math.min(1, pan.chancePerMy * (years / 1e6));
   if (chance <= 0 || rules.laws.lifeEase <= 0) return;
-  for (const from of world.planets.filter((p) => p.life)) {
+  const sources = world.planets.filter((p) => p.life);
+  if (sources.length === 0) return;
+  // Los que podrían recibir vida, mirados una vez por comprobación y en el orden de world.planets
+  // (el mismo desempate de antes). Sembrar uno solo cambia su `life`, que se vuelve a mirar abajo.
+  const hosts: Array<{ p: Planet; host: Body }> = [];
+  for (const p of world.planets) {
+    const host = findBody(world, p.hostId);
+    if (host && couldHostLife(world, rules, p, host)) hosts.push({ p, host });
+  }
+  if (hosts.length === 0) return;
+  for (const from of sources) {
     const origin = findBody(world, from.hostId);
     if (!origin) continue;
     let best: { p: Planet; host: Body; d: number } | null = null;
-    for (const p of world.planets) {
-      const host = findBody(world, p.hostId);
-      if (!host || p === from) continue;
+    for (const { p, host } of hosts) {
+      if (p === from || p.life) continue;
       const d = Math.hypot(host.x - origin.x, host.y - origin.y);
       if (d > pan.reachCells || (best && d >= best.d)) continue;
-      if (couldHostLife(world, rules, p, host)) best = { p, host, d };
+      best = { p, host, d };
     }
     if (best && nextRandom(world.rng) < chance) {
       startLife(world, best.p, best.host, 'panspermia', from.id);

@@ -28,6 +28,7 @@ import { endLife, lifeFacts, startLife } from './lifeState';
 import { cometCarries, spreadLife } from './panspermia';
 import { inFallout, planetClimate, planetName, rememberPlanet, type Planet } from './planets';
 import { samplePopulations } from './population';
+import { updateSecession } from './secession';
 import { updateGalactic } from './galactic/registry';
 import { nextRandom } from './rng';
 import { bornTogether } from './sharedPlanets';
@@ -307,6 +308,7 @@ export function updateLife(world: World, rules: Rules, years: number): void {
   spreadLife(world, rules, dt);
   updateCivs(world, rules, dt);
   updateExpansion(world, rules, dt);
+  updateSecession(world, rules, dt);
   updateGalactic(world, rules, dt);
   applyCatastrophes(world, rules);
   samplePopulations(world, rules);

@@ -10,6 +10,7 @@ import { nova } from './nova';
 import { planetImpact } from './planetImpact';
 import { protoDisk } from './protoDisk';
 import { runaway } from './runaway';
+import { secession } from './secession';
 import { starBorn } from './starBorn';
 import { starErased } from './starErased';
 import { supernova } from './supernova';
@@ -34,6 +35,7 @@ export const EFFECTS: readonly EffectModule[] = [
   systemBond,
   runaway,
   galactic,
+  secession,
 ];
 
 /** Efecto de cada tipo de evento. Un evento con dos efectos es un error al cargar. */

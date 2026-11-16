@@ -39,6 +39,32 @@ export function colonyNotice(world: World, e: SimEvent): string | null {
 }
 
 /**
+ * Avisos de la guerra nuclear: «X desata una guerra nuclear en Y» y, si otra vivía allí, «Z
+ * sobrevive a la guerra nuclear de X en Y, pero vuelve a W» (llega después y la sustituye).
+ */
+export function nuclearNotice(e: SimEvent, rules: Rules): string | null {
+  if (e.type === 'nuclear_war') {
+    return `${String(e.name)} desata una guerra nuclear en ${String(e.planet)}`;
+  }
+  if (e.type !== 'nuclear_survived') return null;
+  const base = `${String(e.name)} sobrevive a la guerra nuclear de ${String(e.from)} en ${String(e.planet)}`;
+  if (!e.regressed) return `${base} y queda al mando`;
+  const stage = rules.life.stages.find((s) => s.id === e.stage)?.label ?? String(e.stage);
+  return `${base}, pero vuelve a ${stage.toLowerCase()}`;
+}
+
+/**
+ * «Las colonias de X alrededor de Y se independizan: nace Z (N sistemas)» para un `civ_seceded`.
+ */
+export function secessionNotice(e: SimEvent): string | null {
+  if (e.type !== 'civ_seceded') return null;
+  return (
+    `Las colonias de ${String(e.from)} alrededor de ${String(e.star)} se independizan:` +
+    ` nace ${String(e.name)} (${String(e.systems)} sistemas)`
+  );
+}
+
+/**
  * Avisos de la huida (sim/exodus.ts): «X aleja su planeta Y de la gigante roja Z», «X acerca Y a
  * la enana blanca Z», «X huye de Y a W: se pierde el 40 % de su gente». null si no es uno de ellos.
  */

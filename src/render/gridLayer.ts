@@ -51,6 +51,8 @@ export class GridOverlay {
   /** Leyenda plegada: solo una barrita con los colores de los rangos encendidos. */
   collapsed = false;
   private readonly on = new Set(RANGES.filter((r) => r.on).map((r) => r.id));
+  /** La vista geopolítica como una capa más (render/geoLayer.ts); apagada al abrir. */
+  geoOn = false;
 
   toggle(): void {
     this.open = !this.open;
@@ -153,8 +155,11 @@ export class GridOverlay {
       (def) => (insideGravity(def, rules) ? '* ' : '') + rangeLabel(def, rules),
     );
     const w =
-      Math.max(...labels.map((l) => measureText(l) + 14), ...lines.map((l) => measureText(l))) + 8;
-    const h = 12 + RANGES.length * ROW_H + lines.length * 8 + 4;
+      Math.max(
+        ...[...labels, GEO_LABEL].map((l) => measureText(l) + 14),
+        ...lines.map((l) => measureText(l)),
+      ) + 8;
+    const h = 12 + (RANGES.length + 1) * ROW_H + lines.length * 8 + 4;
     drawPanel(ctx, { x, y, w, h });
     ui.panel({ x, y, w, h });
     drawText(ctx, 'Rangos (celdas)', x + 4, y + 4, THEME.gold);
@@ -175,8 +180,13 @@ export class GridOverlay {
         onPress: () => this.toggleRange(def.id),
       });
     });
+    // Una fila más: las fronteras de las civilizaciones (vista geopolítica).
+    const gy = y + 12 + RANGES.length * ROW_H;
+    drawGeoSwatch(ctx, x + 4, gy + 3, this.geoOn);
+    drawText(ctx, GEO_LABEL, x + 14, gy + 4, this.geoOn ? THEME.text : THEME.dim);
+    ui.button({ x, y: gy, w, h: ROW_H, id: 'grid:geo', onPress: () => (this.geoOn = !this.geoOn) });
     lines.forEach((line, i) => {
-      drawText(ctx, line, x + 4, y + 14 + RANGES.length * ROW_H + i * 8, THEME.dim);
+      drawText(ctx, line, x + 4, y + 14 + (RANGES.length + 1) * ROW_H + i * 8, THEME.dim);
     });
   }
 
@@ -224,6 +234,21 @@ function drawSwatch(
     ctx.fillRect(x, y + 6, 7, 1);
     ctx.fillRect(x, y, 1, 7);
     ctx.fillRect(x + 6, y, 1, 7);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Fila de la leyenda de la vista geopolítica. */
+export const GEO_LABEL = 'fronteras de las civilizaciones';
+
+/** Muestra de la capa geopolítica: dos colores en diagonal (como las zonas disputadas). */
+function drawGeoSwatch(ctx: CanvasRenderingContext2D, x: number, y: number, on: boolean) {
+  ctx.globalAlpha = on ? 0.8 : 0.3;
+  for (let j = 0; j < 7; j++) {
+    for (let i = 0; i < 7; i++) {
+      ctx.fillStyle = (i + j) % 3 === 0 ? '#5ab0ff' : '#ff8a5a';
+      ctx.fillRect(x + i, y + j, 1, 1);
+    }
   }
   ctx.globalAlpha = 1;
 }

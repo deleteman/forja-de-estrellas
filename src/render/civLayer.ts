@@ -9,6 +9,7 @@ import { shipPosition, type Ship } from '../sim/ships';
 import { findBody, type World } from '../sim/state';
 import type { Camera } from './camera';
 import type { Painter } from './painter';
+import { VIEW_H, VIEW_W } from './screen';
 import { paintRing } from './starLayer';
 
 /** Colores de las civilizaciones: la paleta del diseñador en data/names.json. */
@@ -31,12 +32,54 @@ export function civRoutes(world: World, civ: Civ): Array<[number, number]> {
   for (let i = 1; i < stars.length; i++) {
     const s = stars[i]!;
     let best = stars[0]!;
-    for (const o of stars.slice(0, i)) {
-      if (Math.hypot(o.x - s.x, o.y - s.y) < Math.hypot(best.x - s.x, best.y - s.y)) best = o;
+    let bestD = Math.hypot(best.x - s.x, best.y - s.y);
+    for (let j = 1; j < i; j++) {
+      const o = stars[j]!;
+      const d = Math.hypot(o.x - s.x, o.y - s.y);
+      if (d < bestD) {
+        best = o;
+        bestD = d;
+      }
     }
     routes.push([best.id, s.id]);
   }
   return routes;
+}
+
+/**
+ * La parte de un segmento de pantalla (x0, y0) → (x1, y1) que cae dentro de [−pad, w + pad] ×
+ * [−pad, h + pad], como fracciones [desde, hasta] del segmento (Liang–Barsky). null si no se ve.
+ */
+export function visibleSpan(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  w: number,
+  h: number,
+  pad = 0,
+): [number, number] | null {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const edges: Array<[number, number]> = [
+    [-dx, x0 + pad],
+    [dx, w + pad - x0],
+    [-dy, y0 + pad],
+    [dy, h + pad - y0],
+  ];
+  for (const [p, q] of edges) {
+    if (p === 0) {
+      if (q < 0) return null;
+      continue;
+    }
+    const r = q / p;
+    if (p < 0) t0 = Math.max(t0, r);
+    else t1 = Math.min(t1, r);
+    if (t0 > t1) return null;
+  }
+  return [t0, t1];
 }
 
 /** Cómo se ven sus rutas: las de una galáctica (habilidad `fleet`), más gruesas y brillantes. */
@@ -64,7 +107,13 @@ export function drawCivs(
       const steps = Math.hypot(x1 - x0, y1 - y0);
       const shift = Math.floor(timeSec * 8) % route.gap;
       const half = Math.floor(route.size / 2);
-      for (let t = shift; t < steps; t += route.gap) {
+      // Solo el tramo que se ve (una galáctica tiene cientos de rutas, casi todas fuera).
+      const seen = visibleSpan(x0, y0, x1, y1, VIEW_W, VIEW_H, route.size);
+      if (!seen) continue;
+      const first =
+        shift + Math.max(0, Math.ceil((seen[0] * steps - shift) / route.gap)) * route.gap;
+      const last = Math.min(steps, seen[1] * steps + route.gap);
+      for (let t = first; t < last; t += route.gap) {
         p.rect(
           Math.round(x0 + ((x1 - x0) * t) / steps) - half,
           Math.round(y0 + ((y1 - y0) * t) / steps) - half,
@@ -79,7 +128,9 @@ export function drawCivs(
       const star = findBody(world, id);
       if (!star) continue;
       const [sx, sy] = camera.toScreen(star.x, star.y);
-      paintRing(p, sx, sy, currentRadius(star, rules) * camera.cellPx + 6, color, 16);
+      const r = currentRadius(star, rules) * camera.cellPx + 6;
+      if (sx + r < 0 || sy + r < 0 || sx - r > VIEW_W || sy - r > VIEW_H) continue;
+      paintRing(p, sx, sy, r, color, 16);
     }
   }
   for (const ship of world.ships) {
@@ -132,7 +183,14 @@ export function drawShip(
   for (let k = 1; k <= TRAIL; k++) {
     const d = done - k * 2;
     if (d < 0) break;
-    p.rect(Math.round(x0 + ux * d), Math.round(y0 + uy * d), 1, 1, color, 0.8 * (1 - k / (TRAIL + 1)));
+    p.rect(
+      Math.round(x0 + ux * d),
+      Math.round(y0 + uy * d),
+      1,
+      1,
+      color,
+      0.8 * (1 - k / (TRAIL + 1)),
+    );
   }
   const cx = Math.round(sx);
   const cy = Math.round(sy);
