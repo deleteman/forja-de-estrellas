@@ -98,6 +98,9 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   drawIcon) reciben un `PixelCtx` (fillStyle, globalAlpha, fillRect): en Canvas es el ctx real y en
   Pixi `painter.pixels()`. `Painter.annulus` para anillos rellenos (`annulusSpans` en Pixi).
   `?bench=system` abre el sistema de la pareja central; la escena de referencia arranca en pausa.
+  `?bench=galactic` (perf/galacticScene.ts, sin pausa): mapa 512 × 512 con ~200 estrellas separadas
+  más que su gravedad (`gravityLimit`), una galáctica de 40 sistemas en el centro y tres rivales
+  interestelares; para probar el freno, la secesión y el rendimiento sin jugar desde cero.
 - Superficie en Pixi (sesión 4c): lo de encima del suelo es común a los dos renders,
   `paintSurfaceOverlay(painter, OverlayDraw)` en src/render/surfaceOverlay.ts (estaciones, vida,
   nubes, noche, luces y ciudades, cráteres con radiación, ruinas, explosiones); en Pixi va en el

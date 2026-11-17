@@ -16,6 +16,7 @@ import {
   benchSystemStar,
   buildBenchWorld,
 } from './render/perf/benchScene';
+import { buildGalacticWorld, galacticCapital } from './render/perf/galacticScene';
 import { runSimBenchPage, simBenchFromUrl } from './render/perf/simBenchPage';
 import { tryFullscreen, tryLockLandscape } from './input/orientation';
 import type { SimEvent } from './sim/events';
@@ -37,10 +38,21 @@ const { canvas, ctx } = screen;
 // ?bench=region o ?bench=system: la escena de referencia, con semilla fija, para comparar los dos
 // renders (en el mapa o dentro del sistema de su pareja central).
 const benchView = benchFromUrl(window.location.search);
-const bench = benchView ? buildBenchWorld(rules) : undefined;
+// ?bench=galactic: una galáctica que ya domina 40 sistemas, para probarla sin jugar desde cero.
+const bench =
+  benchView === 'galactic'
+    ? buildGalacticWorld(rules)
+    : benchView
+      ? buildBenchWorld(rules)
+      : undefined;
 const game = new Game(canvas, ctx, rules, bench);
-// La escena arranca en pausa: los dos renders enseñan lo mismo (con ▶ se ve en movimiento).
-if (bench && !game.time.paused) game.time.togglePause();
+// La escena arranca en pausa: los dos renders enseñan lo mismo (con ▶ se ve en movimiento). La
+// galáctica no: es para verla jugar.
+if (bench && benchView !== 'galactic' && !game.time.paused) game.time.togglePause();
+if (bench && benchView === 'galactic') {
+  const capital = galacticCapital(bench);
+  if (capital) game.camera.centerOn(capital.x, capital.y);
+}
 if (bench && benchView === 'system') {
   const id = benchSystemStar(bench);
   if (id !== null) game.showSystem(id);

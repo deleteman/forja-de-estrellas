@@ -82,4 +82,6 @@ Medido (300 estrellas): la comprobación de la vida con 188 sistemas pasó de ~6
 balance, la mayor ronda los 22–34 sistemas y aparecen rivales.
 Abierto: números de la Galáctica, de `geo`, del freno y la secesión (provisionales); «estrellas
 con su bandera», medalla de la etapa; escenarios/FE1- de un infinito.
-Siguiente: el diseñador prueba en el navegador una partida larga con una galáctica (panel `f`).
+Confirmado (17 nov): el diseñador probó la galáctica en el navegador con la escena
+`?bench=galactic` (galáctica de 40 sistemas y tres rivales; no toca la partida guardada).
+Siguiente: los números provisionales de arriba (tareas del diseñador) o pasar a la fase 9.
