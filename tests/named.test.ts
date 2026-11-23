@@ -4,7 +4,15 @@ import { AchievementTracker } from '../src/achievements/tracker';
 import { NamedIndex } from '../src/journal/named';
 import { rules } from '../src/rules/config';
 import { diaryTabWidth } from '../src/render/screens/diaryScreen';
-import { namedRows, namedStatus, namedTarget } from '../src/render/screens/namedList';
+import {
+  namedRows,
+  namedStatus,
+  namedStuck,
+  namedTarget,
+} from '../src/render/screens/namedList';
+import { stuckReason } from '../src/render/ui/stuckText';
+import { createCiv } from '../src/sim/civ';
+import { startLife } from '../src/sim/life';
 import { BASE_W, setViewSize, VIEW_W } from '../src/render/screen';
 import { MIN_BUTTON } from '../src/render/ui/widgets';
 import { deserialize, serialize } from '../src/save/serialize';
@@ -96,6 +104,36 @@ describe('estado y destino de cada entrada', () => {
     world.rogues = [];
     expect(namedTarget(world, planet!)).toBeNull();
     expect(namedStatus(world, rules, planet!)).toBe('ya no existe');
+  });
+
+  it('civilización: dice si está atascada y por qué, y lleva a la ficha de su planeta', () => {
+    const world = createWorld(rules);
+    const index = new NamedIndex();
+    const sun = addStar(world, { mass: 1, x: 20, y: 15, composition: metalRich() }, rules);
+    const [p] = formPlanets(world, rules, sun, 1) as [Planet];
+    startLife(world, p, sun);
+    const civ = createCiv(world, rules, p, sun)!;
+    feed(index, world);
+    const entry = index.entries('civ')[0]!;
+    const stage = rules.life.stages[civ.stage]!.label;
+    expect(namedTarget(world, entry)).toEqual({ kind: 'planet', planetId: p.id, hostId: sun.id });
+    expect(namedStuck(world, entry)).toBeNull();
+    expect(namedStatus(world, rules, entry)).toBe(stage);
+    civ.stuck = true;
+    civ.missing = [29, 50];
+    expect(namedStuck(world, entry)).toBe('falta cobre, estaño');
+    expect(namedStatus(world, rules, entry)).toBe(`${stage} · atascada: falta cobre, estaño`);
+    civ.missing = [];
+    civ.needsStability = true;
+    expect(namedStatus(world, rules, entry)).toBe(`${stage} · atascada: necesita calma`);
+  });
+
+  it('el motivo del atasco es el mismo en la ficha y en la lista', () => {
+    const base = { stuck: true, missing: [] as number[], needsStability: false };
+    expect(stuckReason({ ...base, missing: [26] })).toBe('falta hierro');
+    expect(stuckReason({ ...base, missingSystems: 1 })).toBe('faltan 1 sistema');
+    expect(stuckReason({ ...base, missingSystems: 3 })).toBe('faltan 3 sistemas');
+    expect(stuckReason({ ...base, stuck: false, missing: [26] })).toBeNull();
   });
 
   it('las filas llevan el título de cada grupo que tiene algo', () => {

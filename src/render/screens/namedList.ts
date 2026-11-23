@@ -3,7 +3,8 @@
 import type { Rules } from '../../rules/config';
 import { NAMED_KINDS, namedExists, type NamedEntry, type NamedKind } from '../../journal/named';
 import { displayName } from '../../sim/bodies';
-import { findCiv } from '../../sim/civ';
+import { civPlace, findCiv } from '../../sim/civ';
+import { stuckReason } from '../ui/stuckText';
 import { findPlanet } from '../../sim/planets';
 import { findBody, type World } from '../../sim/state';
 import { planetLook } from '../planetLook';
@@ -54,13 +55,22 @@ export function namedTarget(world: World, e: NamedEntry): NamedTarget | null {
       return { kind: 'point', x: rogue.x, y: rogue.y };
     }
     case 'civ': {
-      // La estrella natal: la del planeta donde nació, o la primera de sus sistemas.
+      // Su planeta (el natal, o el primero que le quede) con su ficha en la vista del sistema;
+      // si no, la vista de uno de sus sistemas.
       const civ = findCiv(world, e.id)!;
-      const home = findPlanet(world, civ.homeId);
-      const star = findBody(world, home?.hostId ?? civ.systems[0] ?? -1);
-      return star ? { kind: 'point', x: star.x, y: star.y } : null;
+      const { planet, host } = civPlace(world, civ);
+      if (planet && host) return { kind: 'planet', planetId: planet.id, hostId: host.id };
+      const system = civ.systems.find((id) => findBody(world, id));
+      return system !== undefined ? { kind: 'system', starId: system } : null;
     }
   }
+}
+
+/** Por qué no avanza una civilización que sigue viva («falta cobre»), o null. */
+export function namedStuck(world: World, e: NamedEntry): string | null {
+  if (e.kind !== 'civ' || !namedExists(world, e.kind, e.id)) return null;
+  const civ = findCiv(world, e.id);
+  return civ ? stuckReason(civ) : null;
 }
 
 /** Estado actual en pocas palabras: «Gigante roja», «Oceánico, de Sol», «Espacial, 3 sistemas». */
@@ -80,7 +90,9 @@ export function namedStatus(world: World, rules: Rules, e: NamedEntry): string {
       const civ = findCiv(world, e.id)!;
       const stage = rules.life.stages[civ.stage]?.label ?? '';
       const n = civ.systems.length;
-      return n > 1 ? `${stage}, ${n} sistemas` : stage;
+      const base = n > 1 ? `${stage}, ${n} sistemas` : stage;
+      const stuck = stuckReason(civ);
+      return stuck ? `${base} · atascada: ${stuck}` : base;
     }
   }
 }

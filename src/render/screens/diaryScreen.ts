@@ -11,7 +11,14 @@ import { drawText } from '../font';
 import { formatYear } from '../format';
 import { VIEW_H, VIEW_W } from '../screen';
 import { MIN_BUTTON, THEME, drawButton, drawScreen, fitLabel, type UiFrame } from '../ui/widgets';
-import { namedRows, namedStatus, namedTarget, type NamedRow, type NamedTarget } from './namedList';
+import {
+  namedRows,
+  namedStatus,
+  namedStuck,
+  namedTarget,
+  type NamedRow,
+  type NamedTarget,
+} from './namedList';
 import { diaryTarget } from './diaryTarget';
 import { findCiv } from '../../sim/civ';
 import { drawPortrait } from '../portrait/portrait';
@@ -171,12 +178,14 @@ export class DiaryScreen {
       ? namedStatus(named.world, rules, e)
       : `desapareció: ${shortYear(e.gone!)}`;
     const target = alive ? namedTarget(named.world, e) : null;
+    // Una civilización atascada se ve en el color de aviso.
+    const stuck = alive && namedStuck(named.world, e) !== null;
     drawText(
       ctx,
       fitLabel([status], listW - nameW - (target ? 22 : 12)),
       14 + nameW,
       y + 5,
-      THEME.dim,
+      stuck ? THEME.warn : THEME.dim,
     );
     if (!target) return;
     drawText(ctx, '>', listW, y + 5, THEME.gold, 1, 'right');
