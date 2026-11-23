@@ -66,6 +66,8 @@ export interface ScenarioPlanet {
   b: number[];
   /** Etapa de su vida (índice en rules.life.stages); sin vida, no está. */
   l?: number;
+  /** Masa en Tierras (fase 9); sin ella, se calcula al abrir como al formarse. */
+  m?: number;
 }
 
 export interface ScenarioBody {
@@ -134,6 +136,7 @@ export function planetToScenario(p: Planet): ScenarioPlanet {
     b: BAR_KEYS.map((k) => Math.round(p.bars[k] * BAR_SCALE)),
   };
   if (p.life) out.l = p.life.stage;
+  if (typeof p.mass === 'number') out.m = round(p.mass, 2);
   return out;
 }
 
@@ -255,7 +258,12 @@ export function worldFromScenario(s: Scenario, base: Rules, seed: number): World
         const bars = Object.fromEntries(
           BAR_KEYS.map((k, i) => [k, (sp.b[i] ?? 0) / BAR_SCALE]),
         ) as unknown as Bars;
-        const p = addPlanet(world, rules, body, { distance: sp.d, cls: sp.k, bars });
+        const p = addPlanet(world, rules, body, {
+          distance: sp.d,
+          cls: sp.k,
+          bars,
+          mass: sp.m,
+        });
         if (sp.l !== undefined) restoreLife(world, rules, p, body, sp.l);
       }
     } else if (isAliveStar(body)) {

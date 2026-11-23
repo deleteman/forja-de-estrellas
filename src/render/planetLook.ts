@@ -1,7 +1,10 @@
 // Aspecto de los planetas: nombre y color de cada tipo y de cada barra (data/planets.json), y el
 // dibujo de un planeta en píxeles. Los sprites del diseñador (art/) llegarán más adelante.
 import planetsJson from '../../data/planets.json';
+import { rules } from '../rules/config';
+import { radiusPx } from '../rules/planetSizes';
 import type { Planet } from '../sim/planets';
+import { massOf } from '../sim/planetSize';
 import type { PixelCtx } from './painter';
 import { shadePlanet, type Light, type Occluder } from './planetShading';
 
@@ -21,9 +24,12 @@ export function barLook(bar: string): Look {
   return BARS[bar] ?? { label: bar, color: '#ffffff' };
 }
 
-/** Radio en píxeles con que se dibuja en la vista de sistema. */
+/**
+ * Radio en píxeles con que se dibuja en la vista de sistema: sale de su masa (de 1 a 3 px los
+ * rocosos y de 3 a 5 los gigantes, `planets.sizes.px`). El tamaño no depende de las leyes.
+ */
 export function planetRadiusPx(p: Planet): number {
-  return p.cls === 'giant' ? 4 : 2;
+  return radiusPx(p.cls, massOf(p, rules), rules);
 }
 
 /**

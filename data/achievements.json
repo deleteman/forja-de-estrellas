@@ -620,6 +620,26 @@
     "when": {"event": "civ_stage", "where": {"stage": "space"}}
   },
   {
+    "id": "vida_supertierra", "category": "E", "name": "Vida en una supertierra",
+    "how": "La vida aparece en una supertierra",
+    "hint": "Busca un rocoso grande en la zona templada",
+    "lesson": "Una supertierra pesa varias Tierras y guarda más agua",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "life_started", "where": {"planetSize": "super_earth"}}
+  },
+  {
+    "id": "trampa_gravedad", "category": "E", "name": "Trampa de gravedad",
+    "how": "Una civilización nacida en una supertierra llega a la etapa Espacial",
+    "hint": "En un planeta pesado, salir al espacio cuesta mucho más",
+    "lesson": "Cuanto más pesa el planeta, más combustible hace falta para despegar",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_stage", "where": {"stage": "space", "homeSize": "super_earth"}}
+  },
+  {
     "id": "entre_las_estrellas", "category": "E", "name": "Entre las estrellas",
     "how": "Etapa Interestelar",
     "hint": "Una civilización espacial y mucha calma",

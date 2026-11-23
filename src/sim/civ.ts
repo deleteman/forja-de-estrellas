@@ -23,6 +23,7 @@ import {
 } from '../rules/life';
 import { displayName, type Body } from './bodies';
 import { nuclearWar } from './nuclear';
+import { categoryOf } from './planetSize';
 import { findPlanet, planetClimate, planetName, rememberPlanet, type Planet } from './planets';
 import { nextRandom, randomRange } from './rng';
 import { emit, findBody, type World } from './state';
@@ -277,6 +278,8 @@ function emitStage(world: World, rules: Rules, civ: Civ, cause: string, unstuck:
     hostId: host?.id,
     stage: stage?.id,
     stageIndex: civ.stage,
+    // Tamaño de su planeta natal (la trampa de la supertierra: logro Trampa de gravedad).
+    homeSize: homeSize(world, rules, civ),
     label: stage?.label,
     name: civ.name,
     cause,
@@ -480,6 +483,7 @@ export function updateCivs(world: World, rules: Rules, years: number): void {
       civElements(world, civ),
       rules,
       civ.systems.length,
+      homeStageTime(world, rules, civ),
     );
     if (adv.ok) {
       // «Desatascada»: estaba parada por un elemento que ya tiene (se lo han regalado).
@@ -491,6 +495,25 @@ export function updateCivs(world: World, rules: Rules, years: number): void {
       civ.missingSystems = adv.missingSystems;
     }
   }
+}
+
+/**
+ * Lo que su planeta natal alarga cada etapa por su tamaño (la trampa de la supertierra: llegar al
+ * espacio cuesta más). Sin planeta natal, nada.
+ */
+export function homeStageTime(
+  world: World,
+  rules: Rules,
+  civ: Civ,
+): Readonly<Record<string, number>> | undefined {
+  const home = findPlanet(world, civ.homeId);
+  return home ? categoryOf(home, rules).stageTime : undefined;
+}
+
+/** Categoría de tamaño de su planeta natal (null si ya no existe). */
+export function homeSize(world: World, rules: Rules, civ: Civ): string | null {
+  const home = findPlanet(world, civ.homeId);
+  return home ? categoryOf(home, rules).id : null;
 }
 
 /** Duración de la etapa actual en años de juego (Infinity si no acaba). */

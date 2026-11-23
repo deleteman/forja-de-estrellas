@@ -9,6 +9,7 @@ import { displayName, type Body } from './bodies';
 import { startLife } from './lifeState';
 import { addToSystem, createSystem } from './multiples';
 import { couldHostLife } from './panspermia';
+import { massOf } from './planetSize';
 import { nextRandom } from './rng';
 import { systemOf } from './starSystems';
 import {
@@ -42,6 +43,30 @@ function mixBars(a: Bars, b: Bars, shareB: number): Bars {
   const out = { ...a };
   for (const k of BAR_KEYS) out[k] = a[k] + b[k] * shareB;
   return normalizeBars(out);
+}
+
+/** El más masivo de los dos y el otro (a igual masa, el que recibe). */
+function bySize(rules: Rules, striker: Planet, target: Planet): [Planet, Planet] {
+  return massOf(striker, rules) > massOf(target, rules) ? [striker, target] : [target, striker];
+}
+
+/**
+ * Se juntan en el más masivo, que se queda donde estaba el que recibe y suma `share` de la masa
+ * del otro. Devuelve el que queda y el que desaparece.
+ */
+function absorb(
+  rules: Rules,
+  big: Planet,
+  small: Planet,
+  target: Planet,
+  share: number,
+): [Planet, Planet] {
+  if (big !== target) {
+    big.distance = target.distance;
+    big.angle = target.angle;
+  }
+  big.mass = massOf(big, rules) + massOf(small, rules) * share;
+  return [big, small];
 }
 
 function joinElements(into: Planet, from: Planet): void {
@@ -94,12 +119,13 @@ export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult
 
   /** Se juntan en un planeta más grande, con lo de los dos. */
   merge({ world, rules, striker, target, host }) {
-    target.bars = mixBars(target.bars, striker.bars, 1);
-    joinElements(target, striker);
-    target.moons += striker.moons;
-    rememberPlanet(target, { year: world.year, kind: 'impact', value: 'merge' });
-    destroyPlanet(world, striker, 'merger', host.x, host.y);
-    reclassify(world, rules, target, host, 'impact');
+    const [big, small] = absorb(rules, ...bySize(rules, striker, target), target, 1);
+    big.bars = mixBars(big.bars, small.bars, 1);
+    joinElements(big, small);
+    big.moons += small.moons;
+    rememberPlanet(big, { year: world.year, kind: 'impact', value: 'merge' });
+    destroyPlanet(world, small, 'merger', host.x, host.y);
+    reclassify(world, rules, big, host, 'impact');
     return {};
   },
 
@@ -135,6 +161,8 @@ export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult
   strip({ world, rules, striker, target, host }) {
     const keep = rules.planets.impacts.stripKeep;
     const b = target.bars;
+    // Le queda el núcleo: su parte de hierro entera y el resto × stripKeep.
+    target.mass = massOf(target, rules) * (b.iron + (1 - b.iron) * keep);
     target.bars = normalizeBars({
       iron: b.iron,
       rock: b.rock * keep,
@@ -149,9 +177,8 @@ export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult
   },
 
   /** Brutal y rasante: el más pequeño sale despedido del sistema como planeta errante. */
-  eject({ world, striker, target, host }) {
-    const small = target.cls === 'giant' || striker.cls !== 'giant' ? striker : target;
-    const stays = small === striker ? target : striker;
+  eject({ world, rules, striker, target, host }) {
+    const [stays, small] = bySize(rules, striker, target);
     rememberPlanet(stays, { year: world.year, kind: 'impact', value: 'eject' });
     ejectPlanet(world, small, 'impact', host.x, host.y);
     return {};
@@ -159,13 +186,14 @@ export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult
 
   /** Dos gigantes se juntan en uno mayor, con sus lunas y sus anillos. */
   giant_merge({ world, rules, striker, target, host }) {
-    target.bars = mixBars(target.bars, striker.bars, 1);
-    joinElements(target, striker);
-    target.moons += striker.moons;
-    target.rings = target.rings || striker.rings;
-    rememberPlanet(target, { year: world.year, kind: 'impact', value: 'giant_merge' });
-    destroyPlanet(world, striker, 'merger', host.x, host.y);
-    reclassify(world, rules, target, host, 'impact');
+    const [big, small] = absorb(rules, ...bySize(rules, striker, target), target, 1);
+    big.bars = mixBars(big.bars, small.bars, 1);
+    joinElements(big, small);
+    big.moons += small.moons;
+    big.rings = big.rings || small.rings;
+    rememberPlanet(big, { year: world.year, kind: 'impact', value: 'giant_merge' });
+    destroyPlanet(world, small, 'merger', host.x, host.y);
+    reclassify(world, rules, big, host, 'impact');
     return {};
   },
 
@@ -218,9 +246,12 @@ export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult
 
   /** El gigante (o el que recibe, si los dos lo son) se traga al otro y gana sus metales. */
   swallow({ world, rules, striker, target, host }) {
-    const [big, small] =
-      target.cls === 'giant' || striker.cls !== 'giant' ? [target, striker] : [striker, target];
-    if (big === striker) striker.distance = target.distance;
+    const [big, small] = absorb(
+      rules,
+      ...bySize(rules, striker, target),
+      target,
+      rules.planets.impacts.swallowShare,
+    );
     big.bars = mixBars(big.bars, small.bars, rules.planets.impacts.swallowShare);
     joinElements(big, small);
     rememberPlanet(big, { year: world.year, kind: 'impact', value: 'swallow' });

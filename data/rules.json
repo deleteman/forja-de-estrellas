@@ -100,6 +100,26 @@
       "earthYearTolerance": 0.1, "resonances": [[2, 1], [3, 2]], "resonanceTolerance": 0.02
     },
     "supernovaVaporizeAU": 3,
+    "sizes": {
+      "seedSalt": 7919, "spread": 0.7, "solarMetallicity": 0.02, "metalLimits": [0.3, 3],
+      "rocky": { "baseMass": 1.6, "starExponent": 0.5, "metalExponent": 0.5, "distanceExponent": 0.5,
+                 "minRatio": 0.05, "maxRatio": 1, "legacyRatio": 0.37, "min": 0.05, "max": 10 },
+      "giant": { "baseMass": 600, "starExponent": 1, "metalExponent": 1, "distanceExponent": -1,
+                 "minRatio": 1, "maxRatio": 20, "legacyRatio": 2, "min": 6, "max": 4000 },
+      "radius": { "rockyExponent": 0.27, "giantCoef": 0.82, "giantExponent": 0.55, "giantMax": 11.5 },
+      "px": {
+        "rocky": { "minPx": 1, "maxPx": 3, "minRadius": 0.4, "maxRadius": 2.2 },
+        "giant": { "minPx": 3, "maxPx": 5, "minRadius": 2.5, "maxRadius": 11.5 }
+      },
+      "categories": [
+        { "id": "small", "label": "Rocoso pequeño", "cls": "rocky", "maxMass": 0.5, "loseVolatilesPerMy": 0.0007 },
+        { "id": "earth", "label": "Tamaño Tierra", "cls": "rocky", "maxMass": 2 },
+        { "id": "super_earth", "label": "Supertierra", "cls": "rocky", "maxMass": null,
+          "waterKeep": 1.5, "popFactor": 1.5, "stageTime": { "space": 4 } },
+        { "id": "mini_neptune", "label": "Mini-Neptuno", "cls": "giant", "maxMass": 30 },
+        { "id": "giant", "label": "Gigante", "cls": "giant", "maxMass": null }
+      ]
+    },
     "formation": {
       "scaleMin": 0.55, "scaleMax": 1.2, "countJitter": 2, "barJitter": 0.6,
       "hotGiantChance": 0.08, "rockyBeyondIceChance": 0.25,

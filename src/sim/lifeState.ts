@@ -2,13 +2,14 @@
 // (`life_ended`), y lo que cuenta la ficha. Lo usan el bucle de la vida (life.ts), la expansión
 // y los poderes. Nada aquí dibuja.
 import type { SeedCheck } from './lifePowers';
-import type { Rules } from '../rules/config';
+import { rules as baseRules, type Rules } from '../rules/config';
 import { checkAdvance, stageAt, type LifeFacts } from '../rules/life';
 import type { Flag } from '../rules/names';
 import { personalityOf } from '../rules/civs';
 import { isAliveStar, lifeInfo, shinesOnPlanets, type Body } from './bodies';
 import { civPlanets, findCiv, killCiv, planetCivIds } from './civ';
 import { planetClimate, planetName, rememberPlanet, type Planet } from './planets';
+import { categoryOf } from './planetSize';
 import { emit, findBody, type World } from './state';
 
 /** Vida de un planeta. Desde civFrom, la etapa la lleva su civilización. */
@@ -93,6 +94,8 @@ export function startLife(
     circumbinary: p.circumbinary === true,
     hostMass: host.mass,
     planetType: p.type,
+    // Categoría de tamaño (Vida en una supertierra). El tamaño no depende de las leyes.
+    planetSize: categoryOf(p, baseRules).id,
     origin,
     fromId,
     name: planetName(p),

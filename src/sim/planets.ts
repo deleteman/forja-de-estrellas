@@ -13,6 +13,7 @@ import {
   BAR_KEYS,
   barsFromComposition,
   formationClass,
+  iceLineAU,
   initialMoons,
   initialRings,
   isTemperate,
@@ -32,6 +33,7 @@ import {
   type PlanetFacts,
 } from '../rules/planets';
 import { impactForce, magmaHeat } from '../rules/planetImpacts';
+import { bornWater, formationMass, sizeCategory, sizeRoll } from '../rules/planetSizes';
 import { classifyPlanet } from '../rules/planetTypes/registry';
 import type { SurfaceEdits, SurfaceRelief } from '../rules/surface';
 import { bodyMetallicity, displayName, isAliveStar, type Body } from './bodies';
@@ -104,6 +106,8 @@ export interface Planet {
   angle: number;
   /** Brillo de la estrella al formarse (para la escala de la vista y los gigantes helados). */
   baseLuminosity: number;
+  /** Masa en Tierras (fase 9). En partidas de antes falta y se deriva con su semilla (massOf). */
+  mass?: number;
   bars: Bars;
   /** Elementos presentes (números atómicos). */
   elements: number[];
@@ -329,7 +333,7 @@ export function formPlanets(world: World, rules: Rules, star: Body, count: numbe
       BAR_KEYS.map(() => roll()),
       rules,
     );
-    return addPlanet(world, rules, star, { distance, cls, bars });
+    return addPlanet(world, rules, star, { distance, cls, bars, fresh: true });
   });
 }
 
@@ -342,14 +346,30 @@ export function addPlanet(
   world: World,
   rules: Rules,
   star: Body,
-  spec: { distance: number; cls: PlanetClass; bars: Bars },
+  spec: { distance: number; cls: PlanetClass; bars: Bars; mass?: number; fresh?: boolean },
 ): Planet {
   const limits = orbitLimits(world, rules, star);
   const baseL = luminosityForMass(star.mass, rules) + companionLight(world, rules, star, true);
   const roll = () => nextRandom(world.rng);
-  const { distance, cls, bars } = spec;
+  const { distance, cls } = spec;
+  const id = world.nextPlanetId++;
+  // La masa usa su propio azar (no mueve el del mundo): sale del disco donde nace.
+  const mass =
+    spec.mass ??
+    formationMass(
+    {
+      cls,
+      starMass: star.mass,
+      metallicity: bodyMetallicity(star),
+      iceRatio: distance / iceLineAU(baseL, rules),
+      roll: sizeRoll(id, world.year, rules),
+    },
+    rules,
+  );
+  // Recién formado del disco, el tamaño decide cuánta agua retiene (los escenarios traen la suya).
+  const bars = spec.fresh ? bornWater(spec.bars, sizeCategory(cls, mass, rules)) : spec.bars;
   const p: Planet = {
-    id: world.nextPlanetId++,
+    id,
     hostId: star.id,
     name: '',
     cls,
@@ -357,6 +377,7 @@ export function addPlanet(
     distance,
     angle: nextRandom(world.rng) * Math.PI * 2,
     baseLuminosity: baseL,
+    mass,
     bars,
     // Lo sembrado a mano en su nube, seguro (aunque su grupo sea poco).
     elements: mergeSeeds(elementsIn(world, star.composition, rules), seededElements(world, star)),

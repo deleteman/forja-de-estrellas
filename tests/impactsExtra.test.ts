@@ -38,6 +38,8 @@ function planet(
   const p = formPlanets(world, rules, host, 1)[0]!;
   p.cls = cls;
   p.distance = distance;
+  // Misma masa por clase: a igualdad, gana el que recibe (las pruebas de tamaño la cambian).
+  p.mass = cls === 'giant' ? 300 : 1;
   p.moons = 0;
   p.rings = false;
   p.bars =

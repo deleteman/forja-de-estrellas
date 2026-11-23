@@ -22,6 +22,64 @@ export interface Factory {
   ironShare?: number;
 }
 
+/**
+ * Masa al formarse, por clase: baseMass (Tierras) × masa de la estrella ^ starExponent ×
+ * (metalicidad / solar) ^ metalExponent × (distancia / línea de hielo) ^ distanceExponent, con la
+ * razón de distancias entre minRatio y maxRatio y el resultado entre min y max. Los planetas de
+ * antes de tener masa usan legacyRatio (no se sabe dónde nacieron).
+ */
+export interface SizeMassRules {
+  baseMass: number;
+  starExponent: number;
+  metalExponent: number;
+  distanceExponent: number;
+  minRatio: number;
+  maxRatio: number;
+  legacyRatio: number;
+  min: number;
+  max: number;
+}
+
+/** Píxeles de radio en la vista de sistema: de minPx a maxPx según el radio (en Tierras). */
+export interface SizePxRules {
+  minPx: number;
+  maxPx: number;
+  minRadius: number;
+  maxRadius: number;
+}
+
+/** Una categoría de tamaño (tabla en orden: la primera de su clase con masa ≤ maxMass). */
+export interface SizeCategory {
+  id: string;
+  label: string;
+  cls: string;
+  /** null: sin tope. */
+  maxMass: number | null;
+  /** Fracción de su agua y su aire que pierde cada millón de años (los pequeños). */
+  loseVolatilesPerMy?: number;
+  /** Al nacer retiene su agua × waterKeep. */
+  waterKeep?: number;
+  /** Población por ciudad × popFactor. */
+  popFactor?: number;
+  /** Etapa → cuánto más dura la etapa de antes de llegar a ella («trampa de la supertierra»). */
+  stageTime?: Record<string, number>;
+}
+
+export interface PlanetSizeRules {
+  seedSalt: number;
+  /** Variación al azar: × e^(spread × (2·azar − 1)). */
+  spread: number;
+  solarMetallicity: number;
+  /** Tope del factor de la metalicidad: [mínimo, máximo]. */
+  metalLimits: number[];
+  rocky: SizeMassRules;
+  giant: SizeMassRules;
+  /** Radio en Tierras: rocoso masa^rockyExponent; gigante giantCoef × masa^giantExponent hasta giantMax. */
+  radius: { rockyExponent: number; giantCoef: number; giantExponent: number; giantMax: number };
+  px: { rocky: SizePxRules; giant: SizePxRules };
+  categories: SizeCategory[];
+}
+
 /** Números de los planetas (sección 6 del GDD). Distancias en UA, temperaturas en kelvin. */
 export interface PlanetRules {
   /** Metalicidad mínima del gas para que haya disco y planetas. */
@@ -79,6 +137,8 @@ export interface PlanetRules {
    * con que nació la estrella) se evaporan; los de más lejos salen despedidos.
    */
   supernovaVaporizeAU: number;
+  /** Masa, radio y categoría de tamaño de los planetas (rules/planetSizes.ts). */
+  sizes: PlanetSizeRules;
   /** Azar al formarse un sistema (rules/planets.ts, «formación»). */
   formation: {
     /** Todo el sistema se estira o encoge entre estos factores (mueve la línea de hielo). */

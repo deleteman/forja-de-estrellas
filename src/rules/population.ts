@@ -17,6 +17,8 @@ export interface PopulationInput {
   /** Casillas de tierra con vida compleja y de mar con microbios. */
   complexTiles: number;
   microbeTiles: number;
+  /** Habitantes por ciudad × density (las supertierras, más; sin él, 1). */
+  density?: number;
 }
 
 export interface Population {
@@ -44,8 +46,11 @@ export function planetPopulation(input: PopulationInput, rules: Rules): Populati
   const p = rules.life.population;
   const byCiv: Record<number, number> = {};
   let intelligent = 0;
+  const density = input.density ?? 1;
   for (const pp of input.peoples) {
-    const n = Math.max(0, pp.cities) * cityPopulation(pp.rel, pp.progress, p);
+    const n = Math.round(
+      Math.max(0, pp.cities) * cityPopulation(pp.rel, pp.progress, p) * density,
+    );
     byCiv[pp.civId] = (byCiv[pp.civId] ?? 0) + n;
     intelligent += n;
   }

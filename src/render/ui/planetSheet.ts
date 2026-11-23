@@ -19,6 +19,9 @@ import { THEME, drawButton, fitLabel, type UiFrame } from './widgets';
 import { HISTORY_LINE, drawPlanetHistory, historyPages, type HistoryView } from './planetHistory';
 import { drawLifeTab, lifeRows, type LifeView } from './lifeTab';
 import { POP_COUNTER } from './popCounter';
+import { stuckReason } from './stuckText';
+import { sizeNote, sizeRowText } from './sizeText';
+import { findCiv } from '../../sim/civ';
 import { shortCount } from '../../rules/population';
 import { populationOf } from '../../sim/population';
 import type { World } from '../../sim/state';
@@ -98,16 +101,8 @@ export function lifeLines(status: LifeStatus | null): {
 } {
   if (!status) return { value: 'no', civ: null, stuck: null };
   const base = { value: status.label, civ: status.civName };
-  if (!status.stuck) return { ...base, stuck: null };
-  if (status.missing.length > 0) {
-    const names = status.missing.map((z) => elementByZ(z)?.name.toLowerCase() ?? String(z));
-    return { ...base, stuck: `atascada: falta ${names.join(', ')}` };
-  }
-  if (status.missingSystems > 0) {
-    const n = status.missingSystems;
-    return { ...base, stuck: `atascada: faltan ${n} ${n === 1 ? 'sistema' : 'sistemas'}` };
-  }
-  return { ...base, stuck: status.needsStability ? 'atascada: necesita calma' : null };
+  const reason = stuckReason(status);
+  return { ...base, stuck: reason ? `atascada: ${reason}` : null };
 }
 
 /** Cuántas filas de elementos caben y la altura de la ficha. */
@@ -199,8 +194,13 @@ export function drawPlanetSheet(
   const textW = SHEET.w - 12;
   const lifeText = lifeLines(life);
   const pop = world && planet.life ? populationLine(world, rules, planet, scene, time) : null;
-  const rows = (lifeText.civ ? 6 : 5) + (pop ? 1 : 0);
-  const stuckLines = lifeText.stuck ? wrapText(lifeText.stuck, textW).slice(0, 2) : [];
+  const rows = (lifeText.civ ? 7 : 6) + (pop ? 1 : 0);
+  const isHome = !!world && !!life?.civId && findCiv(world, life.civId)?.homeId === planet.id;
+  const note = sizeNote(planet, rules, life, isHome);
+  const stuckLines = [
+    ...(lifeText.stuck ? wrapText(lifeText.stuck, textW).slice(0, 2) : []),
+    ...(note ? wrapText(note, textW).slice(0, 2) : []),
+  ];
   const elementCount = Math.max(1, elementRows(planet.elements.length, textW));
   const fit = planetSheetFit(rows, stuckLines.length, elementCount, sheetMaxH());
   const state = tabsFor(planet.id);
@@ -235,24 +235,25 @@ export function drawPlanetSheet(
   const { tempK, temperate } = planetClimate(planet, host, rules);
 
   ctx.fillStyle = look.color;
-  ctx.fillRect(x, y, 3, 4 * 9 - 4);
+  ctx.fillRect(x, y, 3, 5 * 9 - 4);
   const tx = x + 6;
   row(ctx, tx, y, 'Tipo', look.label);
-  row(ctx, tx, y + 9, 'Dist.', distanceText(world, rules, planet, host));
-  row(ctx, tx, y + 18, 'Temp.', formatTemp(tempK));
-  drawText(ctx, temperate ? 'templado' : '', tx + 24 + 44, y + 18, '#7aff9a');
-  row(ctx, tx, y + 27, 'Lunas', `${planet.moons}${planet.rings ? ' + anillos' : ''}`);
+  row(ctx, tx, y + 9, 'Tam.', sizeRowText(planet, rules));
+  row(ctx, tx, y + 18, 'Dist.', distanceText(world, rules, planet, host));
+  row(ctx, tx, y + 27, 'Temp.', formatTemp(tempK));
+  drawText(ctx, temperate ? 'templado' : '', tx + 24 + 44, y + 27, '#7aff9a');
+  row(ctx, tx, y + 36, 'Lunas', `${planet.moons}${planet.rings ? ' + anillos' : ''}`);
   if (planet.radioactive || planet.fallout !== undefined)
-    drawIcon(ctx, 'radiation', SHEET.x + SHEET.w - 14, y + 26, '#ffe04a');
-  row(ctx, tx, y + 36, 'Vida', lifeText.value);
+    drawIcon(ctx, 'radiation', SHEET.x + SHEET.w - 14, y + 35, '#ffe04a');
+  row(ctx, tx, y + 45, 'Vida', lifeText.value);
   if (lifeText.civ) {
     const kind = life?.civPersonality ? ` (${life.civPersonality})` : '';
-    row(ctx, tx, y + 45, 'Civ.', fitLabel([`${lifeText.civ}${kind}`, lifeText.civ], SHEET.w - 50));
-    if (life?.civFlag) drawFlag(ctx, life.civFlag, SHEET.x + SHEET.w - 14, y + 44);
+    row(ctx, tx, y + 54, 'Civ.', fitLabel([`${lifeText.civ}${kind}`, lifeText.civ], SHEET.w - 50));
+    if (life?.civFlag) drawFlag(ctx, life.civFlag, SHEET.x + SHEET.w - 14, y + 53);
     // Tocar la línea de la civilización la renombra.
     ui.button({
       x: SHEET.x + 2,
-      y: y + 42,
+      y: y + 51,
       w: SHEET.w - 4,
       h: 12,
       id: 'sheet:civ-name',
@@ -260,7 +261,7 @@ export function drawPlanetSheet(
     });
   }
   if (pop) {
-    const py = y + (lifeText.civ ? 54 : 45);
+    const py = y + (lifeText.civ ? 63 : 54);
     drawText(ctx, 'Pobl.', tx, py, THEME.dim);
     drawText(ctx, fitLabel([pop.text], SHEET.w - 50), tx + 24, py, pop.color);
   }

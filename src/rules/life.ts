@@ -151,13 +151,16 @@ export function checkAdvance(
   elements: readonly number[],
   rules: Rules,
   systems = 0,
+  /** Cuánto más dura la etapa actual antes de llegar a cada etapa (trampa de la supertierra). */
+  stageTime?: Readonly<Record<string, number>>,
 ): Advance {
   const current = stageAt(index, rules);
   const next = index < maxStageIndex(rules) ? stageAt(index + 1, rules) : undefined;
   if (!current || !next || current.durationMy === null) {
     return { ready: false, ok: false, missing: [], needsStability: false, missingSystems: 0 };
   }
-  const ready = stageYears >= lifeYears(current.durationMy, rules);
+  const slow = stageTime?.[next.id] ?? 1;
+  const ready = stageYears >= lifeYears(current.durationMy, rules) * slow;
   const missing = missingElements(next.requires, elements);
   const needsStability =
     next.stableMy !== undefined && stableYears < lifeYears(next.stableMy, rules);

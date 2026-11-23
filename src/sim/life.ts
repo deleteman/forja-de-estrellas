@@ -28,6 +28,7 @@ import { endLife, lifeFacts, startLife } from './lifeState';
 import { cometCarries, spreadLife } from './panspermia';
 import { inFallout, planetClimate, planetName, rememberPlanet, type Planet } from './planets';
 import { samplePopulations } from './population';
+import { updateSizes } from './planetSize';
 import { updateSecession } from './secession';
 import { updateGalactic } from './galactic/registry';
 import { nextRandom } from './rng';
@@ -303,6 +304,7 @@ export function updateLife(world: World, rules: Rules, years: number): void {
   const dt = world.lifeClock;
   world.lifeClock = 0;
   updateExodus(world, rules);
+  updateSizes(world, rules, dt);
   for (const p of [...world.planets]) checkPlanet(world, rules, p, dt);
   rollFlares(world, rules, dt);
   spreadLife(world, rules, dt);

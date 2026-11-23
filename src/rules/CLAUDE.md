@@ -78,3 +78,13 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Influencia geopolítica: src/rules/geo.ts (`systemStrength`, `influenceRadius`, `influenceAt`,
   `geoAt`; números en `rules.geo`). Manda quien más influencia suma; la zona que comparten dos está
   disputada si la fuerza de la segunda allí llega a `disputedShare` de la primera.
+- Tamaños de planeta (fase 9): puras en src/rules/planetSizes.ts (`planets.sizes` de rules.json:
+  masa del disco por clase, radio masa-radio, px en la vista y la tabla `categories`, en orden, con
+  sus efectos declarados: `loseVolatilesPerMy`, `waterKeep`, `popFactor`, `stageTime`). `planet.mass`
+  se guarda en los nuevos; en partidas de antes falta y `massOf` (sim/planetSize.ts) la deriva con
+  `sizeRoll(id, bornYear)` (azar propio, no mueve el del mundo). Escenarios: `m` opcional. En los
+  choques gana el más masivo (`bySize`/`absorb` en sim/impacts.ts). La trampa de la supertierra va
+  por `checkAdvance(..., stageTime)` con el planeta natal (`homeStageTime` en civ.ts); la ficha
+  dice el tamaño (fila «Tam.») y lo que le hace (render/ui/sizeText.ts).
+  Logros: `life_started` lleva `planetSize` y `civ_stage` `homeSize` (categoría del planeta natal):
+  Vida en una supertierra y Trampa de gravedad.

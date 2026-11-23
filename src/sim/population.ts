@@ -11,7 +11,9 @@ import {
   type Population,
   type PopulationInput,
 } from '../rules/population';
+import { popFactor } from '../rules/planetSizes';
 import { seaFractionForWater } from '../rules/surface';
+import { categoryOf } from './planetSize';
 import type { LifeLayer } from '../rules/surfaceLife';
 import { civPlanets, findCiv, type Civ } from './civ';
 import type { Planet } from './planets';
@@ -41,6 +43,7 @@ export function populationInputOf(
       },
     ];
   });
+  const density = popFactor(categoryOf(p, rules));
   if (layer) {
     let complexTiles = 0;
     let microbeTiles = 0;
@@ -48,7 +51,7 @@ export function populationInputOf(
       if (layer.growth[k]! >= 0) complexTiles++;
       if (layer.microbes[k]) microbeTiles++;
     }
-    return { peoples, complexTiles, microbeTiles };
+    return { peoples, complexTiles, microbeTiles, density };
   }
   const tiles = rules.surface.cols * rules.surface.rows;
   const sea = seaFractionForWater(p.bars.water, rules.surface);
@@ -56,6 +59,7 @@ export function populationInputOf(
     peoples,
     complexTiles: life.complex * tiles * (1 - sea),
     microbeTiles: life.microbes * tiles * sea,
+    density,
   };
 }
 

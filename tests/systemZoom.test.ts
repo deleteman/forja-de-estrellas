@@ -77,8 +77,8 @@ describe('zoom de la vista de sistema', () => {
   it('con zoom, los planetas se agrandan, pero menos que las órbitas', () => {
     const z = new SystemZoom();
     z.apply(BASE);
-    const rocky = { cls: 'rocky' } as Planet;
-    const giant = { cls: 'giant' } as Planet;
+    const rocky = { cls: 'rocky', mass: 1 } as Planet;
+    const giant = { cls: 'giant', mass: 30 } as Planet;
     expect(planetPx(rocky, z.apply(BASE))).toBe(2);
     expect(planetPx(giant, z.apply(BASE))).toBe(4);
     z.zoomAt(BASE.cx, BASE.cy, SYSTEM_MAX_ZOOM);
