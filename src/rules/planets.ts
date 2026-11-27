@@ -196,6 +196,8 @@ export interface PlanetFacts {
   heat: number;
   /** Kelvin de más por un océano de magma tras un choque (0 si no lo hay). */
   impactHeatK?: number;
+  /** Clima en grados (fase 9, rules/climate.ts): se suma tal cual (un grado = un kelvin). */
+  climateC?: number;
   bars: Bars;
 }
 
@@ -204,7 +206,8 @@ export function planetTemp(f: PlanetFacts, rules: Rules): number {
   const t =
     equilibriumTemp(f.luminosity, f.distanceAU, rules) +
     f.heat * rules.planets.heatStepK +
-    (f.impactHeatK ?? 0);
+    (f.impactHeatK ?? 0) +
+    (f.climateC ?? 0);
   return Math.max(0, t);
 }
 

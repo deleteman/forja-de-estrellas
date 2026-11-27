@@ -80,6 +80,9 @@ interface SavedWorld {
   systems: StarSystem[];
   nextSystemId: number;
   systemSeq: number;
+  /** Clima (versión 16; en las de antes, desde el último evento y sin reloj). */
+  climateSeq?: number;
+  climateClock?: number;
   mapSeed: number;
   /** Leyes del universo (desde la versión 14; las que falten son las normales). */
   laws?: Partial<World['laws']>;
@@ -321,6 +324,8 @@ export function serialize(
       systems: world.systems,
       nextSystemId: world.nextSystemId,
       systemSeq: world.systemSeq,
+      climateSeq: world.climateSeq,
+      climateClock: world.climateClock,
       mapSeed: world.mapSeed,
       laws: world.laws,
       chaosYears: world.chaosYears,
@@ -403,6 +408,8 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       systems: w.systems ?? [],
       nextSystemId: w.nextSystemId ?? 1,
       systemSeq: w.systemSeq ?? (w.nextSeq ?? 1) - 1,
+      climateSeq: w.climateSeq ?? (w.nextSeq ?? 1) - 1,
+      climateClock: w.climateClock ?? 0,
       mapSeed: w.mapSeed ?? w.seed,
       // Leyes que falten (partidas viejas o leyes nuevas): las normales de rules.json.
       laws: { ...copyLaws(rules.laws), ...(w.laws ?? {}) },

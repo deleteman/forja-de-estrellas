@@ -5,7 +5,8 @@ import type { Rules } from '../rules/config';
 import { hasAbility } from '../rules/civs';
 import { survivorShare } from '../rules/exodus';
 import { lifeYears, stageIndex } from '../rules/life';
-import { generateSurface, type SurfaceInput, type SurfaceMap } from '../rules/surface';
+import { type SurfaceInput, type SurfaceMap } from '../rules/surface';
+import { surfaceClimateKey, surfaceClimateOf, surfaceWithClimate } from '../rules/surfaceClimate';
 import { citiesFor, type LifeLayerInput } from '../rules/surfaceLife';
 import type { Body } from './bodies';
 import { findCiv, stageDuration, type Civ } from './civ';
@@ -15,10 +16,18 @@ import type { World } from './state';
 /**
  * Lo que decide el mapa de un planeta. La temperatura va en kelvin enteros, para que un cambio
  * invisible no obligue a rehacer el mapa; el agua, en millonésimas: lo justo para que una sola
- * casilla hundida a mano cuadre con la barra de agua.
+ * casilla hundida a mano cuadre con la barra de agua. El clima entra por su último umbral
+ * (`climateLevel`; `level` deja pedir el mapa con otro, para comparar antes y después).
  */
-export function surfaceInputOf(world: World, rules: Rules, p: Planet, host: Body): SurfaceInput {
+export function surfaceInputOf(
+  world: World,
+  rules: Rules,
+  p: Planet,
+  host: Body,
+  level = p.climateLevel ?? 0,
+): SurfaceInput {
   const { tempK } = planetClimate(p, host, rules);
+  const climate = p.cls === 'giant' ? undefined : surfaceClimateOf(level);
   return {
     seed: world.mapSeed,
     planetId: p.id,
@@ -28,6 +37,7 @@ export function surfaceInputOf(world: World, rules: Rules, p: Planet, host: Body
     water: Math.round(p.bars.water * 1e6) / 1e6,
     edits: p.surface,
     ...(p.relief ? { relief: p.relief } : {}),
+    ...(climate ? { climate } : {}),
   };
 }
 
@@ -63,12 +73,19 @@ export function surfaceKey(input: SurfaceInput): string {
     editHash,
     reliefCount,
     reliefHash,
+    surfaceClimateKey(input.climate),
   ].join('|');
 }
 
-/** El mapa de la superficie del planeta tal como está ahora. */
-export function planetSurface(world: World, rules: Rules, p: Planet, host: Body): SurfaceMap {
-  return generateSurface(surfaceInputOf(world, rules, p, host), rules.surface);
+/** El mapa de la superficie del planeta tal como está ahora (o con el clima del umbral `level`). */
+export function planetSurface(
+  world: World,
+  rules: Rules,
+  p: Planet,
+  host: Body,
+  level?: number,
+): SurfaceMap {
+  return surfaceWithClimate(surfaceInputOf(world, rules, p, host, level), rules.surface);
 }
 
 /** Tiempo en pasos de life.checkYears: la vida se ve crecer a saltos, como se comprueba. */

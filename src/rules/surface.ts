@@ -108,6 +108,24 @@ export interface SurfaceInput {
   edits?: SurfaceEdits;
   /** Niveles puestos a mano (Subir y Hundir): la casilla queda a la altura de su nivel. */
   relief?: SurfaceRelief;
+  /** Lo que el clima le hace al mapa (fase 9; rules/surfaceClimate.ts). Sin él, nada. */
+  climate?: SurfaceClimate;
+}
+
+/** Un bioma que el clima cambia por otro en una franja de latitud («*»: cualquiera de tierra). */
+export interface ClimateBiomeShift {
+  from: string;
+  to: string;
+  lat: [number, number];
+}
+
+/** El clima sobre el mapa: cuánto sube el mar, el tamaño de los casquetes y los biomas que cambian. */
+export interface SurfaceClimate {
+  /** Altura que sube el mar sobre lo generado (negativa: baja). Lo puesto a mano no se mueve. */
+  seaShift: number;
+  /** Casquetes × caps (1: como salen de la temperatura). */
+  caps: number;
+  shifts: ClimateBiomeShift[];
 }
 
 export interface SurfaceMap {
@@ -121,6 +139,8 @@ export interface SurfaceMap {
   biome: Uint8Array;
   /** Casillas bajo el mar. */
   seaCount: number;
+  /** Lo que crece en cada casilla si llega la vida, cuando el clima lo cambia (−1: lo normal). */
+  grow?: Int16Array;
   /** Con lo que se generó: tipo, temperatura media y barra de agua del planeta. */
   type: string;
   tempK: number;
@@ -350,12 +370,15 @@ export function generateSurface(
   const target = Math.round(seaFractionForWater(input.water, s) * n);
   const level = seaLevel(heights, edited, target, seaEdits);
 
+  // El mar que sube o baja con el clima mueve lo generado, no lo puesto a mano.
+  const shift = input.climate?.seaShift ?? 0;
+
   const rel = new Float32Array(n);
   const biome = new Uint8Array(n);
   let seaCount = 0;
   for (let k = 0; k < n; k++) {
     const lifted = relief[k];
-    let r = lifted ? levelHeight(lifted, s) : heights[k]! - level;
+    let r = lifted ? levelHeight(lifted, s) : heights[k]! - level - shift;
     const code = edited[k] ? edits[k] : undefined;
     let forced = -1;
     if (code !== undefined) {

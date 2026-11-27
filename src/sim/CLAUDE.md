@@ -232,3 +232,15 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   state.ts, se comprueba en cada consulta y se rehace si la lista cambió). `spreadLife` mira los
   candidatos una vez por comprobación, no por cada planeta con vida (da lo mismo que antes:
   tests/galacticBalance.test.ts). Al recorrer planetas × planetas, nunca `find` dentro del bucle.
+- Clima (fase 9): src/sim/climate.ts (`updateClimate` al final de cada comprobación de la vida). Lee
+  el diario por `world.climateSeq` (los `pulses`: `civ_stage` con `up` a Industrial, volcán,
+  meteorito) y cada `evaluateMy` (`world.climateClock`) mueve `planet.climate` (tendencia) según la
+  etapa, quita los `climateOffsets` acabados y apunta cada umbral cruzado desde `climateLevel`:
+  historia `climate` (value = umbral, from up/down) y evento `climate_changed` (`at`, `up`,
+  `effects`, `hasCiv`). `planetClimateC(p)` = tendencia + desvíos. Al cruzar umbrales,
+  src/sim/climateSea.ts (`shiftCoasts`): si cambia el mar, historia `sea_level` y
+  `sea_level_changed` (`levels`, `delta`); si sube (o el umbral trae `coastLost`), compara las
+  ciudades del mapa de antes con el de después (`planetSurface(..., level)`): las que quedan bajo el
+  agua van a `planet.sunken` (ruinas) y, con `coastLost`, también se pierden las de la orilla
+  (`city_flooded`, historia `flooded`); `regressLosers` (surfaceDisasters.ts) baja una etapa con
+  causa `climate`. Población (−25 %) y cosechas aún no se aplican.

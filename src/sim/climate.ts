@@ -1,0 +1,128 @@
+// Clima de los planetas en la simulación (fase 9, anexo 1 § 3). Lee el diario por `seq` para los
+// sucesos que lo mueven (entrar en Industrial, un volcán, un impacto: `pulses` de climate.json) y,
+// cada `evaluateMy` millones de años, deja que la etapa de su civilización lo mueva, quita los
+// desvíos que acabaron y apunta cada umbral cruzado en la historia (`climate`) y en el diario
+// (`climate_changed`). Reglas puras en rules/climate.ts. Nada aquí dibuja.
+import {
+  CLIMATE,
+  activeOffsets,
+  addOffset,
+  climateLevel,
+  crossedThresholds,
+  driftClimate,
+  driverFor,
+  pushTrend,
+  thresholdEffects,
+  type ClimateData,
+  type ClimatePulseRule,
+} from '../rules/climate';
+import type { Rules } from '../rules/config';
+import { stageAt } from '../rules/life';
+import { findCiv } from './civ';
+import { shiftCoasts } from './climateSea';
+import type { SimEvent } from './events';
+import { findPlanet, planetClimateC, reclassify, rememberPlanet, type Planet } from './planets';
+import { emit, findBody, type World } from './state';
+
+function matches(rule: ClimatePulseRule, e: SimEvent): boolean {
+  if (e.type !== rule.event) return false;
+  return Object.entries(rule.where ?? {}).every(([k, v]) => e[k] === v);
+}
+
+/** Un suceso que mueve el clima de su planeta (el `id` del evento). */
+export function applyPulse(world: World, p: Planet, rule: ClimatePulseRule): void {
+  if (rule.trendC) p.climate = pushTrend(p.climate ?? 0, rule.trendC, rule.cap);
+  if (rule.deltaC && rule.durationMy) {
+    const until = world.year + rule.durationMy * 1e6;
+    p.climateOffsets = addOffset(
+      p.climateOffsets ?? [],
+      rule.key ?? rule.event,
+      rule.deltaC,
+      until,
+    );
+  }
+}
+
+/** Los sucesos nuevos del diario que mueven el clima. */
+function readPulses(world: World, data: ClimateData): void {
+  const fresh: SimEvent[] = [];
+  for (let i = world.journal.length - 1; i >= 0; i--) {
+    const e = world.journal[i]!;
+    if (typeof e.seq !== 'number' || e.seq <= world.climateSeq) break;
+    fresh.push(e);
+  }
+  if (fresh.length === 0) return;
+  world.climateSeq = fresh[0]!.seq as number;
+  for (const e of fresh.reverse()) {
+    for (const rule of data.pulses) {
+      if (!matches(rule, e)) continue;
+      const p = typeof e.id === 'number' ? findPlanet(world, e.id) : undefined;
+      if (p) applyPulse(world, p, rule);
+    }
+  }
+}
+
+/** La etapa de la civilización que manda en el planeta (null: sin civilización). */
+function stageOf(world: World, rules: Rules, p: Planet): string | null {
+  const civ = p.life?.civId != null ? findCiv(world, p.life.civId) : undefined;
+  return civ ? (stageAt(civ.stage, rules)?.id ?? null) : null;
+}
+
+/**
+ * Mueve el clima del planeta `years` años y apunta los umbrales cruzados. Devuelve los umbrales
+ * cruzados (también para las pruebas).
+ */
+export function evaluateClimate(
+  world: World,
+  rules: Rules,
+  p: Planet,
+  years: number,
+  data = CLIMATE,
+): { at: number; up: boolean }[] {
+  const stage = stageOf(world, rules, p);
+  if (!p.climate && !p.climateOffsets?.length && !p.climateLevel && stage === null) return [];
+  p.climate = driftClimate(p.climate ?? 0, driverFor(stage, rules, data), years);
+  const offsets = activeOffsets(p.climateOffsets ?? [], world.year);
+  p.climateOffsets = offsets.length ? offsets : undefined;
+  const now = planetClimateC(p);
+  const before = p.climateLevel ?? 0;
+  const crossed = crossedThresholds(before, now, data);
+  p.climateLevel = climateLevel(now, data);
+  const host = findBody(world, p.hostId);
+  for (const c of crossed) {
+    rememberPlanet(p, {
+      year: world.year,
+      kind: 'climate',
+      value: c.at,
+      from: c.up ? 'up' : 'down',
+    });
+    emit(world, {
+      type: 'climate_changed',
+      id: p.id,
+      hostId: p.hostId,
+      at: c.at,
+      up: c.up,
+      climate: Math.round(now * 10) / 10,
+      effects: c.up ? thresholdEffects(c.at, data) : [],
+      hasCiv: stage !== null,
+      x: host?.x,
+      y: host?.y,
+    });
+  }
+  if (host && crossed.length > 0) shiftCoasts(world, rules, p, host, before, p.climateLevel, data);
+  if (host) reclassify(world, rules, p, host, 'climate');
+  return crossed;
+}
+
+/**
+ * En cada comprobación de la vida: los sucesos nuevos y, cada `evaluateMy` millones de años, el
+ * clima de cada planeta.
+ */
+export function updateClimate(world: World, rules: Rules, years: number, data = CLIMATE): void {
+  readPulses(world, data);
+  world.climateClock += years;
+  if (world.climateClock < data.evaluateMy * 1e6) return;
+  const dt = world.climateClock;
+  world.climateClock = 0;
+  for (const p of world.planets) evaluateClimate(world, rules, p, dt, data);
+}

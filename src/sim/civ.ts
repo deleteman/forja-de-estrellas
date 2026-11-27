@@ -268,7 +268,14 @@ export function newCiv(
   return civ;
 }
 
-function emitStage(world: World, rules: Rules, civ: Civ, cause: string, unstuck: boolean): void {
+function emitStage(
+  world: World,
+  rules: Rules,
+  civ: Civ,
+  cause: string,
+  unstuck: boolean,
+  up = true,
+): void {
   const { planet, host } = civPlace(world, civ);
   const stage = stageAt(civ.stage, rules);
   emit(world, {
@@ -284,6 +291,8 @@ function emitStage(world: World, rules: Rules, civ: Civ, cause: string, unstuck:
     name: civ.name,
     cause,
     unstuck,
+    // Sube (true) o baja: entrar en Industrial subiendo calienta el planeta (sim/climate.ts).
+    up,
     x: host?.x,
     y: host?.y,
   });
@@ -318,7 +327,7 @@ function setStage(
       cause,
     });
   }
-  emitStage(world, rules, civ, cause, unstuck);
+  emitStage(world, rules, civ, cause, unstuck, up);
   if (up && stageAt(index, rules)?.selfDestruct && !civ.selfDestructDone) {
     civ.selfDestructDone = true;
     if (nextRandom(world.rng) < rules.life.atomSelfDestruct) nuclearWar(world, rules, civ);

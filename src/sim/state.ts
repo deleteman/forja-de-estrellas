@@ -78,6 +78,9 @@ export interface World {
   nextSystemId: number;
   /** Último evento que ya han mirado los sistemas múltiples (supernovas de sus estrellas). */
   systemSeq: number;
+  /** Último evento que ya ha mirado el clima y años desde su última evaluación (sim/climate.ts). */
+  climateSeq: number;
+  climateClock: number;
   /** Semilla fija de la partida: con el id de cada planeta da el mapa de su superficie. */
   mapSeed: number;
   /**
@@ -155,6 +158,8 @@ export function createWorld(rules: Rules, seed = 1, size: MapSize = mapSizeFor(r
     systems: [],
     nextSystemId: 1,
     systemSeq: 0,
+    climateSeq: 0,
+    climateClock: 0,
     mapSeed: seed,
     laws: copyLaws(rules.laws),
     chaosYears: 0,

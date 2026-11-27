@@ -6,7 +6,8 @@
 import type { Rules } from '../rules/config';
 import { stageIndex } from '../rules/life';
 import { surfaceDecor, type SurfaceDecor } from '../rules/surfaceDecor';
-import { SURFACE, generateSurface, type SurfaceMap } from '../rules/surface';
+import { SURFACE, type SurfaceMap } from '../rules/surface';
+import { surfaceWithClimate } from '../rules/surfaceClimate';
 import {
   LIFE_LOOK,
   isBorder,
@@ -140,7 +141,7 @@ export function sceneOf(world: World, rules: Rules, p: Planet): SurfaceScene | n
   const mapKey = surfaceKey(input);
   let base = mapCache.get(p.id);
   if (base?.key !== mapKey) {
-    base = { key: mapKey, map: generateSurface(input, rules.surface) };
+    base = { key: mapKey, map: surfaceWithClimate(input, rules.surface) };
     remember(mapCache, p.id, base);
   }
   const lifeIn = surfaceLifeInput(world, rules, p);

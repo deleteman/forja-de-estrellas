@@ -88,3 +88,15 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   dice el tamaño (fila «Tam.») y lo que le hace (render/ui/sizeText.ts).
   Logros: `life_started` lleva `planetSize` y `civ_stage` `homeSize` (categoría del planeta natal):
   Vida en una supertierra y Trampa de gravedad.
+- Clima (fase 9): puras en src/rules/climate.ts con data/climate.json (`drivers` por etapa «desde»,
+  `pulses` = sucesos del diario que lo mueven, `effects` con su `kind` y `thresholds`). Los tipos de
+  efecto son módulos en src/rules/climate/kinds/ registrados en climate/registry.ts
+  (`CLIMATE_EFFECT_KINDS`); `climateEffects(c)` suma los de cada umbral alcanzado. El clima entra en
+  `planetTemp` como `climateC` (un grado = un kelvin). Simulación en src/sim/climate.ts.
+- Clima en la superficie: src/rules/surfaceClimate.ts. `surfaceClimateOf(climateLevel)` da el
+  `SurfaceClimate` del SurfaceInput (`seaShift` = niveles × `climate.surface.seaStep`, que
+  generateSurface resta a lo generado, nunca a lo puesto a mano; `caps`; `shifts` con su franja de
+  `surface.bands`). `surfaceWithClimate` (lo usan planetSurface y sceneOf, nunca generateSurface
+  a secas) mueve el borde del casquete (`capLatitude`, fila con `fullRow` de hielo; la altura
+  suma `altitudeLat`) y cambia biomas: de un bioma natural se cambia el bioma; de uno que crece
+  (pasto, bosque) se cambia lo que crecería, con `map.grow` (lo lee `growthBiome`).

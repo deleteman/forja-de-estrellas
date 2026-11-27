@@ -180,7 +180,7 @@ export function strikeSurface(
 }
 
 /** Las civilizaciones que perdieron bastantes ciudades del planeta bajan una etapa. */
-function regressLosers(
+export function regressLosers(
   world: World,
   rules: Rules,
   cities: readonly City[],

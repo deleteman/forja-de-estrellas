@@ -258,6 +258,9 @@ export function growthBiome(
 ): number {
   const own = biomes[map.biome[k]!];
   if (own?.grows) return map.biome[k]!;
+  // El clima decide otra cosa (la tundra deshelada da pasto; con calor, el bosque da pasto).
+  const forced = map.grow?.[k] ?? -1;
+  if (forced >= 0) return forced;
   const rel = map.rel[k]!;
   const facts = {
     sea: false,

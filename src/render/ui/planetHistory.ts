@@ -84,6 +84,7 @@ export function isCatastrophe(h: PlanetHistory): boolean {
     h.kind === 'nuclear' ||
     h.kind === 'meteor' ||
     h.kind === 'blight' ||
+    h.kind === 'flooded' ||
     (h.kind === 'impact' && h.value !== 'moon' && h.value !== 'rings')
   );
 }
@@ -190,7 +191,19 @@ export function historyText(h: PlanetHistory): string {
         : 'una plaga vacía una región';
     case 'drought':
       return 'una sequía seca bosques y pastos';
+    case 'climate':
+      return climateHistoryText(Number(h.value), h.from === 'up');
+    case 'sea_level':
+      return h.from === 'up' ? 'el mar sube y se traga la costa' : 'el mar baja y deja costa nueva';
+    case 'flooded':
+      return `el mar inunda ${citiesText(Number(h.value) || 0)} de la costa`;
   }
+}
+
+/** «el clima llega a +2 °C» / «el clima baja de +2 °C» (textos provisionales del diseñador). */
+export function climateHistoryText(at: number, up: boolean): string {
+  const deg = `${at > 0 ? '+' : '-'}${Math.abs(at)} °C`;
+  return up ? `el clima llega a ${deg}` : `el clima vuelve de ${deg}`;
 }
 
 /** Una línea ya partida: el año (solo en la primera de cada entrada) y el texto. */

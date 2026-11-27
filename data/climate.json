@@ -1,0 +1,49 @@
+{
+  "evaluateMy": 10,
+  "surface": {
+    "seaStep": 0.03,
+    "caps": { "land": "snow", "sea": "sea_ice", "fullRow": 0.5, "altitudeLat": 0.5 },
+    "bands": { "cold": [0.6, 1], "warm": [0, 0.35], "all": [0, 1] }
+  },
+  "drivers": [
+    { "from": null,           "towardZeroPerMy": 0.005 },
+    { "from": "industrial",   "warmPerMy": 0.04, "cap": 4 },
+    { "from": "electronic",   "towardZeroPerMy": 0.02 },
+    { "from": "interstellar", "towardZeroPerMy": 0.4 }
+  ],
+  "pulses": [
+    { "event": "civ_stage", "where": { "stage": "industrial", "up": true }, "trendC": 1, "cap": 4 },
+    { "event": "surface_edited", "where": { "tool": "volcano" }, "key": "volcano", "deltaC": -1, "durationMy": 50 },
+    { "event": "meteor_impact", "key": "impact", "deltaC": -1, "durationMy": 20 }
+  ],
+  "effects": {
+    "caps_shrink":     { "kind": "caps", "scale": 0.5 },
+    "caps_gone":       { "kind": "caps", "scale": 0 },
+    "caps_grow":       { "kind": "caps", "scale": 1.5 },
+    "caps_big":        { "kind": "caps", "scale": 2.5 },
+    "caps_most":       { "kind": "caps", "scale": 5 },
+    "sea_up_1":        { "kind": "sea", "levels": 1 },
+    "sea_up_2":        { "kind": "sea", "levels": 2 },
+    "sea_down_1":      { "kind": "sea", "levels": -1 },
+    "sea_down_2":      { "kind": "sea", "levels": -2 },
+    "tundra_to_grass": { "kind": "biome", "from": "snow", "to": "grass", "band": "cold" },
+    "grass_to_desert": { "kind": "biome", "from": "grass", "to": "desert", "band": "warm" },
+    "forest_to_grass": { "kind": "biome", "from": "forest", "to": "grass", "band": "all" },
+    "desert_spreads":  { "kind": "biome", "from": "grass", "to": "desert", "band": "all" },
+    "grass_to_tundra": { "kind": "biome", "from": "grass", "to": "snow", "band": "cold" },
+    "forest_retreats": { "kind": "biome", "from": "forest", "to": "snow", "band": "cold" },
+    "only_tundra":     { "kind": "biome", "from": "*", "to": "snow", "band": "all" },
+    "coast_lost":      { "kind": "coast" },
+    "harvest_lost":    { "kind": "harvest", "band": "warm" },
+    "pop_-25":         { "kind": "population", "factor": 0.75 }
+  },
+  "thresholds": [
+    { "at": 1,  "effects": ["caps_shrink", "tundra_to_grass"] },
+    { "at": 2,  "effects": ["caps_gone", "sea_up_1", "grass_to_desert", "coast_lost"] },
+    { "at": 3,  "effects": ["forest_to_grass", "pop_-25", "harvest_lost"] },
+    { "at": 4,  "effects": ["sea_up_2", "desert_spreads"] },
+    { "at": -1, "effects": ["caps_grow", "grass_to_tundra"] },
+    { "at": -2, "effects": ["caps_big", "sea_down_1", "forest_retreats", "pop_-25"] },
+    { "at": -3, "effects": ["caps_most", "sea_down_2", "only_tundra"] }
+  ]
+}

@@ -273,13 +273,14 @@ describe('azar de la civilización', () => {
     expect(rules.life.collapseChance).toBe(0.05);
     const r = calm((x) => (x.life.collapseChance = 1));
     const { world, civ } = withCiv(r);
-    civ.stage = stageIndex('industrial', rules);
+    // En Metales: la Industrial calienta el planeta y a +2 °C el mar ya la haría bajar (fase 9).
+    civ.stage = stageIndex('metals', rules);
     civ.stageYears = -1e12; // que no suba sola mientras esperamos al colapso
     civ.collapseYears = 0;
     const events = pass(world, r, 100);
     expect(events.find((e) => e.type === 'collapse')).toMatchObject({
-      fromStage: 'industrial',
-      stage: 'metals',
+      fromStage: 'metals',
+      stage: 'tribes',
     });
     // En Tribus ya no puede bajar más: no hay colapso.
     civ.stage = stageIndex('tribes', rules);

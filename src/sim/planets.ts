@@ -32,6 +32,7 @@ import {
   type PlanetClass,
   type PlanetFacts,
 } from '../rules/planets';
+import { climateTotal, type ClimateOffset } from '../rules/climate';
 import { impactForce, magmaHeat } from '../rules/planetImpacts';
 import { bornWater, formationMass, sizeCategory, sizeRoll } from '../rules/planetSizes';
 import { classifyPlanet } from '../rules/planetTypes/registry';
@@ -75,7 +76,10 @@ export interface PlanetHistory {
     | 'exodus'
     | 'meteor'
     | 'blight'
-    | 'drought';
+    | 'drought'
+    | 'climate'
+    | 'sea_level'
+    | 'flooded';
   /** Tipo nuevo, elemento regalado, escalones de calor, civilización... según `kind`. */
   value?: string | number;
   from?: string;
@@ -113,6 +117,14 @@ export interface Planet {
   elements: number[];
   /** Escalones de Calentar (+) y enfriar (−). */
   heat: number;
+  /** Clima en grados (fase 9): la tendencia, que mueven las civilizaciones; sin él, 0. */
+  climate?: number;
+  /** Desvíos del clima que acaban solos (un volcán, un invierno de impacto). */
+  climateOffsets?: ClimateOffset[];
+  /** Último umbral de clima apuntado en su historia (0: ninguno). */
+  climateLevel?: number;
+  /** Casillas de las ciudades que se hundió el mar al subir (ruinas bajo el agua). */
+  sunken?: number[];
   moons: number;
   /** Ya ha fabricado sus elementos por desintegración (lleva el icono radiactivo). */
   radioactive: boolean;
@@ -245,8 +257,14 @@ export function planetFacts(p: Planet, host: Body, rules: Rules): PlanetFacts {
     baseLuminosity: p.baseLuminosity,
     heat: p.heat,
     impactHeatK: p.impactHeatK,
+    climateC: planetClimateC(p),
     bars: p.bars,
   };
+}
+
+/** Clima de ahora en grados: tendencia + desvíos. */
+export function planetClimateC(p: Pick<Planet, 'climate' | 'climateOffsets'>): number {
+  return climateTotal(p.climate ?? 0, p.climateOffsets);
 }
 
 /** Temperatura media (kelvin) y si está en la zona templada. */
@@ -357,15 +375,15 @@ export function addPlanet(
   const mass =
     spec.mass ??
     formationMass(
-    {
-      cls,
-      starMass: star.mass,
-      metallicity: bodyMetallicity(star),
-      iceRatio: distance / iceLineAU(baseL, rules),
-      roll: sizeRoll(id, world.year, rules),
-    },
-    rules,
-  );
+      {
+        cls,
+        starMass: star.mass,
+        metallicity: bodyMetallicity(star),
+        iceRatio: distance / iceLineAU(baseL, rules),
+        roll: sizeRoll(id, world.year, rules),
+      },
+      rules,
+    );
   // Recién formado del disco, el tamaño decide cuánta agua retiene (los escenarios traen la suya).
   const bars = spec.fresh ? bornWater(spec.bars, sizeCategory(cls, mass, rules)) : spec.bars;
   const p: Planet = {

@@ -9,8 +9,8 @@
 **Tareas de programación**
 
 - [x] M · (13 nov, pedido del diseñador; va primero porque el clima, los cráteres y las lunas de la fase 10 lo usan.) Tamaños de planeta: masa por planeta que sale del disco (masa de la estrella, metalicidad, distancia; números en `data/`), radio por una relación masa-radio y categoría (rocoso pequeño, tamaño Tierra, supertierra, mini-Neptuno, gigante) como tabla registrada. En las partidas viejas la masa se deriva con su semilla (no se guarda). Efectos: los pequeños pierden agua y aire con el tiempo (la ficha lo dice); las supertierras retienen más agua, más población por superficie y la etapa Espacial les cuesta más («trampa de la supertierra»); en un choque gana el más masivo. Se ve: radio en pantalla de 1 a 3 px (rocosos) y de 3 a 5 (gigantes), «Supertierra · 4,2 Tierras» en la ficha. Logros posibles: Gemela de la Tierra, Vida en una supertierra. Regenerar los escenarios incluidos.
-- [ ] M · `src/rules/climate.ts` (puro): clima por planeta como sumando de la temperatura de equilibrio; ritmos por causa (etapa Industrial, Electrónica o superior, Interestelar, sin civilización, volcán, supervolcán, impacto grande, poderes) leídos de `data/climate.json`; umbrales y sus efectos como tabla de registro (`caps_shrink`, `sea_up_1`, `pop_-25`...), un módulo por efecto, sin switch central. Se evalúa cada 10 millones de años y cada cruce de umbral entra en la historia del planeta (`climate_changed`).
-- [ ] M · Integración con la superficie: nivel del mar por relieve (subir y bajar uno o dos niveles), biomas por latitud y umbral (tundra ↔ pasto, pasto → desierto, bosque → pasto), casquetes que crecen y menguan, ciudades costeras inundadas que pasan a ruinas sumergidas (`city_flooded`, `sea_level_changed`) y la regla existente de «mitad de ciudades, baja una etapa».
+- [x] M · `src/rules/climate.ts` (puro): clima por planeta como sumando de la temperatura de equilibrio; ritmos por causa (etapa Industrial, Electrónica o superior, Interestelar, sin civilización, volcán, supervolcán, impacto grande, poderes) leídos de `data/climate.json`; umbrales y sus efectos como tabla de registro (`caps_shrink`, `sea_up_1`, `pop_-25`...), un módulo por efecto, sin switch central. Se evalúa cada 10 millones de años y cada cruce de umbral entra en la historia del planeta (`climate_changed`).
+- [x] M · Integración con la superficie: nivel del mar por relieve (subir y bajar uno o dos niveles), biomas por latitud y umbral (tundra ↔ pasto, pasto → desierto, bosque → pasto), casquetes que crecen y menguan, ciudades costeras inundadas que pasan a ruinas sumergidas (`city_flooded`, `sea_level_changed`) y la regla existente de «mitad de ciudades, baja una etapa».
 - [ ] M · Finales: extinción a +4 °C sostenido 50 millones de años (solo quedan microbios), invernadero descontrolado en la mitad interior de la zona templada (cambio de tipo a mundo de lava en 100 millones de años, `runaway_greenhouse`, causa `climate` en `planet_type_changed`) y bola de nieve temporal a −3 °C sostenido 100 millones de años (`snowball_started`, `snowball_ended`).
 - [ ] M · Las cuatro catástrofes de superficie con sus probabilidades de `climate.json`: bombardeo temprano (todos los sistemas, 500 millones de años, +200 con cinturón; el contador de estabilidad de sim/life.ts no arranca mientras dure; barra «Bombardeo: quedan X M años» en la ficha), supervolcán (montaña, cráter de radio 4, ceniza, −2 °C), impacto de cinturón (13 nov, pedido del diseñador: la probabilidad depende de lo cerca que esté la órbita del planeta de la del cinturón, número en `data/`; el cinturón se va vaciando y se ve más claro hasta desaparecer; cada impacto deja en el planeta los elementos del cinturón, como el poder Asteroide; se ve la chispa del cinturón al planeta, el anillo de alarma y la línea «Cinturón cerca: impactos cada ~X M años» en la ficha; cráter de radio 5 como el Meteorito, ola en la costa si cae en el mar; Empujar el planeta lejos es la defensa del dios) y deshielo brusco (al cruzar +2 °C con casquetes de más del 20 %). Eventos `bombardment_started`, `bombardment_ended`, `supervolcano`, `belt_impact`, `flash_melt`.
 - [ ] M · (16 nov, pedido del diseñador.) Volcanes que parezcan volcanes. Hoy, en render/surface/volcano.ts, se ven como un plato naranja con brillos.
@@ -44,16 +44,16 @@
 
 ## Estado y siguiente paso
 
-18 nov · Tamaños de planeta hechos, con dos logros E: Vida en una supertierra y Trampa de gravedad
-(civilización nacida en una supertierra que llega a Espacial; Gemela de la Tierra descartada). Masa del disco (estrella, metalicidad, distancia
-a la línea de hielo, azar propio), radio, px 1–3 / 3–5 y categorías en `planets.sizes` de rules.json
-(números nuevos, para que el diseñador los revise). Pequeños pierden agua y aire (causa `volatiles`),
-supertierras con más agua al nacer, ×1,5 de población y ×4 en la etapa antes de Espacial; en un
-choque gana el más masivo. Ficha: fila «Tam.» y nota del efecto. Partidas viejas: masa derivada, sin
-migración. Archivos: rules/planetSizes.ts, sim/planetSize.ts, render/ui/sizeText.ts, sim/planets.ts,
-impacts.ts, civ.ts, life.ts, population.ts, rules/life.ts, planetLook.ts, planetSheet.ts,
-share/scenario.ts; pruebas en tests/planetSizes.test.ts.
-Eventos: `life_started` lleva `planetSize` y `civ_stage` lleva `homeSize`. Abierto: medallas de los
-dos logros (diseñador); los escenarios incluidos no hace falta regenerarlos (la masa sale al abrir),
-pero se puede si se quiere fijarla. La migración del clima será SAVE_VERSION 16 (la 15 ya existe).
-Siguiente: src/rules/climate.ts con data/climate.json (segunda tarea).
+27 nov · Hechas: tamaños de planeta, clima puro (rules/climate.ts + climate/kinds/, sim/climate.ts)
+y su integración con la superficie. rules/surfaceClimate.ts (mar por `seaStep`, casquetes que
+mueven su borde, biomas por franja con `map.grow` para lo que crece), sim/climateSea.ts (mar que
+sube: ruinas en `planet.sunken`, `sea_level_changed`, `city_flooded`, bajada de etapa con causa
+`climate`), `climateLevel` en surfaceInputOf/surfaceKey, historia `sea_level`/`flooded`. Números
+nuevos en data/climate.json `surface` (para que los revise el diseñador). Pruebas:
+tests/climateSurface.test.ts; lifeSim (colapso) pasa a probarse desde Metales porque la Industrial
+ya calienta y hunde la costa antes de los 100 M años.
+Abierto: Calentar/Enfriar siguen con `heat × heatStepK` (pasan a ±1 °C con SAVE_VERSION 16 en la
+tarea de Poderes). Población −25 % y cosechas de la franja cálida sin aplicar (van con Interfaz,
+población en rojo). El diario no tiene texto para `climate_changed`, `sea_level_changed` ni
+`city_flooded`. Las ruinas no se dibujan (tarea E). Medallas de los logros de supertierra.
+Siguiente: Finales (extinción a +4 °C sostenido, invernadero descontrolado, bola de nieve).
