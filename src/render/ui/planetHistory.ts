@@ -37,6 +37,7 @@ const CAUSE_TEXT: Record<string, string> = {
   pandemic: 'una pandemia',
   flood: 'se ahogó',
   climate: 'el planeta dejó de ser habitable',
+  runaway_greenhouse: 'el invernadero lo convirtió en un mundo de lava',
   star_died: 'murió su estrella',
   supernova: 'una supernova',
   flare: 'un fogonazo de su estrella',
@@ -85,6 +86,9 @@ export function isCatastrophe(h: PlanetHistory): boolean {
     h.kind === 'meteor' ||
     h.kind === 'blight' ||
     h.kind === 'flooded' ||
+    h.kind === 'climate_extinction' ||
+    h.kind === 'greenhouse' ||
+    (h.kind === 'snowball' && h.from === 'up') ||
     (h.kind === 'impact' && h.value !== 'moon' && h.value !== 'rings')
   );
 }
@@ -197,7 +201,23 @@ export function historyText(h: PlanetHistory): string {
       return h.from === 'up' ? 'el mar sube y se traga la costa' : 'el mar baja y deja costa nueva';
     case 'flooded':
       return `el mar inunda ${citiesText(Number(h.value) || 0)} de la costa`;
+    case 'climate_extinction':
+      return h.who
+        ? `el calor acaba con ${h.who}: solo quedan microbios`
+        : 'el calor acaba con la vida compleja: solo quedan microbios';
+    case 'greenhouse':
+      return `el invernadero se dispara: mundo de lava en ${h.value} M años`;
+    case 'snowball':
+      return snowballText(h);
   }
+}
+
+/** La bola de nieve: empieza (con lo que pierde la vida) o se deshiela. */
+function snowballText(h: PlanetHistory): string {
+  if (h.from === 'down') return 'se deshiela la bola de nieve';
+  const lost = Number(h.value) > 0 ? `: se pierden ${citiesText(Number(h.value))}` : '';
+  const microbes = h.cause === 'microbes' ? ': la vida vuelve a microbios' : '';
+  return `el planeta se hiela entero${lost}${microbes}`;
 }
 
 /** «el clima llega a +2 °C» / «el clima baja de +2 °C» (textos provisionales del diseñador). */

@@ -37,6 +37,11 @@
     "harvest_lost":    { "kind": "harvest", "band": "warm" },
     "pop_-25":         { "kind": "population", "factor": 0.75 }
   },
+  "endings": {
+    "extinction": { "level": 4, "sustainMy": 50 },
+    "runaway": { "level": 4, "sustainMy": 50, "zoneShare": 0.5, "lavaInMy": 100, "overshootK": 20 },
+    "snowball": { "level": -3, "sustainMy": 100, "microbeChance": 0.5, "cityLoss": 0.5 }
+  },
   "thresholds": [
     { "at": 1,  "effects": ["caps_shrink", "tundra_to_grass"] },
     { "at": 2,  "effects": ["caps_gone", "sea_up_1", "grass_to_desert", "coast_lost"] },

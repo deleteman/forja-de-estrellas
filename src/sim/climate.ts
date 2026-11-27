@@ -19,7 +19,10 @@ import {
 import type { Rules } from '../rules/config';
 import { stageAt } from '../rules/life';
 import { findCiv } from './civ';
+import { isSheltered } from './climateEndings/common';
+import { CLIMATE_ENDINGS } from './climateEndings/registry';
 import { shiftCoasts } from './climateSea';
+import type { Body } from './bodies';
 import type { SimEvent } from './events';
 import { findPlanet, planetClimateC, reclassify, rememberPlanet, type Planet } from './planets';
 import { emit, findBody, type World } from './state';
@@ -81,13 +84,15 @@ export function evaluateClimate(
 ): { at: number; up: boolean }[] {
   const stage = stageOf(world, rules, p);
   if (!p.climate && !p.climateOffsets?.length && !p.climateLevel && stage === null) return [];
-  p.climate = driftClimate(p.climate ?? 0, driverFor(stage, rules, data), years);
+  // En el invernadero descontrolado el clima lo lleva su final, no la etapa.
+  if (!p.greenhouse) p.climate = driftClimate(p.climate ?? 0, driverFor(stage, rules, data), years);
   const offsets = activeOffsets(p.climateOffsets ?? [], world.year);
   p.climateOffsets = offsets.length ? offsets : undefined;
   const now = planetClimateC(p);
   const before = p.climateLevel ?? 0;
   const crossed = crossedThresholds(before, now, data);
   p.climateLevel = climateLevel(now, data);
+  if (crossed.length > 0 || p.climateSince === undefined) p.climateSince = world.year;
   const host = findBody(world, p.hostId);
   for (const c of crossed) {
     rememberPlanet(p, {
@@ -110,8 +115,18 @@ export function evaluateClimate(
     });
   }
   if (host && crossed.length > 0) shiftCoasts(world, rules, p, host, before, p.climateLevel, data);
+  if (host) runEndings(world, rules, p, host, data);
   if (host) reclassify(world, rules, p, host, 'climate');
   return crossed;
+}
+
+/** Los finales del clima (sim/climateEndings/): extinción, invernadero y bola de nieve. */
+function runEndings(world: World, rules: Rules, p: Planet, host: Body, data: ClimateData): void {
+  const sheltered = isSheltered(world, rules, p);
+  for (const ending of CLIMATE_ENDINGS) {
+    const own = data.endings?.[ending.id];
+    if (own) ending.update({ world, rules, p, host, data: own, sheltered });
+  }
 }
 
 /**

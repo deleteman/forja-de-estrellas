@@ -79,7 +79,10 @@ export interface PlanetHistory {
     | 'drought'
     | 'climate'
     | 'sea_level'
-    | 'flooded';
+    | 'flooded'
+    | 'climate_extinction'
+    | 'greenhouse'
+    | 'snowball';
   /** Tipo nuevo, elemento regalado, escalones de calor, civilización... según `kind`. */
   value?: string | number;
   from?: string;
@@ -123,6 +126,15 @@ export interface Planet {
   climateOffsets?: ClimateOffset[];
   /** Último umbral de clima apuntado en su historia (0: ninguno). */
   climateLevel?: number;
+  /** Año desde el que el clima está en su umbral de ahora (para los finales sostenidos). */
+  climateSince?: number;
+  /**
+   * Invernadero descontrolado (sim/climateEndings/runaway.ts): empieza en `start` con el clima en
+   * `fromC` y en `until` el planeta es un mundo de lava; `done` cuando ya lo es (no tiene vuelta).
+   */
+  greenhouse?: { start: number; until: number; fromC: number; done?: boolean };
+  /** Año en que empezó la bola de nieve temporal (sin ella, no está helado). */
+  frozenSince?: number;
   /** Casillas de las ciudades que se hundió el mar al subir (ruinas bajo el agua). */
   sunken?: number[];
   moons: number;

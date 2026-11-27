@@ -244,3 +244,14 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   agua van a `planet.sunken` (ruinas) y, con `coastLost`, también se pierden las de la orilla
   (`city_flooded`, historia `flooded`); `regressLosers` (surfaceDisasters.ts) baja una etapa con
   causa `climate`. Población (−25 %) y cosechas aún no se aplican.
+- Finales del clima: src/sim/climateEndings/ (`CLIMATE_ENDINGS`, un módulo por final, números en
+  climate.json `endings`). Se evalúan al final de `evaluateClimate`; `planet.climateSince` es el
+  año desde el que está en su umbral (los niveles no pasan de +4 ni −3). Una civilización con
+  surviveClimate en el planeta lo protege (`isSheltered`). `extinction`: +4 sostenido → todas sus
+  civilizaciones mueren o lo dejan y quedan microbios (`cullToMicrobes`; `climate_extinction`).
+  `runaway`: además en la parte interior de la zona templada (`innerTemperate`) → `planet.greenhouse`,
+  el clima sube en línea recta hasta pasar `lavaK` (sin deriva de etapa) y al acabar es lava con
+  causa `climate` y `endLife` con `runaway_greenhouse` (`runaway_greenhouse` al empezar). `snowball`:
+  −3 sostenido → `planet.frozenSince`, la civilización pierde `cityLoss` de las ciudades del mapa
+  sin clima (regressLosers) o, sin ella, la vida compleja vuelve a microbios (`snowballRoll`, semilla
+  propia); `snowball_ended` al salir de −3. Historia `climate_extinction`, `greenhouse`, `snowball`.

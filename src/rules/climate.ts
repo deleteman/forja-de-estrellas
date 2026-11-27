@@ -52,8 +52,19 @@ export interface ClimateSurfaceData {
   bands: Record<string, [number, number]>;
 }
 
+/**
+ * Un final del clima (sim/climateEndings/): llega cuando el clima pasa `sustainMy` millones de
+ * años en el umbral `level` (+4 o −3; los niveles no pasan de ahí). Cada final lee sus números.
+ */
+export interface ClimateEndingData {
+  level: number;
+  sustainMy: number;
+  [key: string]: number;
+}
+
 export interface ClimateData {
   evaluateMy: number;
+  endings: Record<string, ClimateEndingData>;
   surface: ClimateSurfaceData;
   drivers: ClimateDriver[];
   pulses: ClimatePulseRule[];
@@ -188,4 +199,44 @@ export function climateEffects(climate: number, data = CLIMATE): ClimateEffects 
 /** Los ids de efecto que trae un umbral (para la historia y las pruebas). */
 export function thresholdEffects(at: number, data = CLIMATE): string[] {
   return data.thresholds.find((t) => t.at === at)?.effects ?? [];
+}
+
+/** ¿Lleva el planeta `sustainMy` millones de años en el umbral del final? */
+export function sustained(
+  level: number,
+  since: number | undefined,
+  year: number,
+  ending: ClimateEndingData,
+): boolean {
+  return level === ending.level && since !== undefined && year - since >= ending.sustainMy * 1e6;
+}
+
+/**
+ * ¿Está en la parte interior de la zona templada? `share` = 0,5 es la mitad más cercana a la
+ * estrella (la zona va de habitable[0] a habitable[1] × √L).
+ */
+export function innerTemperate(
+  distanceAU: number,
+  luminosity: number,
+  share: number,
+  rules: Rules,
+): boolean {
+  if (luminosity <= 0) return false;
+  const [inner, outer] = rules.planets.habitable as [number, number];
+  const d = distanceAU / Math.sqrt(luminosity);
+  return d >= inner && d <= inner + share * (outer - inner);
+}
+
+/**
+ * Clima del invernadero descontrolado en el año `year`: sube en línea recta desde `fromC` hasta
+ * `targetC` entre `start` y `until`.
+ */
+export function greenhouseClimate(
+  g: { start: number; until: number; fromC: number },
+  targetC: number,
+  year: number,
+): number {
+  const span = g.until - g.start;
+  const t = span <= 0 ? 1 : Math.min(1, Math.max(0, (year - g.start) / span));
+  return g.fromC + (targetC - g.fromC) * t;
 }
