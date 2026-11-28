@@ -45,6 +45,8 @@ export interface Draggable extends Rect {
   onDrag?(sx: number, sy: number): void;
   /** Al soltar tras arrastrar. */
   onDrop?(sx: number, sy: number): void;
+  /** Cada fotograma mientras el dedo sigue apoyado sin moverse, con los segundos que lleva. */
+  onHold?(sx: number, sy: number, heldSec: number): void;
 }
 
 export function contains(r: Rect, x: number, y: number): boolean {

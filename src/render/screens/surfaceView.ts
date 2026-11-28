@@ -3,8 +3,14 @@
 // terminador día/noche que avanza con el tiempo. El mapa se pinta en un lienzo aparte que solo se
 // rehace cuando cambian sus casillas; cada fotograma solo se copia y se oscurece la noche.
 import type { Rules } from '../../rules/config';
-import { brushTiles, seaShare, type SurfaceMap } from '../../rules/surface';
-import { PAN_TOOL, isDisasterTool, isLifeTool } from '../../input/surfaceTools';
+import { brushTiles, seaShare, tileLevel, type SurfaceMap } from '../../rules/surface';
+import {
+  PAN_TOOL,
+  SUPERVOLCANO_HOLD_SECONDS,
+  SUPERVOLCANO_TOOL,
+  isDisasterTool,
+  isLifeTool,
+} from '../../input/surfaceTools';
 import { disasterRadius } from '../../sim/surfaceDisasters';
 import { drawSurfaceToolbar } from './surfaceToolbar';
 import { RANDOM_PERSONALITY, drawTribeOptions } from './tribeOptions';
@@ -50,6 +56,8 @@ export interface SurfaceActions {
   placeLife?(planet: Planet, kind: string, tile: number, opts: PlaceOptions): void;
   /** Suelta un desastre (Meteorito, Plaga, Sequía) con centro en la casilla tocada. */
   strike?(planet: Planet, kind: string, tile: number): void;
+  /** Pincel Volcán pulsado SUPERVOLCANO_HOLD_SECONDS sobre una montaña: un supervolcán. */
+  supervolcano?(planet: Planet, tile: number): void;
   /** ¿Falta el logro de esta recompensa? Y avisar de cuál es. */
   isLocked?(reward: string): boolean;
   sayLocked?(reward: string): void;
@@ -137,6 +145,8 @@ export class SurfaceView {
   /** Casillas ya pintadas en esta pasada: Subir y Hundir mueven cada una un solo nivel. */
   private stroke = new Set<number>();
   private cursor: { k: number; at: number } | null = null;
+  /** Pincel Volcán pulsado sobre una montaña: casilla, lo que lleva (0–1) y si ya estalló. */
+  private charge: { k: number; share: number; fired: boolean } | null = null;
   /** Efectos de los cambios bruscos, el mapa de antes mientras se funde y la historia abierta. */
   private fx = new SurfaceFx();
   private previous: Painted | null = null;
@@ -345,6 +355,10 @@ export class SurfaceView {
         id: 'surface:map',
         onTap: (sx = 0, sy = 0) => {
           const k = under(sx, sy);
+          // Si la pulsación larga ya hizo estallar la montaña, soltar no pinta además un volcán.
+          const fired = this.charge?.fired === true;
+          this.charge = null;
+          if (fired) return;
           if (striking) {
             if (k !== null) {
               this.cursor = { k, at: clock };
@@ -402,9 +416,23 @@ export class SurfaceView {
           this.dragLast = null;
           this.lastBrush = null;
           this.stroke.clear();
+          this.charge = null;
+        },
+        onHold: (sx, sy, heldSec) => {
+          if (!painting || this.tool !== SUPERVOLCANO_TOOL || !actions.supervolcano) return;
+          if (this.charge?.fired) return;
+          const k = under(sx, sy);
+          if (k === null || tileLevel(map.rel[k]!, rules.surface) !== 'mountain') {
+            this.charge = null;
+            return;
+          }
+          const share = Math.min(1, heldSec / SUPERVOLCANO_HOLD_SECONDS);
+          this.charge = { k, share, fired: share >= 1 };
+          if (share >= 1) actions.supervolcano(planet, k);
         },
       });
     if (!onGlobe) this.drawCursor(ctx, layout, map, rules, clock);
+    if (!onGlobe && this.charge && !this.charge.fired) this.drawCharge(ctx, layout, map);
 
     this.drawInfo(ctx, world, rules, planet, painted.scene, clock);
     this.drawTip(ctx, world, clock);
@@ -653,6 +681,37 @@ export class SurfaceView {
       ctx.fillRect(x + size - 1, y, 1, size);
     }
     ctx.globalAlpha = 1;
+  }
+
+  /**
+   * Lo que lleva cargado el supervolcán: un anillo de puntos alrededor de la montaña que se va
+   * completando y se pone al rojo, para que se sepa que hay que seguir apretando.
+   */
+  private drawCharge(ctx: CanvasRenderingContext2D, layout: SurfaceLayout, map: SurfaceMap): void {
+    const c = this.charge!;
+    const i = c.k % map.cols;
+    const j = Math.floor(c.k / map.cols);
+    const cy = layout.top + (j + 0.5) * layout.cell;
+    const radius = Math.max(6, layout.cell * 2);
+    const n = 24;
+    const lit = Math.ceil(n * c.share);
+    for (
+      let x0 = (wrapCols(i - this.scroll, map.cols) + 0.5) * layout.cell - layout.mapW;
+      x0 < VIEW_W + radius;
+      x0 += layout.mapW
+    ) {
+      for (let s = 0; s < n; s++) {
+        const a = -Math.PI / 2 + (s / n) * Math.PI * 2;
+        ctx.fillStyle =
+          s < lit ? (c.share > 0.75 ? '#ff4a1a' : '#ff9a3a') : 'rgba(255,255,255,0.35)';
+        ctx.fillRect(
+          Math.round(x0 + Math.cos(a) * radius),
+          Math.round(cy + Math.sin(a) * radius),
+          1,
+          1,
+        );
+      }
+    }
   }
 
   /** Un gigante: cada banda corre a su velocidad, unas hacia un lado y otras hacia el otro. */

@@ -63,7 +63,7 @@ export function eruptAt(
   p: Planet,
   host: Body,
   tile: number,
-  opts: { evacuated?: boolean } = {},
+  opts: { evacuated?: boolean; god?: boolean } = {},
 ): { cities: number; regressed: string[] } {
   const d = DISASTERS.supervolcano;
   const map = planetSurface(world, rules, p, host);
@@ -93,6 +93,7 @@ export function eruptAt(
     tile,
     cities: lost.length,
     evacuated,
+    god: opts.god === true,
     planet: planetName(p),
     x: host.x,
     y: host.y,
@@ -110,4 +111,23 @@ export function eruptAt(
 /** ¿Sigue viviendo la civilización `civId` en el planeta? */
 function planetHasCiv(p: Planet, civId: number): boolean {
   return planetCivIds(p).includes(civId);
+}
+
+/**
+ * El dios provoca un supervolcán (pincel Volcán pulsado sobre una montaña): el mismo de siempre,
+ * con `god` en el evento para los logros. Solo en una montaña de un planeta con suelo.
+ */
+export function godEruption(
+  world: World,
+  rules: Rules,
+  p: Planet,
+  host: Body,
+  tile: number,
+): boolean {
+  if (p.cls === 'giant') return false;
+  const map = planetSurface(world, rules, p, host);
+  if (map.banded || !(tile >= 0 && tile < map.rel.length)) return false;
+  if (tileLevel(map.rel[tile]!, rules.surface) !== 'mountain') return false;
+  eruptAt(world, rules, p, host, tile, { god: true });
+  return true;
 }

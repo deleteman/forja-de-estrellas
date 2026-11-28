@@ -183,3 +183,7 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   Bombardeo: meteoritos del reloj y la semilla (`bombardmentHits`) mientras `p.bombardment` es
   `on`. En la vista de sistema, planetAlarms.ts: chispa del cinturón más cercano al planeta
   (`beltSpark`) y destellos del bombardeo.
+- Cinturón que se va (fase 9): render/beltFx.ts (`BeltFx`, desde SystemView.onEvent con
+  `belt_swallowed`/`belt_gathered`): sus puntos salen hacia el agujero o caen en espiral en el
+  planeta (`goneDot`, puro) en BELT_FX_SECONDS reales. El anillo del supervolcán que se carga lo
+  dibuja surfaceView (`drawCharge`).

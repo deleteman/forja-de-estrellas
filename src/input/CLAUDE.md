@@ -17,3 +17,15 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Pestaña Editor (`editorOnly` en CATEGORIES, `categoriesFor(editor)`): editorStar.ts (masa elegida
   en el módulo; volver a tocar pasa a la siguiente) y editorRemnants.ts (un poder por entrada de
   EDITOR_BODIES).
+- Pulsación larga: `Draggable.onHold(sx, sy, heldSec)` (widgets.ts), que pointer.ts llama cada
+  fotograma mientras el dedo sigue quieto. La usa el pincel Volcán: SUPERVOLCANO_HOLD_SECONDS sobre
+  una montaña = supervolcán (`godEruption`, evento `supervolcano` con `god`); un anillo se va
+  llenando y, si estalla, soltar no pinta además un volcán. Lo que hacen los pinceles de la
+  superficie está en src/gameSurfaceActions.ts (fuera de game.ts).
+- Cinturones en la vista de sistema: `Power.tapBelt` (solo con un poder que lo define salen zonas
+  tocables a lo largo del anillo, `canTapBelt`). Al agujero lo tira (`throwBeltIntoBlackHole`) y
+  Atraer toca el cinturón y después un planeta (`gatherBelt`); sin cinturón elegido, el
+  `tapPlanet` de Atraer devuelve false y se abre la ficha.
+- Calentar y Enfriar: ±`heatStepK` de temperatura y ±1 °C de clima, permanente (`p.heat` cuenta en
+  `thresholdClimateC`); el poder llama a `evaluateClimate(..., 0)` para que el umbral llegue al
+  instante.

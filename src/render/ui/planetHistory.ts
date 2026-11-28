@@ -226,6 +226,10 @@ export function historyText(h: PlanetHistory): string {
       return Number(h.value) > 0
         ? `estalla un supervolcán: arrasa ${citiesText(Number(h.value))}`
         : 'estalla un supervolcán';
+    case 'belt_gathered':
+      return Number(h.value) > 0
+        ? `se le junta el cinturón de asteroides (elementos nuevos: ${h.value})`
+        : 'se le junta el cinturón de asteroides';
     case 'defended':
       return h.value === 'supervolcano'
         ? `${h.who || 'su civilización'} ve venir un supervolcán y evacúa la zona`

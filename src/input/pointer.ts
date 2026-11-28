@@ -98,6 +98,11 @@ export class PointerInput {
     if (this.mode === 'gesture' && this.gesture && this.gesturePower?.hold) {
       this.gesturePower.hold(this.host.env, this.gesture, dtSec);
     }
+    // Pulsación larga sobre un arrastrable (el supervolcán del pincel Volcán).
+    if (this.mode === 'drag' && !this.dragMoved && this.dragged?.onHold) {
+      const p = this.firstPtr();
+      if (p) this.dragged.onHold(p.sx, p.sy, (now - p.t0) / 1000);
+    }
   }
 
   private toCanvas(e: PointerEvent | WheelEvent): [number, number] {

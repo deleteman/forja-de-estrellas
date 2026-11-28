@@ -1,11 +1,15 @@
-// Atraer: toca un cuerpo y después otro; se juntan hasta chocar.
+// Atraer: toca un cuerpo y después otro; se juntan hasta chocar. En la vista de sistema, tocar un
+// cinturón y después un planeta lo junta en él (sim/beltPowers.ts).
 import { currentRadius } from '../../sim/bodies';
+import { gatherBelt } from '../../sim/beltPowers';
 import { attract as attractBodies } from '../../sim/godPowers';
 import { findBody } from '../../sim/world';
 import { drawRing } from '../../render/starLayer';
 import type { Power } from './types';
 
 let firstId: number | null = null;
+/** El cinturón elegido en la vista de sistema, a la espera del planeta. */
+let firstBelt: number | null = null;
 
 export const attract: Power = {
   id: 'attract',
@@ -25,6 +29,21 @@ export const attract: Power = {
   },
   tapEmpty() {
     firstId = null;
+    firstBelt = null;
+  },
+  tapBelt(env, belt) {
+    firstBelt = belt.id;
+    env.notify('Ahora toca el planeta donde se junta');
+  },
+  tapPlanet(env, planet) {
+    const belt = env.world.belts.find((b) => b.id === firstBelt);
+    firstBelt = null;
+    // Sin cinturón elegido, un toque en un planeta abre su ficha, como siempre.
+    if (!belt) return false;
+    if (!gatherBelt(env.world, env.rules, belt, planet)) {
+      env.notify('Tiene que ser un planeta de su sistema');
+    }
+    return true;
   },
   draw({ ctx, camera, env, timeSec }) {
     if (firstId === null) return;

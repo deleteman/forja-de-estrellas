@@ -9,13 +9,14 @@ import { habitableZone, iceLineAU, luminosityForPhase } from '../../rules/planet
 import { orbitAllowed, type OrbitLimits } from '../../rules/multiples';
 import { currentRadius, shinesOnPlanets, type Body } from '../../sim/bodies';
 import type { SimEvent } from '../../sim/events';
-import { planetsOf, type Planet } from '../../sim/planets';
+import { planetsOf, type Belt, type Planet } from '../../sim/planets';
 import { findBody, type World } from '../../sim/state';
 import { drawBolides } from '../bolideLayer';
 import type { Camera } from '../camera';
 import { CanvasPainter } from '../canvas/CanvasPainter';
 import { FlareFx } from '../flareLayer';
 import { formatAU } from '../format';
+import { BeltFx } from '../beltFx';
 import { drawBelts, drawImpact, drawRings, isTravelling } from '../impactLayer';
 import { drawLifeMarks, lifeLegend } from '../lifeMarks';
 import type { Painter } from '../painter';
@@ -60,6 +61,9 @@ export interface SystemActions {
   openSystemSheet?(host: Body): void;
   /** Soltar un planeta arrastrado a `distanceAU` (Infinity = fuera del sistema). */
   dropPlanet(p: Planet, distanceAU: number): void;
+  /** Toque sobre un cinturón (Al agujero, Atraer); solo si `canTapBelt`. */
+  tapBelt?(belt: Belt): void;
+  canTapBelt?(): boolean;
   /** ¿Arrastra planetas el poder activo? */
   canDrag(): boolean;
   close(): void;
@@ -93,7 +97,9 @@ export class SystemView {
   /** Eventos que se ven en esta vista (los fogonazos). */
   onEvent(e: SimEvent, clock: number): void {
     this.flares.onEvent(e, clock);
+    this.beltFx.onEvent(e, clock);
   }
+  private beltFx = new BeltFx();
   hostId: number | null = null;
   selectedPlanet: number | null = null;
   /** Última fase vista de la estrella y cuándo cambió (reloj real), para resaltarla. */
@@ -248,6 +254,12 @@ export class SystemView {
       if (impact.hostId === host.id) drawImpact(ctx, world, impact, orbitClock, clock, f, rules);
     }
     drawBolides(ctx, world, host.id, orbitClock, clock, f, rules);
+    if (this.beltFx.active(host.id, clock)) {
+      this.beltFx.draw(ctx, host.id, f, rules, clock, (id) => {
+        const q = placed.find((x) => x.planet.id === id);
+        return q ? [q.sx, q.sy] : null;
+      });
+    }
     this.paintDrag(p, rules, f, view.limits);
   }
 
@@ -278,6 +290,25 @@ export class SystemView {
       });
     }
     farCompanionTargets(ui, view, f, (b) => actions.openStar(b));
+    // Los cinturones solo se tocan con un poder que hace algo con ellos: zonas a lo largo del anillo.
+    if (actions.tapBelt && actions.canTapBelt?.()) {
+      for (const belt of world.belts) {
+        if (belt.hostId !== host.id) continue;
+        const r = radiusForDistance(belt.distance, f, rules);
+        const n = Math.max(8, Math.round((2 * Math.PI * r) / (2 * HIT)));
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          ui.draggable({
+            x: f.cx + Math.cos(a) * r - HIT,
+            y: f.cy + Math.sin(a) * r - HIT,
+            w: HIT * 2,
+            h: HIT * 2,
+            id: `belt:${belt.id}:${i}`,
+            onTap: () => actions.tapBelt!(belt),
+          });
+        }
+      }
+    }
     for (const p of planets) {
       if (isTravelling(world, p)) continue;
       const [sx, sy] = planetPosition(p, orbitClock, f, rules);

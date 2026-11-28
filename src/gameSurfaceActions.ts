@@ -1,0 +1,39 @@
+// Lo que hacen los pinceles de la vista de superficie (terreno, vida, desastres y el supervolcán
+// del pincel Volcán) y lo que se le dice al jugador después. Separado de game.ts para que no pase
+// de 1.000 líneas; game.ts solo lo conecta con la vista.
+import type { Rules } from './rules/config';
+import { planetLook } from './render/planetLook';
+import type { SurfaceActions } from './render/screens/surfaceView';
+import { placeLifeText, strikeText } from './render/ui/lifeNotices';
+import { godEruption } from './sim/natural/supervolcano';
+import { placeLife } from './sim/placeLife';
+import { planetSurface } from './sim/surface';
+import { strikeSurface } from './sim/surfaceDisasters';
+import { paintSurface } from './sim/surfaceEdit';
+import { findBody, type World } from './sim/world';
+
+type Edits = Required<Pick<SurfaceActions, 'paint' | 'placeLife' | 'strike' | 'supervolcano'>>;
+
+/** Los pinceles de la superficie sobre `world`, con `say` para el aviso de lo que pasó. */
+export function surfaceEdits(world: World, rules: Rules, say: (text: string) => void): Edits {
+  return {
+    paint(planet, tool, tiles) {
+      const result = paintSurface(world, rules, planet, tool, tiles);
+      if (result.flooded) say('¡Sin tierra! La civilización se ahoga');
+      else if (result.typeChanged) say(`Ahora es ${planetLook(planet.type).label}`);
+    },
+    placeLife(planet, kind, tile, opts) {
+      const host = findBody(world, planet.hostId);
+      if (!host) return;
+      const map = planetSurface(world, rules, planet, host);
+      say(placeLifeText(kind, placeLife(world, rules, planet, map, kind, tile, opts)));
+    },
+    strike(planet, kind, tile) {
+      say(strikeText(kind, strikeSurface(world, rules, planet, kind, tile)));
+    },
+    supervolcano(planet, tile) {
+      const host = findBody(world, planet.hostId);
+      if (host && godEruption(world, rules, planet, host, tile)) say('¡Estalla un supervolcán!');
+    },
+  };
+}

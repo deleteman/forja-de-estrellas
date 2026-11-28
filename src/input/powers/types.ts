@@ -2,7 +2,7 @@
 // gesto; se registran en registry.ts y la barra inferior los enseña en ese orden.
 import type { Rules } from '../../rules/config';
 import type { Body } from '../../sim/bodies';
-import type { Planet } from '../../sim/planets';
+import type { Belt, Planet } from '../../sim/planets';
 import type { World } from '../../sim/world';
 import type { Camera } from '../../render/camera';
 
@@ -85,8 +85,13 @@ export interface Power {
   draw?(o: OverlayContext, g: Gesture | null): void;
   /** Al elegirlo hay que escoger antes un elemento (Sembrar, Asteroide). */
   needsElement?: boolean;
-  /** En la vista de sistema: toque sobre un planeta. Si no se define, se abre su ficha. */
-  tapPlanet?(env: PowerEnv, planet: Planet): void;
+  /**
+   * En la vista de sistema: toque sobre un planeta. Si no se define (o devuelve false), se abre
+   * su ficha.
+   */
+  tapPlanet?(env: PowerEnv, planet: Planet): boolean | void;
+  /** En la vista de sistema: toque sobre un cinturón de asteroides (solo si se define). */
+  tapBelt?(env: PowerEnv, belt: Belt): void;
   /** En la vista de sistema: arrastrar un planeta y soltarlo a `distanceAU` de su estrella. */
   dropPlanet?(env: PowerEnv, planet: Planet, distanceAU: number): void;
   /**

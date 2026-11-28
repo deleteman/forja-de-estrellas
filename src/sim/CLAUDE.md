@@ -281,3 +281,10 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   regressLosers ni −15 %. `deflectHome` (Espacial, solo `civ.homeId`) y `deflectAll`
   (Interestelar): el asteroide no cae ni vacía el cinturón. Evento `civ_defended` (`kind`,
   `defense`, `civId`, `civ`), historia `defended` (value = la catástrofe, `who`).
+- Quitar un cinturón (fase 9): src/sim/beltPowers.ts. `throwBeltIntoBlackHole` (`belt_swallowed`,
+  con `holeX`/`holeY`) y `gatherBelt` (planeta de su sistema: sus elementos y hierro/roca por
+  `planets.asteroidAmount`; `belt_gathered`, historia `belt_gathered`). Los eventos llevan
+  `distance` y `metal` para dibujarlo (render/beltFx.ts). Sin cinturón no hay impactos.
+- Calentar y Enfriar cuentan para el clima: `thresholdClimateC(p)` = `planetClimateC` + `p.heat`
+  (lo que miran los umbrales en evaluateClimate); la temperatura sigue con `heat × heatStepK` en
+  planetTemp, así una partida de antes carga igual y sus escalones ya son grados.

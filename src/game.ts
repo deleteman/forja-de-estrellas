@@ -19,12 +19,8 @@ import { countOf, stateOf } from './sim/counts';
 import { advanceImpacts } from './sim/impacts';
 import { advanceBolides } from './sim/bolides';
 import { EventBus } from './sim/events';
-import { findPlanet, namePlanet, type Planet } from './sim/planets';
-import { paintSurface } from './sim/surfaceEdit';
-import { strikeSurface } from './sim/surfaceDisasters';
-import { placeLife, type PlaceOptions } from './sim/placeLife';
-import { planetSurface } from './sim/surface';
-import { planetLook } from './render/planetLook';
+import { findPlanet, namePlanet, type Belt, type Planet } from './sim/planets';
+import { surfaceEdits } from './gameSurfaceActions';
 import { touchBody } from './sim/star';
 import { RealSpeedMeter, TimeControl } from './sim/time';
 import { createWorld, drainEvents, findBody, nameBody, step, type World } from './sim/world';
@@ -62,7 +58,6 @@ import { debugRect, drawDebug, drawSideButtons, drawTimeBar } from './render/ui/
 import { NameDialog } from './render/ui/nameDialog';
 import { CodeDialog } from './render/ui/codeDialog';
 import { Notices } from './render/ui/notices';
-import { placeLifeText, strikeText } from './render/ui/lifeNotices';
 import { UiFrame } from './render/ui/widgets';
 import { deserialize } from './save/serialize';
 import { readSave } from './save/storage';
@@ -171,7 +166,12 @@ export class Game {
     this.time = new TimeControl(rules.sim);
     if (loaded) this.time.setSpeed(loaded.speedIndex);
     const gas = this.world.gas;
-    this.camera = new Camera(rules.map.cols, rules.map.rows, gas.infinite, gas.infinite ? gas : undefined);
+    this.camera = new Camera(
+      rules.map.cols,
+      rules.map.rows,
+      gas.infinite,
+      gas.infinite ? gas : undefined,
+    );
     // Al girar o cambiar el tamaño de la pantalla, la cámara se reencuadra.
     onViewResize(() => this.camera.clamp());
     this.effects = new Effects(rules);
@@ -558,9 +558,18 @@ export class Game {
       this.openPlanetSheet(planet);
     } else if (this.isLocked(p)) {
       this.sayLocked(p);
-    } else {
-      p.tapPlanet(this.env, planet);
+    } else if (p.tapPlanet(this.env, planet) === false) {
+      // «No era para mí» (Atraer sin cinturón elegido): se abre la ficha.
+      this.openPlanetSheet(planet);
     }
+  }
+
+  /** Toque sobre un cinturón en la vista de sistema (Al agujero, Atraer). */
+  private tapBelt(belt: Belt): void {
+    const p = this.bar.power;
+    if (!p.tapBelt) return;
+    if (this.isLocked(p)) this.sayLocked(p);
+    else p.tapBelt(this.env, belt);
   }
 
   private isModal(): boolean {
@@ -661,28 +670,6 @@ export class Game {
     }
   }
 
-  /** Un pincel de terreno: pinta y cuenta lo que cambió en el planeta. */
-  /** Un pincel de vida: Microbios, Animales o Tribu en esa casilla, y lo que pasó. */
-  private placeLife(planet: Planet, kind: string, tile: number, opts: PlaceOptions): void {
-    const host = findBody(this.world, planet.hostId);
-    if (!host) return;
-    const map = planetSurface(this.world, this.rules, planet, host);
-    this.notices.say(
-      placeLifeText(kind, placeLife(this.world, this.rules, planet, map, kind, tile, opts)),
-    );
-  }
-
-  /** Un desastre de superficie: lo suelta y cuenta lo que hizo. */
-  private strikeSurface(planet: Planet, kind: string, tile: number): void {
-    this.notices.say(strikeText(kind, strikeSurface(this.world, this.rules, planet, kind, tile)));
-  }
-
-  private paintSurface(planet: Planet, tool: string, tiles: number[]): void {
-    const result = paintSurface(this.world, this.rules, planet, tool, tiles);
-    if (result.flooded) this.notices.say('¡Sin tierra! La civilización se ahoga');
-    else if (result.typeChanged) this.notices.say(`Ahora es ${planetLook(planet.type).label}`);
-  }
-
   private draw(): void {
     const { ctx, world, rules } = this;
     this.ui.reset();
@@ -779,9 +766,7 @@ export class Game {
     if (this.surface.open) {
       this.surface.draw(ctx, this.ui, world, rules, this.clock, this.orbitClock, {
         close: () => this.closeSurface(),
-        paint: (planet, tool, tiles) => this.paintSurface(planet, tool, tiles),
-        placeLife: (planet, kind, tile, opts) => this.placeLife(planet, kind, tile, opts),
-        strike: (planet, kind, tile) => this.strikeSurface(planet, kind, tile),
+        ...surfaceEdits(world, rules, (text) => this.notices.say(text)),
         isLocked: (reward) => !this.editor.active && !this.shop.owns(reward),
         sayLocked: (reward) => this.sayLockedReward(reward),
       });
@@ -811,6 +796,8 @@ export class Game {
       this.orbitClock,
       {
         tapPlanet: (p) => this.tapPlanet(p),
+        tapBelt: (b) => this.tapBelt(b),
+        canTapBelt: () => !!this.bar.power.tapBelt,
         openSurface: (p) => this.openSurface(p),
         tapStar: (host) => {
           this.sheet = { kind: 'star', id: host.id };
@@ -943,9 +930,7 @@ export class Game {
       currentSize: this.mapSizeIndex(),
       challengesReady: includedChallenges().length > 0,
       workshop: this.editor.mode,
-      scenarios: scenarioChoices((r) =>
-        this.shop.owns(r) ? null : this.shop.lockedText(r),
-      ),
+      scenarios: scenarioChoices((r) => (this.shop.owns(r) ? null : this.shop.lockedText(r))),
     };
     this.menu.draw(this.ctx, this.ui, state, actions);
   }

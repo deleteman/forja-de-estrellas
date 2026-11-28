@@ -19,6 +19,11 @@ export interface SurfaceButton {
   requires?: string;
 }
 
+/** Segundos que hay que mantener el pincel Volcán sobre una montaña para un supervolcán (GDD). */
+export const SUPERVOLCANO_HOLD_SECONDS = 2;
+/** El pincel que, pulsado sobre una montaña, la hace estallar. */
+export const SUPERVOLCANO_TOOL = 'volcano';
+
 /** Mover no pinta: arrastrar gira el planeta. */
 export const PAN_TOOL = 'pan';
 

@@ -26,7 +26,7 @@ import { checkFlashMelt } from './natural/flashMelt';
 import { NATURAL_DISASTERS } from './natural/registry';
 import type { Body } from './bodies';
 import type { SimEvent } from './events';
-import { findPlanet, planetClimateC, reclassify, rememberPlanet, type Planet } from './planets';
+import { findPlanet, reclassify, rememberPlanet, thresholdClimateC, type Planet } from './planets';
 import { emit, findBody, type World } from './state';
 
 function matches(rule: ClimatePulseRule, e: SimEvent): boolean {
@@ -85,12 +85,14 @@ export function evaluateClimate(
   data = CLIMATE,
 ): { at: number; up: boolean }[] {
   const stage = stageOf(world, rules, p);
-  if (!p.climate && !p.climateOffsets?.length && !p.climateLevel && stage === null) return [];
+  if (!p.climate && !p.climateOffsets?.length && !p.climateLevel && !p.heat && stage === null) {
+    return [];
+  }
   // En el invernadero descontrolado el clima lo lleva su final, no la etapa.
   if (!p.greenhouse) p.climate = driftClimate(p.climate ?? 0, driverFor(stage, rules, data), years);
   const offsets = activeOffsets(p.climateOffsets ?? [], world.year);
   p.climateOffsets = offsets.length ? offsets : undefined;
-  const now = planetClimateC(p);
+  const now = thresholdClimateC(p);
   const before = p.climateLevel ?? 0;
   const crossed = crossedThresholds(before, now, data);
   p.climateLevel = climateLevel(now, data);

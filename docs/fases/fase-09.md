@@ -50,16 +50,15 @@
 ## Estado y siguiente paso
 
 Hechas: tamaños, clima, clima en la superficie, finales y las cuatro catástrofes (src/sim/natural/,
-flashMelt.ts; rules/naturalDisasters.ts; climate.json `disasters`). Ficha: render/ui/hazardText.ts.
-28 nov · Efectos visibles (render/naturalFx.ts desde SurfaceFx; chispa del cinturón y bombardeo en
-planetAlarms.ts; la historia lleva `tile`). Población: src/sim/populationLoss.ts (clima −25 % a
-+3/−2 °C, supervolcán −15 % durante `harvestMy`). Defensas: src/sim/natural/defenses.ts
-(Electrónica ve venir el supervolcán y evacúa; Espacial desvía en su planeta natal, Interestelar en
-todos; `civ_defended`, historia `defended`, escudo en la vista de sistema). Pruebas: naturalFx,
-populationLoss y defenses. Para el diseñador: `popLoss`, `harvestMy`, `warnMy` en climate.json, las
-tres habilidades nuevas de `life.abilities` y los dos `pulses` de antes.
-Decisiones: el bombardeo retrasa 500 M años la vida natural y no deja cráteres fijos; el impacto de
-cinturón no da los logros del Meteorito; el −15 % es de todo el planeta, no del hemisferio.
-Catástrofes y defensas, sin marcar hasta probarlas en el móvil. Abiertos: cosechas de la franja
-cálida en los campos, ciudades a −3 °C, textos del diario (también `civ_defended`), ruinas.
-Siguiente: Poderes (Calentar/Enfriar a ±1 °C, supervolcán con el pincel, quitar el cinturón).
+rules/naturalDisasters.ts; climate.json `disasters`). 28 nov: efectos visibles (render/naturalFx.ts,
+planetAlarms.ts), población (sim/populationLoss.ts), defensas (sim/natural/defenses.ts) y poderes:
+supervolcán con el pincel Volcán pulsado 2 s (`onHold`, `godEruption`), cinturón al agujero o
+juntado con Atraer (sim/beltPowers.ts, render/beltFx.ts, `Power.tapBelt`) y Calentar/Enfriar:
+decisión del diseñador, cada toque sigue moviendo `heatStepK` y además 1 °C de clima permanente
+(`thresholdClimateC`); las partidas viejas cargan con la misma temperatura (sin migración).
+Pruebas: naturalFx, populationLoss, defenses, catastrophePowers. Pinceles de superficie fuera de
+game.ts (src/gameSurfaceActions.ts). Para el diseñador: `popLoss`, `harvestMy`, `warnMy` y las tres
+habilidades nuevas de `life.abilities`. Decisiones: bombardeo sin cráteres fijos; −15 % en todo el
+planeta. Catástrofes, defensas y poderes sin marcar hasta probarlos en el móvil. Abiertos:
+cosechas de la franja cálida en los campos, ciudades a −3 °C, textos del diario, ruinas.
+Siguiente: Interfaz (línea «Clima: +2 °C ↑», población en rojo, aviso a +2 °C, diario agrupado).

@@ -86,7 +86,8 @@ export interface PlanetHistory {
     | 'bombardment'
     | 'supervolcano'
     | 'flash_melt'
-    | 'defended';
+    | 'defended'
+    | 'belt_gathered';
   /** Tipo nuevo, elemento regalado, escalones de calor, civilización... según `kind`. */
   value?: string | number;
   from?: string;
@@ -289,6 +290,15 @@ export function planetFacts(p: Planet, host: Body, rules: Rules): PlanetFacts {
 /** Clima de ahora en grados: tendencia + desvíos. */
 export function planetClimateC(p: Pick<Planet, 'climate' | 'climateOffsets'>): number {
   return climateTotal(p.climate ?? 0, p.climateOffsets);
+}
+
+/**
+ * El clima que miran los umbrales: el de arriba más los escalones de Calentar y Enfriar, que
+ * cuentan como un grado cada uno y no se pasan con el tiempo (anexo 1 § 3; decisión del diseñador:
+ * cada escalón sigue moviendo además `heatStepK` la temperatura, que ya suma planetTemp).
+ */
+export function thresholdClimateC(p: Pick<Planet, 'climate' | 'climateOffsets' | 'heat'>): number {
+  return planetClimateC(p) + (p.heat ?? 0);
 }
 
 /** Temperatura media (kelvin) y si está en la zona templada. */
