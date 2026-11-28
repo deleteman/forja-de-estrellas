@@ -23,6 +23,9 @@
 - [ ] M · Interfaz: línea «Clima: +2 °C ↑» con tendencia en la ficha, población en rojo en la pestaña Vida, aviso al cruzar +2 °C en un planeta con civilización (de momento con los avisos generales de render/ui/lifeNotices.ts; en la fase 11 pasa a la barra ámbar), entradas de historia (textos en render/ui/planetHistory.ts) y diario; las catástrofes se agrupan por planeta en el diario.
 - [ ] M · Logros: Invernadero, A tiempo, Atlántida, Venus, Deshielo industrial, Bombero cósmico, Invierno largo, Toba, Defensa planetaria, Reciclaje (condiciones declarativas en `achievements.json`; si alguno necesita un recuento nuevo, va a src/sim/counts.ts).
 - [ ] M · Pruebas: cada umbral dispara exactamente sus efectos; una civilización industrial sin elementos de Electrónica muere en el año previsto con semilla fija; una con ellos se recupera a 0; Calentar y Enfriar mueven 1 °C; la migración convierte los escalones viejos en grados; el bombardeo impide la vida hasta su fin; cada catástrofe respeta su probabilidad en 10.000 tiradas; las defensas evitan el daño en su etapa.
+- [ ] M · (27 nov, pedido del diseñador.) Regla para medir distancias: se tocan dos cuerpos (estrellas, planetas, agujeros) y se ve la distancia entre ellos en años luz. Es un poder más de la categoría `info` (un archivo nuevo, `src/input/powers/ruler.ts`, registrado en powers/registry.ts como Ficha). El primer toque marca el origen, el segundo el destino y un tercero empieza otra medida. Tocar el vacío no cuenta: el imán lleva al cuerpo más cercano, como en el minimapa. Se dibuja una línea entre los dos con la cifra en medio («12,4 años luz») en los dos renders. La línea sigue a los cuerpos si se mueven, y si uno desaparece la medida se borra. La conversión es una regla pura (`src/rules/distance.ts`) con su número en `rules.json` (`map.lightYearsPerCell`; el comentario de src/sim/chunks.ts da hoy unos 0,31 años luz por celda). La cifra lleva un decimal por debajo de 100 y ninguno por encima. No toca la simulación ni se guarda. Antes de poner el botón, preguntar dónde va (barra de poderes o leyenda de la grilla). Pruebas: dos cuerpos a 10 celdas dan `10 × lightYearsPerCell`; el redondeo de cada tramo; tocar el vacío no marca nada; la medida se borra si un cuerpo desaparece.
+- [ ] M · (28 nov, pedido del diseñador.) Choque de estrellas que se vea. Hoy el evento `merge` (src/sim/collisions.ts, tipos `stars`, `accretion` y `swallow`) no tiene efecto en `EFFECTS` (src/render/fx/registry.ts): las dos estrellas se cambian por la nueva de golpe. Hay que añadir un módulo nuevo `src/render/fx/starMerge.ts` registrado ahí, en los dos renders, que corra en segundos reales también en pausa. En un choque de estrellas, las dos se acercan en espiral, salta un fogonazo y sale una cáscara de gas que se abre en anillo. La estrella resultante aparece en medio, primero hinchada y más brillante, y luego se encoge a su tamaño con el color de su tipo nuevo. Si su destino cambia (`fateChanged`), se ve un destello aparte y sale un aviso («Ahora acabará como agujero negro»). `accretion` y `swallow` reciben una versión pequeña: un chorro del cuerpo comido al que come. En Pixi, una onda en `shaderFx.ts` como la del `black_hole_merge`. Los tiempos y tamaños van en `data/`. Pruebas: cada tipo de `merge` tiene su efecto, el efecto termina en su tiempo y el radio final es el de la estrella nueva.
+- [ ] M · (28 nov, pedido del diseñador.) Tamaño de los agujeros negros. Hoy el dibujo sale de tres fórmulas que no cuadran entre sí. El disco negro crece con √masa sin tope (`bodyRadius` en src/sim/bodies.ts, `remnants.blackHolePx`). La lente de Pixi deja de crecer a las 16 masas solares (`lensRadiusCells` en render/pixi/region/shaderFx.ts usa `reachScale`, con `reachByMass.maxScale` 4). El supermasivo tiene un radio fijo de 2,5 celdas (`supermassive.radiusCells`), más pequeño que el de un agujero de 100 soles (3,75 celdas). La solución es una sola regla pura, `holeRadiusCells(mass)` en src/rules/, que crezca siempre con la masa (con el logaritmo, para que quepan de 3 a 4 millones de soles) entre un mínimo y un máximo de `rules.json`. Disco, lente, anillo y Órbita leen de ella, y el supermasivo es el último punto de esa misma curva, no un número aparte. Tras un choque de agujeros, el nuevo se ve más grande que los dos de antes. Pruebas: el radio crece con cualquier masa, el supermasivo es el más grande y la lente sale de la misma función que el disco.
 - [ ] E · Animación de marea avanzando desde el litoral; ruinas sumergidas visibles en el zoom cercano (en los dos renders: entidad en src/render/surface/ y tile en data/tileset.json).
 - [ ] E · Gráfica de clima en la pestaña Vida junto a la de población (muestras en `planet.stats`).
 
@@ -31,6 +34,8 @@
 - [ ] Revisar `data/climate.json` y escribir los textos de historia de cada umbral y catástrofe.
 - [ ] Decidir jugando si +2 °C llega demasiado pronto o demasiado tarde a ×1.000.
 - [ ] Dibujar los tiles de ruina sumergida, ceniza y cráter de supervolcán; medallas de los diez logros.
+- [ ] (27 nov.) Decidir cuántos años luz vale una celda (`map.lightYearsPerCell`) para la regla de medir. Ojo: el mapa no está a escala (docs/gdd/16-simplificaciones.md: la supernova es peligrosa a 3 celdas, y en la realidad lo es a unos 30 años luz). Hay que elegir entre una escala que cuadre con las distancias de la galaxia y una que cuadre con los peligros.
+- [ ] (28 nov.) Ver los choques de estrellas en el móvil y ajustar cuánto duran y cuánto se hinchan. Elegir el radio mínimo y máximo de los agujeros negros: cuánto más grande se ve el supermasivo que uno de 10 soles.
 
 **Peticiones de ejemplo para Claude Code**
 
@@ -44,16 +49,16 @@
 
 ## Estado y siguiente paso
 
-27 nov · Hechas: tamaños, clima puro, clima en la superficie y los finales. Finales como tabla en
-src/sim/climateEndings/ (extinction, runaway, snowball; registry.ts), números nuevos en
-data/climate.json `endings` (para que los revise el diseñador), `sustained`/`innerTemperate`/
-`greenhouseClimate` en rules/climate.ts, `climateSince`/`greenhouse`/`frozenSince` en el planeta,
-textos de historia en planetHistory.ts. Pruebas: tests/climateEndings.test.ts.
-Decisiones: el invernadero arranca con la misma espera que la extinción (+4 durante 50 M años) y
-sube el clima hasta `lavaK` + `overshootK`; las cúpulas (surviveClimate) protegen de los tres; en la
-bola de nieve, con civilización pierde ciudades y sin ella tira la vuelta a microbios.
-Abierto: a −3 °C el mapa ya no enseña ciudades (todo tundra) sin que la civilización pague nada;
-la ficha aún no dice «Invernadero: lava en X M años» ni «Bola de nieve» (tarea de Interfaz); el
-diario sigue sin textos para los eventos del clima. Pendientes de antes: Calentar/Enfriar a ±1 °C
-(SAVE_VERSION 16), población −25 % y cosechas, ruinas sin dibujar, medallas de supertierra.
-Siguiente: las cuatro catástrofes de superficie (bombardeo, supervolcán, cinturón, deshielo).
+Hechas: tamaños, clima, clima en la superficie, finales y las cuatro catástrofes en la simulación
+(src/sim/natural/, flashMelt.ts; puras en rules/naturalDisasters.ts; climate.json `disasters` y
+dos `pulses` nuevos que revisará el diseñador). Ficha: render/ui/hazardText.ts. Pruebas en
+tests/naturalDisasters.test.ts (lifeSim y exodus nacen el planeta viejo).
+28 nov · Efectos visuales: render/naturalFx.ts (erupción y ceniza 3 s, meteorito con ola en el mar,
+marea del deshielo en 1 s, meteoritos del bombardeo) desde SurfaceFx; en planetAlarms.ts, chispa
+del cinturón y destellos del bombardeo. La historia lleva `tile`. Pruebas: tests/naturalFx.test.ts.
+Decisiones: el bombardeo retrasa 500 M años la vida natural (Sembrar vida sí funciona) y no deja
+cráteres fijos (solo se ve mientras dura); el impacto de cinturón no da los logros del Meteorito.
+Falta de la tarea (sin marcar): población −15 % del supervolcán (con la de −25 %, que aún no se
+aplica) y probarlo en el móvil. Abiertos: ciudades a −3 °C, Calentar/Enfriar a ±1 °C, textos del
+diario de clima y catástrofes, ruinas sin dibujar.
+Siguiente: población del clima y del supervolcán (−25 % y −15 %); luego Defensas.

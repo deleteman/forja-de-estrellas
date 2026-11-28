@@ -14,6 +14,7 @@ import { advanceCiv, regressCiv, type Civ } from '../src/sim/civ';
 import { countOf } from '../src/sim/counts';
 import type { SimEvent } from '../src/sim/events';
 import { lifeStatus, updateLife } from '../src/sim/life';
+import { DISASTERS } from '../src/rules/naturalDisasters';
 import { formPlanets, giftAsteroid, reclassify, type Planet } from '../src/sim/planets';
 import { addStar, createWorld, drainEvents, emit, type World } from '../src/sim/world';
 
@@ -47,8 +48,16 @@ function sun(world: World, x = 40, y = 30, mass = 1): Body {
 }
 
 /** Un planeta oceánico a 1 UA con los elementos dados. */
-function earth(world: World, star: Body, elements = ALL_NEEDED): Planet {
+/** Años de bombardeo temprano de un planeta sin cinturón en su sistema. */
+const BOMBARDMENT_YEARS = DISASTERS.bombardment.my * 1e6;
+
+/**
+ * Una Tierra que ya pasó su bombardeo temprano (salvo con `fresh`, recién formada), para que las
+ * pruebas de la vida midan desde que el contador puede arrancar.
+ */
+function earth(world: World, star: Body, elements = ALL_NEEDED, fresh = false): Planet {
   const p = formPlanets(world, rules, star, 1)[0]!;
+  if (!fresh) p.bornYear = world.year - BOMBARDMENT_YEARS;
   p.cls = 'rocky';
   p.distance = 1;
   p.bars = { iron: 0.2, rock: 0.4, water: 0.3, gases: 0.05, carbon: 0.05 };
@@ -93,6 +102,18 @@ describe('aparición de la vida', () => {
     const started = events.find((e) => e.type === 'life_started')!;
     expect(started).toMatchObject({ id: p.id, hostType: 'sunlike', origin: 'natural' });
     expect(p.life?.stage).toBe(0);
+  });
+
+  it('recién formada, el bombardeo temprano retrasa la vida: el contador no arranca hasta que acaba', () => {
+    const world = createWorld(rules, 1);
+    const p = earth(world, sun(world), ALL_NEEDED, true);
+    const bombardMy = DISASTERS.bombardment.my;
+    const events = pass(world, calm(), bombardMy + 480);
+    expect(types(events)).not.toContain('life_started');
+    expect(types(events)).toContain('bombardment_started');
+    expect(types(events)).toContain('bombardment_ended');
+    expect(p.life).toBeNull();
+    expect(types(pass(world, calm(), 20))).toContain('life_started');
   });
 
   it('sin CHNOPS no aparece nunca', () => {

@@ -38,6 +38,7 @@ const CAUSE_TEXT: Record<string, string> = {
   flood: 'se ahogó',
   climate: 'el planeta dejó de ser habitable',
   runaway_greenhouse: 'el invernadero lo convirtió en un mundo de lava',
+  supervolcano: 'un supervolcán',
   star_died: 'murió su estrella',
   supernova: 'una supernova',
   flare: 'un fogonazo de su estrella',
@@ -87,6 +88,8 @@ export function isCatastrophe(h: PlanetHistory): boolean {
     h.kind === 'blight' ||
     h.kind === 'flooded' ||
     h.kind === 'climate_extinction' ||
+    h.kind === 'supervolcano' ||
+    h.kind === 'flash_melt' ||
     h.kind === 'greenhouse' ||
     (h.kind === 'snowball' && h.from === 'up') ||
     (h.kind === 'impact' && h.value !== 'moon' && h.value !== 'rings')
@@ -102,7 +105,8 @@ function citiesText(n: number): string {
 function meteorText(h: PlanetHistory): string {
   const cities = Number(h.value) > 0 ? `: arrasa ${citiesText(Number(h.value))}` : '';
   const end = h.cause === 'extinction' ? '; la vida compleja no sobrevive' : '';
-  return `cae un meteorito${cities}${end}`;
+  const what = h.from === 'belt' ? 'cae un asteroide del cinturón' : 'cae un meteorito';
+  return `${what}${cities}${end}`;
 }
 
 /** Una línea del historial en palabras. */
@@ -141,6 +145,10 @@ export function historyText(h: PlanetHistory): string {
           return `la guerra nuclear la hunde: vuelve a ${String(h.value).toLowerCase()}`;
         if (h.cause === 'meteor')
           return `el meteorito la hunde: vuelve a ${String(h.value).toLowerCase()}`;
+        if (h.cause === 'supervolcano')
+          return `el supervolcán la hunde: vuelve a ${String(h.value).toLowerCase()}`;
+        if (h.cause === 'climate')
+          return `el clima la hunde: vuelve a ${String(h.value).toLowerCase()}`;
         if (h.cause === 'plague')
           return `la plaga la hunde: vuelve a ${String(h.value).toLowerCase()}`;
         if (h.cause === 'pandemic')
@@ -209,6 +217,16 @@ export function historyText(h: PlanetHistory): string {
       return `el invernadero se dispara: mundo de lava en ${h.value} M años`;
     case 'snowball':
       return snowballText(h);
+    case 'bombardment':
+      return h.from === 'down'
+        ? 'acaba el bombardeo temprano'
+        : `bombardeo temprano: impactos durante ${h.value} M años`;
+    case 'supervolcano':
+      return Number(h.value) > 0
+        ? `estalla un supervolcán: arrasa ${citiesText(Number(h.value))}`
+        : 'estalla un supervolcán';
+    case 'flash_melt':
+      return 'deshielo brusco: el mar sube de golpe';
   }
 }
 

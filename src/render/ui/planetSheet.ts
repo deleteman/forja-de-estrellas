@@ -20,6 +20,7 @@ import { HISTORY_LINE, drawPlanetHistory, historyPages, type HistoryView } from 
 import { drawLifeTab, lifeRows, type LifeView } from './lifeTab';
 import { POP_COUNTER } from './popCounter';
 import { stuckReason } from './stuckText';
+import { hazardNotes } from './hazardText';
 import { sizeNote, sizeRowText } from './sizeText';
 import { findCiv } from '../../sim/civ';
 import { shortCount } from '../../rules/population';
@@ -197,9 +198,11 @@ export function drawPlanetSheet(
   const rows = (lifeText.civ ? 7 : 6) + (pop ? 1 : 0);
   const isHome = !!world && !!life?.civId && findCiv(world, life.civId)?.homeId === planet.id;
   const note = sizeNote(planet, rules, life, isHome);
+  const hazards = world ? hazardNotes(world, rules, planet) : [];
   const stuckLines = [
     ...(lifeText.stuck ? wrapText(lifeText.stuck, textW).slice(0, 2) : []),
     ...(note ? wrapText(note, textW).slice(0, 2) : []),
+    ...hazards.flatMap((h) => wrapText(h, textW).slice(0, 2)),
   ];
   const elementCount = Math.max(1, elementRows(planet.elements.length, textW));
   const fit = planetSheetFit(rows, stuckLines.length, elementCount, sheetMaxH());

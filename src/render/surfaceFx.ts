@@ -6,6 +6,23 @@
 import type { City } from '../rules/surfaceLife';
 import type { Planet, PlanetHistory } from '../sim/planets';
 import { drawText, measureText } from './font';
+import {
+  ASH_SECONDS,
+  ERUPT_SECONDS,
+  FALL_SECONDS,
+  FOAM_SECONDS,
+  TIDE_SECONDS,
+  WAVE_SECONDS,
+  disc,
+  drawAsh,
+  drawBombardment,
+  drawEruption,
+  drawFlood,
+  drawStrike,
+  floodOrder,
+  type Flood,
+  type FxFrame,
+} from './naturalFx';
 import type { PixelCtx } from './painter';
 import { VIEW_W } from './screen';
 import type { SurfaceScene } from './surfaceScene';
@@ -57,14 +74,7 @@ interface Ruin {
   at: number;
 }
 
-/** Dónde se dibuja el mapa (para situar las ruinas). */
-export interface FxFrame {
-  top: number;
-  cell: number;
-  cols: number;
-  scroll: number;
-  mapW: number;
-}
+export type { FxFrame } from './naturalFx';
 
 export class SurfaceFx {
   private planetId: number | null = null;
@@ -76,6 +86,12 @@ export class SurfaceFx {
   private flashColor = '255, 70, 40';
   private shakeFor = SHAKE_SECONDS;
   private banner: { text: string; bad: boolean; at: number } | null = null;
+  /** Catástrofes que pasan solas (naturalFx.ts): erupciones, meteoritos, deshielo, bombardeo. */
+  private eruptions: Array<{ tile: number; at: number }> = [];
+  private ashAt = -Infinity;
+  private strikes: Array<{ tile: number; at: number; wave: boolean }> = [];
+  private flood: { flood: Flood; at: number } | null = null;
+  private bombarding = false;
 
   /** Empieza a mirar otro planeta: lo que ya pasó no se anuncia. */
   private reset(p: Planet, scene: SurfaceScene): void {
@@ -84,6 +100,11 @@ export class SurfaceFx {
     this.last = p.history.at(-1);
     this.ruins = [];
     this.blasts = [];
+    this.eruptions = [];
+    this.ashAt = -Infinity;
+    this.strikes = [];
+    this.flood = null;
+    this.bombarding = p.bombardment === 'on' && !scene.map.banded;
     this.flashAt = -Infinity;
     this.banner = null;
   }
@@ -129,9 +150,66 @@ export class SurfaceFx {
       this.flashColor = '255, 70, 40';
       this.shakeFor = SHAKE_SECONDS;
     }
+    this.natural(fresh, prev, scene, clock);
+    this.bombarding = p.bombardment === 'on' && !scene.map.banded;
     this.ruins = this.ruins.filter((r) => clock - r.at < RUIN_SECONDS);
     this.blasts = this.blasts.filter((b) => clock - b.at < BLAST_SECONDS);
+    this.eruptions = this.eruptions.filter((e) => clock - e.at < ERUPT_SECONDS);
+    this.strikes = this.strikes.filter((s) => clock - s.at < FALL_SECONDS + WAVE_SECONDS);
+    if (this.flood && clock - this.flood.at >= TIDE_SECONDS + FOAM_SECONDS) this.flood = null;
     return big;
+  }
+
+  /** Lo que se ve de las catástrofes nuevas que pasan en una casilla o en la costa. */
+  private natural(
+    fresh: readonly PlanetHistory[],
+    prev: SurfaceScene,
+    scene: SurfaceScene,
+    clock: number,
+  ): void {
+    for (const h of fresh) {
+      if (h.tile === undefined) continue;
+      if (h.kind === 'supervolcano') {
+        this.eruptions.push({ tile: h.tile, at: clock });
+        this.ashAt = clock;
+      } else if (h.kind === 'meteor') {
+        // Ola si la casilla era mar antes del golpe.
+        this.strikes.push({ tile: h.tile, at: clock, wave: (prev.map.rel[h.tile] ?? 0) < 0 });
+      }
+    }
+    if (fresh.some((h) => h.kind === 'flash_melt') && prev.map !== scene.map) {
+      const { cols, rows } = scene.map;
+      const flood = floodOrder(prev.map.rel, scene.map.rel, cols, rows);
+      if (flood.tiles.length > 0) this.flood = { flood, at: clock };
+    }
+  }
+
+  /** ¿Se está viendo alguna catástrofe de las que pasan solas? */
+  naturalActive(clock: number): boolean {
+    return (
+      this.bombarding ||
+      this.eruptions.length > 0 ||
+      this.strikes.length > 0 ||
+      this.flood !== null ||
+      clock - this.ashAt < ASH_SECONDS
+    );
+  }
+
+  /** Erupciones, meteoritos, olas, la marea del deshielo, el bombardeo y la ceniza encima. */
+  drawNatural(ctx: PixelCtx, f: FxFrame, clock: number): void {
+    const scene = this.scene;
+    if (!scene || scene.map.banded) return;
+    const rows = scene.map.rows;
+    const frame = { ...f, rows };
+    if (this.bombarding) drawBombardment(ctx, frame, rows, this.planetId ?? 0, clock);
+    if (this.flood) drawFlood(ctx, frame, this.flood.flood, clock - this.flood.at);
+    for (const s of this.strikes) {
+      drawStrike(ctx, frame, rows, s.tile, clock - s.at, s.wave, scene.map.rel);
+    }
+    for (const e of this.eruptions) {
+      drawEruption(ctx, frame, e.tile, (clock - e.at) / ERUPT_SECONDS, clock);
+    }
+    drawAsh(ctx, frame, (clock - this.ashAt) / ASH_SECONDS);
   }
 
   /** Un aviso (y, si es malo, destello y sacudida). También para cuando se pierde el planeta. */
@@ -263,15 +341,5 @@ export class SurfaceFx {
     ctx.fillRect(x, y, w, h);
     drawText(ctx, text, x + 6, y + 4, this.banner.bad ? '#ffb0a0' : THEME.gold);
     ui.button({ x, y: y - 6, w, h: h + 12, id: 'surface:banner', onPress });
-  }
-}
-
-/** Un disco de píxeles (para las explosiones). */
-function disc(ctx: PixelCtx, cx: number, cy: number, r: number, color: string): void {
-  ctx.fillStyle = color;
-  const rr = Math.max(0.5, r);
-  for (let dy = -Math.floor(rr); dy <= Math.floor(rr); dy++) {
-    const w = Math.floor(Math.sqrt(rr * rr - dy * dy));
-    ctx.fillRect(Math.round(cx - w), Math.round(cy + dy), 2 * w + 1, 1);
   }
 }

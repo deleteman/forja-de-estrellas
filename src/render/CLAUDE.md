@@ -170,3 +170,16 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   tonos `TONE_ALPHA`) y eclipses con umbra y penumbra según los radios de la estrella y del que
   tapa (`eclipseTone`). Se pinta por tramos de fila; las luces de las ciudades (lifeMarks) van
   encima. Sin `shade` (el planeta en vuelo de un choque) no cambia nada.
+- Amenazas en la ficha del planeta (fase 9): render/ui/hazardText.ts (`HAZARD_NOTES`, una función
+  por línea: «Bombardeo: quedan X M años», «Invernadero: lava en X M años», «Bola de nieve»,
+  «Cinturón cerca: impactos cada ~X M años»; `roundMy`). Van con las líneas naranjas de la ficha.
+  El cinturón se aclara al vaciarse (`beltDots(belt.left)` en impactLayer.ts, puntos repartidos).
+- Catástrofes que pasan solas, visibles (fase 9): render/naturalFx.ts (puro y dibujo por
+  `PixelCtx`, igual en los dos renders; `FxFrame` y `disc` viven aquí). SurfaceFx las arranca al ver
+  la entrada nueva de la historia (`natural`): `supervolcano` → erupción y velo de ceniza
+  ASH_SECONDS; `meteor` (pincel o cinturón) → caída y, si la casilla era mar en la escena de antes,
+  ola de espuma hasta `beltImpact.waveRadius`; `flash_melt` → marea por la costa nueva en
+  TIDE_SECONDS (`floodOrder`: pasos desde el mar de antes). La casilla sale de `PlanetHistory.tile`.
+  Bombardeo: meteoritos del reloj y la semilla (`bombardmentHits`) mientras `p.bombardment` es
+  `on`. En la vista de sistema, planetAlarms.ts: chispa del cinturón más cercano al planeta
+  (`beltSpark`) y destellos del bombardeo.

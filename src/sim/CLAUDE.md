@@ -255,3 +255,17 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   −3 sostenido → `planet.frozenSince`, la civilización pierde `cityLoss` de las ciudades del mapa
   sin clima (regressLosers) o, sin ella, la vida compleja vuelve a microbios (`snowballRoll`, semilla
   propia); `snowball_ended` al salir de −3. Historia `climate_extinction`, `greenhouse`, `snowball`.
+- Catástrofes que pasan solas: src/sim/natural/ (`NATURAL_DISASTERS`, números en climate.json
+  `disasters`, puras en rules/naturalDisasters.ts). updateClimate las llama por planeta cada
+  `evaluateMy` con los años pasados; cada una tira con su semilla (`naturalRandom`, nunca el
+  world.rng). `bombardment`: derivado de `p.bornYear` (+`beltExtraMy` con cinturón,
+  `bombardmentEndOf`); desvío de clima `bombardment` hasta su final; `p.bombardment` on/done solo
+  para avisar una vez; `inBombardment` pone a 0 el contador de sim/life.ts si aún no hay vida.
+  `supervolcano` (`eruptAt`, también para el pincel): cráter, ciudades a `cityRadius`
+  (regressLosers causa `supervolcano`), blight a `lifeRadius`; el −2 °C es un pulse del evento.
+  `belt_impact` (`beltStrike`): `strikeSurface('meteor', ..., { event: 'belt_impact', from: 'belt',
+  random })` (no da logros de Meteorito), elementos del cinturón al planeta, `belt.left` −
+  `depletePerImpact` y `belt_emptied` al vaciarse; `wave`/`ports` si cae en el mar. Deshielo
+  brusco: natural/flashMelt.ts (`checkFlashMelt`, desde evaluateClimate al cruzar +2 con
+  casquetes > `capsShare` del mapa de antes; `flash_melt`). En pruebas de vida que no van del
+  bombardeo, el planeta nace viejo (`p.bornYear` atrás).

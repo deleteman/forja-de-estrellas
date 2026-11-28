@@ -32,7 +32,7 @@ export interface OverlayDraw {
   painting: boolean;
   /** El suelo lleva tiles (ver DrawEnv.tiled). */
   tiled: boolean;
-  fx: Pick<SurfaceFx, 'drawRuins' | 'drawBlasts'>;
+  fx: Pick<SurfaceFx, 'drawRuins' | 'drawBlasts' | 'drawNatural'>;
   /** Modo ligero: las nubes se quedan quietas. */
   staticClouds?: boolean;
 }
@@ -91,6 +91,7 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
   };
   o.fx.drawRuins(px, fxFrame, o.clock);
   o.fx.drawBlasts(px, fxFrame, o.clock);
+  o.fx.drawNatural(px, fxFrame, o.clock);
 }
 
 /** Medio planeta a oscuras, con una franja de penumbra a cada lado. */

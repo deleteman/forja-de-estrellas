@@ -82,7 +82,10 @@ export interface PlanetHistory {
     | 'flooded'
     | 'climate_extinction'
     | 'greenhouse'
-    | 'snowball';
+    | 'snowball'
+    | 'bombardment'
+    | 'supervolcano'
+    | 'flash_melt';
   /** Tipo nuevo, elemento regalado, escalones de calor, civilización... según `kind`. */
   value?: string | number;
   from?: string;
@@ -90,6 +93,8 @@ export interface PlanetHistory {
   who?: string;
   /** Por qué pasó (una extinción, una civilización que desaparece...). */
   cause?: string;
+  /** Casilla de la superficie donde pasó (meteorito, supervolcán): el render dibuja ahí. */
+  tile?: number;
   /** Vida sembrada que no pudo vivir: qué le faltó (ver SeedCheck en sim/lifePowers.ts). */
   unfit?: SeedCheck;
 }
@@ -133,6 +138,8 @@ export interface Planet {
    * `fromC` y en `until` el planeta es un mundo de lava; `done` cuando ya lo es (no tiene vuelta).
    */
   greenhouse?: { start: number; until: number; fromC: number; done?: boolean };
+  /** Bombardeo temprano: `on` mientras dura (ya avisado), `done` cuando acabó. */
+  bombardment?: 'on' | 'done';
   /** Año en que empezó la bola de nieve temporal (sin ella, no está helado). */
   frozenSince?: number;
   /** Casillas de las ciudades que se hundió el mar al subir (ruinas bajo el agua). */
@@ -200,6 +207,8 @@ export interface Belt {
   bars: Bars;
   elements: number[];
   bornYear: number;
+  /** Lo que le queda (1 lleno; cada impacto en un planeta lo vacía un poco). Sin él, 1. */
+  left?: number;
 }
 
 /**

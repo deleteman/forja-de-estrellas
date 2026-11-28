@@ -16,6 +16,11 @@ import {
 import type { PixelCtx } from './painter';
 
 const BELT_DOTS = 90;
+
+/** Cuántos puntos del cinturón se ven con lo que le queda (`belt.left`, 1 lleno). */
+export function beltDots(left: number | undefined): number {
+  return Math.ceil(BELT_DOTS * Math.max(0, Math.min(1, left ?? 1)));
+}
 const RING_DOTS = 28;
 
 /** Lo mínimo para situar algo en una órbita (un planeta o lo que queda de él). */
@@ -51,7 +56,11 @@ export function drawBelts(
     const r = radiusForDistance(b.distance, f, rules);
     const spin = planetAngle(orbitPoint(b.distance, 0), orbitClock, f, rules);
     const metal = b.bars.iron > b.bars.rock;
+    // Cada impacto en un planeta lo vacía (sim/natural/beltImpact.ts): se apagan puntos repartidos
+    // por todo el anillo (BELT_DOTS es primo con 37), así se ve más claro y no con un hueco.
+    const dots = beltDots(b.left);
     for (let i = 0; i < BELT_DOTS; i++) {
+      if ((i * 37) % BELT_DOTS >= dots) continue;
       const a = (i / BELT_DOTS) * Math.PI * 2 + spin + ((i * 13) % 7) * 0.01;
       const rr = r + (((i * 37) % 5) - 2) * 0.8;
       dot(

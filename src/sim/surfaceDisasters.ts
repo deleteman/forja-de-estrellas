@@ -26,6 +26,8 @@ export interface DisasterContext {
   area: number[];
   /** Las ciudades que se veían antes de caer. */
   cities: City[];
+  /** El azar del desastre (el del mundo si lo suelta el dios; uno propio si pasa solo). */
+  random(): number;
 }
 
 /** Lo que dejó: casillas cambiadas, ciudades perdidas y si la vida compleja se extinguió. */
@@ -89,7 +91,7 @@ export const SURFACE_DISASTERS: Record<string, SurfaceDisaster> = {
       let extinction = false;
       if (life && life.stage === 1 && planetCivIds(ctx.planet).length === 0) {
         const chance = ctx.rules.surface.disasters.meteor.extinctionChance;
-        if (nextRandom(ctx.world.rng) < chance) {
+        if (ctx.random() < chance) {
           life.stage = 0;
           life.stageYears = 0;
           extinction = true;
@@ -144,6 +146,17 @@ export interface StrikeResult extends DisasterOutcome {
 
 const NOTHING: StrikeResult = { tiles: 0, citiesLost: 0, regressed: [] };
 
+/** Cuando el desastre no lo suelta el dios (impactos de cinturón): otro evento y su azar. */
+export interface StrikeOptions {
+  /** Tipo de evento del diario en vez del del desastre. */
+  event?: string;
+  /** Se apunta en `from` de la historia (`belt`). */
+  from?: string;
+  /** Campos de más en el evento. */
+  extra?: Record<string, unknown>;
+  random?: () => number;
+}
+
 /** Suelta el desastre `id` con centro en la casilla `center` del planeta. */
 export function strikeSurface(
   world: World,
@@ -151,6 +164,7 @@ export function strikeSurface(
   planet: Planet,
   id: string,
   center: number,
+  opts: StrikeOptions = {},
 ): StrikeResult {
   const disaster = SURFACE_DISASTERS[id];
   const host = findBody(world, planet.hostId);
@@ -159,14 +173,21 @@ export function strikeSurface(
   if (map.banded || !(center >= 0 && center < map.rel.length)) return NOTHING;
   const area = brushTiles(center, disaster.radius(rules), map.cols, map.rows);
   const cities = lifeLayer(map, surfaceLifeInput(world, rules, planet), rules.surface).cities;
-  const ctx: DisasterContext = { world, rules, planet, map, center, area, cities };
+  const random = opts.random ?? (() => nextRandom(world.rng));
+  const ctx: DisasterContext = { world, rules, planet, map, center, area, cities, random };
   const lostByCiv = new Map<number, number>();
   for (const c of citiesIn(ctx)) lostByCiv.set(c.civId, (lostByCiv.get(c.civId) ?? 0) + 1);
   const outcome = disaster.strike(ctx);
   planet.stableYears = 0;
-  rememberPlanet(planet, { year: world.year, ...disaster.history(outcome) });
+  rememberPlanet(planet, {
+    year: world.year,
+    ...disaster.history(outcome),
+    ...(opts.from && { from: opts.from }),
+    tile: center,
+  });
   emit(world, {
-    type: disaster.event,
+    ...opts.extra,
+    type: opts.event ?? disaster.event,
     id: planet.id,
     hostId: planet.hostId,
     tiles: outcome.tiles,

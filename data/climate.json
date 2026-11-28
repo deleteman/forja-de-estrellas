@@ -14,8 +14,16 @@
   "pulses": [
     { "event": "civ_stage", "where": { "stage": "industrial", "up": true }, "trendC": 1, "cap": 4 },
     { "event": "surface_edited", "where": { "tool": "volcano" }, "key": "volcano", "deltaC": -1, "durationMy": 50 },
-    { "event": "meteor_impact", "key": "impact", "deltaC": -1, "durationMy": 20 }
+    { "event": "meteor_impact", "key": "impact", "deltaC": -1, "durationMy": 20 },
+    { "event": "belt_impact", "key": "impact", "deltaC": -1, "durationMy": 20 },
+    { "event": "supervolcano", "key": "supervolcano", "deltaC": -2, "durationMy": 200 }
   ],
+  "disasters": {
+    "bombardment": { "my": 500, "beltExtraMy": 200, "deltaC": -1 },
+    "supervolcano": { "chancePer100My": 0.02, "craterRadius": 4, "cityRadius": 6, "lifeRadius": 8, "lifeMy": 50 },
+    "beltImpact": { "chancePer100My": 0.01, "reach": 1, "depletePerImpact": 0.1, "waveRadius": 10 },
+    "flashMelt": { "at": 2, "capsShare": 0.2 }
+  },
   "effects": {
     "caps_shrink":     { "kind": "caps", "scale": 0.5 },
     "caps_gone":       { "kind": "caps", "scale": 0 },

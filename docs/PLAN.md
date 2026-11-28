@@ -52,8 +52,8 @@ Cada fase depende de la anterior y ninguna se salta: la fase 2 necesita las estr
 | 4.5 · Estrellas múltiples | [cerradas/fase-04b.md](fases/cerradas/fase-04b.md) | Cerrada |
 | 5 · Superficie | [cerradas/fase-05.md](fases/cerradas/fase-05.md) | Cerrada |
 | 6 · Leyes y retos | [cerradas/fase-06.md](fases/cerradas/fase-06.md) | Cerrada |
-| 8 · Universo grande | [fase-08.md](fases/fase-08.md) | Siguiente |
-| 9 · Clima y catástrofes de superficie | [fase-09.md](fases/fase-09.md) | Pendiente |
+| 8 · Universo grande | [fase-08.md](fases/fase-08.md) | Hecha (quedan tareas del diseñador y las E) |
+| 9 · Clima y catástrofes de superficie | [fase-09.md](fases/fase-09.md) | En curso |
 | 10 · Lunas y terraformación | [fase-10.md](fases/fase-10.md) | Pendiente |
 | 11 · Visitantes y avisos | [fase-11.md](fases/fase-11.md) | Pendiente |
 | 7 · Pulido | [fase-07.md](fases/fase-07.md) | Pendiente |

@@ -9,11 +9,16 @@ import type { PixelCtx } from './painter';
 /** Segundos que late el anillo y que duran las explosiones de una guerra nuclear. */
 export const ALARM_SECONDS = 4;
 export const NUKE_SECONDS = 3;
+/** Segundos que tarda la chispa del cinturón en llegar al planeta y en apagarse el golpe. */
+export const BELT_SPARK_SECONDS = 1.2;
+/** Bombardeo: cada cuánto salta un destello en el planeta. */
+const BOMB_EVERY = 0.25;
 
 export class PlanetAlarms {
   private seen = new Map<number, PlanetHistory | undefined>();
   private alarms = new Map<number, number>();
   private nukes = new Map<number, number>();
+  private beltSparks = new Map<number, number>();
 
   /** Mira si hay entradas nuevas y malas en la historia de estos planetas. */
   observe(planets: readonly Planet[], clock: number): void {
@@ -29,7 +34,96 @@ export class PlanetAlarms {
       this.seen.set(p.id, last);
       if (fresh.some(isCatastrophe)) this.alarms.set(p.id, clock);
       if (fresh.some((h) => h.kind === 'nuclear')) this.nukes.set(p.id, clock);
+      if (fresh.some((h) => h.kind === 'meteor' && h.from === 'belt')) {
+        this.beltSparks.set(p.id, clock);
+      }
     }
+  }
+
+  /** ¿Va una chispa del cinturón hacia este planeta? (0–1, o null). */
+  beltSpark(planetId: number, clock: number): number | null {
+    const at = this.beltSparks.get(planetId);
+    if (at === undefined) return null;
+    const t = (clock - at) / BELT_SPARK_SECONDS;
+    if (t >= 1 || t < 0) {
+      this.beltSparks.delete(planetId);
+      return null;
+    }
+    return t;
+  }
+
+  /**
+   * La chispa que sale del cinturón (fromX, fromY) y cae en el planeta: la primera mitad viaja con
+   * su estela y la segunda es el golpe, un destello que se apaga y escombros del color de la roca.
+   */
+  drawBeltSpark(
+    ctx: PixelCtx,
+    fromX: number,
+    fromY: number,
+    sx: number,
+    sy: number,
+    r: number,
+    t: number,
+  ): void {
+    if (t < 0.5) {
+      const k = t / 0.5;
+      for (let s = 0; s < 5; s++) {
+        const back = Math.max(0, k - s * 0.06);
+        ctx.globalAlpha = 1 - s * 0.18;
+        ctx.fillStyle = s === 0 ? '#fff1d0' : s < 3 ? '#ffb060' : '#8a7458';
+        ctx.fillRect(
+          Math.round(fromX + (sx - fromX) * back),
+          Math.round(fromY + (sy - fromY) * back),
+          1,
+          1,
+        );
+      }
+    } else {
+      const k = (t - 0.5) / 0.5;
+      ctx.globalAlpha = 1 - k;
+      ctx.fillStyle = k < 0.3 ? '#ffffff' : '#ffd65a';
+      const size = Math.round(2 + k * 3);
+      // El golpe, en el lado del planeta que da al cinturón.
+      const a = Math.atan2(fromY - sy, fromX - sx);
+      const hx = sx + Math.cos(a) * r;
+      const hy = sy + Math.sin(a) * r;
+      ctx.fillRect(Math.round(hx - size / 2), Math.round(hy - size / 2), size, size);
+      ctx.fillStyle = '#c8b090';
+      for (let i = 0; i < 6; i++) {
+        const b = a + (i - 2.5) * 0.45;
+        const d = 1 + k * 5;
+        ctx.fillRect(Math.round(hx + Math.cos(b) * d), Math.round(hy + Math.sin(b) * d), 1, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Bombardeo temprano: chispas que saltan sin parar en el borde del planeta, cada vez en otro sitio. */
+  drawBombardment(
+    ctx: PixelCtx,
+    planetId: number,
+    sx: number,
+    sy: number,
+    r: number,
+    clock: number,
+  ): void {
+    const n = Math.floor(clock / BOMB_EVERY);
+    for (let i = 0; i < 2; i++) {
+      const slot = n - i;
+      const k = (clock - slot * BOMB_EVERY) / (BOMB_EVERY * 2);
+      if (k < 0 || k >= 1) continue;
+      const a = slot * 2.399963 + planetId;
+      ctx.globalAlpha = 1 - k;
+      ctx.fillStyle = k < 0.4 ? '#fff1d0' : '#ff8a3a';
+      const size = k < 0.4 ? 2 : 1;
+      ctx.fillRect(
+        Math.round(sx + Math.cos(a) * r * 0.8 - size / 2),
+        Math.round(sy + Math.sin(a) * r * 0.8 - size / 2),
+        size,
+        size,
+      );
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** ¿Late este planeta ahora? (0–1 del tiempo que le queda, o null). */

@@ -81,3 +81,7 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   superficie usa la misma disposición y seguía con texto, que se solapaba con el icono → Al cambiar
   algo compartido (powerBarLayout, BAR_BUTTON), busca a todos los que lo usan y adáptalos en el
   mismo cambio (prueba en tests/uiLayout.test.ts: «barra de la superficie»).
+- 2026-11-27 · plan · Metí una tarea nueva en la fase 8, ya terminada, porque el índice de
+  docs/PLAN.md la seguía llamando «Siguiente» → Una tarea nueva va en la fase en curso, que es la
+  del último commit y la de la rama (comprobar: `git log -1` dice «Fase N:» y la tarea va en
+  docs/fases/fase-N.md).

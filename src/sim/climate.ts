@@ -22,6 +22,8 @@ import { findCiv } from './civ';
 import { isSheltered } from './climateEndings/common';
 import { CLIMATE_ENDINGS } from './climateEndings/registry';
 import { shiftCoasts } from './climateSea';
+import { checkFlashMelt } from './natural/flashMelt';
+import { NATURAL_DISASTERS } from './natural/registry';
 import type { Body } from './bodies';
 import type { SimEvent } from './events';
 import { findPlanet, planetClimateC, reclassify, rememberPlanet, type Planet } from './planets';
@@ -114,6 +116,7 @@ export function evaluateClimate(
       y: host?.y,
     });
   }
+  if (host && crossed.length > 0) checkFlashMelt(world, rules, p, host, before, crossed);
   if (host && crossed.length > 0) shiftCoasts(world, rules, p, host, before, p.climateLevel, data);
   if (host) runEndings(world, rules, p, host, data);
   if (host) reclassify(world, rules, p, host, 'climate');
@@ -139,5 +142,10 @@ export function updateClimate(world: World, rules: Rules, years: number, data = 
   if (world.climateClock < data.evaluateMy * 1e6) return;
   const dt = world.climateClock;
   world.climateClock = 0;
-  for (const p of world.planets) evaluateClimate(world, rules, p, dt, data);
+  for (const p of [...world.planets]) {
+    evaluateClimate(world, rules, p, dt, data);
+    const host = findBody(world, p.hostId);
+    if (!host || !world.planets.includes(p)) continue;
+    for (const d of NATURAL_DISASTERS) d.update({ world, rules, p, host, years: dt });
+  }
 }

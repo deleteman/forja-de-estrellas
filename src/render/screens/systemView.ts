@@ -183,13 +183,8 @@ export class SystemView {
     drawFarCompanions(p, view, f, clock);
     const ctx = p.pixels();
     this.paintDisk(p, world, host, rules, f, clock);
-    drawBelts(
-      ctx,
-      world.belts.filter((b) => b.hostId === host.id),
-      orbitClock,
-      f,
-      rules,
-    );
+    const belts = world.belts.filter((b) => b.hostId === host.id);
+    drawBelts(ctx, belts, orbitClock, f, rules);
     // La luz sale de la estrella central; los planetas más cercanos a ella pueden tapar a otros.
     const [, hx, hy] = this.stars(s)[0]!;
     const light: Light = {
@@ -225,6 +220,21 @@ export class SystemView {
       if (planet.fallout !== undefined) this.alarms.drawFallout(ctx, sx, sy, r, clock);
       const nuke = this.alarms.nuke(planet.id, clock);
       if (nuke !== null) this.alarms.drawNuke(ctx, sx, sy, r, nuke);
+      if (planet.bombardment === 'on') {
+        this.alarms.drawBombardment(ctx, planet.id, sx, sy, r, clock);
+      }
+      const spark = this.alarms.beltSpark(planet.id, clock);
+      if (spark !== null && belts.length > 0) {
+        // Sale del cinturón más cercano a su órbita, por el lado del planeta.
+        const belt = belts.reduce((a, b) =>
+          Math.abs(b.distance - planet.distance) < Math.abs(a.distance - planet.distance) ? b : a,
+        );
+        const br = radiusForDistance(belt.distance, f, rules);
+        const a = Math.atan2(sy - f.cy, sx - f.cx) + 0.35;
+        const fromX = f.cx + Math.cos(a) * br;
+        const fromY = f.cy + Math.sin(a) * br;
+        this.alarms.drawBeltSpark(ctx, fromX, fromY, sx, sy, r, spark);
+      }
       if (planet.radioactive || planet.fallout !== undefined) {
         drawIcon(ctx, 'radiation', Math.round(sx + r + 1), Math.round(sy - r - 7), '#ffe04a');
       }

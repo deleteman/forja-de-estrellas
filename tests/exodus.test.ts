@@ -254,6 +254,8 @@ describe('vida junto a una enana blanca', () => {
     const world = createWorld(rules, 5);
     const star = sun(world);
     const p = planetOf(world, star);
+    // Junto a una enana blanca el planeta es viejo: su bombardeo temprano acabó hace mucho.
+    p.bornYear = world.year - 1e10;
     star.phase = 'white_dwarf';
     star.phaseYears = 0;
     p.stableYears = 1e12;

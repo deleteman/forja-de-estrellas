@@ -29,6 +29,7 @@ import { cometCarries, spreadLife } from './panspermia';
 import { inFallout, planetClimate, planetName, rememberPlanet, type Planet } from './planets';
 import { samplePopulations } from './population';
 import { updateClimate } from './climate';
+import { inBombardment } from './natural/common';
 import { updateSizes } from './planetSize';
 import { updateSecession } from './secession';
 import { updateGalactic } from './galactic/registry';
@@ -100,6 +101,8 @@ function checkPlanet(world: World, rules: Rules, p: Planet, years: number): void
   p.stableYears = stabilityAfter(p.stableYears, meetsAll(facts, rules), years);
   const radioactive = falloutCheck(world, p);
   if (radioactive) p.stableYears = 0;
+  // Durante el bombardeo temprano la vida no puede empezar (el contador no arranca).
+  if (!p.life && inBombardment(world, p)) p.stableYears = 0;
   if (!p.life) {
     if (rules.laws.lifeEase > 0 && lifeIsDue(p.stableYears, rules, p.circumbinary))
       startLife(world, p, host);
