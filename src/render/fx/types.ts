@@ -2,6 +2,7 @@
 // eventos que escucha y lo que pone en marcha; registry.ts los junta en una tabla evento → efecto.
 import type { Rules } from '../../rules/config';
 import type { SimEvent } from '../../sim/events';
+import type { MergeSpec } from './starMerge';
 import type { StreamSpec } from './tidalStream';
 
 export interface RingSpec {
@@ -27,6 +28,8 @@ export interface EffectHost {
   beam(x: number, y: number, dx: number, dy: number, length: number): void;
   /** Una estrella que un agujero negro estira y se come (tidalStream.ts). */
   stream(s: StreamSpec): void;
+  /** Dos estrellas que chocan y se funden (starMerge.ts). */
+  merge(m: MergeSpec): void;
 }
 
 /** Dónde pasó el evento (en celdas) y la masa que trae (1 si no la trae). */

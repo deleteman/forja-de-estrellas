@@ -759,6 +759,24 @@ export interface Rules {
     blackHoleMergeLoss: number;
     kilonovaEjecta: number;
     cannibal: { massRatio: number; rangeFactor: number; ratePerMy: number };
+    /** Choque de estrellas visible (render/fx/starMerge.ts), en segundos reales y celdas. */
+    mergeFx: {
+      /** Lo que tardan las dos en juntarse en espiral, las vueltas y desde qué separación mínima. */
+      spiralSeconds: number;
+      turns: number;
+      startCells: number;
+      /** La nueva sale hinchada `swell` veces y más brillante (`brightness`) y se encoge. */
+      swellSeconds: number;
+      swell: number;
+      brightness: number;
+      /** La cáscara de gas que se abre en anillo. */
+      shellCells: number;
+      shellSeconds: number;
+      /** Destello aparte si cambia su destino. */
+      fateFlashSeconds: number;
+      /** Chorro del cuerpo comido al que come (accretion, swallow). */
+      jetSeconds: number;
+    };
   };
   nucleosynthesis: Record<string, Factory>;
   stars: {

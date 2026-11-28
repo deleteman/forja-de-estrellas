@@ -2,7 +2,8 @@
 // ondas de choque por evento, pulsos del brillo, la lente de los agujeros negros y cuánto brilla
 // cada estrella. Aquí solo hay tablas y cuentas; pixi/region/RegionShaders.ts las pone en marcha.
 // Puro: no importa pixi.js.
-import type { Rules } from '../../../rules/config';
+import { rules as baseRules, type Rules } from '../../../rules/config';
+import type { SimEvent } from '../../../sim/events';
 import { reachScale } from '../../../rules/physics';
 
 /** Una onda de choque: empieza `delay` s tras el evento, crece hasta `radiusCells` en `seconds`. */
@@ -69,6 +70,30 @@ export const SHADER_FX: Readonly<Record<string, ShaderFx>> = {
     pulse: { boost: 0.5, seconds: 0.3 },
   },
 };
+
+/**
+ * El efecto con shader de un evento. El choque de dos estrellas (`merge` de tipo `stars`) lanza
+ * su onda al juntarse, tras la espiral (rules.json `collisions.mergeFx`), hasta la cáscara.
+ */
+export function shaderFxOf(e: SimEvent, rules: Rules = baseRules): ShaderFx | undefined {
+  if (e.type === 'merge') {
+    if (e.kind !== 'stars') return undefined;
+    const m = rules.collisions.mergeFx;
+    return {
+      waves: [
+        wave({
+          radiusCells: m.shellCells * 1.5,
+          seconds: m.shellSeconds,
+          amplitude: 6,
+          wavelength: 20,
+          delay: m.spiralSeconds,
+          brightness: 1.2,
+        }),
+      ],
+    };
+  }
+  return SHADER_FX[e.type];
+}
 
 /** Cómo va una onda `t` segundos después de su evento: radio en celdas y fuerza (0..1), o null. */
 export function waveAt(

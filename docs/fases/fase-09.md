@@ -49,16 +49,15 @@
 
 ## Estado y siguiente paso
 
-Hechas: tamaños, clima, superficie, finales, catástrofes, población, defensas, poderes, interfaz
-y logros (sin marcar hasta probarlas en el móvil). 28 nov, Pruebas: casi todas ya existían; faltaba
-el hito con la simulación entera (tests/climateMilestone.test.ts, semilla 7). Al escribirla salió
-un bug: sin silicio, la civilización oscilaba Industrial ↔ Metales en 3,8-4 °C para siempre (al
-bajar de 4 perdía el umbral, la cuenta de 50 M años volvía a empezar y el mar subía y bajaba).
-Arreglo elegido por el diseñador: margen `hysteresisC: 0.5` en climate.json (`heldClimateLevel`
-en rules/climate.ts, usado por evaluateClimate): un umbral solo se pierde al bajar medio grado.
-Ahora, en dos vueltas llega a +4 y muere a los 50 M años, como dice el anexo; con silicio llega a
-Electrónica en +1,8 y vuelve a 0. A 1 UA la misma trampa acaba en Venus (mitad interior).
-Ajustadas dos pruebas de climateAchievements (partían justo bajo el umbral).
-Para el diseñador: revisar `hysteresisC`; pistas y lecciones de los diez logros; umbrales de título
-(~27 %) cuando estén los 31; medallas. Abiertos: cosechas de la franja cálida, ciudades a −3 °C, ruinas.
-Siguiente: regla de medir (preguntar antes dónde va el botón) o choque de estrellas.
+Hechas: tamaños, clima, superficie, finales, catástrofes, población, defensas, poderes, interfaz,
+logros y pruebas (sin marcar hasta probarlas en el móvil). Pruebas del hito con la simulación
+entera en tests/climateMilestone.test.ts: destaparon que la trampa industrial oscilaba en 3,8-4 °C
+para siempre; arreglado con `hysteresisC: 0.5` en climate.json (`heldClimateLevel`, rules/climate.ts):
+ahora en dos vueltas llega a +4 y muere a los 50 M años; con silicio vuelve a 0.
+28 nov, Choque de estrellas: render/fx/starMerge.ts (ver render/CLAUDE.md), `collisions.mergeFx`
+en rules.json, `merge` lleva `parts`/`remnant` (y `fromX`/`fromY` del comido), aviso «Ahora acabará
+como…», onda en Pixi; pruebas en tests/starMerge.test.ts. Sin marcar hasta verlo en el móvil.
+Para el diseñador: `hysteresisC`, tiempos y hinchado de `mergeFx`; pistas y lecciones de los diez
+logros; umbrales de título (~27 %); medallas. Abiertos: cosechas de la franja cálida, ciudades a
+−3 °C, ruinas. Siguiente: regla de medir (preguntar antes dónde va el botón) o tamaño de los
+agujeros negros.

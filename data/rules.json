@@ -44,7 +44,8 @@
     "tidalCells": 2.5,
     "blackHoleMergeLoss": 0.05,
     "kilonovaEjecta": 0.05,
-    "cannibal": { "massRatio": 3, "rangeFactor": 2.5, "ratePerMy": 0.002 }
+    "cannibal": { "massRatio": 3, "rangeFactor": 2.5, "ratePerMy": 0.002 },
+    "mergeFx": { "spiralSeconds": 1.2, "turns": 1.5, "startCells": 2, "swellSeconds": 1.6, "swell": 2.2, "brightness": 1.8, "shellCells": 6, "shellSeconds": 1.4, "fateFlashSeconds": 0.8, "jetSeconds": 1.2 }
   },
   "nucleosynthesis": {
     "planetary_nebula": { "sources": ["red_giant", "s_process"], "elements": [], "yields": { "cno": 0.03, "heavy": 0.0003 }, "carbonShare": 0.6, "radius": { "base": 2, "perSolar": 0.6, "max": 8 } },

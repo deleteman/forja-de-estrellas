@@ -44,7 +44,10 @@ export function drawRegion(p: Painter, f: RegionDraw): void {
   layers.geo?.draw(p, camera, world, rules, clock, layers.grid.open && layers.grid.geoOn);
   layers.grid.draw(p, camera, world, rules, f.selected);
   drawCivs(p, camera, world, rules, clock);
-  drawStars(p, camera, world.bodies, rules, clock);
+  // La estrella que sale de un choque la dibuja su efecto mientras dura (fx/starMerge.ts).
+  const hidden = layers.effects.hidden;
+  const bodies = hidden.size ? world.bodies.filter((b) => !hidden.has(b.id)) : world.bodies;
+  drawStars(p, camera, bodies, rules, clock);
   drawSystems(p, camera, world, rules, clock);
   drawRegionPlanets(p, camera, world, rules, f.orbitClock);
   drawRogues(p, camera, world, rules);

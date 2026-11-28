@@ -128,6 +128,13 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   reales la estrella se estira en lágrima hacia el agujero y se encoge (`starLeft`), un chorro de su
   color cae en espiral calentándose (`streamPoints`, puro) y el gas del agujero brilla. Lee
   `fromX`/`fromY`/`starType` del evento `tidal_disruption`. Va por el Painter: igual en Canvas y Pixi.
+- Choque de estrellas visible (fase 9): render/fx/starMerge.ts (`MERGE_KINDS`, uno por `kind` del
+  evento `merge`; números en rules.json `collisions.mergeFx`). `stars`: `Effects.merge` oculta la
+  estrella nueva (`Effects.hidden`, lo mira drawRegion) mientras `mergeFrame` (puro) gira las dos
+  de antes (`parts` del evento) en espiral; al juntarse `mergePop` (destello, cáscara en anillo y,
+  con `fateChanged`, otro anillo) y la nueva sale hinchada y brillante hasta su radio. Aviso
+  `mergeNotice` (ui/mergeText.ts, con `remnant`). `accretion`/`swallow`: el chorro de tidalStream
+  desde `fromX`/`fromY`. Pixi: `shaderFxOf` (shaderFx.ts) da la onda con `delay` = la espiral.
 - Misiones en el mapa (render/ui/missionsPanel.ts): botón a la izquierda del Menú y panel debajo.
   Al reordenarse se mueven con render/ui/missionsMotion.ts (puro, segundos reales del reloj del
   juego): la que sigue se desliza (MOVE_SECONDS), la que entra y la que se va hacen un fundido

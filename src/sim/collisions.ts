@@ -56,6 +56,14 @@ function combine(keep: Body, other: Body, mass: number): Body {
   };
 }
 
+/** El cuerpo comido en un choque, para el chorro que cae en el que come. */
+const eatenOf = (b: Body) => ({
+  fromX: b.x,
+  fromY: b.y,
+  eatenMass: b.mass,
+  eatenType: b.type,
+  eatenPhase: b.phase,
+});
 const heavierFirst = (a: Body, b: Body): [Body, Body] => (a.mass >= b.mass ? [a, b] : [b, a]);
 
 const names = (...bodies: Body[]) => bodies.map(displayName);
@@ -143,7 +151,10 @@ const COMBOS: Combo[] = [
             mass,
             starType: merged.type,
             fromTypes: [a.type, b.type],
+            // Dónde estaban las dos, para verlas juntarse (render/fx/starMerge.ts).
+            parts: [a, b].map((s) => ({ x: s.x, y: s.y, mass: s.mass, starType: s.type })),
             fateChanged,
+            remnant: remnantForMass(mass, rules),
             names: names(a, b),
             x: merged.x,
             y: merged.y,
@@ -162,7 +173,15 @@ const COMBOS: Combo[] = [
         combo: 'accretion',
         survivors: [fed],
         events: [
-          { type: 'merge', kind: 'accretion', id: wd.id, mass: fed.mass, x: fed.x, y: fed.y },
+          {
+            type: 'merge',
+            kind: 'accretion',
+            id: wd.id,
+            mass: fed.mass,
+            x: fed.x,
+            y: fed.y,
+            ...eatenOf(star),
+          },
         ],
         ejecta: [],
       };
@@ -177,7 +196,15 @@ const COMBOS: Combo[] = [
         combo: 'swallow',
         survivors: [eaten],
         events: [
-          { type: 'merge', kind: 'swallow', id: big.id, mass: eaten.mass, x: eaten.x, y: eaten.y },
+          {
+            type: 'merge',
+            kind: 'swallow',
+            id: big.id,
+            mass: eaten.mass,
+            x: eaten.x,
+            y: eaten.y,
+            ...eatenOf(small),
+          },
         ],
         ejecta: [],
       };

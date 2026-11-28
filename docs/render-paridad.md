@@ -51,6 +51,7 @@ se compruebe que sigue igual sobre la escena nueva.
 - [ ] `kilonova`: destello dorado
 - [ ] `nebula`: nebulosa de colores (paleta normal y la de Flor cósmica)
 - [ ] `black_hole_merge`: ondas y sacudida
+- [ ] `merge`: dos estrellas en espiral, fogonazo, cáscara en anillo y la nueva hinchada que se encoge (en Pixi, onda); acreción y tragarse, un chorro
 - [ ] `flare`: chispazo en el mapa
 - [ ] `tidal_disruption`: desgarro junto al agujero negro
 - [ ] `disk_formed`: disco de polvo que gira antes de condensarse

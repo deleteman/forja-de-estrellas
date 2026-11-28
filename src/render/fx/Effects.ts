@@ -8,6 +8,7 @@ import type { Camera } from '../camera';
 import type { Painter } from '../painter';
 import { VIEW_H, VIEW_W } from '../screen';
 import { EFFECT_TABLE } from './registry';
+import { drawStarMerge, mergePop, mergeSeconds, type MergeSpec } from './starMerge';
 import { drawTidalStream, type StreamSpec } from './tidalStream';
 import type { EffectHost, RingSpec } from './types';
 
@@ -50,6 +51,7 @@ export const PARTICLES: Record<string, readonly string[]> = {
   tidal_disruption: ['#ffb060', '#ff7a4a', '#ffe0b0'],
   erased: ['#c8d0f0', '#7aa0ff', '#ffffff'],
   flare: ['#ffd65a', '#ff8a3a', '#fff6c0'],
+  merge: ['#fff6d0', '#ffd27a', '#ff8a4a'],
 };
 
 const DISK_COLORS = ['#d8b070', '#a08060', '#fff0c0'];
@@ -61,6 +63,8 @@ export class Effects implements EffectHost {
   private disks: DiskFx[] = [];
   private beams: Beam[] = [];
   private streams: Array<StreamSpec & { t: number }> = [];
+  private merges: Array<{ m: MergeSpec; t: number; popped: boolean }> = [];
+  private readonly hiddenSet = new Set<number>();
   private flashFx = { color: '#ffffff', t: 1, duration: 0.25, strength: 0 };
   private shakeFx = { t: 0, amount: 0 };
   private seed = 1;
@@ -86,8 +90,14 @@ export class Effects implements EffectHost {
       this.particles.length +
       this.disks.length +
       this.beams.length +
-      this.streams.length
+      this.streams.length +
+      this.merges.length
     );
+  }
+
+  /** Estrellas que el mapa no dibuja: las que salen de un choque mientras se ve (starMerge.ts). */
+  get hidden(): ReadonlySet<number> {
+    return this.hiddenSet;
   }
 
   ring(r: RingSpec): void {
@@ -138,7 +148,26 @@ export class Effects implements EffectHost {
     this.streams.push({ ...spec, t: 0 });
   }
 
+  merge(m: MergeSpec): void {
+    this.merges.push({ m, t: 0, popped: false });
+    this.hiddenSet.add(m.id);
+  }
+
+  private updateMerges(dt: number): void {
+    for (const g of this.merges) {
+      g.t += dt;
+      if (!g.popped && g.t >= g.m.fx.spiralSeconds) {
+        g.popped = true;
+        mergePop(this, g.m);
+      }
+    }
+    this.merges = this.merges.filter((g) => g.t < mergeSeconds(g.m));
+    this.hiddenSet.clear();
+    for (const g of this.merges) this.hiddenSet.add(g.m.id);
+  }
+
   update(dt: number): void {
+    this.updateMerges(dt);
     for (const s of this.streams) s.t += dt;
     this.streams = this.streams.filter((s) => s.t < s.duration);
     for (const b of this.beams) b.t += dt;
@@ -207,6 +236,7 @@ export class Effects implements EffectHost {
     for (const d of this.disks) this.drawDisk(p, camera as Camera, d);
     for (const b of this.beams) this.drawBeam(p, camera as Camera, b);
     for (const s of this.streams) drawTidalStream(p, camera, s, s.t);
+    for (const g of this.merges) drawStarMerge(p, camera, g.m, g.t);
     p.layer('glow');
     for (const r of this.rings) {
       const k = r.t / r.duration;

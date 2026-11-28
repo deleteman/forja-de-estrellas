@@ -15,7 +15,7 @@ import { LENS_FRAGMENT, LENS_VERTEX } from './lensShader';
 import {
   LENS_STRENGTH,
   MAX_LENSES,
-  SHADER_FX,
+  shaderFxOf,
   fxSeconds,
   lensRadiusCells,
   nebulaPuffs,
@@ -76,7 +76,7 @@ export class RegionShaders {
 
   onEvent(e: SimEvent): void {
     if (e.type === 'nebula') this.addNebula(e);
-    const fx = SHADER_FX[e.type];
+    const fx = shaderFxOf(e);
     const x = Number(e.x);
     const y = Number(e.y);
     if (!fx || !Number.isFinite(x) || !Number.isFinite(y)) return;

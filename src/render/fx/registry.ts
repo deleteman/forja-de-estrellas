@@ -13,6 +13,7 @@ import { runaway } from './runaway';
 import { secession } from './secession';
 import { starBorn } from './starBorn';
 import { starErased } from './starErased';
+import { starMerge } from './starMerge';
 import { supernova } from './supernova';
 import { systemBond } from './systemBond';
 import { tidalDisruption } from './tidalDisruption';
@@ -36,6 +37,7 @@ export const EFFECTS: readonly EffectModule[] = [
   runaway,
   galactic,
   secession,
+  starMerge,
 ];
 
 /** Efecto de cada tipo de evento. Un evento con dos efectos es un error al cargar. */

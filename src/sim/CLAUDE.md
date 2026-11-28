@@ -12,7 +12,8 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   tabla de combos; interactions.ts los aplica (más desgarros, caníbales y Atraer).
 - Eventos: `star_born` (con `starType`, porque `type` es el tipo de evento), `star_grew`,
   `star_named`, `gas_painted`, `star_phase`, `star_died`, `nebula`, `supernova`, `supernova_ia`,
-  `kilonova`, `black_hole_merge`, `merge`, `tidal_disruption`, `cannibal`, `iron_touched`,
+  `kilonova`, `black_hole_merge`, `merge` (`stars` lleva `parts` y `remnant`; `accretion` y
+  `swallow`, `fromX`/`fromY`/`eatenMass`/`eatenType` del comido), `tidal_disruption`, `cannibal`, `iron_touched`,
   `element_discovered`, `black_hole_placed`, `attract`. `tidal_disruption` lleva `fromX`/`fromY`
   (dónde estaba la estrella) y `starType` para su efecto. Se publican en el EventBus desde game.ts.
 - Planetas (fase 3): reglas puras en src/rules/planets.ts; tipos como estrategias en

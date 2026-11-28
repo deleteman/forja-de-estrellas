@@ -9,6 +9,7 @@ import type { PeriodicTableScreen } from './render/screens/periodicTable';
 import { vibrate, type Sound } from './render/sound';
 import { chaosNotice } from './render/ui/chaosNotices';
 import { climateNotice } from './render/ui/climateText';
+import { mergeNotice } from './render/ui/mergeText';
 import type { DiscoveryBanner } from './render/ui/discoveries';
 import {
   COLONY_NOTICE_SECONDS,
@@ -80,6 +81,11 @@ export function reactToEvent(h: ReactionHost, e: SimEvent): void {
     case 'climate_changed': {
       // A +2 °C con civilización: el dios aún puede hacer algo (anexo 1 § 3).
       const text = climateNotice(e);
+      if (text) h.notices.say(text, COLONY_NOTICE_SECONDS);
+      break;
+    }
+    case 'merge': {
+      const text = mergeNotice(e);
       if (text) h.notices.say(text, COLONY_NOTICE_SECONDS);
       break;
     }
