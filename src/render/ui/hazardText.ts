@@ -5,6 +5,8 @@ import { beltChancePer100My, meanEveryMy } from '../../rules/naturalDisasters';
 import type { Rules } from '../../rules/config';
 import { bombardmentEndOf, inBombardment, systemBelts } from '../../sim/natural/common';
 import type { Planet } from '../../sim/planets';
+import { planetCivIds } from '../../sim/civ';
+import { populationLosses } from '../../sim/populationLoss';
 import type { World } from '../../sim/state';
 
 /** Millones de años, redondeado a dos cifras (320, 1.200, 45). */
@@ -35,6 +37,14 @@ export const HAZARD_NOTES: readonly HazardNote[] = [
       0,
     );
     return per > 0 ? `Cinturón cerca: impactos cada ~${roundMy(meanEveryMy(per))} M años` : null;
+  },
+  (world, _rules, p) => {
+    // Solo si hay a quién quitarle población: una civilización en el planeta.
+    if (planetCivIds(p).length === 0) return null;
+    const losses = populationLosses(world, p);
+    if (losses.length === 0) return null;
+    const share = Math.round((1 - losses.reduce((f, l) => f * l.factor, 1)) * 100);
+    return `Población −${share} %: ${losses.map((l) => l.reason).join(' y ')}`;
   },
 ];
 

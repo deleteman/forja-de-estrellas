@@ -11,6 +11,9 @@ export interface NaturalDisastersData {
     cityRadius: number;
     lifeRadius: number;
     lifeMy: number;
+    /** Las cosechas pierden un turno: la población baja `popLoss` durante `harvestMy` M años. */
+    popLoss: number;
+    harvestMy: number;
   };
   beltImpact: {
     chancePer100My: number;

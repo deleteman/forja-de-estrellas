@@ -58,7 +58,9 @@ marea del deshielo en 1 s, meteoritos del bombardeo) desde SurfaceFx; en planetA
 del cinturón y destellos del bombardeo. La historia lleva `tile`. Pruebas: tests/naturalFx.test.ts.
 Decisiones: el bombardeo retrasa 500 M años la vida natural (Sembrar vida sí funciona) y no deja
 cráteres fijos (solo se ve mientras dura); el impacto de cinturón no da los logros del Meteorito.
-Falta de la tarea (sin marcar): población −15 % del supervolcán (con la de −25 %, que aún no se
-aplica) y probarlo en el móvil. Abiertos: ciudades a −3 °C, Calentar/Enfriar a ±1 °C, textos del
-diario de clima y catástrofes, ruinas sin dibujar.
-Siguiente: población del clima y del supervolcán (−25 % y −15 %); luego Defensas.
+28 nov · Población: src/sim/populationLoss.ts (tabla de causas: clima −25 % a +3/−2 °C y
+supervolcán −15 % durante `harvestMy` 10 M años; números nuevos `popLoss`/`harvestMy` en
+climate.json para que los revise el diseñador). Ficha: «Población −X %: causa». tests/populationLoss.
+Falta de la tarea (sin marcar): probarla en el móvil. Abiertos: cosechas de la franja cálida sin
+verse en los campos, ciudades a −3 °C, Calentar/Enfriar a ±1 °C, textos del diario, ruinas.
+Siguiente: Defensas de las civilizaciones (Electrónica, Espacial, Interestelar).

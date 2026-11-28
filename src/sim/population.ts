@@ -14,6 +14,7 @@ import {
 import { popFactor } from '../rules/planetSizes';
 import { seaFractionForWater } from '../rules/surface';
 import { categoryOf } from './planetSize';
+import { populationLossFactor } from './populationLoss';
 import type { LifeLayer } from '../rules/surfaceLife';
 import { civPlanets, findCiv, type Civ } from './civ';
 import type { Planet } from './planets';
@@ -43,7 +44,8 @@ export function populationInputOf(
       },
     ];
   });
-  const density = popFactor(categoryOf(p, rules));
+  // El tamaño del planeta y lo que le quita población ahora (clima, supervolcán).
+  const density = popFactor(categoryOf(p, rules)) * populationLossFactor(world, p);
   if (layer) {
     let complexTiles = 0;
     let microbeTiles = 0;

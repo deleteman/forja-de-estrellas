@@ -243,7 +243,12 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   ciudades del mapa de antes con el de después (`planetSurface(..., level)`): las que quedan bajo el
   agua van a `planet.sunken` (ruinas) y, con `coastLost`, también se pierden las de la orilla
   (`city_flooded`, historia `flooded`); `regressLosers` (surfaceDisasters.ts) baja una etapa con
-  causa `climate`. Población (−25 %) y cosechas aún no se aplican.
+  causa `climate`. Población: src/sim/populationLoss.ts (`POPULATION_LOSSES`, una causa por
+  entrada, derivadas, nada guardado): el clima (`popFactor` de `climateEffects(climateLevel)`,
+  −25 % a +3 y −2) y el supervolcán (`supervolcano.popLoss` durante `harvestMy` M años desde su
+  entrada de historia). `populationInputOf` multiplica `density` por `populationLossFactor`; la
+  ficha dice «Población −X %: causa» (hazardText.ts). Las cosechas de la franja cálida
+  (`harvestLost`) aún no se ven en los campos.
 - Finales del clima: src/sim/climateEndings/ (`CLIMATE_ENDINGS`, un módulo por final, números en
   climate.json `endings`). Se evalúan al final de `evaluateClimate`; `planet.climateSince` es el
   año desde el que está en su umbral (los niveles no pasan de +4 ni −3). Una civilización con
