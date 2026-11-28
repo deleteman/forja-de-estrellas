@@ -77,3 +77,7 @@ npm run build   (en esta máquina, node viene de nvm: `source ~/.nvm/nvm.sh` ant
   apk/forja-de-estrellas-debug.apk (firmada con la clave de depuración). Necesita Java 21
   (Homebrew openjdk@21) y el SDK de Android (/opt/homebrew/share/android-commandlinetools,
   apuntado en android/local.properties). La app va en horizontal (`sensorLandscape`).
+- Escritorio (Electron, electron/ + electron-builder.yml): `npm run desktop` construye con DESKTOP=1
+  (sin service worker) y deja en desktop/ un .zip de macOS (universal y firmado ad hoc: sin firma, los fusibles la rompen y Apple Silicon la mata al abrir) y otro de Windows (x64), sin firmar.
+  El juego se sirve desde app://forja/ (electron/appPath.mjs). `npm run desktop:run` lo abre en local;
+  la terminal de VS Code exporta ELECTRON_RUN_AS_NODE=1, que hace que electron arranque como node.

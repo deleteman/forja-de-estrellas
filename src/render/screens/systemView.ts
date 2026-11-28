@@ -45,6 +45,7 @@ import {
   type CompanionView,
 } from './systemCompanions';
 import { drawSystemInfo } from './systemInfo';
+import { OrbitPhases } from '../orbitPhases';
 
 export { starInfoLines, starKindLabel } from './systemInfo';
 
@@ -90,6 +91,8 @@ const MOON = '#d0d0d0';
 
 export class SystemView {
   private alarms = new PlanetAlarms();
+  /** Giro de cada planeta: al cambiar su velocidad sigue desde donde estaba (orbitPhases.ts). */
+  private readonly phases = new OrbitPhases();
   private flares = new FlareFx();
   /** Zoom de la vista (pellizco o rueda; arrastrar el fondo la mueve). */
   readonly zoom = new SystemZoom();
@@ -140,6 +143,7 @@ export class SystemView {
       rMax: 82,
       scale: Math.sqrt(Math.max(baseL, 1e-9)),
       mass: host.mass,
+      phases: this.phases,
     };
   }
 
@@ -151,6 +155,7 @@ export class SystemView {
     const host = this.hostId === null ? undefined : findBody(world, this.hostId);
     if (!host) return null;
     const planets = planetsOf(world, host.id);
+    this.phases.keep(world.planets.map((p) => p.id));
     const f = this.zoom.apply(this.frame(host, rules, sheetOpen, planets));
     this.alarms.observe(planets, clock);
     if (this.seenPhase !== host.phase) {

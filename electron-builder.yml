@@ -1,0 +1,35 @@
+# Paquetes de escritorio (npm run desktop). Sin firmar: en macOS se abre con clic derecho →
+# Abrir la primera vez; en Windows, SmartScreen pide «Más información → Ejecutar de todos modos».
+appId: com.forjadeestrellas.app
+productName: Forja de Estrellas
+directories:
+  output: desktop
+# Vite ya mete todo el juego en dist/: no hace falta ningún node_modules dentro del paquete.
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+  - '!node_modules/**/*'
+# Nadie puede usar la app como un Node cualquiera (ELECTRON_RUN_AS_NODE).
+electronFuses:
+  runAsNode: false
+  enableNodeCliInspectArguments: false
+icon: public/icons/icon-512.png
+artifactName: forja-de-estrellas-${version}-${os}-${arch}.${ext}
+mac:
+  category: public.app-category.games
+  # Firma ad hoc («-»): gratis y sin cuenta de Apple. Sin firma (null) los fusibles dejan rota la
+  # de Electron y en Apple Silicon la app muere al abrir (Code Signature Invalid).
+  identity: '-'
+  # El runtime endurecido solo hace falta para notarizar; con firma ad hoc impide cargar los
+  # frameworks de Electron.
+  hardenedRuntime: false
+  target:
+    - target: zip
+      # Un solo paquete que va nativo en Apple Silicon e Intel: el de Intel en un M1-M4 va por
+      # Rosetta y se arrastra.
+      arch: [universal]
+win:
+  target:
+    - target: zip
+      arch: [x64]

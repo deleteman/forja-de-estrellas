@@ -81,6 +81,16 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   superficie usa la misma disposición y seguía con texto, que se solapaba con el icono → Al cambiar
   algo compartido (powerBarLayout, BAR_BUTTON), busca a todos los que lo usan y adáptalos en el
   mismo cambio (prueba en tests/uiLayout.test.ts: «barra de la superficie»).
+- 2026-11-28 · escritorio · Saqué dos paquetes de Mac (arm64 y x64) y la carpeta «mac» era la de
+  Intel: en un M3 se abrió esa, iba por Rosetta y bajaba de 10 fps → Un paquete por sistema, sin
+  elegir arquitectura: en Mac, `universal` (comprobar: `file` del ejecutable dice «universal binary»
+  con arm64 y x86_64, y en desktop/ hay un solo .zip de Mac).
+- 2026-11-28 · escritorio · Di por bueno el paquete de Mac midiendo con el Electron de node_modules
+  y tomé un «no imprime nada» como prueba del fusible, pero el .app tenía la firma rota (los
+  fusibles tocan el binario y `identity: null` no vuelve a firmar) y en Apple Silicon moría al
+  abrir → Lo que se entrega se comprueba abriendo el paquete mismo: `codesign --verify --deep
+  --strict` y la app sigue viva unos segundos después de abrirla; la ausencia de salida no prueba
+  nada (comprobar: los dos pasos sobre desktop/mac-universal/*.app antes de decir que funciona).
 - 2026-11-27 · plan · Metí una tarea nueva en la fase 8, ya terminada, porque el índice de
   docs/PLAN.md la seguía llamando «Siguiente» → Una tarea nueva va en la fase en curso, que es la
   del último commit y la de la rama (comprobar: `git log -1` dice «Fase N:» y la tarea va en

@@ -4,6 +4,7 @@ import type { Rules } from '../rules/config';
 import type { Planet } from '../sim/planets';
 import { orbitSpeedFactor } from '../rules/orbit';
 import { planetRadiusPx } from './planetLook';
+import type { OrbitPhases } from './orbitPhases';
 
 export interface SystemFrame {
   cx: number;
@@ -17,6 +18,8 @@ export interface SystemFrame {
   bodyScale?: number;
   /** Masa de la estrella en soles: alrededor de una pequeña se gira más despacio (sin ella, 1). */
   mass?: number;
+  /** Giro recordado de cada planeta (sin él, el ángulo puro, que salta si cambia la velocidad). */
+  phases?: OrbitPhases;
 }
 
 /** Radio en píxeles de un planeta en la vista, con el zoom. */
@@ -48,12 +51,22 @@ export function distanceForRadius(r: number, f: SystemFrame, rules: Rules): numb
 
 /**
  * Ángulo de un planeta (Kepler): las órbitas de dentro más deprisa y, a la misma distancia en la
- * vista, más despacio alrededor de una estrella pequeña (√masa).
+ * vista, más despacio alrededor de una estrella pequeña (√masa). Ninguno pasa de
+ * `planets.orbit.maxTurnsPerSecond`: los muy cercanos irían tan deprisa que no se podrían tocar.
  */
-export function planetAngle(p: Planet, orbitClock: number, f: SystemFrame, rules: Rules): number {
+export function orbitTurnsPerSecond(p: Planet, f: SystemFrame, rules: Rules): number {
   const inner = rules.planets.innerAU * f.scale;
+  const o = rules.planets.orbit;
   const speed = rules.planets.orbitSpeed * orbitSpeedFactor(f.mass ?? 1, rules);
-  const turns = orbitClock * speed * Math.pow(inner / p.distance, rules.planets.orbit.auExponent);
+  const kepler = speed * Math.pow(inner / Math.max(p.distance, 1e-12), o.auExponent);
+  return Math.min(kepler, o.maxTurnsPerSecond);
+}
+
+/** Ángulo de un planeta. Con `f.phases` y un planeta de verdad (con id), sin saltos. */
+export function planetAngle(p: Planet, orbitClock: number, f: SystemFrame, rules: Rules): number {
+  const speed = orbitTurnsPerSecond(p, f, rules);
+  const turns =
+    f.phases && p.id !== undefined ? f.phases.turns(p.id, speed, orbitClock) : orbitClock * speed;
   return p.angle + turns * Math.PI * 2;
 }
 

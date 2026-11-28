@@ -176,6 +176,8 @@ export interface PlanetRules {
     /** Proporciones entre años que cuentan como resonancia ([2, 1]: uno tarda el doble). */
     resonances: number[][];
     resonanceTolerance: number;
+    /** Tope de vueltas por segundo en la vista: por encima, un planeta no se puede tocar. */
+    maxTurnsPerSecond: number;
   };
 }
 

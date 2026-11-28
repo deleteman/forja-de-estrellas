@@ -13,13 +13,17 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "check": "tsc --noEmit && vitest run && eslint .",
-    "apk": "npm run build && npx cap sync android && cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ./gradlew assembleDebug -q && mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/forja-de-estrellas-debug.apk"
+    "apk": "npm run build && npx cap sync android && cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ./gradlew assembleDebug -q && mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/forja-de-estrellas-debug.apk",
+    "desktop:run": "DESKTOP=1 npm run build && env -u ELECTRON_RUN_AS_NODE electron .",
+    "desktop": "DESKTOP=1 npm run build && electron-builder --mac --win"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.6",
     "@types/qrcode": "^1.5.6",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",
@@ -41,5 +45,6 @@
     "pixi-filters": "6.1.5",
     "pixi.js": "8.22.0",
     "qrcode": "^1.5.4"
-  }
+  },
+  "main": "electron/main.mjs"
 }

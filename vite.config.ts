@@ -10,6 +10,8 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 // En GitHub Pages el juego vive en /<nombre-del-repo>/. El workflow pasa BASE_PATH;
 // en local se sirve desde la raíz.
 const base = process.env.BASE_PATH ?? '/';
+// En la versión de escritorio (Electron, DESKTOP=1) no hay service worker: el juego ya va dentro.
+const desktop = process.env.DESKTOP === '1';
 
 export default defineConfig({
   base,
@@ -22,6 +24,7 @@ export default defineConfig({
   plugins: [
     qrcode(),
     VitePWA({
+      disable: desktop,
       registerType: 'autoUpdate',
       includeAssets: ['icons/favicon.png', 'icons/apple-touch-icon.png'],
       manifest: {

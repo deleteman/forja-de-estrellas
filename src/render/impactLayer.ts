@@ -122,7 +122,8 @@ export function drawImpact(
     // El viaje: acelera hacia el otro planeta, dejando una estela.
     const striker = findPlanet(world, impact.strikerId);
     if (!striker) return;
-    const a0 = planetAngle(orbitPoint(impact.fromDistance, striker.angle), orbitClock, f, rules);
+    // Sale de donde se veía el planeta (con su giro recordado), no del ángulo puro.
+    const a0 = planetAngle(striker, orbitClock, f, rules);
     const a1 = Math.atan2(ty - f.cy, tx - f.cx);
     const r0 = radiusForDistance(impact.fromDistance, f, rules);
     const r1 = Math.hypot(tx - f.cx, ty - f.cy);
