@@ -64,6 +64,8 @@ export interface ClimateEndingData {
 
 export interface ClimateData {
   evaluateMy: number;
+  /** Umbral al que se avisa si el planeta tiene civilización (aún puede salvarse). */
+  warnAtC?: number;
   endings: Record<string, ClimateEndingData>;
   surface: ClimateSurfaceData;
   drivers: ClimateDriver[];
@@ -105,6 +107,20 @@ export function driftClimate(trend: number, driver: ClimateDriver, years: number
   if (trend > 0) return Math.max(0, trend - step);
   if (trend < 0) return Math.min(0, trend + step);
   return 0;
+}
+
+/**
+ * Hacia dónde va el clima con ese driver: 1 sube, −1 baja y 0 se queda (lo que la etapa hará en
+ * la próxima comprobación, `evaluateMy`). Es la flecha de «Clima: +2 °C ↑» en la ficha.
+ */
+export function climateTrend(trend: number, driver: ClimateDriver, data = CLIMATE): -1 | 0 | 1 {
+  const next = driftClimate(trend, driver, data.evaluateMy * 1e6);
+  return next > trend ? 1 : next < trend ? -1 : 0;
+}
+
+/** ¿Hay que avisar al jugador de este cruce? (subir a `warnAtC` con civilización en el planeta). */
+export function climateWarns(at: number, up: boolean, hasCiv: boolean, data = CLIMATE): boolean {
+  return up && hasCiv && data.warnAtC !== undefined && at === data.warnAtC;
 }
 
 /** El clima de ahora: tendencia + desvíos que no han acabado. */

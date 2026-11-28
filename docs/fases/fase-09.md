@@ -49,16 +49,16 @@
 
 ## Estado y siguiente paso
 
-Hechas: tamaños, clima, clima en la superficie, finales y las cuatro catástrofes (src/sim/natural/,
-rules/naturalDisasters.ts; climate.json `disasters`). 28 nov: efectos visibles (render/naturalFx.ts,
-planetAlarms.ts), población (sim/populationLoss.ts), defensas (sim/natural/defenses.ts) y poderes:
-supervolcán con el pincel Volcán pulsado 2 s (`onHold`, `godEruption`), cinturón al agujero o
-juntado con Atraer (sim/beltPowers.ts, render/beltFx.ts, `Power.tapBelt`) y Calentar/Enfriar:
-decisión del diseñador, cada toque sigue moviendo `heatStepK` y además 1 °C de clima permanente
-(`thresholdClimateC`); las partidas viejas cargan con la misma temperatura (sin migración).
-Pruebas: naturalFx, populationLoss, defenses, catastrophePowers. Pinceles de superficie fuera de
-game.ts (src/gameSurfaceActions.ts). Para el diseñador: `popLoss`, `harvestMy`, `warnMy` y las tres
-habilidades nuevas de `life.abilities`. Decisiones: bombardeo sin cráteres fijos; −15 % en todo el
-planeta. Catástrofes, defensas y poderes sin marcar hasta probarlos en el móvil. Abiertos:
-cosechas de la franja cálida en los campos, ciudades a −3 °C, textos del diario, ruinas.
-Siguiente: Interfaz (línea «Clima: +2 °C ↑», población en rojo, aviso a +2 °C, diario agrupado).
+Hechas: tamaños, clima, superficie, finales, las cuatro catástrofes con sus efectos visibles,
+población, defensas y poderes (ver render/CLAUDE.md y sim/CLAUDE.md). 28 nov, Interfaz: fila
+«Clima +2 °C ↑» en la ficha (render/ui/climateText.ts; flecha = `climateTrend` en rules/climate.ts,
+cálido desde +2, frío desde −2; sale con clima ≠ 0 o con civilización); en la pestaña Vida
+«Inteligentes» en rojo y fila «Baja −25 %: el clima» (`populationLossNote` en hazardText.ts); aviso
+general al subir a `warnAtC` (climate.json, nuevo: 2) con civilización (`climateNotice`, en
+gameReactions.ts; en la fase 11 pasa a la barra ámbar); diario: plantillas nuevas en journal.json
+(clima con civilización, catástrofes, defensas) y `group: "catastrophe"` junta las de un planeta en
+una entrada «(y N más)» (Chronicle `absorb`). Glifos ↑ ↓ − en font.ts («−25 %» salía como «?»).
+`climate_changed` lleva `planet`. Pruebas en tests/climateUi.test.ts. Para el diseñador: revisar
+los textos nuevos de journal.json y `warnAtC`. Sin marcar hasta probarlo en el móvil. Abiertos:
+cosechas de la franja cálida en los campos, ciudades a −3 °C, ruinas.
+Siguiente: Logros (los diez de la lista, condiciones declarativas en achievements.json).

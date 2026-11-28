@@ -9,7 +9,7 @@ import { THEME } from './widgets';
 export const DROP_SECONDS = 2.5;
 /** Rapidez con la que el número llega al nuevo valor (por segundo, en escala logarítmica). */
 const SPEED = 4;
-const DROP_COLOR = '#ff5a5a';
+export const DROP_COLOR = '#ff5a5a';
 
 interface Shown {
   value: number;

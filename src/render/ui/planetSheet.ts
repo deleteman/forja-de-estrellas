@@ -22,6 +22,7 @@ import { POP_COUNTER } from './popCounter';
 import { stuckReason } from './stuckText';
 import { hazardNotes } from './hazardText';
 import { sizeNote, sizeRowText } from './sizeText';
+import { climateLine } from './climateText';
 import { findCiv } from '../../sim/civ';
 import { shortCount } from '../../rules/population';
 import { populationOf } from '../../sim/population';
@@ -195,7 +196,8 @@ export function drawPlanetSheet(
   const textW = SHEET.w - 12;
   const lifeText = lifeLines(life);
   const pop = world && planet.life ? populationLine(world, rules, planet, scene, time) : null;
-  const rows = (lifeText.civ ? 7 : 6) + (pop ? 1 : 0);
+  const climate = climateLine(world, rules, planet);
+  const rows = (lifeText.civ ? 7 : 6) + (pop ? 1 : 0) + (climate ? 1 : 0);
   const isHome = !!world && !!life?.civId && findCiv(world, life.civId)?.homeId === planet.id;
   const note = sizeNote(planet, rules, life, isHome);
   const hazards = world ? hazardNotes(world, rules, planet) : [];
@@ -263,10 +265,15 @@ export function drawPlanetSheet(
       onPress: actions.onNameCiv,
     });
   }
+  let ry = y + (lifeText.civ ? 63 : 54);
   if (pop) {
-    const py = y + (lifeText.civ ? 63 : 54);
-    drawText(ctx, 'Pobl.', tx, py, THEME.dim);
-    drawText(ctx, fitLabel([pop.text], SHEET.w - 50), tx + 24, py, pop.color);
+    drawText(ctx, 'Pobl.', tx, ry, THEME.dim);
+    drawText(ctx, fitLabel([pop.text], SHEET.w - 50), tx + 24, ry, pop.color);
+    ry += 9;
+  }
+  if (climate) {
+    drawText(ctx, 'Clima', tx, ry, THEME.dim);
+    drawText(ctx, climate.text, tx + 24, ry, climate.color);
   }
 
   let cy = y + rows * 9;

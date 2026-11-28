@@ -15,3 +15,7 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   trae, journal/text.ts los saca de sus ids con el mundo) y `{cause}` («: una plaga»). Tocar una
   entrada va a lo más concreto que siga existiendo (render/screens/diaryTarget.ts, tabla `ID_IS`):
   ficha del planeta en su sistema, vista del sistema, estrella con su ficha o punto del mapa.
+- Entradas agrupadas (fase 9): una plantilla con `group` junta las del mismo grupo y planeta (`id`)
+  en una (Chronicle `absorb`: quita la vieja, guarda una copia con `grouped` = las que lleva dentro;
+  el texto termina en «(y N más)», `groupedText`). Lo usan las catástrofes (`catastrophe`).
+  `{degrees}` es el umbral del clima con signo (`at`, `climateDegrees`).

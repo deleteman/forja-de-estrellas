@@ -43,14 +43,22 @@ export const HAZARD_NOTES: readonly HazardNote[] = [
       ? `Supervolcán: estalla en ${roundMy(Math.max(0, p.eruption.year - world.year) / 1e6)} M años (evacuando)`
       : null,
   (world, _rules, p) => {
-    // Solo si hay a quién quitarle población: una civilización en el planeta.
-    if (planetCivIds(p).length === 0) return null;
-    const losses = populationLosses(world, p);
-    if (losses.length === 0) return null;
-    const share = Math.round((1 - losses.reduce((f, l) => f * l.factor, 1)) * 100);
-    return `Población −${share} %: ${losses.map((l) => l.reason).join(' y ')}`;
+    const loss = populationLossNote(world, p);
+    return loss ? `Población ${loss}` : null;
   },
 ];
+
+/**
+ * «−25 %: el clima»: lo que se pierde de población y por qué (lo usan la ficha y la pestaña
+ * Vida). null si nada le quita población o no hay civilización a quien quitársela.
+ */
+export function populationLossNote(world: World, p: Planet): string | null {
+  if (planetCivIds(p).length === 0) return null;
+  const losses = populationLosses(world, p);
+  if (losses.length === 0) return null;
+  const share = Math.round((1 - losses.reduce((f, l) => f * l.factor, 1)) * 100);
+  return `−${share} %: ${losses.map((l) => l.reason).join(' y ')}`;
+}
 
 /** Las líneas de amenaza del planeta, en orden. */
 export function hazardNotes(world: World, rules: Rules, p: Planet): string[] {

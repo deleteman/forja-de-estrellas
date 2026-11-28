@@ -26,7 +26,14 @@ import { checkFlashMelt } from './natural/flashMelt';
 import { NATURAL_DISASTERS } from './natural/registry';
 import type { Body } from './bodies';
 import type { SimEvent } from './events';
-import { findPlanet, reclassify, rememberPlanet, thresholdClimateC, type Planet } from './planets';
+import {
+  findPlanet,
+  planetName,
+  reclassify,
+  rememberPlanet,
+  thresholdClimateC,
+  type Planet,
+} from './planets';
 import { emit, findBody, type World } from './state';
 
 function matches(rule: ClimatePulseRule, e: SimEvent): boolean {
@@ -114,6 +121,7 @@ export function evaluateClimate(
       climate: Math.round(now * 10) / 10,
       effects: c.up ? thresholdEffects(c.at, data) : [],
       hasCiv: stage !== null,
+      planet: planetName(p),
       x: host?.x,
       y: host?.y,
     });

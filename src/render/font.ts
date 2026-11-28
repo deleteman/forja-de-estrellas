@@ -72,6 +72,10 @@ export const GLYPHS: Readonly<Record<string, string>> = {
   '*': '.../#.#/.#./#.#/...',
   '·': '.../.../.#./.../...',
   '°': '###/#.#/###/.../...',
+  // El signo menos tipográfico (lo usan «Población −25 %» y «Clima −2 °C») es el guion.
+  '−': '.../.../###/.../...',
+  '↑': '.#./###/.#./.#./.#.',
+  '↓': '.#./.#./.#./###/.#.',
 };
 
 /** Normaliza un carácter al glifo disponible ('?' si no existe). */

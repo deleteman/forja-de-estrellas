@@ -2,6 +2,7 @@
 // con su nombre, la etapa con su nombre, las listas con «y».
 import planetsJson from '../../data/planets.json';
 import starsJson from '../../data/stars.json';
+import { climateDegrees } from '../render/ui/climateText';
 import { causeText } from '../render/ui/planetHistory';
 import type { Rules } from '../rules/config';
 import { displayName } from '../sim/bodies';
@@ -38,6 +39,8 @@ const DERIVED: Record<string, (e: SimEvent, world?: World) => string | undefined
     const p = world && e.planetId != null ? findPlanet(world, Number(e.planetId)) : undefined;
     return p ? planetName(p) : 'un planeta perdido';
   },
+  // El umbral del clima con su signo («+2 °C»).
+  degrees: (e) => (typeof e.at === 'number' ? climateDegrees(e.at) : undefined),
   winner: (e) => warSide(e, e.winnerId),
   loser: (e) => warSide(e, e.loserId),
 };
@@ -71,8 +74,14 @@ export function fillTemplate(text: string, e: SimEvent, rules: Rules, world?: Wo
   });
 }
 
+/** «(y 3 más)» tras una entrada que junta varias del mismo planeta (Chronicle, `group`). */
+export function groupedText(e: SimEvent): string {
+  const n = Number(e.grouped ?? 0);
+  return n > 0 ? ` (y ${n} más)` : '';
+}
+
 /** El texto del diario para un evento (vacío si no tiene plantilla). */
 export function journalText(e: SimEvent, rules: Rules, world?: World): string {
   const t = templateFor(e);
-  return t ? fillTemplate(t.text, e, rules, world) : '';
+  return t ? fillTemplate(t.text, e, rules, world) + groupedText(e) : '';
 }

@@ -139,7 +139,11 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Año del planeta en la ficha: fila «Dist.» con `distanceText` (planetSheet.ts, varios textos de
   largo a corto: `row` de hud.ts enseña el primero que cabe en `rowValueWidth`) y `formatOrbit`
   (días hasta dos años). La animación de las órbitas lleva la masa de la estrella
-  (`SystemFrame.mass`, `planetAngle`; en el mapa, planetLayer.ts). En Logros, `note` (la línea
+  (`SystemFrame.mass`, `planetAngle`; en el mapa, planetLayer.ts). Ninguna pasa de
+  `planets.orbit.maxTurnsPerSecond` (`orbitTurnsPerSecond`: las muy cercanas no se podían tocar) y
+  el giro de cada planeta va en `SystemFrame.phases` (render/orbitPhases.ts, de SystemView): si
+  cambia su velocidad (migra, Órbita, la estrella pierde masa) sigue desde donde estaba en vez de
+  saltar. Los puntos sin id (`orbitPoint` de impactLayer) usan el ángulo puro. En Logros, `note` (la línea
   `SCENARIO_NO_AWARDS` en un universo de escenario) va en NOTE_Y, bajo el nombre de la categoría.
 - Compartir y guardar la imagen del QR: render/ui/shareImage.ts (`shareWay`: en la APK la hoja de
   Android con @capacitor/share, la imagen escrita en la caché con @capacitor/filesystem; en el
@@ -183,6 +187,11 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   Bombardeo: meteoritos del reloj y la semilla (`bombardmentHits`) mientras `p.bombardment` es
   `on`. En la vista de sistema, planetAlarms.ts: chispa del cinturón más cercano al planeta
   (`beltSpark`) y destellos del bombardeo.
+- Clima en la interfaz (fase 9): render/ui/climateText.ts. Fila «Clima» de la ficha
+  (`climateLine`: `thresholdClimateC` con flecha `climateTrend`; con invernadero siempre ↑) al final
+  de las filas de datos; aviso `climateNotice` al subir a `warnAtC` con civilización
+  (gameReactions.ts). La pestaña Vida pinta la población con DROP_COLOR mientras
+  `populationLossNote` (hazardText.ts) diga algo. La fuente tiene ↑ ↓ y «−» (U+2212).
 - Cinturón que se va (fase 9): render/beltFx.ts (`BeltFx`, desde SystemView.onEvent con
   `belt_swallowed`/`belt_gathered`): sus puntos salen hacia el agujero o caen en espiral en el
   planeta (`goneDot`, puro) en BELT_FX_SECONDS reales. El anillo del supervolcán que se carga lo

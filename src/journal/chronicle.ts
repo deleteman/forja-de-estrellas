@@ -17,6 +17,16 @@ export interface JournalTemplate {
   where?: Record<string, unknown>;
   category: string;
   text: string;
+  /**
+   * Las entradas de un mismo grupo y un mismo planeta (`id`) se juntan en una: la nueva sustituye
+   * a la anterior y cuenta cuántas lleva dentro (`grouped`). Así las catástrofes no inundan la lista.
+   */
+  group?: string;
+}
+
+/** ¿Van juntas en el diario? Mismo grupo y mismo planeta. */
+function sameGroup(group: string, a: SimEvent, b: SimEvent): boolean {
+  return templateFor(a)?.group === group && typeof a.id === 'number' && a.id === b.id;
 }
 
 export const JOURNAL = journalJson as {
@@ -37,10 +47,23 @@ export class Chronicle {
 
   /** Apunta el evento si tiene plantilla. Devuelve si lo ha apuntado. */
   add(e: SimEvent): boolean {
-    if (!templateFor(e)) return false;
-    this.list.push(e);
+    const t = templateFor(e);
+    if (!t) return false;
+    this.list.push(t.group ? this.absorb(t.group, e) : e);
     if (this.list.length > CHRONICLE_LIMIT) this.list.splice(0, this.list.length - CHRONICLE_LIMIT);
     return true;
+  }
+
+  /**
+   * Quita la entrada anterior del mismo grupo y planeta y devuelve la nueva contando las que lleva
+   * dentro (una copia: el evento del bus es de todos los que escuchan).
+   */
+  private absorb(group: string, e: SimEvent): SimEvent {
+    const i = this.list.findLastIndex((old) => sameGroup(group, old, e));
+    if (i < 0) return e;
+    const [old] = this.list.splice(i, 1);
+    const before = Number(old!.grouped ?? 0) + 1;
+    return { ...e, grouped: before + Number(e.grouped ?? 0) };
   }
 
   /** De la más nueva a la más vieja, opcionalmente de una categoría. */

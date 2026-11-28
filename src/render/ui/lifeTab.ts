@@ -24,7 +24,8 @@ import { drawPortrait } from '../portrait/portrait';
 import type { SurfaceScene } from '../surfaceScene';
 import { SHEET, sheetFrame, sheetMaxH } from './hud';
 import { lifeOriginText, PAGER_H } from './planetHistory';
-import { POP_COUNTER } from './popCounter';
+import { DROP_COLOR, POP_COUNTER } from './popCounter';
+import { populationLossNote } from './hazardText';
 import { shipText } from './shipText';
 import { THEME, drawButton, fitLabel, type UiFrame } from './widgets';
 
@@ -133,7 +134,10 @@ export function lifeRows(
   const stats = scene && !scene.map.banded ? statsOf(scene, rules) : null;
   const rows: LifeRow[] = [headerRow('Población')];
   const counted = POP_COUNTER.read(`life:${p.id}`, pop.intelligent, time, rules);
-  rows.push(textRow('Inteligentes', counted.text, counted.color));
+  // Mientras el clima o un supervolcán le quiten gente, la población se ve en rojo y dice por qué.
+  const loss = populationLossNote(world, p);
+  rows.push(textRow('Inteligentes', counted.text, loss ? DROP_COLOR : counted.color));
+  if (loss) rows.push(textRow('Baja', loss, DROP_COLOR));
   for (const id of planetCivIds(p)) {
     const civ = findCiv(world, id);
     if (!civ) continue;
