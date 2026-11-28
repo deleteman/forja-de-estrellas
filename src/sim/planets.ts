@@ -135,6 +135,8 @@ export interface Planet {
   climateLevel?: number;
   /** Año desde el que el clima está en su umbral de ahora (para los finales sostenidos). */
   climateSince?: number;
+  /** Umbral más caliente desde que el clima salió de 0 (sin él, el de ahora; solo si es > 0). */
+  climatePeak?: number;
   /**
    * Invernadero descontrolado (sim/climateEndings/runaway.ts): empieza en `start` con el clima en
    * `fromC` y en `until` el planeta es un mundo de lava; `done` cuando ya lo es (no tiene vuelta).

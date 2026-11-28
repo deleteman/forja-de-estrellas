@@ -235,9 +235,11 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Clima (fase 9): src/sim/climate.ts (`updateClimate` al final de cada comprobación de la vida). Lee
   el diario por `world.climateSeq` (los `pulses`: `civ_stage` con `up` a Industrial, volcán,
   meteorito) y cada `evaluateMy` (`world.climateClock`) mueve `planet.climate` (tendencia) según la
-  etapa, quita los `climateOffsets` acabados y apunta cada umbral cruzado desde `climateLevel`:
+  etapa, quita los `climateOffsets` acabados y apunta cada umbral cruzado desde `climateLevel`
+  (que sale de `heldClimateLevel`, con el margen `hysteresisC` al volver hacia 0):
   historia `climate` (value = umbral, from up/down) y evento `climate_changed` (`at`, `up`,
-  `effects`, `hasCiv`). `planetClimateC(p)` = tendencia + desvíos. Al cruzar umbrales,
+  `effects`, `hasCiv`, `stage`, `cause` god/civ/nature: god si lo llama un poder, civ si la etapa
+  tiene driver, y `peak`: `planet.climatePeak`, el umbral más caliente desde que salió de 0). `planetClimateC(p)` = tendencia + desvíos. Al cruzar umbrales,
   src/sim/climateSea.ts (`shiftCoasts`): si cambia el mar, historia `sea_level` y
   `sea_level_changed` (`levels`, `delta`); si sube (o el umbral trae `coastLost`), compara las
   ciudades del mapa de antes con el de después (`planetSurface(..., level)`): las que quedan bajo el

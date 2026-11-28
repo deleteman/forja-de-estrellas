@@ -1258,5 +1258,105 @@
     "hidden": false,
     "unlocks": [],
     "when": {"event": "challenge_won", "where": {"allBuiltin": true}}
+  },
+  {
+    "id": "invernadero", "category": "I", "name": "Invernadero",
+    "how": "Un planeta llega a +3 °C por su civilización",
+    "hint": "Una civilización industrial calienta su mundo si nadie la para",
+    "lesson": "Una civilización puede cambiar el clima de todo un planeta",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "climate_changed", "where": {"at": 3, "up": true, "cause": "civ"}}
+  },
+  {
+    "id": "a_tiempo", "category": "I", "name": "A tiempo",
+    "how": "Una civilización llega a Electrónica antes de +2 °C y devuelve el clima a 0",
+    "hint": "Dale silicio, cobre y oro antes de que se caliente demasiado",
+    "lesson": "La tecnología que causa el problema también puede arreglarlo",
+    "points": 3,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "climate_changed", "where": {"at": 1, "up": false, "cause": "civ", "stage": "electronic", "peak": {"lt": 2}}},{"event": "climate_changed", "where": {"at": 1, "up": false, "cause": "civ", "stage": "atom", "peak": {"lt": 2}}},{"event": "climate_changed", "where": {"at": 1, "up": false, "cause": "civ", "stage": "space", "peak": {"lt": 2}}},{"event": "climate_changed", "where": {"at": 1, "up": false, "cause": "civ", "stage": "interstellar", "peak": {"lt": 2}}},{"event": "climate_changed", "where": {"at": 1, "up": false, "cause": "civ", "stage": "galactic", "peak": {"lt": 2}}}]}
+  },
+  {
+    "id": "atlantida", "category": "I", "name": "Atlántida",
+    "how": "Una ciudad costera se hunde por la subida del mar",
+    "hint": "Cuando el planeta se calienta, el mar sube",
+    "lesson": "El mar sube cuando el hielo se funde",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "city_flooded", "where": {"cities": {"gte": 1}}}
+  },
+  {
+    "id": "venus", "category": "I", "name": "Venus",
+    "how": "Un planeta con civilización acaba en mundo de lava por efecto invernadero",
+    "hint": "Demasiado calor, demasiado cerca de su estrella",
+    "lesson": "Venus fue quizá templado antes de que su atmósfera se disparara",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "runaway_greenhouse", "where": {"hasCiv": true}}
+  },
+  {
+    "id": "deshielo_industrial", "category": "I", "name": "Deshielo industrial",
+    "how": "Una civilización industrial mejora su planeta frío al calentarlo",
+    "hint": "Un mundo helado con fábricas",
+    "lesson": "El mismo cambio es bueno o malo según dónde empiece",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "climate_changed", "where": {"at": {"lt": 0}, "up": false, "cause": "civ", "stage": "industrial"}}
+  },
+  {
+    "id": "bombero_cosmico", "category": "I", "name": "Bombero cósmico",
+    "how": "Enfrías un planeta por encima de +2 °C y su civilización sobrevive",
+    "hint": "Usa Enfriar en un planeta con civilización que se está asando",
+    "lesson": "",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "climate_changed", "where": {"at": 2, "up": false, "cause": "god", "hasCiv": true}}
+  },
+  {
+    "id": "invierno_largo", "category": "I", "name": "Invierno largo",
+    "how": "Un planeta pasa 100 millones de años a −3 °C y la vida sobrevive",
+    "hint": "Un planeta con vida muy, muy frío",
+    "lesson": "La Tierra fue una bola de nieve y la vida aguantó",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "snowball_ended", "where": {"life": true}}
+  },
+  {
+    "id": "toba", "category": "I", "name": "Toba",
+    "how": "Un supervolcán espontáneo",
+    "hint": "Planetas con montañas y mucha paciencia",
+    "lesson": "Hace 74.000 años uno puso a nuestra especie al borde",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "supervolcano", "where": {"god": false}}
+  },
+  {
+    "id": "defensa_planetaria", "category": "I", "name": "Defensa planetaria",
+    "how": "Una civilización desvía un impacto de su planeta",
+    "hint": "Una civilización espacial cerca de un cinturón",
+    "lesson": "Hoy ya probamos a desviar asteroides",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "civ_defended", "where": {"kind": "belt_impact"}}
+  },
+  {
+    "id": "reciclaje", "category": "I", "name": "Reciclaje",
+    "how": "Eliminas un cinturón de asteroides juntándolo o tragándolo",
+    "hint": "Atraer o Al agujero sobre un cinturón",
+    "lesson": "",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"any": [{"event": "belt_swallowed"},{"event": "belt_gathered"}]}
   }
 ]

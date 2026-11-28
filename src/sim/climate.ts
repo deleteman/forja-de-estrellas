@@ -7,7 +7,7 @@ import {
   CLIMATE,
   activeOffsets,
   addOffset,
-  climateLevel,
+  heldClimateLevel,
   crossedThresholds,
   driftClimate,
   driverFor,
@@ -81,8 +81,15 @@ function stageOf(world: World, rules: Rules, p: Planet): string | null {
 }
 
 /**
+ * Quién movió el clima en un cruce de umbral (`cause` de `climate_changed`): `god` si viene de un
+ * poder; `civ` si lo lleva la etapa de su civilización (Industrial calienta, Electrónica enfría);
+ * si no, `nature` (volcanes, impactos, desvíos que acaban).
+ */
+export type ClimateCause = 'god' | 'civ' | 'nature';
+
+/**
  * Mueve el clima del planeta `years` años y apunta los umbrales cruzados. Devuelve los umbrales
- * cruzados (también para las pruebas).
+ * cruzados (también para las pruebas). `cause` = 'god' cuando lo llama un poder.
  */
 export function evaluateClimate(
   world: World,
@@ -90,19 +97,25 @@ export function evaluateClimate(
   p: Planet,
   years: number,
   data = CLIMATE,
+  cause?: ClimateCause,
 ): { at: number; up: boolean }[] {
   const stage = stageOf(world, rules, p);
   if (!p.climate && !p.climateOffsets?.length && !p.climateLevel && !p.heat && stage === null) {
     return [];
   }
+  const driver = driverFor(stage, rules, data);
   // En el invernadero descontrolado el clima lo lleva su final, no la etapa.
-  if (!p.greenhouse) p.climate = driftClimate(p.climate ?? 0, driverFor(stage, rules, data), years);
+  if (!p.greenhouse) p.climate = driftClimate(p.climate ?? 0, driver, years);
   const offsets = activeOffsets(p.climateOffsets ?? [], world.year);
   p.climateOffsets = offsets.length ? offsets : undefined;
   const now = thresholdClimateC(p);
   const before = p.climateLevel ?? 0;
-  const crossed = crossedThresholds(before, now, data);
-  p.climateLevel = climateLevel(now, data);
+  p.climateLevel = heldClimateLevel(before, now, data);
+  const crossed = crossedThresholds(before, p.climateLevel, data);
+  // El umbral más caliente desde que salió de 0 (logro A tiempo: volver a 0 sin pasar de +2).
+  const peak = Math.max(p.climatePeak ?? before, p.climateLevel, 0);
+  p.climatePeak = p.climateLevel > 0 ? peak : undefined;
+  const why: ClimateCause = cause ?? (driver.from !== null ? 'civ' : 'nature');
   if (crossed.length > 0 || p.climateSince === undefined) p.climateSince = world.year;
   const host = findBody(world, p.hostId);
   for (const c of crossed) {
@@ -121,6 +134,9 @@ export function evaluateClimate(
       climate: Math.round(now * 10) / 10,
       effects: c.up ? thresholdEffects(c.at, data) : [],
       hasCiv: stage !== null,
+      stage,
+      cause: why,
+      peak,
       planet: planetName(p),
       x: host?.x,
       y: host?.y,

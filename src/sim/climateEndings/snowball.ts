@@ -57,6 +57,7 @@ export const snowballEnding: ClimateEnding = {
         id: p.id,
         hostId: p.hostId,
         years,
+        life: p.life !== null,
         planet: planetName(p),
         x: host.x,
         y: host.y,

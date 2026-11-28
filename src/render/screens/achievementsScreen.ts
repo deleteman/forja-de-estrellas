@@ -27,6 +27,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   F: 'Dios caótico',
   G: 'Científico loco',
   H: 'Retos y comunidad',
+  I: 'Mundos vivos',
 };
 
 /** Nombres de las recompensas que no son poderes. */
@@ -85,9 +86,15 @@ export function shopButtonRect(w = VIEW_W): { x: number; y: number; w: number; h
   return { x: w - 34 - 2 - 64, y: 2, w: 64, h: 32 };
 }
 
+/** Paso de una pestaña de categoría a la siguiente: 35 si caben, si no, lo que deje la Tienda. */
+export function tabStep(w = VIEW_W): number {
+  const room = shopButtonRect(w).x - 4;
+  return Math.min(35, Math.floor(room / Object.keys(CATEGORY_NAMES).length));
+}
+
 /** Borde derecho de la última pestaña de categoría. */
-export function tabsRight(): number {
-  return 2 + Object.keys(CATEGORY_NAMES).length * 35 - 1;
+export function tabsRight(w = VIEW_W): number {
+  return 2 + Object.keys(CATEGORY_NAMES).length * tabStep(w) - 1;
 }
 
 const ROW_H = 26;
@@ -142,8 +149,9 @@ export class AchievementsScreen {
     drawScreen(ctx, ui, VIEW_W, VIEW_H);
 
     const tabs = Object.keys(CATEGORY_NAMES);
+    const step = tabStep();
     tabs.forEach((cat, i) => {
-      const r = { x: 2 + i * 35, y: 2, w: 34, h: 32 };
+      const r = { x: 2 + i * step, y: 2, w: step - 1, h: 32 };
       const defs = tracker.defs.filter((d) => d.category === cat);
       const done = defs.filter((d) => tracker.isUnlocked(d.id)).length;
       drawButton(ctx, r, { label: cat, active: this.tab === cat, disabled: defs.length === 0 });

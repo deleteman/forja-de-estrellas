@@ -7,7 +7,12 @@ import { AchievementTracker, type AchievementDef } from '../src/achievements/tra
 import { SHOP_ITEMS, lockedText, refundNotices } from '../src/gameShop';
 import { POWERS } from '../src/input/powers/registry';
 import { SURFACE_BUTTONS } from '../src/input/surfaceTools';
-import { shopButtonRect, tabsRight } from '../src/render/screens/achievementsScreen';
+import {
+  CATEGORY_NAMES,
+  shopButtonRect,
+  tabStep,
+  tabsRight,
+} from '../src/render/screens/achievementsScreen';
 import { buyLabel, freeWithText, shopEntries, shopRows } from '../src/render/screens/shopScreen';
 import { rules } from '../src/rules/config';
 import { titleRewards, titleSourceOf } from '../src/achievements/titles';
@@ -201,8 +206,15 @@ describe('textos', () => {
 describe('pantallas', () => {
   it('el botón de la tienda cabe entre las pestañas de logros y el de cerrar', () => {
     const r = shopButtonRect(384);
-    expect(r.x).toBeGreaterThan(tabsRight());
+    expect(r.x).toBeGreaterThan(tabsRight(384));
     expect(r.x + r.w).toBeLessThanOrEqual(384 - 34);
+  });
+
+  it('con la categoría I las nueve pestañas siguen cabiendo y en lo ancho no se achican', () => {
+    expect(Object.keys(CATEGORY_NAMES)).toContain('I');
+    expect(tabStep(384)).toBeGreaterThanOrEqual(30);
+    expect(shopButtonRect(384).x).toBeGreaterThan(tabsRight(384));
+    expect(tabStep(640)).toBe(35);
   });
 
   it('las filas de la tienda caben en 384 × 256 sin pisarse', () => {

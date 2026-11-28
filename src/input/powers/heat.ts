@@ -1,6 +1,7 @@
 // Calentar y Enfriar: suben o bajan la temperatura de un planeta un escalón (`heatStepK`) y su
 // clima un grado (fase 9), al instante: el clima se vuelve a mirar en el momento, así que el
 // umbral que se cruce (casquetes, mar, población) llega con el toque.
+import { CLIMATE } from '../../rules/climate';
 import { evaluateClimate } from '../../sim/climate';
 import { heatPlanet, type Planet } from '../../sim/planets';
 import type { PowerEnv } from './types';
@@ -32,5 +33,5 @@ export const cool: Power = {
 
 function warm(env: PowerEnv, planet: Planet, dir: 1 | -1): void {
   heatPlanet(env.world, env.rules, planet, dir);
-  evaluateClimate(env.world, env.rules, planet, 0);
+  evaluateClimate(env.world, env.rules, planet, 0, CLIMATE, 'god');
 }

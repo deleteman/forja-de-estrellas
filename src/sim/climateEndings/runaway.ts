@@ -6,6 +6,7 @@ import { greenhouseClimate, innerTemperate, sustained } from '../../rules/climat
 import type { Rules } from '../../rules/config';
 import { planetTemp } from '../../rules/planets';
 import type { Body } from '../bodies';
+import { planetCivIds } from '../civ';
 import { endLife } from '../lifeState';
 import { planetClimateC, planetFacts, planetName, rememberPlanet, type Planet } from '../planets';
 import { emit } from '../state';
@@ -38,6 +39,7 @@ export const runawayEnding: ClimateEnding = {
         id: p.id,
         hostId: p.hostId,
         lavaInMy: data.lavaInMy,
+        hasCiv: planetCivIds(p).length > 0,
         planet: planetName(p),
         x: host.x,
         y: host.y,

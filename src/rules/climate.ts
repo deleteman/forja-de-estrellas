@@ -66,6 +66,11 @@ export interface ClimateData {
   evaluateMy: number;
   /** Umbral al que se avisa si el planeta tiene civilización (aún puede salvarse). */
   warnAtC?: number;
+  /**
+   * Margen para perder un umbral: alcanzado, se mantiene hasta que el clima baja este margen por
+   * debajo (sin él, una civilización que oscila en 3,9-4 nunca sostiene +4 y el mar sube y baja).
+   */
+  hysteresisC?: number;
   endings: Record<string, ClimateEndingData>;
   surface: ClimateSurfaceData;
   drivers: ClimateDriver[];
@@ -161,6 +166,21 @@ export function climateLevel(climate: number, data = CLIMATE): number {
     if (t.at < 0 && climate <= t.at && t.at < level) level = t.at;
   }
   return level;
+}
+
+/**
+ * El umbral del planeta tras moverse el clima, partiendo del que tenía (`prev`): hacia fuera se
+ * alcanza al llegar; hacia 0 solo se pierde al bajar `hysteresisC` por debajo de él. Con +4 y
+ * 0,5 de margen, 3,6 °C sigue siendo +4 y 3,4 °C ya es +3.
+ */
+export function heldClimateLevel(prev: number, climate: number, data = CLIMATE): number {
+  const raw = climateLevel(climate, data);
+  const h = data.hysteresisC ?? 0;
+  if (prev === 0 || h <= 0) return raw;
+  if (prev > 0 ? raw >= prev : raw <= prev) return raw;
+  const kept = climateLevel(prev > 0 ? climate + h : climate - h, data);
+  if (prev > 0) return kept > 0 ? Math.min(kept, prev) : raw;
+  return kept < 0 ? Math.max(kept, prev) : raw;
 }
 
 /** Los umbrales alcanzados, de 0 hacia fuera (a +3: +1, +2 y +3). */

@@ -1,6 +1,7 @@
 {
   "evaluateMy": 10,
   "warnAtC": 2,
+  "hysteresisC": 0.5,
   "surface": {
     "seaStep": 0.03,
     "caps": { "land": "snow", "sea": "sea_ice", "fullRow": 0.5, "altitudeLat": 0.5 },

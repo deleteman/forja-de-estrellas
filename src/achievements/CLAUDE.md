@@ -22,6 +22,10 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Misiones (missions.ts, GDD 11): `pickMissions` puro (evento → su categoría → el resto; menos
   polvo antes; sin ocultos). En el juego src/gameMissions.ts; botón y panel en
   render/ui/missionsPanel.ts.
+- Categoría I, Mundos vivos (fase 9; pestaña en CATEGORY_NAMES, el ancho de las pestañas sale de
+  `tabStep` para no pisar la Tienda a 384): los del clima miran `climate_changed` (`cause`,
+  `stage`, `peak`), `runaway_greenhouse` (`hasCiv`) y `snowball_ended` (`life`); pruebas en
+  tests/climateAchievements.test.ts.
 - Logros de órbitas (D): valores `shortest_year_days` y `longest_year_years` (VALUES en
   sim/counts.ts, condición `state`) y recuentos `life_earth_years` y `resonant_pairs`, de
   sim/orbitCounts.ts. `countOf`/`stateOf` reciben las reglas (game.ts pasa las de la partida). Un

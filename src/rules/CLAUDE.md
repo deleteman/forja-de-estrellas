@@ -93,6 +93,9 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   efecto son módulos en src/rules/climate/kinds/ registrados en climate/registry.ts
   (`CLIMATE_EFFECT_KINDS`); `climateEffects(c)` suma los de cada umbral alcanzado. El clima entra en
   `planetTemp` como `climateC` (un grado = un kelvin). Simulación en src/sim/climate.ts.
+  Margen de los umbrales: `heldClimateLevel(prev, c)` (climate.json `hysteresisC`): un umbral
+  alcanzado solo se pierde al bajar ese margen por debajo. Sin él, la trampa industrial oscilaba
+  en 3,8-4 para siempre y nunca sostenía +4 (tests/climateMilestone.test.ts).
 - Clima en la superficie: src/rules/surfaceClimate.ts. `surfaceClimateOf(climateLevel)` da el
   `SurfaceClimate` del SurfaceInput (`seaShift` = niveles × `climate.surface.seaStep`, que
   generateSurface resta a lo generado, nunca a lo puesto a mano; `caps`; `shifts` con su franja de
