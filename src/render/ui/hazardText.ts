@@ -38,6 +38,10 @@ export const HAZARD_NOTES: readonly HazardNote[] = [
     );
     return per > 0 ? `Cinturón cerca: impactos cada ~${roundMy(meanEveryMy(per))} M años` : null;
   },
+  (world, _rules, p) =>
+    p.eruption
+      ? `Supervolcán: estalla en ${roundMy(Math.max(0, p.eruption.year - world.year) / 1e6)} M años (evacuando)`
+      : null,
   (world, _rules, p) => {
     // Solo si hay a quién quitarle población: una civilización en el planeta.
     if (planetCivIds(p).length === 0) return null;

@@ -327,6 +327,12 @@ export interface LifeRules {
     formPlanet: string;
     /** Deshace en polvo un planeta sin vida que no puede colonizar y forma otro. */
     recyclePlanet: string;
+    /** Ve venir el supervolcán de su planeta y evacúa la zona (sim/natural/defenses.ts). */
+    predictEruption: string;
+    /** Desvía los asteroides del cinturón que van a su planeta natal. */
+    deflectHome: string;
+    /** Desvía los asteroides del cinturón que van a cualquiera de sus planetas. */
+    deflectAll: string;
   };
   /** Ritmos y umbrales de las habilidades galácticas. */
   galactic: GalacticRules;

@@ -3,17 +3,22 @@
 // siempre: si es la mitad, baja una etapa) y vacía de vida la zona a `lifeRadius` durante `lifeMy`
 // (como la plaga). El frío de −2 °C lo pone el clima al leer `supervolcano` (pulses de
 // climate.json). Azar propio. Nada aquí dibuja: el evento lleva la casilla para la ceniza.
+// Si en el planeta vive una Electrónica (defenses.ts), lo ve venir: queda apuntado en
+// `p.eruption` y estalla `warnMy` M años después con la zona evacuada (sin bajar de etapa ni
+// perder cosechas; las ciudades se fundan en otro sitio).
 import type { Rules } from '../../rules/config';
 import { DISASTERS, chanceIn } from '../../rules/naturalDisasters';
 import { brushTiles, tileLevel } from '../../rules/surface';
 import { lifeLayer } from '../../rules/surfaceLife';
 import type { Body } from '../bodies';
+import { planetCivIds } from '../civ';
 import { CRATER } from '../nuclear';
 import { planetName, rememberPlanet, type Planet } from '../planets';
 import { emit, type World } from '../state';
 import { planetSurface, surfaceLifeInput } from '../surface';
 import { regressLosers } from '../surfaceDisasters';
 import { naturalRandom } from './common';
+import { defenderOf, recordDefense } from './defenses';
 import type { NaturalDisaster } from './types';
 
 const SALT = 0x50e1;
@@ -23,6 +28,14 @@ export const supervolcano: NaturalDisaster = {
   update({ world, rules, p, host, years }) {
     if (p.cls === 'giant') return;
     const d = DISASTERS.supervolcano;
+    // El que se vio venir estalla a su hora, evacuado si sigue ahí quien lo vio.
+    if (p.eruption) {
+      if (world.year < p.eruption.year) return;
+      const { tile, civId } = p.eruption;
+      p.eruption = undefined;
+      eruptAt(world, rules, p, host, tile, { evacuated: planetHasCiv(p, civId) });
+      return;
+    }
     const random = naturalRandom(world, p, SALT);
     if (random() >= chanceIn(d.chancePer100My, years)) return;
     const map = planetSurface(world, rules, p, host);
@@ -33,6 +46,12 @@ export const supervolcano: NaturalDisaster = {
     }
     if (mountains.length === 0) return;
     const tile = mountains[Math.floor(random() * mountains.length)]!;
+    const guard = defenderOf(world, rules, p, 'supervolcano');
+    if (guard) {
+      p.eruption = { tile, year: world.year + d.warnMy * 1e6, civId: guard.civ.id };
+      recordDefense(world, p, host, guard.civ, guard.defense, { tile, inMy: d.warnMy });
+      return;
+    }
     eruptAt(world, rules, p, host, tile);
   },
 };
@@ -44,6 +63,7 @@ export function eruptAt(
   p: Planet,
   host: Body,
   tile: number,
+  opts: { evacuated?: boolean } = {},
 ): { cities: number; regressed: string[] } {
   const d = DISASTERS.supervolcano;
   const map = planetSurface(world, rules, p, host);
@@ -58,21 +78,36 @@ export function eruptAt(
   const until = world.year + d.lifeMy * 1e6;
   const alive = (p.blights ?? []).filter((b) => world.year < b.until);
   p.blights = [...alive, { tile, radius: d.lifeRadius, until }];
-  rememberPlanet(p, { year: world.year, kind: 'supervolcano', value: lost.length, tile });
+  const evacuated = opts.evacuated === true;
+  rememberPlanet(p, {
+    year: world.year,
+    kind: 'supervolcano',
+    value: lost.length,
+    tile,
+    ...(evacuated && { from: 'evacuated' }),
+  });
   emit(world, {
     type: 'supervolcano',
     id: p.id,
     hostId: p.hostId,
     tile,
     cities: lost.length,
+    evacuated,
     planet: planetName(p),
     x: host.x,
     y: host.y,
   });
+  // Evacuada, la gente se fue a tiempo: nadie baja de etapa.
+  if (evacuated) return { cities: lost.length, regressed: [] };
   const lostByCiv = new Map<number, number>();
   for (const c of lost) lostByCiv.set(c.civId, (lostByCiv.get(c.civId) ?? 0) + 1);
   return {
     cities: lost.length,
     regressed: regressLosers(world, rules, cities, lostByCiv, 'supervolcano'),
   };
+}
+
+/** ¿Sigue viviendo la civilización `civId` en el planeta? */
+function planetHasCiv(p: Planet, civId: number): boolean {
+  return planetCivIds(p).includes(civId);
 }

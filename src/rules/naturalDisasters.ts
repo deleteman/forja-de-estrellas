@@ -14,6 +14,8 @@ export interface NaturalDisastersData {
     /** Las cosechas pierden un turno: la población baja `popLoss` durante `harvestMy` M años. */
     popLoss: number;
     harvestMy: number;
+    /** Una Electrónica lo ve venir `warnMy` M años antes y evacúa (defenses.ts). */
+    warnMy: number;
   };
   beltImpact: {
     chancePer100My: number;

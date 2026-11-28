@@ -156,7 +156,7 @@
     "dangerEvents": ["supernova", "supernova_ia", "kilonova"],
     "lab": { "everyMyMin": 10, "everyMyMax": 50 },
     "civFrom": "tribes",
-    "abilities": { "detect": "electronic", "colonize": "space", "claim": "interstellar", "surviveSupernova": "space", "surviveClimate": "space", "evacuate": "space", "steerPlanet": "interstellar", "fleet": "galactic", "shieldStar": "galactic", "igniteStar": "galactic", "formPlanet": "galactic", "recyclePlanet": "galactic" },
+    "abilities": { "detect": "electronic", "colonize": "space", "claim": "interstellar", "surviveSupernova": "space", "surviveClimate": "space", "evacuate": "space", "steerPlanet": "interstellar", "fleet": "galactic", "shieldStar": "galactic", "igniteStar": "galactic", "formPlanet": "galactic", "recyclePlanet": "galactic", "predictEruption": "electronic", "deflectHome": "space", "deflectAll": "interstellar" },
     "galactic": {
       "everyMy": 20,
       "shield": { "dangerCells": 12, "pushCells": 8 },

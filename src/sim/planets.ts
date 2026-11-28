@@ -85,7 +85,8 @@ export interface PlanetHistory {
     | 'snowball'
     | 'bombardment'
     | 'supervolcano'
-    | 'flash_melt';
+    | 'flash_melt'
+    | 'defended';
   /** Tipo nuevo, elemento regalado, escalones de calor, civilización... según `kind`. */
   value?: string | number;
   from?: string;
@@ -140,6 +141,8 @@ export interface Planet {
   greenhouse?: { start: number; until: number; fromC: number; done?: boolean };
   /** Bombardeo temprano: `on` mientras dura (ya avisado), `done` cuando acabó. */
   bombardment?: 'on' | 'done';
+  /** Supervolcán que una Electrónica vio venir: estalla en `year` en `tile` (defenses.ts). */
+  eruption?: { tile: number; year: number; civId: number };
   /** Año en que empezó la bola de nieve temporal (sin ella, no está helado). */
   frozenSince?: number;
   /** Casillas de las ciudades que se hundió el mar al subir (ruinas bajo el agua). */

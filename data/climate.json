@@ -20,7 +20,7 @@
   ],
   "disasters": {
     "bombardment": { "my": 500, "beltExtraMy": 200, "deltaC": -1 },
-    "supervolcano": { "chancePer100My": 0.02, "craterRadius": 4, "cityRadius": 6, "lifeRadius": 8, "lifeMy": 50, "popLoss": 0.15, "harvestMy": 10 },
+    "supervolcano": { "chancePer100My": 0.02, "craterRadius": 4, "cityRadius": 6, "lifeRadius": 8, "lifeMy": 50, "popLoss": 0.15, "harvestMy": 10, "warnMy": 10 },
     "beltImpact": { "chancePer100My": 0.01, "reach": 1, "depletePerImpact": 0.1, "waveRadius": 10 },
     "flashMelt": { "at": 2, "capsShare": 0.2 }
   },

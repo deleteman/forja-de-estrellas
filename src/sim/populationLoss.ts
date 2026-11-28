@@ -1,6 +1,7 @@
 // Lo que le quita población a un planeta (fase 9, anexo 1 § 3 y § 5): el clima a +3 o −2 °C
 // (cosechas perdidas, `pop_-25` en climate.json) y el supervolcán, que se lleva `popLoss` durante
-// `harvestMy` M años. Se deriva del estado (el umbral del clima, la historia): no se guarda nada.
+// `harvestMy` M años si la zona no estaba evacuada. Se deriva del estado (el umbral del clima, la
+// historia): no se guarda nada.
 // Cada causa es una entrada de POPULATION_LOSSES; la población multiplica todas.
 import { climateEffects } from '../rules/climate';
 import { DISASTERS } from '../rules/naturalDisasters';
@@ -18,15 +19,20 @@ export interface PopulationLoss {
 /** ¿Estalló un supervolcán en el planeta hace menos de `harvestMy` M años? */
 function recentEruption(world: World, p: Planet): boolean {
   const since = world.year - DISASTERS.supervolcano.harvestMy * 1e6;
-  return p.history.some((h) => h.kind === 'supervolcano' && h.year >= since && h.year <= world.year);
+  return p.history.some(
+    (h) =>
+      h.kind === 'supervolcano' &&
+      h.from !== 'evacuated' &&
+      h.year >= since &&
+      h.year <= world.year,
+  );
 }
 
 export const POPULATION_LOSSES: readonly PopulationLoss[] = [
   {
     id: 'climate',
     reason: 'el clima',
-    factor: (_world, p) =>
-      p.cls === 'giant' ? 1 : climateEffects(p.climateLevel ?? 0).popFactor,
+    factor: (_world, p) => (p.cls === 'giant' ? 1 : climateEffects(p.climateLevel ?? 0).popFactor),
   },
   {
     id: 'supervolcano',
@@ -40,8 +46,11 @@ export function populationLosses(
   world: World,
   p: Planet,
 ): Array<{ id: string; reason: string; factor: number }> {
-  return POPULATION_LOSSES.map((l) => ({ id: l.id, reason: l.reason, factor: l.factor(world, p) }))
-    .filter((l) => l.factor < 1);
+  return POPULATION_LOSSES.map((l) => ({
+    id: l.id,
+    reason: l.reason,
+    factor: l.factor(world, p),
+  })).filter((l) => l.factor < 1);
 }
 
 /** Lo que queda de la población con todas las causas juntas (1 si no hay ninguna). */

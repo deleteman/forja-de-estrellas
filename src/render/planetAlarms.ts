@@ -19,6 +19,7 @@ export class PlanetAlarms {
   private alarms = new Map<number, number>();
   private nukes = new Map<number, number>();
   private beltSparks = new Map<number, number>();
+  private deflections = new Map<number, number>();
 
   /** Mira si hay entradas nuevas y malas en la historia de estos planetas. */
   observe(planets: readonly Planet[], clock: number): void {
@@ -37,6 +38,9 @@ export class PlanetAlarms {
       if (fresh.some((h) => h.kind === 'meteor' && h.from === 'belt')) {
         this.beltSparks.set(p.id, clock);
       }
+      if (fresh.some((h) => h.kind === 'defended' && h.value === 'belt_impact')) {
+        this.deflections.set(p.id, clock);
+      }
     }
   }
 
@@ -50,6 +54,71 @@ export class PlanetAlarms {
       return null;
     }
     return t;
+  }
+
+  /** ¿Se está desviando un asteroide del cinturón que iba a este planeta? (0–1, o null). */
+  deflection(planetId: number, clock: number): number | null {
+    const at = this.deflections.get(planetId);
+    if (at === undefined) return null;
+    const t = (clock - at) / BELT_SPARK_SECONDS;
+    if (t >= 1 || t < 0) {
+      this.deflections.delete(planetId);
+      return null;
+    }
+    return t;
+  }
+
+  /**
+   * Un asteroide desviado: viaja del cinturón hacia el planeta, a unos píxeles de él salta un
+   * destello azul (el escudo) y sigue de largo torcido hacia fuera, apagándose.
+   */
+  drawDeflection(
+    ctx: PixelCtx,
+    fromX: number,
+    fromY: number,
+    sx: number,
+    sy: number,
+    r: number,
+    t: number,
+  ): void {
+    const a = Math.atan2(fromY - sy, fromX - sx);
+    const hx = sx + Math.cos(a) * (r + 4);
+    const hy = sy + Math.sin(a) * (r + 4);
+    if (t < 0.45) {
+      const k = t / 0.45;
+      ctx.fillStyle = '#ffb060';
+      ctx.fillRect(
+        Math.round(fromX + (hx - fromX) * k),
+        Math.round(fromY + (hy - fromY) * k),
+        1,
+        1,
+      );
+    } else {
+      const k = (t - 0.45) / 0.55;
+      // El destello del escudo, un arco por el lado del golpe.
+      ctx.globalAlpha = 1 - k;
+      ctx.fillStyle = '#8ad8ff';
+      for (let i = -3; i <= 3; i++) {
+        const b = a + i * 0.25;
+        ctx.fillRect(
+          Math.round(sx + Math.cos(b) * (r + 3)),
+          Math.round(sy + Math.sin(b) * (r + 3)),
+          1,
+          1,
+        );
+      }
+      // La roca sigue de largo, torcida hacia fuera.
+      const out = a + 1.2;
+      ctx.globalAlpha = 1 - k * 0.8;
+      ctx.fillStyle = '#ffb060';
+      ctx.fillRect(
+        Math.round(hx + Math.cos(out) * k * 14),
+        Math.round(hy + Math.sin(out) * k * 14),
+        1,
+        1,
+      );
+    }
+    ctx.globalAlpha = 1;
   }
 
   /**

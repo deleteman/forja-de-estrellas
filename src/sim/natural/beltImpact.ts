@@ -4,7 +4,9 @@
 // −1 °C lo pone el clima con el pulse de `belt_impact`), deja en el planeta los elementos del
 // cinturón y lo vacía un poco (`belt.left`); vacío, el cinturón desaparece (`belt_emptied`). Si cae
 // en el mar, una ola barre la costa a `waveRadius` (`wave`, `ports`: ciudades de la orilla, solo
-// para verse: los puertos salen de las ciudades y vuelven). Azar propio.
+// para verse: los puertos salen de las ciudades y vuelven). Azar propio. Una Espacial en su
+// planeta natal o una Interestelar en cualquiera de los suyos lo desvía (defenses.ts): pasa de
+// largo, no cae ni vacía el cinturón.
 import type { Rules } from '../../rules/config';
 import { DISASTERS, beltChancePer100My, chanceIn } from '../../rules/naturalDisasters';
 import { brushTiles, neighbors } from '../../rules/surface';
@@ -15,6 +17,7 @@ import { emit, type World } from '../state';
 import { planetSurface, surfaceLifeInput } from '../surface';
 import { strikeSurface } from '../surfaceDisasters';
 import { naturalRandom, systemBelts } from './common';
+import { defenderOf, recordDefense } from './defenses';
 import type { NaturalDisaster } from './types';
 
 const SALT = 0xbe17;
@@ -67,6 +70,11 @@ export const beltImpact: NaturalDisaster = {
       if (random() >= chance) continue;
       const map = planetSurface(world, rules, p, host);
       if (map.banded) return;
+      const guard = defenderOf(world, rules, p, 'belt_impact');
+      if (guard) {
+        recordDefense(world, p, host, guard.civ, guard.defense, { beltId: belt.id });
+        return;
+      }
       beltStrike(world, rules, p, host, belt, Math.floor(random() * map.rel.length), random);
       return;
     }

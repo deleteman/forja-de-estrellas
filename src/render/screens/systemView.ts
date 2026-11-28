@@ -224,7 +224,8 @@ export class SystemView {
         this.alarms.drawBombardment(ctx, planet.id, sx, sy, r, clock);
       }
       const spark = this.alarms.beltSpark(planet.id, clock);
-      if (spark !== null && belts.length > 0) {
+      const deflect = this.alarms.deflection(planet.id, clock);
+      if ((spark !== null || deflect !== null) && belts.length > 0) {
         // Sale del cinturón más cercano a su órbita, por el lado del planeta.
         const belt = belts.reduce((a, b) =>
           Math.abs(b.distance - planet.distance) < Math.abs(a.distance - planet.distance) ? b : a,
@@ -233,7 +234,8 @@ export class SystemView {
         const a = Math.atan2(sy - f.cy, sx - f.cx) + 0.35;
         const fromX = f.cx + Math.cos(a) * br;
         const fromY = f.cy + Math.sin(a) * br;
-        this.alarms.drawBeltSpark(ctx, fromX, fromY, sx, sy, r, spark);
+        if (spark !== null) this.alarms.drawBeltSpark(ctx, fromX, fromY, sx, sy, r, spark);
+        if (deflect !== null) this.alarms.drawDeflection(ctx, fromX, fromY, sx, sy, r, deflect);
       }
       if (planet.radioactive || planet.fallout !== undefined) {
         drawIcon(ctx, 'radiation', Math.round(sx + r + 1), Math.round(sy - r - 7), '#ffe04a');

@@ -222,9 +222,14 @@ export function historyText(h: PlanetHistory): string {
         ? 'acaba el bombardeo temprano'
         : `bombardeo temprano: impactos durante ${h.value} M años`;
     case 'supervolcano':
+      if (h.from === 'evacuated') return 'estalla un supervolcán: la zona ya estaba evacuada';
       return Number(h.value) > 0
         ? `estalla un supervolcán: arrasa ${citiesText(Number(h.value))}`
         : 'estalla un supervolcán';
+    case 'defended':
+      return h.value === 'supervolcano'
+        ? `${h.who || 'su civilización'} ve venir un supervolcán y evacúa la zona`
+        : `${h.who || 'su civilización'} desvía un asteroide del cinturón`;
     case 'flash_melt':
       return 'deshielo brusco: el mar sube de golpe';
   }

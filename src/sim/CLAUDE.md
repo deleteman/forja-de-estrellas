@@ -274,3 +274,10 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   brusco: natural/flashMelt.ts (`checkFlashMelt`, desde evaluateClimate al cruzar +2 con
   casquetes > `capsShare` del mapa de antes; `flash_melt`). En pruebas de vida que no van del
   bombardeo, el planeta nace viejo (`p.bornYear` atrás).
+- Defensas (fase 9): src/sim/natural/defenses.ts (`DEFENSES`, habilidad de `life.abilities` por
+  entrada; `defenderOf` elige la civilización de etapa más alta del planeta). `predictEruption`
+  (Electrónica): la tirada del supervolcán queda en `p.eruption` (casilla, año + `warnMy`, civId)
+  y estalla a su hora con `eruptAt(..., { evacuated })`: historia `from: 'evacuated'`, sin
+  regressLosers ni −15 %. `deflectHome` (Espacial, solo `civ.homeId`) y `deflectAll`
+  (Interestelar): el asteroide no cae ni vacía el cinturón. Evento `civ_defended` (`kind`,
+  `defense`, `civId`, `civ`), historia `defended` (value = la catástrofe, `who`).
