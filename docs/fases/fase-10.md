@@ -29,6 +29,9 @@
 - [ ] Sprites de los cinco tipos de luna a 16 × 16 y 4 × 4; tiles de hielo con grietas, grietas con vida y cúpulas.
 - [ ] Revisar `data/moons.json` y escribir los textos de los pasos de terraformación para el diario.
 - [ ] Decidir cuántas lunas por gigante se ven bien en el móvil; medallas de los trece logros.
+- [ ] (De la fase 9.) Revisar `data/climate.json` (también `hysteresisC`) y escribir los textos de historia de cada umbral y catástrofe; decidir jugando si +2 °C llega demasiado pronto o demasiado tarde a ×1.000.
+- [ ] (De la fase 9.) Dibujar los tiles de ceniza y cráter de supervolcán y las medallas de los diez logros del clima.
+- [ ] (De la fase 9.) Ver en el móvil los choques de estrellas y ajustar cuánto duran y cuánto se hinchan (`collisions.mergeFx`); elegir el radio mínimo y máximo de los agujeros negros (`minCells`, `maxCells`, `lensScale`).
 - [ ] (14 nov.) Revisar los números de los eclipses (`moons.eclipse`), los textos del aviso y del diario, y si hay logros de eclipse (por ejemplo, una civilización que llega al espacio gracias a uno).
 
 **Peticiones de ejemplo para Claude Code**
@@ -41,4 +44,5 @@
 
 ## Estado y siguiente paso
 
-Sin empezar.
+Sin empezar. La fase 9 se cerró el 29 nov: sus tareas del diseñador están en la lista de arriba
+y lo que falle al probarla en el móvil se arregla aquí como bug.

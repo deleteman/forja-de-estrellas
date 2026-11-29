@@ -23,8 +23,8 @@ Cada fase es un fin de semana, y la regla de oro es que el domingo por la tarde 
 
 **Peticiones que ahorran.** Cada sesión cuesta menos si la petición dice exactamente qué leer:
 
-- Empezar o retomar una fase: «Fase 9, siguiente tarea. Lee el estado de docs/fases/fase-09.md y docs/gdd/anexo1-03-clima.md. No leas otros docs.»
-- Una tarea concreta: «Fase 9, tarea “Las cuatro catástrofes de superficie”. Lee docs/fases/fase-09.md y docs/gdd/anexo1-05-catastrofes.md.»
+- Empezar o retomar una fase: «Fase 10, siguiente tarea. Lee el estado de docs/fases/fase-10.md y docs/gdd/anexo1-02-lunas.md. No leas otros docs.»
+- Una tarea concreta: «Fase 10, tarea “Lunas como cuerpos”. Lee docs/fases/fase-10.md y docs/gdd/anexo1-02-lunas.md.»
 - Un bug o un ajuste: «En [archivo o pantalla], [qué pasa y qué debería pasar]. No leas docs.»
 - Cerrar la sesión: «Cierra la sesión: actualiza el estado de la fase, pasa la suite con `npm run test:quiet` y haz el commit.»
 
@@ -53,8 +53,8 @@ Cada fase depende de la anterior y ninguna se salta: la fase 2 necesita las estr
 | 5 · Superficie | [cerradas/fase-05.md](fases/cerradas/fase-05.md) | Cerrada |
 | 6 · Leyes y retos | [cerradas/fase-06.md](fases/cerradas/fase-06.md) | Cerrada |
 | 8 · Universo grande | [fase-08.md](fases/fase-08.md) | Hecha (quedan tareas del diseñador y las E) |
-| 9 · Clima y catástrofes de superficie | [fase-09.md](fases/fase-09.md) | En curso |
-| 10 · Lunas y terraformación | [fase-10.md](fases/fase-10.md) | Pendiente |
+| 9 · Clima y catástrofes de superficie | [cerradas/fase-09.md](fases/cerradas/fase-09.md) | Cerrada |
+| 10 · Lunas y terraformación | [fase-10.md](fases/fase-10.md) | Siguiente |
 | 11 · Visitantes y avisos | [fase-11.md](fases/fase-11.md) | Pendiente |
 | 7 · Pulido | [fase-07.md](fases/fase-07.md) | Pendiente |
 
