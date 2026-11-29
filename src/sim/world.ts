@@ -12,6 +12,7 @@ import { applyAttractions, handleCannibals, handleCollisions } from './interacti
 import { updateLate } from './lateElements';
 import { updateLife } from './life';
 import { updateMultiples } from './multipleInteractions';
+import { updateMoons } from './moons';
 import { updateDisks, updatePlanets } from './planets';
 import { updateRogues } from './rogues';
 import { updateStars } from './starUpdate';
@@ -87,6 +88,7 @@ export function step(
 
   updateDisks(world, rules, seconds);
   updatePlanets(world, rules);
+  updateMoons(world, rules);
   updateLate(world, rules);
   updateLife(world, rules, years);
   updateChaos(world, rules, years);

@@ -1,6 +1,7 @@
 // Resultados nuevos de los choques de planetas: despojo de hierro, expulsión rasante, fusión de
 // gigantes, enana marrón y escombros con vida.
 import { describe, expect, it } from 'vitest';
+import { addBigMoon, moonCountOf } from '../src/sim/moons';
 import achievementsJson from '../data/achievements.json';
 import { AchievementTracker, type AchievementDef } from '../src/achievements/tracker';
 import { rules, type Rules } from '../src/rules/config';
@@ -40,7 +41,7 @@ function planet(
   p.distance = distance;
   // Misma masa por clase: a igualdad, gana el que recibe (las pruebas de tamaño la cambian).
   p.mass = cls === 'giant' ? 300 : 1;
-  p.moons = 0;
+  world.moons = world.moons.filter((m) => m.hostPlanetId !== p.id);
   p.rings = false;
   p.bars =
     cls === 'giant'
@@ -119,12 +120,13 @@ describe('dos gigantes', () => {
     const s = sun(world);
     const a = planet(world, s, 8, 'giant');
     const b = planet(world, s, 6, 'giant');
-    a.moons = 2;
-    b.moons = 3;
+    addBigMoon(world, rules, a, s);
+    addBigMoon(world, rules, a, s);
+    for (let i = 0; i < 3; i++) addBigMoon(world, rules, b, s);
     b.rings = true;
     const ev = crash(world, CALM, b, a, 6);
     expect(impactOf(ev)).toMatchObject({ outcome: 'giant_merge' });
-    expect(a.moons).toBe(5);
+    expect(moonCountOf(world, a.id)).toBe(5);
     expect(a.rings).toBe(true);
     expect(world.planets.map((p) => p.id)).toEqual([a.id]);
   });

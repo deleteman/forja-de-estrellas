@@ -8,6 +8,7 @@ import { JOURNAL_LIMIT, type SimEvent } from './events';
 import { createGas, type GasGrid } from './gas';
 import type { Civ } from './civ';
 import type { Belt, Disk, Impact, Planet, Rogue } from './planets';
+import { MOON_ID_BASE } from './moonIds';
 import type { Bolide } from './bolides';
 import type { Ship } from './ships';
 import type { RngState } from './rng';
@@ -44,6 +45,9 @@ export interface World {
   cannibals: string[];
   planets: Planet[];
   nextPlanetId: number;
+  /** Lunas (fase 10, sim/moons.ts): planetas con `hostPlanetId`, en su propia lista y sus ids. */
+  moons: Planet[];
+  nextMoonId: number;
   /** Discos que todavía giran antes de condensarse en planetas. */
   disks: Disk[];
   /** Sucesos con fecha: rayos cósmicos que llegarán tras una supernova. */
@@ -137,6 +141,8 @@ export function createWorld(rules: Rules, seed = 1, size: MapSize = mapSizeFor(r
     cannibals: [],
     planets: [],
     nextPlanetId: 1,
+    moons: [],
+    nextMoonId: MOON_ID_BASE,
     disks: [],
     late: [],
     civs: [],

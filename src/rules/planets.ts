@@ -3,6 +3,7 @@
 // la tabla de estrategias de rules/planetTypes.
 import type { Rules } from './config';
 import { CARBON, GROUP_COUNT, IRON } from './groups';
+import type { MoonFacts } from './moons';
 
 /** Rocoso (se forma dentro de la línea de hielo) o gigante (fuera, si hay gas de sobra). */
 export type PlanetClass = 'rocky' | 'giant';
@@ -199,6 +200,8 @@ export interface PlanetFacts {
   /** Clima en grados (fase 9, rules/climate.ts): se suma tal cual (un grado = un kelvin). */
   climateC?: number;
   bars: Bars;
+  /** Solo las lunas (rules/moons.ts): marea, océano bajo el hielo y si es la grande. */
+  moon?: MoonFacts;
 }
 
 /** Temperatura media del planeta en kelvin, con los escalones de calor. */
@@ -251,12 +254,6 @@ export function jitterBars(bars: Bars, rolls: readonly number[], rules: Rules): 
     out[k] = bars[k] * Math.max(0, 1 + j * ((rolls[i] ?? 0.5) * 2 - 1));
   });
   return normalizeBars(out);
-}
-
-/** Lunas al nacer: de 0 a moons[clase], con las pocas más probables (roll²). */
-export function initialMoons(cls: PlanetClass, roll: number, rules: Rules): number {
-  const max = rules.planets.formation.moons[cls];
-  return Math.min(max, Math.floor(roll * roll * (max + 1)));
 }
 
 /** ¿Nace con anillos? */

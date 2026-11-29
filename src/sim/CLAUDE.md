@@ -294,3 +294,13 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Calentar y Enfriar cuentan para el clima: `thresholdClimateC(p)` = `planetClimateC` + `p.heat`
   (lo que miran los umbrales en evaluateClimate); la temperatura sigue con `heat × heatStepK` en
   planetTemp, así una partida de antes carga igual y sus escalones ya son grados.
+- Lunas como cuerpos (fase 10): src/sim/moons.ts. Una luna es un `Planet` con `hostPlanetId` y
+  `moon` (órbita en radios del planeta, marea, `ocean`, `big`); `hostId` sigue siendo la estrella y
+  `distance` la de su planeta (updateMoons la copia cada paso, tras updatePlanets). Viven en
+  `world.moons`, no en world.planets: órbitas, choques, recuentos y la vida no las ven todavía (la
+  vida y la colonización se las añaden a mano en sus tareas). Ids desde `MOON_ID_BASE` (moonIds.ts,
+  `world.nextMoonId`) y azar propio (`moonRandom`, mapSeed + id del planeta): con la misma semilla los
+  planetas salen igual que antes (addPlanet conserva el orden de tiradas: ángulo, lunas, anillos).
+  `findPlanet` encuentra también lunas. Destruir el planeta = `moon_lost` (dropMoonsOf); expulsarlo
+  = viajan en `rogue.moons` y vuelven al capturarlo; fusión = `adoptMoons`; choque medio = `addBigMoon`
+  (y `moon_formed`). Evento `moon_born` (`planetId`, `moonType`, `tide`, `big`).

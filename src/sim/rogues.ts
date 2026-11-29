@@ -58,6 +58,8 @@ function capture(world: World, rules: Rules, r: Rogue, star: Body): void {
   p.angle = nextRandom(world.rng) * Math.PI * 2;
   p.hostPhase = star.phase;
   world.planets.push(p);
+  // Sus lunas vuelven a girar a su alrededor (updateMoons las pone al día con su nueva estrella).
+  if (r.moons) world.moons.push(...r.moons);
   rememberPlanet(p, { year: world.year, kind: 'captured', value: displayName(star) });
   reclassify(world, rules, p, star, 'captured');
   emit(world, {

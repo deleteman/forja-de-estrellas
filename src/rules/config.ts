@@ -153,7 +153,6 @@ export interface PlanetRules {
     /** Probabilidad de un rocoso helado fuera de la línea de hielo. */
     rockyBeyondIceChance: number;
     /** Lunas como máximo al nacer, por clase. */
-    moons: { rocky: number; giant: number };
     /** Probabilidad de nacer con anillos, por clase. */
     rings: { rocky: number; giant: number };
   };

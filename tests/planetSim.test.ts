@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { moonCountOf, moonsOf } from '../src/sim/moons';
 import { rules } from '../src/rules/config';
 import type { Rules } from '../src/rules/config';
 import { CARBON, COMPOSITION_LENGTH, IRON } from '../src/rules/groups';
@@ -53,7 +54,7 @@ function rocky(world: World, star: Body, distance: number): Planet {
   // Sin el azar de la formación: composición del gas tal cual, sin lunas ni anillos.
   p.cls = 'rocky';
   p.bars = barsFromComposition(star.composition, 'rocky', rules);
-  p.moons = 0;
+  world.moons = world.moons.filter((m) => m.hostPlanetId !== p.id);
   p.rings = false;
   p.distance = distance;
   reclassify(world, rules, p, star);
@@ -131,11 +132,14 @@ describe('disco y formación', () => {
   });
 
   it('rocosos dentro de la línea de hielo, gigantes fuera; con la misma semilla, el mismo sistema', () => {
-    const a = sunWithPlanets(createWorld(rules, 7)).planets;
-    const b = sunWithPlanets(createWorld(rules, 7)).planets;
-    expect(a.map((p) => [p.distance, p.type, p.moons, p.rings])).toEqual(
-      b.map((p) => [p.distance, p.type, p.moons, p.rings]),
+    const wa = createWorld(rules, 7);
+    const wb = createWorld(rules, 7);
+    const a = sunWithPlanets(wa).planets;
+    const b = sunWithPlanets(wb).planets;
+    expect(a.map((p) => [p.distance, p.type, moonCountOf(wa, p.id), p.rings])).toEqual(
+      b.map((p) => [p.distance, p.type, moonCountOf(wb, p.id), p.rings]),
     );
+    expect(wa.moons.map((m) => [m.type, m.moon])).toEqual(wb.moons.map((m) => [m.type, m.moon]));
     // Sin júpiteres calientes ni rocosos helados, la línea de hielo decide la clase.
     const strict = withRules((r) => {
       r.planets.formation.hotGiantChance = 0;
@@ -279,9 +283,9 @@ describe('poderes de sistema', () => {
     const b = rocky(world, star, 0.6);
     // El choque ya no es instantáneo: se pone en marcha y se resuelve al llegar (golpe medio).
     expect(movePlanet(world, rules, b, 1.01)).toBe('impact');
-    expect(a.moons).toBe(0);
+    expect(moonCountOf(world, a.id)).toBe(0);
     advanceImpacts(world, rules, rules.planets.impacts.travelSeconds);
-    expect(a.moons).toBe(1);
+    expect(moonsOf(world, a.id).map((m) => m.type)).toEqual(['big_moon']);
     expect(planetsOf(world, star.id).map((p) => p.id)).toEqual([a.id]);
     expect(types(drainEvents(world))).toEqual(
       expect.arrayContaining(['planet_launched', 'planet_destroyed', 'moon_formed']),

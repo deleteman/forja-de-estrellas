@@ -4,6 +4,7 @@
 // Cada fotograma va en tres pasos: `prepare` (qué hay que enseñar), `paint` (la escena, con un
 // Painter: la misma para Canvas y Pixi) y `drawUi` (lo que se toca y la columna de datos, en el
 // lienzo de la interfaz). `draw` hace los tres sobre un mismo contexto 2D.
+import { moonCountOf } from '../../sim/moons';
 import type { Rules } from '../../rules/config';
 import { habitableZone, iceLineAU, luminosityForPhase } from '../../rules/planets';
 import { orbitAllowed, type OrbitLimits } from '../../rules/multiples';
@@ -218,7 +219,7 @@ export class SystemView {
       drawPlanet(ctx, planet, sx, sy, r, clock, { light, occluders, color: BACKGROUND });
       if (planet.rings) drawRings(ctx, sx, sy, r);
       drawLifeMarks(ctx, world, rules, planet, sx, sy, r, f.cx, f.cy, clock);
-      for (let m = 0; m < planet.moons; m++) {
+      for (let m = 0, n = moonCountOf(world, planet.id); m < n; m++) {
         const a = clock * 2 + m * 2.1;
         p.rect(
           Math.round(sx + Math.cos(a) * (r + 2)),

@@ -17,10 +17,11 @@ import { decodeGas, encodeGas, flatToChunks, seedsFromIndex, type SavedGas } fro
 import type { Belt, Disk, Impact, Planet, Rogue } from '../sim/planets';
 import type { Bolide } from '../sim/bolides';
 import type { LateEvent, World } from '../sim/state';
+import { bornIcy, buildMoons, MOON_ID_BASE, settleLoadedMoons } from '../sim/moons';
 import type { Ship } from '../sim/ships';
 import type { StarSystem } from '../sim/starSystems';
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 export interface SaveData {
   version: number;
@@ -58,6 +59,9 @@ interface SavedWorld {
   cannibals: string[];
   planets: Planet[];
   nextPlanetId: number;
+  /** Lunas como cuerpos (desde la versión 16; antes, un número en cada planeta). */
+  moons?: Planet[];
+  nextMoonId?: number;
   disks: Disk[];
   late: LateEvent[];
   civs: Civ[];
@@ -260,6 +264,49 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
     }
     return { ...old, version: 15, world };
   },
+  // 15 → 16 (fase 10): las lunas pasan de ser un número del planeta a cuerpos, generados con la
+  // semilla de la partida y el id de cada planeta. Las grandes son las de sus choques medios
+  // (historia `impact` / `moon`). Sin tipo: lo reciben al cargar (settleLoadedMoons).
+  15: (old) => {
+    const world = { ...(old.world as RawSave) };
+    const mapSeed = Number(world.mapSeed ?? world.seed ?? 1);
+    let nextId = MOON_ID_BASE;
+    const moons: Planet[] = [];
+    const convert = (raw: RawSave): { planet: RawSave; moons: Planet[] } => {
+      const { moons: count, ...planet } = raw;
+      const host = planet as unknown as Planet;
+      const n = Math.max(0, Math.floor(Number(count) || 0));
+      const made = buildMoons(
+        host,
+        n,
+        bornIcy(host, baseRules),
+        mapSeed,
+        nextId,
+        Number(world.year ?? 0),
+      );
+      nextId += made.length;
+      const bigs = (host.history ?? []).filter(
+        (h) => h.kind === 'impact' && h.value === 'moon',
+      ).length;
+      // Las grandes, las últimas (llegaron después, con un choque).
+      for (const m of made.slice(n - Math.min(bigs, n))) {
+        m.moon = { ...m.moon!, big: true, tide: 'none', ocean: false };
+      }
+      return { planet, moons: made };
+    };
+    world.planets = ((world.planets as RawSave[] | undefined) ?? []).map((p) => {
+      const c = convert(p);
+      moons.push(...c.moons);
+      return c.planet;
+    });
+    world.rogues = ((world.rogues as RawSave[] | undefined) ?? []).map((r) => {
+      const c = convert(r.planet as RawSave);
+      return { ...r, planet: c.planet, ...(c.moons.length > 0 ? { moons: c.moons } : {}) };
+    });
+    world.moons = moons;
+    world.nextMoonId = nextId;
+    return { ...old, version: 16, world };
+  },
 };
 
 /** Las cuatro casillas de 192 × 96 que ocupa una de 96 × 48. */
@@ -303,6 +350,8 @@ export function serialize(
       cannibals: world.cannibals,
       planets: world.planets,
       nextPlanetId: world.nextPlanetId,
+      moons: world.moons,
+      nextMoonId: world.nextMoonId,
       disks: world.disks,
       late: world.late,
       civs: world.civs,
@@ -387,6 +436,8 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       cannibals: w.cannibals ?? [],
       planets: w.planets ?? [],
       nextPlanetId: w.nextPlanetId ?? 1,
+      moons: w.moons ?? [],
+      nextMoonId: w.nextMoonId ?? MOON_ID_BASE,
       disks: w.disks ?? [],
       late: w.late ?? [],
       civs: w.civs ?? [],
@@ -418,6 +469,7 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       fromScenario: w.fromScenario === true,
     };
     if (!Array.isArray(world.bodies) || typeof world.year !== 'number') return null;
+    settleLoadedMoons(world, rules);
     return {
       world,
       tracker: data.tracker,

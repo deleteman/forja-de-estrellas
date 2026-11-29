@@ -7,6 +7,8 @@ export interface PlanetTypeRule {
   id: string;
   /** A qué clase de planeta se aplica. */
   cls: PlanetClass;
+  /** Tipo de luna (MOON_TYPES): solo se prueba con las lunas, y ellas solo con estos. */
+  moon?: boolean;
   /** ¿Es de este tipo? `tempK` ya lleva los escalones de calor. */
   test(f: PlanetFacts, tempK: number, rules: Rules): boolean;
 }

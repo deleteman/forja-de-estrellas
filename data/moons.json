@@ -1,0 +1,19 @@
+{
+  "count": { "rocky": [0, 2], "giant": [2, 6], "ice_giant": [1, 4] },
+  "countPower": 2,
+  "gasKeep": 0.05,
+  "icyWater": 0.45,
+  "tide": {
+    "levels": ["high", "medium"],
+    "oceanChance": { "high": 0.6, "medium": 0.3 }
+  },
+  "mass": { "min": 0.002, "max": 0.03, "bigShare": 0.0123 },
+  "orbit": { "firstRadii": 3, "spacing": 1.6, "jitter": 0.15 },
+  "types": {
+    "rocky_moon":      { "label": "Luna rocosa",                 "color": "#9a9a98" },
+    "big_moon":        { "label": "Luna grande",                 "color": "#b8b8b4" },
+    "icy_moon":        { "label": "Luna helada",                 "color": "#e8f2ff" },
+    "under_ice_ocean": { "label": "Luna con océano bajo el hielo", "color": "#bfe4f0" },
+    "volcanic_moon":   { "label": "Luna volcánica",              "color": "#e8d040" }
+  }
+}

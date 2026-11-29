@@ -6,7 +6,6 @@ import { measureText } from '../src/render/font';
 import { COMPOSITION_LENGTH } from '../src/rules/groups';
 import {
   formationClass,
-  initialMoons,
   initialRings,
   jitterBars,
   jitterCount,
@@ -54,10 +53,7 @@ describe('reglas de formación', () => {
     expect(out.rock / out.water).toBeCloseTo(1 - f.barJitter);
   });
 
-  it('lunas de 0 a moons[clase]; anillos con rings[clase]', () => {
-    expect(initialMoons('giant', 0, rules)).toBe(0);
-    expect(initialMoons('giant', 0.9999, rules)).toBe(f.moons.giant);
-    expect(initialMoons('rocky', 0.9999, rules)).toBe(f.moons.rocky);
+  it('anillos con rings[clase]', () => {
     expect(initialRings('giant', f.rings.giant / 2, rules)).toBe(true);
     expect(initialRings('giant', f.rings.giant, rules)).toBe(false);
   });
@@ -77,7 +73,7 @@ describe('reglas de formación', () => {
       const ps = formPlanets(world, rules, star, 8);
       const count = (t: string) => ps.filter((p) => p.type === t).length;
       shapes.add(`${count('gas_giant')}/${count('ice_giant')}`);
-      moons += ps.reduce((s, p) => s + p.moons, 0);
+      moons += world.moons.length;
       rings += ps.filter((p) => p.rings).length;
     }
     expect(shapes.size).toBeGreaterThan(4);

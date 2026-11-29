@@ -1,5 +1,6 @@
 // Ficha de planeta: nombre, tipo, distancia, temperatura, cinco barras de composición, elementos
 // presentes y, en su propia pestaña, el historial completo (sección 6 del GDD).
+import { moonCountOf } from '../../sim/moons';
 import type { Rules } from '../../rules/config';
 import { elementByZ } from '../../rules/elements';
 import { BAR_KEYS } from '../../rules/planets';
@@ -247,7 +248,13 @@ export function drawPlanetSheet(
   row(ctx, tx, y + 18, 'Dist.', distanceText(world, rules, planet, host));
   row(ctx, tx, y + 27, 'Temp.', formatTemp(tempK));
   drawText(ctx, temperate ? 'templado' : '', tx + 24 + 44, y + 27, '#7aff9a');
-  row(ctx, tx, y + 36, 'Lunas', `${planet.moons}${planet.rings ? ' + anillos' : ''}`);
+  row(
+    ctx,
+    tx,
+    y + 36,
+    'Lunas',
+    `${world ? moonCountOf(world, planet.id) : 0}${planet.rings ? ' + anillos' : ''}`,
+  );
   if (planet.radioactive || planet.fallout !== undefined)
     drawIcon(ctx, 'radiation', SHEET.x + SHEET.w - 14, y + 35, '#ffe04a');
   row(ctx, tx, y + 45, 'Vida', lifeText.value);

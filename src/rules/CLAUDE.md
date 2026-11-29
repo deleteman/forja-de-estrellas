@@ -108,3 +108,9 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `maxCells` en `supermassive.mass`; `lensRadiusCells` = `lensScale` × el disco). Disco, anillo,
   lente, Órbita y Atraer salen de aquí (`bodyRadius`); el supermasivo es el último punto de la
   curva, sin número aparte. Pruebas en tests/blackHoles.test.ts.
+- Lunas (fase 10): puras en src/rules/moons.ts con data/moons.json (`MOONS`: `count` por tipo y si
+  no por clase, `countPower`, `gasKeep`, `icyWater`, `tide.oceanChance`, `mass`, `orbit`, nombres y
+  colores en `types`). Tipos como estrategias con `moon: true` en `MOON_TYPES` (registry.ts; big_moon,
+  volcanic_moon, under_ice_ocean, icy_moon, rocky_moon): `classifyPlanet` usa esa tabla si
+  `PlanetFacts.moon` está (planetFacts lo pone desde `planet.moon`). `rules.planets.formation.moons`
+  ya no se usa (ahora es data/moons.json `count`).

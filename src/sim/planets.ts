@@ -14,7 +14,6 @@ import {
   barsFromComposition,
   formationClass,
   iceLineAU,
-  initialMoons,
   initialRings,
   isTemperate,
   jitterBars,
@@ -45,6 +44,9 @@ import type { PlanetStats } from '../rules/population';
 import { nextRandom } from './rng';
 import { companionLight, orbitLimits } from './starSystems';
 import { emit, findBody, type World } from './state';
+import type { Tide } from '../rules/moons';
+import { MOON_ID_BASE } from './moonIds';
+import { bornMoons } from './moons';
 
 /** Una línea del historial del planeta («deshelado en el año 4.100 millones»). */
 export interface PlanetHistory {
@@ -101,6 +103,14 @@ export interface PlanetHistory {
   unfit?: SeedCheck;
 }
 
+/** Lo propio de una luna (rules/moons.ts). Su ángulo es `angle` y su distancia a la estrella, la de su planeta. */
+export interface MoonInfo {
+  orbit: number;
+  tide: Tide;
+  ocean: boolean;
+  big?: boolean;
+}
+
 /** Una zona de la superficie (casilla central y radio en casillas) vacía hasta el año `until`. */
 export interface Blight {
   tile: number;
@@ -150,7 +160,10 @@ export interface Planet {
   frozenSince?: number;
   /** Casillas de las ciudades que se hundió el mar al subir (ruinas bajo el agua). */
   sunken?: number[];
-  moons: number;
+  /** Solo las lunas (fase 10): el planeta alrededor del que giran (`hostId` sigue siendo la estrella). */
+  hostPlanetId?: number;
+  /** Solo las lunas: órbita en radios de su planeta, marea, océano bajo el hielo y si es la grande. */
+  moon?: MoonInfo;
   /** Ya ha fabricado sus elementos por desintegración (lleva el icono radiactivo). */
   radioactive: boolean;
   /** Tras una guerra nuclear: año hasta el que el planeta queda radiactivo e inhabitable. */
@@ -201,6 +214,8 @@ export interface Rogue {
   dy: number;
   /** Estrella de la que salió (no lo vuelve a capturar). */
   fromId: number;
+  /** Sus lunas, que viajan con él (fase 10). */
+  moons?: Planet[];
 }
 
 /** Cinturón de asteroides: lo que queda de dos planetas rotos en un choque. */
@@ -252,15 +267,36 @@ export function inFallout(world: World, p: Planet): boolean {
 }
 
 export function planetName(p: Planet): string {
-  return p.name || `Planeta ${p.id}`;
+  if (p.name) return p.name;
+  return p.moon ? `Luna ${p.id - MOON_ID_BASE + 1}` : `Planeta ${p.id}`;
 }
 
 export function planetsOf(world: World, hostId: number): Planet[] {
   return world.planets.filter((p) => p.hostId === hostId).sort((a, b) => a.distance - b.distance);
 }
 
+/** Un planeta o una luna por su id. */
 export function findPlanet(world: World, id: number): Planet | undefined {
+  if (id >= MOON_ID_BASE) return world.moons.find((p) => p.id === id);
   return world.planets.find((p) => p.id === id);
+}
+
+/** Quita las lunas de un planeta que ya no está (`moon_lost`, con la causa del planeta). */
+export function dropMoonsOf(world: World, planetId: number, cause: string): void {
+  const lost = world.moons.filter((m) => m.hostPlanetId === planetId);
+  if (lost.length === 0) return;
+  world.moons = world.moons.filter((m) => m.hostPlanetId !== planetId);
+  for (const m of lost) {
+    emit(world, {
+      type: 'moon_lost',
+      id: m.id,
+      planetId,
+      hostId: m.hostId,
+      moonType: m.type,
+      cause,
+      hasLife: m.life !== null,
+    });
+  }
 }
 
 /**
@@ -286,6 +322,9 @@ export function planetFacts(p: Planet, host: Body, rules: Rules): PlanetFacts {
     impactHeatK: p.impactHeatK,
     climateC: planetClimateC(p),
     bars: p.bars,
+    ...(p.moon
+      ? { moon: { tide: p.moon.tide, ocean: p.moon.ocean, big: p.moon.big === true } }
+      : {}),
   };
 }
 
@@ -422,6 +461,9 @@ export function addPlanet(
     );
   // Recién formado del disco, el tamaño decide cuánta agua retiene (los escenarios traen la suya).
   const bars = spec.fresh ? bornWater(spec.bars, sizeCategory(cls, mass, rules)) : spec.bars;
+  // Mismo orden de tiradas que antes de las lunas (ángulo, lunas, anillos): la partida no cambia.
+  const angle = nextRandom(world.rng) * Math.PI * 2;
+  const moonRoll = roll();
   const p: Planet = {
     id,
     hostId: star.id,
@@ -429,14 +471,13 @@ export function addPlanet(
     cls,
     type: '',
     distance,
-    angle: nextRandom(world.rng) * Math.PI * 2,
+    angle,
     baseLuminosity: baseL,
     mass,
     bars,
     // Lo sembrado a mano en su nube, seguro (aunque su grupo sea poco).
     elements: mergeSeeds(elementsIn(world, star.composition, rules), seededElements(world, star)),
     heat: 0,
-    moons: initialMoons(cls, roll(), rules),
     radioactive: false,
     uraniumSince: null,
     bornYear: world.year,
@@ -454,8 +495,10 @@ export function addPlanet(
   rememberPlanet(p, { year: world.year, kind: 'born', value: p.type });
   world.planets.push(p);
   const { temperate } = planetClimate(p, star, rules);
+  const moons = bornMoons(world, rules, p, star, moonRoll);
   emit(world, {
     type: 'planet_born',
+    moons: moons.length,
     id: p.id,
     hostId: star.id,
     planetType: p.type,
@@ -522,6 +565,7 @@ export function destroyPlanet(
   y?: number,
 ): void {
   world.planets = world.planets.filter((q) => q.id !== p.id);
+  dropMoonsOf(world, p.id, cause);
   emit(world, {
     type: 'planet_destroyed',
     id: p.id,
@@ -561,7 +605,13 @@ export function ejectPlanet(world: World, p: Planet, cause: string, x?: number, 
   // Sin estrella no hay vida que aguante (el diario la da por acabada con este mismo evento).
   p.life = null;
   p.stableYears = 0;
-  if (!rogue) return;
+  if (!rogue) {
+    dropMoonsOf(world, p.id, cause);
+    return;
+  }
+  // Sus lunas se van con él (y vuelven a girar a su alrededor si otra estrella lo captura).
+  const moons = world.moons.filter((m) => m.hostPlanetId === p.id);
+  world.moons = world.moons.filter((m) => m.hostPlanetId !== p.id);
   const a = nextRandom(world.rng) * Math.PI * 2;
   world.rogues.push({
     planet: p,
@@ -570,6 +620,7 @@ export function ejectPlanet(world: World, p: Planet, cause: string, x?: number, 
     dx: Math.cos(a),
     dy: Math.sin(a),
     fromId: p.hostId,
+    ...(moons.length > 0 ? { moons } : {}),
   });
 }
 

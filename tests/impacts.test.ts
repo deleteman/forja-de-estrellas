@@ -1,6 +1,7 @@
 // Choques entre planetas que se ven: fuerza del golpe, tabla de resultados, el viaje en segundos
 // reales y lo que deja cada resultado.
 import { describe, expect, it } from 'vitest';
+import { addBigMoon } from '../src/sim/moons';
 import achievementsJson from '../data/achievements.json';
 import { AchievementTracker, type AchievementDef } from '../src/achievements/tracker';
 import { rules } from '../src/rules/config';
@@ -179,12 +180,12 @@ describe('cada resultado', () => {
     const s = sun(world);
     const a = planet(world, s, 1, 'rocky', [8, 26]);
     const b = planet(world, s, 0.8, 'rocky', [14, 29]);
-    b.moons = 1;
+    const moon = addBigMoon(world, rules, b, s);
     const events = crash(world, b, a, 0.8);
     expect(find(events, 'planet_impact')).toMatchObject({ outcome: 'merge', level: 'soft' });
     expect(find(events, 'planet_destroyed')).toMatchObject({ id: b.id, cause: 'merger' });
     expect(a.elements).toEqual([8, 14, 26, 29]);
-    expect(a.moons).toBe(1);
+    expect(moon.hostPlanetId).toBe(a.id);
     expect(a.moltenSince).toBeNull();
   });
 

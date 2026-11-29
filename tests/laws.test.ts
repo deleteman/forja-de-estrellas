@@ -303,7 +303,7 @@ describe('las leyes se guardan con la partida', () => {
     delete data.world.laws;
     delete data.world.chaosYears;
     const loaded = deserialize(JSON.stringify(data), rules)!;
-    expect(SAVE_VERSION).toBe(15);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(15);
     expect(loaded.world.laws).toEqual(rules.laws);
     expect(loaded.world.chaosYears).toBe(0);
   });

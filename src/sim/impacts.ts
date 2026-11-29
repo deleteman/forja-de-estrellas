@@ -9,6 +9,7 @@ import { displayName, type Body } from './bodies';
 import { startLife } from './lifeState';
 import { addToSystem, createSystem } from './multiples';
 import { couldHostLife } from './panspermia';
+import { addBigMoon, adoptMoons, moonCountOf } from './moons';
 import { massOf } from './planetSize';
 import { nextRandom } from './rng';
 import { systemOf } from './starSystems';
@@ -122,7 +123,7 @@ export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult
     const [big, small] = absorb(rules, ...bySize(rules, striker, target), target, 1);
     big.bars = mixBars(big.bars, small.bars, 1);
     joinElements(big, small);
-    big.moons += small.moons;
+    adoptMoons(world, small, big);
     rememberPlanet(big, { year: world.year, kind: 'impact', value: 'merge' });
     destroyPlanet(world, small, 'merger', host.x, host.y);
     reclassify(world, rules, big, host, 'impact');
@@ -131,7 +132,7 @@ export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult
 
   /** Sale una luna y el planeta queda fundido, como la Tierra tras el choque con Tea. */
   moon({ world, rules, striker, target, host }) {
-    target.moons++;
+    addBigMoon(world, rules, target, host);
     joinElements(target, striker);
     rememberPlanet(target, { year: world.year, kind: 'impact', value: 'moon' });
     destroyPlanet(world, striker, 'collision', host.x, host.y);
@@ -139,7 +140,7 @@ export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult
       type: 'moon_formed',
       id: target.id,
       hostId: target.hostId,
-      moons: target.moons,
+      moons: moonCountOf(world, target.id),
       x: host.x,
       y: host.y,
     });
@@ -189,7 +190,7 @@ export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult
     const [big, small] = absorb(rules, ...bySize(rules, striker, target), target, 1);
     big.bars = mixBars(big.bars, small.bars, 1);
     joinElements(big, small);
-    big.moons += small.moons;
+    adoptMoons(world, small, big);
     big.rings = big.rings || small.rings;
     rememberPlanet(big, { year: world.year, kind: 'impact', value: 'giant_merge' });
     destroyPlanet(world, small, 'merger', host.x, host.y);

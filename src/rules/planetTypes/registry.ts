@@ -10,6 +10,11 @@ import { lavaPlanet } from './lava';
 import { oceanPlanet } from './ocean';
 import { rockyPlanet } from './rocky';
 import { snowballPlanet } from './snowball';
+import { bigMoon } from './bigMoon';
+import { icyMoon } from './icyMoon';
+import { rockyMoon } from './rockyMoon';
+import { underIceOcean } from './underIceOcean';
+import { volcanicMoon } from './volcanicMoon';
 import type { PlanetTypeRule } from './types';
 
 // La composición manda sobre la temperatura: un planeta de hierro sigue siéndolo aunque se tueste.
@@ -24,13 +29,25 @@ export const PLANET_TYPES: readonly PlanetTypeRule[] = [
   gasGiant,
 ];
 
+// Las lunas (anexo 1 § 2) tienen su propia tabla, también en orden de prioridad (nombre y color
+// en data/moons.json).
+export const MOON_TYPES: readonly PlanetTypeRule[] = [
+  bigMoon,
+  volcanicMoon,
+  underIceOcean,
+  icyMoon,
+  rockyMoon,
+];
+
 export type PlanetType = string;
 
-/** Tipo de un planeta según la tabla. */
+/** Tipo de un planeta (o de una luna, si trae `moon`) según su tabla. */
 export function classifyPlanet(f: PlanetFacts, rules: Rules): PlanetType {
   const t = planetTemp(f, rules);
-  for (const type of PLANET_TYPES) {
+  const table = f.moon ? MOON_TYPES : PLANET_TYPES;
+  for (const type of table) {
     if (type.cls === f.cls && type.test(f, t, rules)) return type.id;
   }
+  if (f.moon) return 'rocky_moon';
   return f.cls === 'giant' ? 'gas_giant' : 'rocky';
 }

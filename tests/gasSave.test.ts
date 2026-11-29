@@ -44,7 +44,7 @@ function asVersion14(w: World, mapSizeOld: number): string {
 
 describe('guardado por trozos', () => {
   it('versión 15: solo los trozos con algo', () => {
-    expect(SAVE_VERSION).toBe(15);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(15);
     const w = world();
     const data = JSON.parse(serialize(w, tracker(), 0));
     expect(data.world.layers).toBeUndefined();
