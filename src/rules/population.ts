@@ -89,8 +89,11 @@ export function shortCount(n: number): string {
   return mant === 1 ? `10${sup}` : `${mant}·10${sup}`;
 }
 
-/** Muestras de la población de un planeta: [año, inteligentes, animales]. */
-export type PopulationSample = [number, number, number];
+/**
+ * Muestras de un planeta: [año, inteligentes, animales, clima en °C]. El clima falta en las
+ * muestras de antes de la fase 9 (partidas viejas): la gráfica de clima las salta.
+ */
+export type PopulationSample = [number, number, number, number?];
 
 export interface PlanetStats {
   samples: PopulationSample[];
@@ -98,6 +101,11 @@ export interface PlanetStats {
   every: number;
   /** Máxima población inteligente alcanzada. */
   max: number;
+  /**
+   * false: el planeta no ha tenido vida en ninguna muestra (solo se apunta por el clima). Sin él
+   * (partidas viejas y planetas que la han tenido), sí la tuvo.
+   */
+  lived?: false;
 }
 
 /**
@@ -112,7 +120,7 @@ export function addSample(
   rules: Rules,
 ): PlanetStats {
   const s: PlanetStats = stats
-    ? { samples: [...stats.samples], every: stats.every, max: stats.max }
+    ? { ...stats, samples: [...stats.samples] }
     : { samples: [], every: Math.max(1, baseEvery), max: 0 };
   s.max = Math.max(s.max, sample[1]);
   const last = s.samples[s.samples.length - 1];

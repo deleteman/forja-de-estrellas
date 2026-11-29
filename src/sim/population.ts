@@ -17,7 +17,7 @@ import { categoryOf } from './planetSize';
 import { populationLossFactor } from './populationLoss';
 import type { LifeLayer } from '../rules/surfaceLife';
 import { civPlanets, findCiv, type Civ } from './civ';
-import type { Planet } from './planets';
+import { thresholdClimateC, type Planet } from './planets';
 import type { World } from './state';
 import { civProgress, surfaceLifeInput } from './surface';
 
@@ -81,16 +81,29 @@ export function civPopulation(world: World, rules: Rules, civ: Civ): number {
   return total;
 }
 
-/** En cada comprobación de la vida: una muestra para la gráfica de cada planeta con vida. */
+/**
+ * En cada comprobación de la vida: una muestra para las gráficas de cada planeta (población y
+ * clima, el de la línea «Clima» de la ficha, redondeado a una décima). Con vida, siempre; sin
+ * ella, desde que su clima se mueve de 0 (la gráfica de clima sale también sin vida).
+ */
 export function samplePopulations(world: World, rules: Rules): void {
   for (const p of world.planets) {
-    if (!p.life) continue;
-    const pop = populationOf(world, rules, p);
+    const climate = Math.round(thresholdClimateC(p) * 10) / 10;
+    if (!p.life && !p.stats && climate === 0) continue;
+    const pop = p.life ? populationOf(world, rules, p) : null;
+    const fresh = !p.stats;
     p.stats = addSample(
       p.stats,
-      [world.year, pop.intelligent, pop.animals],
+      [world.year, pop?.intelligent ?? 0, pop?.animals ?? 0, climate],
       rules.life.checkYears,
       rules,
     );
+    if (p.life) delete p.stats.lived;
+    else if (fresh) p.stats.lived = false;
   }
+}
+
+/** ¿Ha tenido vida alguna vez? (las estadísticas que solo apuntan el clima, no). */
+export function hasLived(p: Pick<Planet, 'life' | 'stats'>): boolean {
+  return !!p.life || (!!p.stats && p.stats.lived !== false);
 }

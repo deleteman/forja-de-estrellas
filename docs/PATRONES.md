@@ -99,6 +99,11 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   las naves: una flota galáctica con zoom pintaba decenas de miles de puntos fuera y bajaba a 1 fps
   → Todo lo que se dibuja a lo largo de un segmento del mapa pasa por `visibleSpan` (comprobar: con
   zoom, el número de rects no depende del largo del camino; prueba en tests/ships.test.ts).
+- 2026-11-29 · interfaz · La gráfica de clima solo salía en planetas con vida (las muestras de
+  `planet.stats` solo se tomaban con vida), y el clima se mueve también sin ella → Lo que dibuja
+  un número que tiene todo planeta se muestrea y se enseña donde ese número se mueve, no donde
+  estaba la gráfica vecina (comprobar: un planeta sin vida con clima ≠ 0 enseña su gráfica;
+  prueba en tests/climateGraph.test.ts).
 - 2026-11-29 · nombres · Las civilizaciones nacidas por secesión (`civ_seceded`) no salían en
   Nombres, que solo escuchaba `civ_born` → Al añadir otra forma de crear algo con nombre, búscalo en
   NAMING de journal/named.ts (comprobar: toda llamada a `newCiv` acaba en la lista).

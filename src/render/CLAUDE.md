@@ -200,6 +200,11 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   de las filas de datos; aviso `climateNotice` al subir a `warnAtC` con civilización
   (gameReactions.ts). La pestaña Vida pinta la población con DROP_COLOR mientras
   `populationLossNote` (hazardText.ts) diga algo. La fuente tiene ↑ ↓ y «−» (U+2212).
+  Gráfica de clima bajo la de población (ui/climateGraph.ts): el 4.º número de cada muestra de
+  `planet.stats` (`thresholdClimateC`, lo pone sim/population.ts; las muestras viejas no lo
+  tienen y se saltan); barras desde el 0, escala de al menos ±`warnAtC` con su raya punteada.
+  Sale también sin vida: sim/population.ts muestrea todo planeta cuyo clima se mueve de 0
+  (`stats.lived: false` si nunca tuvo vida; `hasLived`) y la pestaña dice «no tiene vida» + gráfica.
 - Cinturón que se va (fase 9): render/beltFx.ts (`BeltFx`, desde SystemView.onEvent con
   `belt_swallowed`/`belt_gathered`): sus puntos salen hacia el agujero o caen en espiral en el
   planeta (`goneDot`, puro) en BELT_FX_SECONDS reales. El anillo del supervolcán que se carga lo

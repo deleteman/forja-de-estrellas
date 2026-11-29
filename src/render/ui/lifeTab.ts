@@ -1,7 +1,7 @@
 // Pestaña «Vida» de la ficha de planeta (fase 5): población (cada civilización con su retrato,
 // bandera, etapa, ciudades, territorio y su población en todos sus planetas; animales, plantas y
 // microbios), el planeta (tierra y mar, biomas, temperaturas, cráteres, radiación) y la vida en
-// el tiempo (origen, etapa, máximo, lo vivido y una gráfica). Si no cabe, va por páginas.
+// el tiempo (origen, etapa, máximo, lo vivido, la gráfica de población y la de clima). Si no cabe, va por páginas.
 import type { Rules } from '../../rules/config';
 import { stageAt } from '../../rules/life';
 import {
@@ -11,10 +11,10 @@ import {
   surfaceStats,
   type SurfaceStats,
 } from '../../rules/lifeStats';
-import { shortCount } from '../../rules/population';
+import { shortCount, type PopulationSample } from '../../rules/population';
 import { raceOf } from '../../rules/races';
 import { findCiv, planetCivIds } from '../../sim/civ';
-import { civPopulation, populationOf } from '../../sim/population';
+import { civPopulation, hasLived, populationOf } from '../../sim/population';
 import { inFallout, planetName, type Planet } from '../../sim/planets';
 import type { World } from '../../sim/state';
 import { drawFlag } from '../flags';
@@ -27,6 +27,7 @@ import { lifeOriginText, PAGER_H } from './planetHistory';
 import { DROP_COLOR, POP_COUNTER } from './popCounter';
 import { populationLossNote } from './hazardText';
 import { shipText } from './shipText';
+import { climateGraphRow } from './climateGraph';
 import { THEME, drawButton, fitLabel, type UiFrame } from './widgets';
 
 /** Color de la línea de la nave (el de las rutas interestelares). */
@@ -129,7 +130,12 @@ export function lifeRows(
   scene: SurfaceScene | null,
   time: number,
 ): LifeRow[] {
-  if (!p.life && !p.stats) return [textRow('Este planeta no tiene vida', '', THEME.dim)];
+  if (!hasLived(p)) {
+    // Sin vida, la gráfica de clima sigue saliendo si el clima se ha movido.
+    const noLife = textRow('Este planeta no tiene vida', '', THEME.dim);
+    const climate = climateGraphRow(p.stats?.samples ?? []);
+    return climate ? [noLife, climate] : [noLife];
+  }
   const pop = populationOf(world, rules, p, scene && !scene.map.banded ? scene.layer : undefined);
   const stats = scene && !scene.map.banded ? statsOf(scene, rules) : null;
   const rows: LifeRow[] = [headerRow('Población')];
@@ -218,11 +224,13 @@ export function lifeRows(
   }
   const samples = p.stats?.samples ?? [];
   if (samples.length > 1) rows.push(graphRow(samples));
+  const climate = climateGraphRow(samples);
+  if (climate) rows.push(climate);
   return rows;
 }
 
 /** Gráfica pequeña de la población: inteligentes si los hay; si no, animales. */
-function graphRow(samples: ReadonlyArray<[number, number, number]>): LifeRow {
+function graphRow(samples: readonly PopulationSample[]): LifeRow {
   const intelligent = samples.some((s) => s[1] > 0);
   const values = samples.map((s) => (intelligent ? s[1] : s[2]));
   return {
