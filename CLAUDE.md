@@ -74,7 +74,8 @@ npm run build   (en esta máquina, node viene de nvm: `source ~/.nvm/nvm.sh` ant
 - La versión que se ve en pantalla sale de package.json. Cada iteración terminada (la que se
   commitea) sube el último número de `version` en package.json en ese mismo commit, salvo que
   el diseñador ya la haya subido (mira `git diff package.json`); así se sabe en el móvil qué
-  build se está probando.
+  build se está probando. Esa versión añade su entrada arriba de src/changelog.json (cambios
+  para el jugador, una línea cada uno), que se ve en el botón de la esquina del menú principal.
 - GitHub Pages: el workflow pasa BASE_PATH=/<repo>/ a Vite; en local la base es /.
 - APK de prueba (Capacitor, android/): `npm run apk` construye la web, sincroniza y deja
   apk/forja-de-estrellas-debug.apk (firmada con la clave de depuración). Necesita Java 21

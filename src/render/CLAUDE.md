@@ -121,6 +121,9 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   La página de Universo nuevo tiene una fila de escenarios (Vacío + los incluidos, `newPageLayout`,
   `choiceLines`); el tamaño del mapa solo sale con Vacío. Tienda: pestañas Mapa, Superficie y
   Extras; de dónde sale cada artículo es la tabla `ENTRY_SOURCES` (poder, pincel o escenario).
+  Cambios de cada versión: botón con la versión arriba a la derecha del menú (página `changelog`,
+  screens/changelogPage.ts; se arrastra o se pasa con ↑ ↓). Entradas en src/changelog.json, la
+  primera = la de package.json (tests/changelog.test.ts); la fuente no tiene «;» ni «×».
 - Opciones de un poder (`options`/`chosen`/`choose`/`detail` en Power): fila de botones encima de
   la barra con la elegida marcada y el texto encima (render/ui/powerOptions.ts); la usa la Estrella
   del editor. Barra del editor en render/ui/editorBar.ts; elementos en screens/editorElements.ts.
@@ -233,4 +236,17 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   cara de noche y la sombra de su planeta (`MoonShade`, shadePlanet). Lo que llega a un cuerpo
   (bólidos) saca su sitio de `bodyOnScreen` (planeta o luna), nunca de `planetPosition` a secas. Nombres y colores de los tipos de luna en
   data/moons.json (planetLook y journal/text los juntan con los de planets.json).
+- Planetas de cerca (fase 10): desde `GLOBE_FROM_R` px de radio, drawPlanet recibe `globe` y pinta la
+  superficie de verdad (colores de su escena, surfaceScene.ts; también las bandas de los gigantes)
+  como globo que gira (render/planetGlobe.ts: proyección ortográfica como surfaceGlobe.ts, tabla de
+  muestras por radio, bloques de 2 px desde `GLOBE_BLOCK_FROM_R`, tramos de igual color; nunca se
+  sale del disco de shadePlanet). SystemView.globeOf: `lastScene` (la última escena, aunque vieja) y
+  como mucho SCENES_PER_FRAME escenas nuevas por fotograma (las que faltan primero; las demás por
+  turnos cada REFRESH_FRAMES); la caché de escenas pasó de 4 a 12. Lo que queda fuera de la pantalla
+  no se pinta. Anillos de cerca (desde `RING_BANDS_FROM_R`): bandas elípticas `RING_BANDS` con el
+  hueco de Cassini, fila a fila (`ringSpans`), la mitad de atrás cortada por el disco. Las lunas
+  tapan la estrella a su planeta (sus discos van en los occluders): su sombra cae en la cara de día.
+- Ficha de una luna: la fila «Dist.» (`distanceText`) dice su distancia a su planeta y su vuelta
+  («420.000 km · vuelta: 1,8 días»: `moonOrbitOf` de sim/moons.ts con Kepler, `moonOrbitDays` de
+  rules/moons.ts y `orbit.periodDaysAtOneRadius` de data/moons.json; `formatKm`, `formatMoonOrbit`).
 

@@ -304,3 +304,14 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `findPlanet` encuentra también lunas. Destruir el planeta = `moon_lost` (dropMoonsOf); expulsarlo
   = viajan en `rogue.moons` y vuelven al capturarlo; fusión = `adoptMoons`; choque medio = `addBigMoon`
   (y `moon_formed`). Evento `moon_born` (`planetId`, `moonType`, `tide`, `big`).
+- Vida bajo el hielo (fase 10): src/sim/moonLife.ts (`checkMoons` desde updateLife tras los
+  planetas; puras en rules/life.ts: `underIceConditions` solo pide el tipo `under_ice_ocean` y CHNOPS,
+  `underIceDue` con `underIce.stableMy` de data/moons.json, tope `underIceCap` = Vida compleja). No
+  usa el azar del mundo. Inmune a `underIce.immuneTo` sin código aparte: applyCatastrophes solo
+  recorre world.planets; `shieldMoons` apunta que resistió (historia `survived` con from
+  `under_ice`, `life_survived` con `underIce`). Océano conocido = `moon.oceanFound` por
+  `markOceanFound` (`moon_ocean_found`, `by` glow al llegar a `glowStage` o probe si una
+  civilización desde `probeFrom` tiene un planeta en el sistema; historia `ocean_found`).
+  `moon_lost` con vida acaba en `life_ended` (LOST_PLANET). La ficha dice «atascada: bajo el hielo
+  no hay Tribus» (`LifeStatus.capped`). `emitEarlyStage` vive ahora en lifeState.ts.
+

@@ -325,3 +325,43 @@ describe('lo que se lanza a una luna llega a la luna', () => {
     expect([on.x, on.y]).toEqual(planetPosition(giant, 0.4, scene.f, rules));
   });
 });
+
+describe('sombra de las lunas sobre su planeta', () => {
+  /** Rectángulos de sombra entera (umbra) en la mitad de día del planeta. */
+  function umbraOnDaySide(towardStar: boolean): number {
+    const { world, star, giant } = giantSystem();
+    const view = new SystemView();
+    view.enter(star);
+    view.prepare(world, rules, false, 0, 0);
+    view.zoom.focus(giant.id, SYSTEM_MAX_ZOOM);
+    const scene = view.prepare(world, rules, false, 0, 0)!;
+    const [sx, sy] = planetPosition(giant, 0, scene.f, rules);
+    const toStar = Math.atan2(scene.f.cy - sy, scene.f.cx - sx);
+    const moons = moonsOf(world, giant.id);
+    // Todas lejos de la recta de la estrella salvo la primera, que va justo delante o detrás.
+    moons.forEach(
+      (m, i) =>
+        (m.angle = i === 0 ? (towardStar ? toStar : toStar + Math.PI) : toStar + Math.PI / 2),
+    );
+    const p = new RecordingPainter();
+    view.paint(p, scene, world, rules, 0, 0);
+    const r = planetPx(giant, scene.f);
+    const [lx, ly] = [Math.cos(toStar), Math.sin(toStar)];
+    return p.rects.filter((q) => {
+      const dx = q.x + q.w / 2 - sx;
+      const dy = q.y - sy;
+      return (
+        q.color === '#04050c' &&
+        q.alpha > 0.6 &&
+        Math.hypot(dx, dy) < r &&
+        // En la mitad que mira a la estrella (fuera del terminador).
+        (dx * lx + dy * ly) / r > 0.3
+      );
+    }).length;
+  }
+
+  it('una luna entre la estrella y su planeta le pinta una sombra en la cara de día', () => {
+    expect(umbraOnDaySide(true)).toBeGreaterThan(0);
+    expect(umbraOnDaySide(false)).toBe(0);
+  });
+});

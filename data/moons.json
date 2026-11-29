@@ -8,7 +8,14 @@
     "oceanChance": { "high": 0.6, "medium": 0.3 }
   },
   "mass": { "min": 0.002, "max": 0.03, "bigShare": 0.0123 },
-  "orbit": { "firstRadii": 3, "spacing": 1.6, "jitter": 0.15 },
+  "orbit": { "firstRadii": 3, "spacing": 1.6, "jitter": 0.15, "periodDaysAtOneRadius": 0.0586, "earthRadiusKm": 6371 },
+  "underIce": {
+    "stableMy": 750,
+    "maxStage": "complex",
+    "glowStage": "complex",
+    "probeFrom": "space",
+    "immuneTo": ["supernova", "grb"]
+  },
   "types": {
     "rocky_moon":      { "label": "Luna rocosa",                 "color": "#9a9a98" },
     "big_moon":        { "label": "Luna grande",                 "color": "#b8b8b4" },

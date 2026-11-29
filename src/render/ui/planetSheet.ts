@@ -1,6 +1,6 @@
 // Ficha de planeta: nombre, tipo, distancia, temperatura, cinco barras de composición, elementos
 // presentes y, en su propia pestaña, el historial completo (sección 6 del GDD).
-import { moonsOf } from '../../sim/moons';
+import { moonOrbitOf, moonsOf } from '../../sim/moons';
 import { moonColor } from '../moonView';
 import type { Rules } from '../../rules/config';
 import { elementByZ } from '../../rules/elements';
@@ -15,7 +15,7 @@ import {
   type PlanetHistory,
 } from '../../sim/planets';
 import { drawText, measureText, wrapText } from '../font';
-import { formatAU, formatOrbit, formatTemp } from '../format';
+import { formatAU, formatKm, formatMoonOrbit, formatOrbit, formatTemp } from '../format';
 import { planetYear } from '../../sim/orbits';
 import { barLook, planetLook } from '../planetLook';
 import { drawFlag } from '../flags';
@@ -58,7 +58,8 @@ export interface ElementChip {
  */
 /**
  * «0,39 UA · año: 88 días»: la distancia y lo que tarda en dar una vuelta, de más largo a más
- * corto (la fila enseña el primero que cabe).
+ * corto (la fila enseña el primero que cabe). En una luna, «420.000 km · vuelta: 1,8 días»: la
+ * distancia a su planeta y lo que tarda en rodearlo.
  */
 export function distanceText(
   world: World | undefined,
@@ -66,6 +67,13 @@ export function distanceText(
   planet: Planet,
   host: Body,
 ): string[] {
+  // Una luna dice lo de su órbita alrededor de su planeta, no el año de él (moonOrbitOf).
+  const moon = world ? moonOrbitOf(world, rules, planet) : null;
+  if (moon) {
+    const km = formatKm(moon.km);
+    const turn = formatMoonOrbit(moon.days);
+    return [`${km} · vuelta: ${turn}`, `${km} · ${turn}`, turn];
+  }
   const year = formatOrbit(planetYear(world, rules, planet, host), rules.planets.orbit.daysPerYear);
   const au = formatAU(planet.distance);
   return [`${au} · año: ${year}`, `${au} · ${year}`, au];

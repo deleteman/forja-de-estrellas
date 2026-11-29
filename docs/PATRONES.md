@@ -117,4 +117,13 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   → Al hacer tocable un cuerpo nuevo, todo lo que dibuja algo llegando a él saca su sitio de una sola
   función (`bodyOnScreen` de render/moonView.ts), nunca de la del planeta (prueba en
   tests/moonView.test.ts: «el cometa lanzado a una luna acaba en la luna»).
+- 2026-11-29 · render · Hice crecer los planetas ×10 con el zoom sin rehacer su dibujo: de cerca
+  eran discos lisos con un cuadrado de detalle, peor que nunca en los gigantes → Al dejar que algo
+  se vea más grande, su dibujo a ese tamaño se rehace en el mismo cambio (de cerca, la superficie de
+  verdad como globo: render/planetGlobe.ts), y se repasan todos los tipos, no solo el que se ve
+  (prueba en tests/planetGlobe.test.ts: «de cerca, cada tipo enseña su superficie»).
+- 2026-11-29 · fichas · La ficha de una luna enseñaba el año de su planeta y su distancia a la
+  estrella → Un cuerpo que gira alrededor de otro dice lo de su propia órbita (la luna: cuánto tarda
+  en dar la vuelta a su planeta y a qué distancia de él); al reutilizar una ficha para un cuerpo
+  nuevo, se repasa fila a fila qué significa para él (prueba en tests/moonOrbit.test.ts).
 

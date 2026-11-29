@@ -73,8 +73,79 @@ export function drawBelts(
   }
 }
 
+/** Desde este radio de planeta los anillos son bandas continuas (de cerca) y no puntos. */
+export const RING_BANDS_FROM_R = 6;
+
+/**
+ * Bandas de los anillos de cerca, en radios del planeta: de dentro afuera, con un hueco oscuro
+ * entre la segunda y la tercera (como la división de Cassini).
+ */
+export const RING_BANDS: ReadonlyArray<{ from: number; to: number; color: string; alpha: number }> =
+  [
+    { from: 1.3, to: 1.5, color: '#8a7c64', alpha: 0.55 },
+    { from: 1.5, to: 1.78, color: '#d8c8a0', alpha: 0.9 },
+    { from: 1.86, to: 2.1, color: '#b0a080', alpha: 0.75 },
+  ];
+/** Aplastamiento de la elipse de los anillos (alto / ancho). */
+export const RING_TILT = 0.35;
+
+/** Los tramos [x, ancho] de una fila `dy` del anillo elíptico entre los radios a y b (en x). */
+export function ringSpans(
+  dy: number,
+  a: number,
+  b: number,
+  tilt = RING_TILT,
+): Array<[number, number]> {
+  const half = (rx: number) => {
+    const ry = rx * tilt;
+    return Math.abs(dy) >= ry ? -1 : rx * Math.sqrt(1 - (dy / ry) * (dy / ry));
+  };
+  const xo = half(b);
+  if (xo < 0) return [];
+  const xi = half(a);
+  if (xi < 0) return [[-xo, 2 * xo]];
+  return [
+    [-xo, xo - xi],
+    [xi, xo - xi],
+  ];
+}
+
+/**
+ * Anillos de cerca: cada banda fila a fila; la mitad de detrás (arriba) no pasa por delante del
+ * disco del planeta.
+ */
+function drawRingBands(ctx: PixelCtx, sx: number, sy: number, r: number): void {
+  const cx = Math.round(sx);
+  const cy = Math.round(sy);
+  const alpha = ctx.globalAlpha;
+  const top = Math.ceil(RING_BANDS[RING_BANDS.length - 1]!.to * r * RING_TILT);
+  for (const band of RING_BANDS) {
+    ctx.fillStyle = band.color;
+    ctx.globalAlpha = alpha * band.alpha;
+    for (let dy = -top; dy <= top; dy++) {
+      for (const [x0, w] of ringSpans(dy + 0.5, band.from * r, band.to * r)) {
+        const a = Math.round(x0);
+        const b = Math.round(x0 + w);
+        // Detrás del planeta (la mitad de arriba) se corta donde está su disco [-pw, pw].
+        const pw = dy < 0 ? Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy + r * 0.5))) : -1;
+        if (pw >= 0 && a <= pw && b > -pw) {
+          if (a < -pw) ctx.fillRect(cx + a, cy + dy, -pw - a, 1);
+          if (b > pw + 1) ctx.fillRect(cx + pw + 1, cy + dy, b - pw - 1, 1);
+          continue;
+        }
+        if (b > a) ctx.fillRect(cx + a, cy + dy, b - a, 1);
+      }
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
+
 /** Anillos de un gigante: una elipse de puntos (la mitad de detrás no tapa al planeta). */
 export function drawRings(ctx: PixelCtx, sx: number, sy: number, r: number, grow = 1): void {
+  if (grow === 1 && r >= RING_BANDS_FROM_R) {
+    drawRingBands(ctx, sx, sy, r);
+    return;
+  }
   const rx = (r + 4) * grow;
   const ry = rx * 0.35;
   for (let i = 0; i < RING_DOTS; i++) {

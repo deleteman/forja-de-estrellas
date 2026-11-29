@@ -122,7 +122,8 @@ function civsOf(world: World, rules: Rules, layer: LifeLayer): Map<number, Scene
 const cache = new Map<number, SurfaceScene>();
 const mapCache = new Map<number, { key: string; map: SurfaceMap }>();
 /** Planetas que se guardan en caché a la vez (el que se mira y el de la ficha, de sobra). */
-const CACHED = 4;
+// Con zoom, la vista de sistema enseña la superficie de varios planetas a la vez (planetGlobe.ts).
+const CACHED = 12;
 
 /** Veces que se ha rehecho una escena (para comprobar que no se rehace en cada fotograma). */
 export let sceneBuilds = 0;
@@ -131,6 +132,11 @@ function remember<T>(m: Map<number, T>, id: number, value: T): void {
   m.delete(id);
   m.set(id, value);
   while (m.size > CACHED) m.delete(m.keys().next().value as number);
+}
+
+/** La última escena hecha de ese planeta, aunque ya no esté al día (null si no hay ninguna). */
+export function lastScene(planetId: number): SurfaceScene | null {
+  return cache.get(planetId) ?? null;
 }
 
 /** La escena del planeta tal como está ahora (null si ya no tiene estrella). */

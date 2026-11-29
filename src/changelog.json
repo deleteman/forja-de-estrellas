@@ -1,11 +1,19 @@
 [
   {
-    "version": "0.3.10",
+    "version": "0.3.11",
     "date": "2026-11-29",
     "changes": [
-      "Las lunas son cuerpos de verdad: cinco tipos y siguen a su planeta.",
-      "Lista de cambios de cada versión en el menú principal."
+      "Las lunas giran alrededor de su planeta y se tocan desde x3 de zoom.",
+      "Zoom hasta x10 en la vista de sistema, y lunas con detalle de cerca.",
+      "Los iconos de lunas de la ficha acercan la vista y siguen al planeta.",
+      "Cometas y asteroides llegan a la luna a la que se lanzan.",
+      "Lista de cambios de cada versión en el menú principal (botón de la esquina)."
     ]
+  },
+  {
+    "version": "0.3.10",
+    "date": "2026-11-29",
+    "changes": ["Las lunas son cuerpos de verdad: cinco tipos y siguen a su planeta."]
   },
   {
     "version": "0.3.9",

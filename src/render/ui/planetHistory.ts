@@ -178,7 +178,13 @@ export function historyText(h: PlanetHistory): string {
     case 'fallout_end':
       return 'la radiación se disipa';
     case 'survived':
-      return `la vida resiste${causeText(h.cause)}`;
+      return h.from === 'under_ice'
+        ? `la vida resiste bajo el hielo${causeText(h.cause)}`
+        : `la vida resiste${causeText(h.cause)}`;
+    case 'ocean_found':
+      return h.from === 'glow'
+        ? 'la vida brilla por las grietas: hay un océano bajo el hielo'
+        : `${h.who || 'una civilización'} la sondea: hay un océano bajo el hielo`;
     case 'conquered':
       return h.from ? `${h.value} conquista a ${h.from}` : `lo conquista ${h.value}`;
     case 'seceded':

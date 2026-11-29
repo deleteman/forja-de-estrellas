@@ -23,7 +23,9 @@ import { drawLifeMarks, lifeLegend } from '../lifeMarks';
 import type { Painter } from '../painter';
 import { PlanetAlarms } from '../planetAlarms';
 import { drawPlanet } from '../planetLook';
-import { occludersFor, type Light } from '../planetShading';
+import { GLOBE_FROM_R, type GlobeSurface } from '../planetGlobe';
+import { lastScene, sceneOf } from '../surfaceScene';
+import { occludersFor, type Light, type Occluder } from '../planetShading';
 import { VIEW_H, VIEW_W } from '../screen';
 import { drawStar, paintRing } from '../starLayer';
 import {
@@ -91,6 +93,10 @@ const STAR_PX = 6;
 const HIT = 8;
 /** Dos toques al mismo planeta en menos de esto (segundos) son un doble toque. */
 const DOUBLE_TAP_S = 0.35;
+/** Escenas de superficie que se rehacen como mucho por fotograma para los globos. */
+const SCENES_PER_FRAME = 1;
+/** Cada cuántos fotogramas se pone al día la superficie de un globo que ya tiene escena. */
+const REFRESH_FRAMES = 20;
 const BACKGROUND = '#04050c';
 const ORBIT = '#1c2244';
 const ZONE = '#3aff6a';
@@ -117,6 +123,9 @@ export class SystemView {
   private phaseChangedAt = -Infinity;
   private drag: { id: number; sx: number; sy: number } | null = null;
   private lastTap = { id: -1, at: -Infinity };
+  /** Escenas de superficie que aún se pueden hacer en este fotograma (globeOf). */
+  private sceneBudget = 0;
+  private paints = 0;
 
   get open(): boolean {
     return this.hostId !== null;
@@ -234,12 +243,27 @@ export class SystemView {
         return { planet, sx, sy, r, disc: { x: Math.round(sx), y: Math.round(sy), r } };
       });
     const discs = placed.map((q) => q.disc);
+    this.sceneBudget = SCENES_PER_FRAME;
+    this.paints++;
     for (const { planet, sx, sy, r, disc } of placed) {
-      const occluders = occludersFor(disc, discs, light);
-      drawPlanet(ctx, planet, sx, sy, r, clock, { light, occluders, color: BACKGROUND });
-      if (planet.rings) drawRings(ctx, sx, sy, r);
-      drawLifeMarks(ctx, world, rules, planet, sx, sy, r, f.cx, f.cy, clock);
+      // Con zoom, lo que queda fuera de la pantalla no se pinta (sus lunas sí, que giran lejos).
+      const onScreen =
+        sx + r * 2 >= 0 && sx - r * 2 <= VIEW_W && sy + r * 2 >= 0 && sy - r * 2 <= VIEW_H;
       const moons = this.moonsAt(world, planet, sx, sy, r, orbitClock);
+      if (onScreen) {
+        // Lo que puede taparle la estrella: los planetas más cercanos a ella y sus propias lunas
+        // (la sombra de una luna cae sobre su planeta, como las de las lunas de Júpiter).
+        const moonDiscs: Occluder[] = moons.map((m) => ({
+          x: Math.round(m.x),
+          y: Math.round(m.y),
+          r: Math.max(0.5, m.px / 2),
+        }));
+        const occluders = occludersFor(disc, [...discs, ...moonDiscs], light);
+        const globe = r >= GLOBE_FROM_R ? this.globeOf(world, rules, planet) : null;
+        drawPlanet(ctx, planet, sx, sy, r, clock, { light, occluders, color: BACKGROUND }, globe);
+        if (planet.rings) drawRings(ctx, sx, sy, r);
+      }
+      drawLifeMarks(ctx, world, rules, planet, sx, sy, r, f.cx, f.cy, clock);
       const host = { x: Math.round(sx), y: Math.round(sy), r };
       paintMoons(p, moons, sx, sy, this.zoom.zoom, this.selectedPlanet, {
         light,
@@ -416,6 +440,21 @@ export class SystemView {
     }
     this.paint(new CanvasPainter(ctx), scene, world, rules, clock, orbitClock);
     this.drawUi(ctx, ui, scene, world, rules, clock, orbitClock, actions);
+  }
+
+  /**
+   * La superficie de un planeta para dibujarlo como globo: la última escena hecha y, como mucho
+   * SCENES_PER_FRAME por fotograma, una al día (hacer una escena cuesta; así acercarse no da tirones).
+   */
+  private globeOf(world: World, rules: Rules, planet: Planet): GlobeSurface | null {
+    let scene = lastScene(planet.id);
+    // Sin escena, en cuanto haya hueco; con ella, se pone al día por turnos (cada REFRESH_FRAMES).
+    const due = !scene || (this.paints + planet.id) % REFRESH_FRAMES === 0;
+    if (due && this.sceneBudget > 0) {
+      this.sceneBudget--;
+      scene = sceneOf(world, rules, planet) ?? scene;
+    }
+    return scene ? { colors: scene.colors, cols: scene.map.cols, rows: scene.map.rows } : null;
   }
 
   /** Toque corto: ficha (o el poder); dos seguidos sobre el mismo: su superficie. */

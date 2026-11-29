@@ -81,6 +81,20 @@ export function formatOrbit(years: number, daysPerYear: number): string {
   return `${y} años`;
 }
 
+/** Vuelta de una luna a su planeta: «19 horas», «1,8 días», «27 días». */
+export function formatMoonOrbit(days: number): string {
+  if (days < 1) return `${formatNumber(Math.max(1, Math.round(days * 24)))} horas`;
+  if (days < 10) return `${formatNumber(days, 1).replace(/,0$/, '')} días`;
+  return `${formatNumber(Math.round(days))} días`;
+}
+
+/** Distancia en kilómetros, redondeada a lo que se lee: «384.000 km», «1,9 M km». */
+export function formatKm(km: number): string {
+  if (km >= 1e6) return `${formatNumber(km / 1e6, 1).replace(/,0$/, '')} M km`;
+  const step = km >= 1e5 ? 1000 : 100;
+  return `${formatNumber(Math.round(km / step) * step)} km`;
+}
+
 /** Temperatura en grados Celsius a partir de kelvin: «15 °C», «-120 °C». */
 export function formatTemp(kelvin: number): string {
   return `${formatNumber(Math.round(kelvin - 273))} °C`;

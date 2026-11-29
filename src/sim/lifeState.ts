@@ -3,7 +3,7 @@
 // y los poderes. Nada aquí dibuja.
 import type { SeedCheck } from './lifePowers';
 import { rules as baseRules, type Rules } from '../rules/config';
-import { checkAdvance, stageAt, type LifeFacts } from '../rules/life';
+import { UNDER_ICE_TYPE, checkAdvance, stageAt, underIceCap, type LifeFacts } from '../rules/life';
 import type { Flag } from '../rules/names';
 import { personalityOf } from '../rules/civs';
 import { isAliveStar, lifeInfo, shinesOnPlanets, type Body } from './bodies';
@@ -104,6 +104,32 @@ export function startLife(
   });
 }
 
+/** `civ_stage` sin civilización: la vida temprana llega a una etapa (microbios → compleja). */
+export function emitEarlyStage(
+  world: World,
+  rules: Rules,
+  p: Planet,
+  host: Body,
+  cause: string,
+): void {
+  const index = p.life!.stage;
+  const stage = stageAt(index, rules);
+  emit(world, {
+    type: 'civ_stage',
+    civId: null,
+    id: p.id,
+    hostId: host.id,
+    stage: stage?.id,
+    stageIndex: index,
+    label: stage?.label,
+    name: planetName(p),
+    cause,
+    unstuck: false,
+    x: host.x,
+    y: host.y,
+  });
+}
+
 /** Se acaba la vida del planeta; si era el último planeta de su civilización, ella también. */
 export function endLife(
   world: World,
@@ -164,6 +190,8 @@ export interface LifeStatus {
   needsStability: boolean;
   /** Sistemas que le faltan a su civilización para la siguiente etapa. */
   missingSystems: number;
+  /** No pasa de aquí por dónde vive (bajo el hielo), con el motivo. */
+  capped?: string;
 }
 
 export function lifeStatus(world: World, rules: Rules, p: Planet): LifeStatus | null {
@@ -186,6 +214,22 @@ export function lifeStatus(world: World, rules: Rules, p: Planet): LifeStatus | 
     };
   }
   const adv = checkAdvance(index, p.life.stageYears, p.stableYears, p.elements, rules);
+  // Bajo el hielo no se pasa de Vida compleja: la ficha lo dice en vez de esperar sin más.
+  if (p.moon && p.type === UNDER_ICE_TYPE && index >= underIceCap(rules)) {
+    return {
+      stage: stage?.id ?? '',
+      label: stage?.label ?? '',
+      civName: null,
+      civId: null,
+      civFlag: null,
+      civPersonality: null,
+      stuck: true,
+      missing: [],
+      needsStability: false,
+      missingSystems: 0,
+      capped: 'bajo el hielo no hay Tribus',
+    };
+  }
   return {
     stage: stage?.id ?? '',
     label: stage?.label ?? '',

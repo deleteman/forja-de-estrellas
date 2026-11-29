@@ -19,8 +19,28 @@ export interface MoonRules {
   tide: { levels: Tide[]; oceanChance: Record<string, number> };
   /** Masa en Tierras de las pequeñas (min..max) y de la grande, en parte de la de su planeta. */
   mass: { min: number; max: number; bigShare: number };
-  /** Órbita en radios del planeta: la primera a firstRadii, cada una × spacing (± jitter). */
-  orbit: { firstRadii: number; spacing: number; jitter: number };
+  /**
+   * Órbita en radios del planeta: la primera a firstRadii, cada una × spacing (± jitter). Lo que
+   * tarda en dar la vuelta (Kepler): `periodDaysAtOneRadius` días a un radio terrestre de una Tierra.
+   */
+  orbit: {
+    firstRadii: number;
+    spacing: number;
+    jitter: number;
+    periodDaysAtOneRadius: number;
+    earthRadiusKm: number;
+  };
+  /**
+   * Vida bajo el hielo: años de estabilidad, etapa tope, etapa desde la que brilla por las grietas
+   * (y se sabe que hay océano), etapa de la civilización que lo sondea y catástrofes que no la tocan.
+   */
+  underIce: {
+    stableMy: number;
+    maxStage: string;
+    glowStage: string;
+    probeFrom: string;
+    immuneTo: string[];
+  };
   types: Record<string, { label: string; color: string }>;
 }
 
@@ -90,6 +110,29 @@ export function bigMoonMass(hostMass: number, m: MoonRules = MOONS): number {
 export function moonOrbitRadii(index: number, roll: number, m: MoonRules = MOONS): number {
   const o = m.orbit;
   return o.firstRadii * Math.pow(o.spacing, index) * (1 + o.jitter * (roll * 2 - 1));
+}
+
+/**
+ * Días que tarda una luna en dar la vuelta a su planeta (Kepler: P ∝ √(a³ / M)), con su órbita en
+ * radios del planeta y el planeta en radios y masas de la Tierra. La Luna (60 radios) da 27 días.
+ */
+export function moonOrbitDays(
+  orbitRadii: number,
+  hostRadius: number,
+  hostMass: number,
+  m: MoonRules = MOONS,
+): number {
+  const a = orbitRadii * hostRadius;
+  return m.orbit.periodDaysAtOneRadius * Math.sqrt((a * a * a) / Math.max(hostMass, 1e-9));
+}
+
+/** Distancia de la luna al centro de su planeta, en kilómetros. */
+export function moonDistanceKm(
+  orbitRadii: number,
+  hostRadius: number,
+  m: MoonRules = MOONS,
+): number {
+  return orbitRadii * hostRadius * m.orbit.earthRadiusKm;
 }
 
 /** Lo que sale al nacer cada luna, ordenadas de dentro afuera. */

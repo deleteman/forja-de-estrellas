@@ -10,14 +10,18 @@ import {
   makeMoons,
   moonBars,
   moonCount,
+  moonDistanceKm,
+  moonOrbitDays,
   moonOrbitRadii,
   type MoonSeed,
 } from '../rules/moons';
+import { planetRadius } from '../rules/planetSizes';
 import { iceLineAU } from '../rules/planets';
 import { classifyPlanet } from '../rules/planetTypes/registry';
 import type { Body } from './bodies';
 import { MOON_ID_BASE } from './moonIds';
-import { planetFacts, reclassify, rememberPlanet, type Planet } from './planets';
+import { massOf } from './planetSize';
+import { dropMoonsOf, planetFacts, reclassify, rememberPlanet, type Planet } from './planets';
 import { emit, findBody, type World } from './state';
 
 export { MOON_ID_BASE };
@@ -170,6 +174,24 @@ export function adoptMoons(world: World, from: Planet, to: Planet): void {
   for (const m of world.moons) if (m.hostPlanetId === from.id) m.hostPlanetId = to.id;
 }
 
+/** Lo que tarda una luna en dar la vuelta a su planeta (días) y a qué distancia gira (km). */
+export function moonOrbitOf(
+  world: World,
+  rules: Rules,
+  moon: Planet,
+): { days: number; km: number; host: Planet } | null {
+  if (!moon.moon || moon.hostPlanetId === undefined) return null;
+  const host = world.planets.find((p) => p.id === moon.hostPlanetId);
+  if (!host) return null;
+  const mass = massOf(host, rules);
+  const radius = planetRadius(host.cls, mass, rules);
+  return {
+    days: moonOrbitDays(moon.moon.orbit, radius, mass),
+    km: moonDistanceKm(moon.moon.orbit, radius),
+    host,
+  };
+}
+
 /** Cuántas lunas tiene (para la ficha y los avisos). */
 export function moonCountOf(world: World, planetId: number): number {
   let n = 0;
@@ -189,16 +211,7 @@ export function updateMoons(world: World, rules: Rules): void {
     const host = hosts.get(m.hostPlanetId!);
     const star = host && findBody(world, host.hostId);
     if (!host || !star) {
-      world.moons = world.moons.filter((q) => q !== m);
-      emit(world, {
-        type: 'moon_lost',
-        id: m.id,
-        planetId: m.hostPlanetId,
-        hostId: m.hostId,
-        moonType: m.type,
-        cause: 'host_lost',
-        hasLife: m.life !== null,
-      });
+      dropMoonsOf(world, m.hostPlanetId!, 'host_lost');
       continue;
     }
     m.hostId = host.hostId;

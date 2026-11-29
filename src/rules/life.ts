@@ -2,6 +2,7 @@
 // los elementos que pide cada etapa y qué elemento sintético toca fabricar. Nada aquí guarda estado.
 import type { Requirement, Rules, StageRules } from './config';
 import { ELEMENTS } from './elements';
+import { MOONS, type MoonRules } from './moons';
 
 /** Lo que hace falta saber de un planeta y su estrella para decidir si puede tener vida. */
 export interface LifeFacts {
@@ -191,4 +192,46 @@ export function nextLabElement(
     if (z !== undefined) return z;
   }
   return null;
+}
+
+// ——— Vida bajo el hielo (fase 10, anexo 1 § 2) ———
+
+/** Tipo de luna con océano bajo el hielo (rules/planetTypes/underIceOcean.ts). */
+export const UNDER_ICE_TYPE = 'under_ice_ocean';
+
+/**
+ * Las condiciones bajo el hielo: el calor viene de la marea (no hace falta zona templada ni
+ * estrella tranquila) y el agua está asegurada; solo piden su océano y CHNOPS.
+ */
+export function underIceConditions(
+  f: { planetType: string; elements: readonly number[] },
+  rules: Rules,
+): { ocean: boolean; chnops: boolean } {
+  return {
+    ocean: f.planetType === UNDER_ICE_TYPE,
+    chnops: rules.life.chnops.every((z) => f.elements.includes(z)),
+  };
+}
+
+export function underIceMeets(
+  f: { planetType: string; elements: readonly number[] },
+  rules: Rules,
+): boolean {
+  const c = underIceConditions(f, rules);
+  return c.ocean && c.chnops;
+}
+
+/** Aparece más despacio que en un planeta: `underIce.stableMy` (750 M años) de estabilidad. */
+export function underIceDue(stableYears: number, rules: Rules, m: MoonRules = MOONS): boolean {
+  return stableYears >= lifeYears(m.underIce.stableMy, rules);
+}
+
+/** La etapa más alta bajo el hielo (Vida compleja: sin cielo, fuego ni metales no hay Tribus). */
+export function underIceCap(rules: Rules, m: MoonRules = MOONS): number {
+  return Math.min(stageIndex(m.underIce.maxStage, rules), maxStageIndex(rules));
+}
+
+/** ¿Brilla ya a través de las grietas (y por tanto se sabe que tiene océano)? */
+export function glowsThroughIce(stage: number, rules: Rules, m: MoonRules = MOONS): boolean {
+  return stage >= stageIndex(m.underIce.glowStage, rules);
 }

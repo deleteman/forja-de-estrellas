@@ -7,6 +7,7 @@ import { radiusPx } from '../rules/planetSizes';
 import type { Planet } from '../sim/planets';
 import { massOf } from '../sim/planetSize';
 import type { PixelCtx } from './painter';
+import { GLOBE_FROM_R, drawGlobeDisc, globeCenter, type GlobeSurface } from './planetGlobe';
 import { shadePlanet, type Light, type Occluder } from './planetShading';
 
 interface Look {
@@ -49,10 +50,14 @@ export function drawPlanet(
   r: number,
   timeSec: number,
   shade?: PlanetShade,
+  /** Su superficie: desde GLOBE_FROM_R se dibuja como globo que gira (render/planetGlobe.ts). */
+  globe?: GlobeSurface | null,
 ): void {
   const cx = Math.round(sx);
   const cy = Math.round(sy);
-  drawDisc(ctx, p, cx, cy, r, timeSec);
+  if (globe && r >= GLOBE_FROM_R) {
+    drawGlobeDisc(ctx, globe, cx, cy, r, globeCenter(p.angle, timeSec, globe.cols));
+  } else drawDisc(ctx, p, cx, cy, r, timeSec);
   // Luz y sombra encima de todo el disco (también de sus detalles): planetShading.ts.
   if (shade) shadePlanet(ctx, cx, cy, r, shade.light, shade.occluders, shade.color);
 }

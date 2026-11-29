@@ -89,7 +89,8 @@ export interface PlanetHistory {
     | 'supervolcano'
     | 'flash_melt'
     | 'defended'
-    | 'belt_gathered';
+    | 'belt_gathered'
+    | 'ocean_found';
   /** Tipo nuevo, elemento regalado, escalones de calor, civilización... según `kind`. */
   value?: string | number;
   from?: string;
@@ -297,6 +298,9 @@ export function dropMoonsOf(world: World, planetId: number, cause: string): void
       moonType: m.type,
       cause,
       hasLife: m.life !== null,
+      civId: m.life?.civId ?? null,
+      lifeStageIndex: m.life?.stage ?? null,
+      name: planetName(m),
     });
   }
 }

@@ -24,11 +24,12 @@ import { civPlanets, createCiv, findCiv, killCiv, updateCivs } from './civ';
 import type { SimEvent } from './events';
 import { updateExodus } from './exodus';
 import { updateExpansion } from './expansion';
-import { endLife, lifeFacts, startLife } from './lifeState';
+import { emitEarlyStage, endLife, lifeFacts, startLife } from './lifeState';
 import { cometCarries, spreadLife } from './panspermia';
 import { inFallout, planetClimate, planetName, rememberPlanet, type Planet } from './planets';
 import { samplePopulations } from './population';
 import { updateClimate } from './climate';
+import { checkMoons, shieldMoons } from './moonLife';
 import { inBombardment } from './natural/common';
 import { updateSizes } from './planetSize';
 import { updateSecession } from './secession';
@@ -60,26 +61,6 @@ function advanceEarlyLife(world: World, rules: Rules, p: Planet, host: Body, yea
   life.stage = next;
   life.stageYears = 0;
   emitEarlyStage(world, rules, p, host, 'time');
-}
-
-/** `civ_stage` sin civilización: la vida temprana llega a una etapa (microbios → compleja). */
-function emitEarlyStage(world: World, rules: Rules, p: Planet, host: Body, cause: string): void {
-  const index = p.life!.stage;
-  const stage = stageAt(index, rules);
-  emit(world, {
-    type: 'civ_stage',
-    civId: null,
-    id: p.id,
-    hostId: host.id,
-    stage: stage?.id,
-    stageIndex: index,
-    label: stage?.label,
-    name: planetName(p),
-    cause,
-    unstuck: false,
-    x: host.x,
-    y: host.y,
-  });
 }
 
 /** ¿Sigue radiactivo? Si la radiación ya se ha disipado, lo apunta y lo quita. */
@@ -158,6 +139,8 @@ function rollFlares(world: World, rules: Rules, years: number): void {
 const LOST_PLANET: Record<string, string> = {
   planet_destroyed: 'planet_destroyed',
   planet_ejected: 'planet_ejected',
+  // Las lunas de un planeta que ya no está (sim/moons.ts).
+  moon_lost: 'moon_lost',
 };
 
 /**
@@ -294,6 +277,7 @@ export function applyCatastrophes(world: World, rules: Rules): void {
       const host = findBody(world, p.hostId);
       if (host && kind.reaches(e, p, host, rules)) strike(world, rules, e, p, kind.id);
     }
+    shieldMoons(world, rules, e, kind);
   }
 }
 
@@ -310,6 +294,7 @@ export function updateLife(world: World, rules: Rules, years: number): void {
   updateExodus(world, rules);
   updateSizes(world, rules, dt);
   for (const p of [...world.planets]) checkPlanet(world, rules, p, dt);
+  checkMoons(world, rules, dt);
   rollFlares(world, rules, dt);
   spreadLife(world, rules, dt);
   updateCivs(world, rules, dt);
