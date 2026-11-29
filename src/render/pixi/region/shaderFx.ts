@@ -4,7 +4,6 @@
 // Puro: no importa pixi.js.
 import { rules as baseRules, type Rules } from '../../../rules/config';
 import type { SimEvent } from '../../../sim/events';
-import { reachScale } from '../../../rules/physics';
 
 /** Una onda de choque: empieza `delay` s tras el evento, crece hasta `radiusCells` en `seconds`. */
 export interface WaveSpec {
@@ -118,18 +117,11 @@ export function fxSeconds(fx: ShaderFx): number {
   return Math.max(fx.pulse?.seconds ?? 0, ...fx.waves.map((w) => w.delay + w.seconds));
 }
 
-/** Parte del alcance de la gravedad que deforma la lente de un agujero negro. */
-export const LENS_SHARE = 0.25;
 /** Agujeros negros que deforman a la vez (uniforms del shader). */
 export const MAX_LENSES = 8;
 
-/**
- * Radio (celdas) de la lente de un agujero negro de `mass` soles: una parte del alcance de su
- * gravedad, que crece con la raíz de la masa (reachScale, con su tope) como en el GDD.
- */
-export function lensRadiusCells(mass: number, rules: Rules): number {
-  return rules.physics.gravityRange * LENS_SHARE * reachScale(mass, rules);
-}
+/** La lente sale de la misma curva que el disco (rules/blackHoles.ts). */
+export { lensRadiusCells } from '../../../rules/blackHoles';
 
 /**
  * Desplazamiento de la lente a `d` de su centro, en fracción del radio: hacia el centro, mayor

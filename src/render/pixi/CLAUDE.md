@@ -21,7 +21,7 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Región en Pixi, sesión 5 (el Canvas no cambia): brillo (bloom) en PixiPainter, una copia
   desenfocada y sumada de lo que va en la capa `glow` y de cada estrella (`bloomStrength`: las
   azules más); RegionShaders (pixi/region/) pone la lente de los agujeros negros (filtro propio,
-  lensShader.ts; radio `lensRadiusCells` = parte del alcance de la gravedad, crece con √masa),
+  lensShader.ts; radio `lensRadiusCells` de rules/blackHoles.ts = `lensScale` × el disco),
   las ondas de choque y pulsos del brillo de la tabla SHADER_FX (shaderFx.ts: supernovas,
   kilonova, fusión de agujeros con dos ondas, nova, fogonazo) y las nubecillas de la nebulosa
   (`nebulaPuffs`). Modo ligero: sin brillo, lente ni ondas. En la escena

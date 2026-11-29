@@ -7,7 +7,6 @@ import { rules } from '../src/rules/config';
 import { EFFECT_TABLE } from '../src/render/fx/registry';
 import { LENS_FRAGMENT, LENS_VERTEX } from '../src/render/pixi/region/lensShader';
 import {
-  LENS_SHARE,
   MAX_LENSES,
   NEBULA_PUFFS,
   SHADER_FX,
@@ -74,12 +73,11 @@ describe('una onda', () => {
 });
 
 describe('lente de los agujeros negros', () => {
-  it('el radio crece con la raíz de la masa, con el tope de la gravedad', () => {
-    const base = rules.physics.gravityRange * LENS_SHARE;
-    expect(lensRadiusCells(1, rules)).toBeCloseTo(base);
-    expect(lensRadiusCells(4, rules)).toBeCloseTo(base * 2);
-    const cap = rules.physics.reachByMass.maxScale;
-    expect(lensRadiusCells(10000, rules)).toBeCloseTo(base * cap);
+  it('el radio crece con la masa, sin tope antes del supermasivo (sale de holeRadiusCells)', () => {
+    expect(lensRadiusCells(10000, rules)).toBeGreaterThan(lensRadiusCells(100, rules));
+    expect(lensRadiusCells(rules.supermassive.mass, rules)).toBeGreaterThan(
+      lensRadiusCells(10000, rules),
+    );
   });
 
   it('deforma más cerca del centro y nada en el borde ni fuera', () => {

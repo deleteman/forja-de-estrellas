@@ -1,4 +1,5 @@
 // Cuerpos del mapa (estrellas y sus cadáveres) y la fábrica que los crea.
+import { holeRadiusCells } from '../rules/blackHoles';
 import type { Rules } from '../rules/config';
 import { generationFromComposition } from '../rules/nucleosynthesis';
 import { coolingProgress } from '../rules/planets';
@@ -178,8 +179,7 @@ export function bodyRadius(body: Body, rules: Rules, giantProgress = 0): number 
     case 'neutron_star':
       return r.neutronStarPx / CELL_PX;
     case 'black_hole':
-      if (body.supermassive) return rules.supermassive.radiusCells;
-      return (r.blackHolePx * Math.sqrt(body.mass)) / CELL_PX;
+      return holeRadiusCells(body.mass, rules);
     case 'red_giant':
     case 'nebula': {
       const base = starRadius(body.mass, rules);

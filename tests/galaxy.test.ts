@@ -44,7 +44,7 @@ describe('agujero negro supermasivo', () => {
     expect(center.mass).toBe(big.supermassive.mass);
     expect(center.mass).toBeGreaterThanOrEqual(1e6);
     expect(gravityMass(center, big)).toBe(big.supermassive.gravityMass);
-    expect(currentRadius(center, big)).toBe(big.supermassive.radiusCells);
+    expect(currentRadius(center, big)).toBe(big.remnants.blackHoleSize.maxCells);
   });
 
   it('el poder se vende en la tienda y lo regala el logro Ondas (fundir dos agujeros)', () => {

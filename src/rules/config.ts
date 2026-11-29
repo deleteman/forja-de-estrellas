@@ -748,8 +748,12 @@ export interface Rules {
     };
     whiteDwarfPx: number;
     neutronStarPx: number;
-    /** Píxeles por raíz cuadrada de la masa del agujero negro. */
-    blackHolePx: number;
+    /**
+     * Tamaño de los agujeros negros (rules/blackHoles.ts `holeRadiusCells`): radio en celdas de
+     * `minCells` (en `neutronToBlackHole` soles) a `maxCells` (en `supermassive.mass`), con el
+     * logaritmo de la masa; la lente mide `lensScale` veces el disco.
+     */
+    blackHoleSize: { minCells: number; maxCells: number; lensScale: number };
     /** Fracción del gas de su celda que traga un agujero negro en cada paso. */
     blackHoleAccretion: number;
   };
@@ -822,15 +826,14 @@ export interface Rules {
   /**
    * Agujero negro supermasivo (fase 8): centro de una galaxia. `mass` es la de verdad (la que se
    * ve); en el mapa atrae como `gravityMass` soles (simplificación: si no, arrastraría el mapa),
-   * con un núcleo suavizado de `coreCells` y hasta `reachCells` celdas. Se dibuja con
-   * `radiusCells`. Las estrellas ligadas a él no tienen rozamiento (sim/galaxy.ts).
+   * con un núcleo suavizado de `coreCells` y hasta `reachCells` celdas. Se dibuja con su masa de
+   * verdad en la curva de `remnants.blackHoleSize` (el más grande de todos). Las estrellas ligadas a él no tienen rozamiento (sim/galaxy.ts).
    */
   supermassive: {
     mass: number;
     gravityMass: number;
     coreCells: number;
     reachCells: number;
-    radiusCells: number;
   };
   /**
    * Vista geopolítica (fase 8, rules/geo.ts): cada sistema de una civilización tiene una fuerza

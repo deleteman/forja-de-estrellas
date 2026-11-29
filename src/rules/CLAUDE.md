@@ -103,3 +103,8 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   a secas) mueve el borde del casquete (`capLatitude`, fila con `fullRow` de hielo; la altura
   suma `altitudeLat`) y cambia biomas: de un bioma natural se cambia el bioma; de uno que crece
   (pasto, bosque) se cambia lo que crecería, con `map.grow` (lo lee `growthBiome`).
+- Tamaño de los agujeros negros (fase 9): src/rules/blackHoles.ts (`holeRadiusCells`, con el
+  logaritmo de la masa entre `remnants.blackHoleSize.minCells` en `neutronToBlackHole` soles y
+  `maxCells` en `supermassive.mass`; `lensRadiusCells` = `lensScale` × el disco). Disco, anillo,
+  lente, Órbita y Atraer salen de aquí (`bodyRadius`); el supermasivo es el último punto de la
+  curva, sin número aparte. Pruebas en tests/blackHoles.test.ts.
