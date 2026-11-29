@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sim": { "stepYears": 1000, "stepsPerSecond": 60, "speeds": [1, 10, 100, 1000], "maxStepsPerFrame": 50, "stepBudgetMs": 8 },
-  "map": { "cols": 96, "rows": 64, "cellAU": 20000, "sizes": [[96, 64], [128, 96], [512, 512]], "legacySizes": [[64, 48]], "infinite": { "reward": "map:infinite", "cols": 128, "rows": 96, "limit": 500000 }, "border": { "cells": 8, "push": 0.0004, "brake": 0.03 }, "void": { "checkSteps": 60, "lostCells": 300 } },
+  "map": { "cols": 96, "rows": 64, "cellAU": 20000, "lightYearsPerCell": 10, "sizes": [[96, 64], [128, 96], [512, 512]], "legacySizes": [[64, 48]], "infinite": { "reward": "map:infinite", "cols": 128, "rows": 96, "limit": 500000 }, "border": { "cells": 8, "push": 0.0004, "brake": 0.03 }, "void": { "checkSteps": 60, "lostCells": 300 } },
   "chunks": { "size": 32, "spawnDensity": 0.001, "holdSteps": 600, "viewMargin": 1, "maxAwake": 50, "maxActiveBodies": 300 },
   "gas": {
     "gasToSolar": 0.03,

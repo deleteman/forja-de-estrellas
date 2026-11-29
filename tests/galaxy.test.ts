@@ -155,7 +155,7 @@ describe('órbitas', () => {
     }
     for (let i = 0; i < 50; i++) step(world, big);
     expect(galaxySize(world, center)).toBeGreaterThanOrEqual(38);
-    expect(galaxyText(world, center)).toMatch(/^\d+ estrellas$/);
+    expect(galaxyText(world, center)).toEqual([expect.stringMatching(/^enana, \d+ estrellas$/), expect.stringMatching(/^\d+ estrellas$/)]);
     const member = world.bodies.find((b) => b.boundTo === center.id)!;
     expect(galaxyText(world, member)).toContain('gira en');
   });

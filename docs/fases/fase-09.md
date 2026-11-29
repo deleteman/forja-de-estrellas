@@ -13,7 +13,7 @@
 - [x] M · Integración con la superficie: nivel del mar por relieve (subir y bajar uno o dos niveles), biomas por latitud y umbral (tundra ↔ pasto, pasto → desierto, bosque → pasto), casquetes que crecen y menguan, ciudades costeras inundadas que pasan a ruinas sumergidas (`city_flooded`, `sea_level_changed`) y la regla existente de «mitad de ciudades, baja una etapa».
 - [x] M · Finales: extinción a +4 °C sostenido 50 millones de años (solo quedan microbios), invernadero descontrolado en la mitad interior de la zona templada (cambio de tipo a mundo de lava en 100 millones de años, `runaway_greenhouse`, causa `climate` en `planet_type_changed`) y bola de nieve temporal a −3 °C sostenido 100 millones de años (`snowball_started`, `snowball_ended`).
 - [ ] M · Las cuatro catástrofes de superficie con sus probabilidades de `climate.json`: bombardeo temprano (todos los sistemas, 500 millones de años, +200 con cinturón; el contador de estabilidad de sim/life.ts no arranca mientras dure; barra «Bombardeo: quedan X M años» en la ficha), supervolcán (montaña, cráter de radio 4, ceniza, −2 °C), impacto de cinturón (13 nov, pedido del diseñador: la probabilidad depende de lo cerca que esté la órbita del planeta de la del cinturón, número en `data/`; el cinturón se va vaciando y se ve más claro hasta desaparecer; cada impacto deja en el planeta los elementos del cinturón, como el poder Asteroide; se ve la chispa del cinturón al planeta, el anillo de alarma y la línea «Cinturón cerca: impactos cada ~X M años» en la ficha; cráter de radio 5 como el Meteorito, ola en la costa si cae en el mar; Empujar el planeta lejos es la defensa del dios) y deshielo brusco (al cruzar +2 °C con casquetes de más del 20 %). Eventos `bombardment_started`, `bombardment_ended`, `supervolcano`, `belt_impact`, `flash_melt`.
-- [ ] M · (16 nov, pedido del diseñador.) Volcanes que parezcan volcanes. Hoy, en render/surface/volcano.ts, se ven como un plato naranja con brillos.
+- [ ] M · (16 nov, pedido del diseñador.) Volcanes que parezcan volcanes. Hoy, en render/surface/volcano.ts, se ven como un plato naranja con brillos. (29 nov: hecho, falta verlo en el móvil.)
   - Dibujo: cono con laderas, la sombra de un lado y un cráter en la cima. La lava sale a borbotones de la boca y baja por la ladera en coladas que avanzan y se enfrían de naranja a roca oscura.
   - Actividad: partículas básicas (chispas de lava que saltan y caen, ceniza y humo que suben y se deshacen). Su intensidad marca lo activo que está. Un supervolcán usa el mismo sistema más grande (columna de ceniza, más chispas). Las partículas son decoración: salen del tiempo y la semilla y no se guardan.
   - En el agua: un volcán puesto en el mar o en la costa levanta el relieve a su alrededor con el tiempo hasta crear una isla. El radio crece por pasos (sube un nivel de `LEVELS` cada X M años; los números van en `data/`). La isla se guarda como edición, igual que los cráteres. Se ve el vapor donde la lava toca el agua y queda una entrada en la historia del planeta (`island_formed`).
@@ -34,7 +34,7 @@
 - [ ] Revisar `data/climate.json` y escribir los textos de historia de cada umbral y catástrofe.
 - [ ] Decidir jugando si +2 °C llega demasiado pronto o demasiado tarde a ×1.000.
 - [ ] Dibujar los tiles de ruina sumergida, ceniza y cráter de supervolcán; medallas de los diez logros.
-- [ ] (27 nov.) Decidir cuántos años luz vale una celda (`map.lightYearsPerCell`) para la regla de medir. Ojo: el mapa no está a escala (docs/gdd/16-simplificaciones.md: la supernova es peligrosa a 3 celdas, y en la realidad lo es a unos 30 años luz). Hay que elegir entre una escala que cuadre con las distancias de la galaxia y una que cuadre con los peligros.
+- [x] (27 nov; 29 nov: 10 años luz por celda, galaxias enanas, en un sistema manda la UA.) Decidir cuántos años luz vale una celda (`map.lightYearsPerCell`) para la regla de medir. Ojo: el mapa no está a escala (docs/gdd/16-simplificaciones.md: la supernova es peligrosa a 3 celdas, y en la realidad lo es a unos 30 años luz). Hay que elegir entre una escala que cuadre con las distancias de la galaxia y una que cuadre con los peligros.
 - [ ] (28 nov.) Ver los choques de estrellas en el móvil y ajustar cuánto duran y cuánto se hinchan. Elegir el radio mínimo y máximo de los agujeros negros: cuánto más grande se ve el supermasivo que uno de 10 soles.
 
 **Peticiones de ejemplo para Claude Code**
@@ -49,16 +49,16 @@
 
 ## Estado y siguiente paso
 
-Hechas: tamaños, clima, superficie, finales, catástrofes, población, defensas, poderes, interfaz,
-logros y pruebas (sin marcar hasta probarlas en el móvil); choque de estrellas visible (28 nov,
-render/fx/starMerge.ts, sin marcar hasta verlo en el móvil). 29 nov: flota galáctica que no hunde
-los fps (camino de las naves recortado a la pantalla), secesiones en Nombres, y tamaño de los
-agujeros negros: una sola curva `holeRadiusCells` (src/rules/blackHoles.ts, con el logaritmo de la
-masa; `remnants.blackHoleSize` en rules.json sustituye a `blackHolePx` y a
-`supermassive.radiusCells`). Disco, anillo, lente de Pixi, Órbita y Atraer leen de ella; pruebas en
-tests/blackHoles.test.ts. Ojo: un agujero de 100 soles es ahora más pequeño (2 celdas en vez de
-3,75), y su radio también cuenta para los choques.
-Para el diseñador: `minCells` 0,65, `maxCells` 6 y `lensScale` 4 son provisionales; `hysteresisC`,
-`mergeFx`, pistas y lecciones de los diez logros, umbrales de título y medallas. Abiertos: cosechas
-de la franja cálida, ciudades a −3 °C, ruinas. Siguiente: regla de medir (antes, preguntar dónde va
-el botón y cuántos años luz vale una celda) o volcanes que parezcan volcanes.
+Hechas (sin marcar hasta verlas en el móvil): tamaños, clima, superficie, finales, catástrofes,
+población, defensas, poderes, interfaz, logros, pruebas, choque de estrellas, flota galáctica,
+secesiones en Nombres, agujeros con una sola curva y regla de medir (powers/ruler.ts,
+rules/distance.ts, `map.lightYearsPerCell` = 10; mismo sistema → UA; «galaxia enana» en la ficha).
+29 nov: volcanes que parecen volcanes. render/surface/volcanoShape.ts (puro, caché por escena):
+cada mancha es una montaña con cima, cráter de lava con borde, coladas (una fresca, las demás
+enfriadas) y luz del noroeste; volcano.ts pinta con ella y echa brillo, humo y bombas solo desde
+la cima (más humo cuanto más alto). En Pixi, gancho `SurfaceEntity.tileLook`: color de la ladera y
+icono solo en la cima (tileLooks.ts). Pruebas en tests/volcanoShape.test.ts.
+Para el diseñador: ver los volcanes en el móvil (colores de ceniza y sombra derivados de
+`volcanoRock`/`smoke`); `minCells`, `maxCells`, `lensScale`, `hysteresisC`, `mergeFx`, pistas,
+medallas; ¿«galaxia enana» en tienda y diario? Abiertos: cosechas de la franja cálida, ciudades a
+−3 °C, ruinas. Siguiente: animación de marea y ruinas sumergidas (E), o gráfica de clima (E).

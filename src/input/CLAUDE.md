@@ -29,3 +29,6 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Calentar y Enfriar: ±`heatStepK` de temperatura y ±1 °C de clima, permanente (`p.heat` cuenta en
   `thresholdClimateC`); el poder llama a `evaluateClimate(..., 0)` para que el umbral llegue al
   instante.
+- Regla (pestaña Info, powers/ruler.ts): estado de la medida en el módulo (`rulerMeasure`,
+  `markBody`, `measuredBodies` borra si falta un cuerpo); el imán del vacío usa `env.cellPx()` con
+  RULER_SNAP_PX. La cifra sale de rules/distance.ts (`map.lightYearsPerCell`; mismo sistema → UA).

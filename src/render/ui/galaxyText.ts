@@ -4,10 +4,15 @@ import { displayName, type Body } from '../../sim/bodies';
 import { galaxySize } from '../../sim/galaxy';
 import { findBody, type World } from '../../sim/state';
 
-export function galaxyText(world: World, body: Body): string | null {
+/**
+ * Con la escala de la regla (10 años luz por celda) una galaxia del juego mide unos 6.000 años
+ * luz: es una galaxia enana, como la Nube Pequeña de Magallanes. Del más largo al más corto.
+ */
+export function galaxyText(world: World, body: Body): string | readonly string[] | null {
   if (body.supermassive) {
     const n = galaxySize(world, body);
-    return n === 1 ? '1 estrella' : `${n} estrellas`;
+    const stars = n === 1 ? '1 estrella' : `${n} estrellas`;
+    return [`enana, ${stars}`, stars];
   }
   if (body.boundTo === undefined) return null;
   const center = findBody(world, body.boundTo);

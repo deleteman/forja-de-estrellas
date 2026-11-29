@@ -8,6 +8,7 @@ import { SURFACE, tileLevel, type SurfaceLevel } from '../../../rules/surface';
 import { LIFE_LOOK, STAGE_LOOKS } from '../../../rules/surfaceLife';
 import type { SurfaceRules } from '../../../rules/config';
 import type { SurfaceScene } from '../../surfaceScene';
+import { SURFACE_ENTITIES } from '../../surface/registry';
 import type { Palette } from '../assets/Palette';
 import { resolveRef, type TilesetData } from '../assets/Tileset';
 import { E, N, S, W, mask4 } from './Autotile';
@@ -83,6 +84,9 @@ function signature(values: readonly number[]): number {
   return h >>> 0;
 }
 
+/** Entidades que dan el aspecto de su casilla con tiles (el volcán: su ladera y su cima). */
+const LOOK_ENTITIES = SURFACE_ENTITIES.filter((e) => e.tileLook);
+
 export function tileLooks(input: TileLookInput): TileLooks {
   const { scene, seed, planetId, tileset, palette, surface } = input;
   const { map, layer, decor } = scene;
@@ -139,10 +143,13 @@ export function tileLooks(input: TileLookInput): TileLooks {
   for (let k = 0; k < n; k++) {
     const id = biomeAt(k);
     const def = tileset.biomes[id];
+    let own: { fill: string; prop: boolean } | null = null;
+    for (const e of LOOK_ENTITIES) if ((own = e.tileLook!(scene, k))) break;
     let color = def ? role(def.fill) : role('relief.rock');
     const river = !!layer.rivers?.[k];
     if (river) color = waterColor;
-    color = shadeColor(color, shade[k]!);
+    // Lo que trae su propio sombreado (la ladera del volcán) no lleva además el del relieve.
+    color = own && !river ? snap(own.fill) : shadeColor(color, shade[k]!);
     if (layer.microbes[k]) color = mix(color, microbe, LIFE_LOOK.tintShare);
     const owner = layer.owner[k]!;
     const civ = owner ? scene.civs.get(owner) : undefined;
@@ -174,9 +181,9 @@ export function tileLooks(input: TileLookInput): TileLooks {
       const crops = tileset.life.crops;
       if (Array.isArray(crops) && crops[0]) out.prop[k] = propOf(crops[0], k, 6);
       out.propTint[k] = role('biome.dry');
-    } else if (def && !river && def.props.length > 0) {
+    } else if (def && !river && def.props.length > 0 && (!own || own.prop)) {
       const roll = (tileHash(seed, planetId, k, 1) % 10000) / 10000;
-      if (roll < def.propDensity) {
+      if (own || roll < def.propDensity) {
         const ref = def.props[tileHash(seed, planetId, k, 2) % def.props.length]!;
         out.prop[k] = propOf(ref, k, 2);
         out.propTint[k] = shadeColor(color, 0.6);

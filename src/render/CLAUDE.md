@@ -204,3 +204,10 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `belt_swallowed`/`belt_gathered`): sus puntos salen hacia el agujero o caen en espiral en el
   planeta (`goneDot`, puro) en BELT_FX_SECONDS reales. El anillo del supervolcán que se carga lo
   dibuja surfaceView (`drawCharge`).
+- Volcanes (fase 9): render/surface/volcanoShape.ts (puro, `volcanoShapeOf(scene)` con caché por
+  escena): cada mancha de casillas de volcán es una montaña; altura = distancia al borde (1 de
+  lado, √2 en diagonal), cima la más alta, cráter (`PART.lava`/`rim`), coladas que bajan
+  (`flow` fresca, `crust` enfriada, `flowDir`) y luz del noroeste (`lit`, coseno con la
+  pendiente). volcano.ts pinta la textura con ella (volcanes de 1-2 casillas: el cono de antes) y
+  dibuja brillo, humo (`smokePuffs`) y bombas solo desde la cima. En Pixi, el gancho
+  `SurfaceEntity.tileLook` da el color de la casilla y pone el icono del bioma solo en la cima.

@@ -12,6 +12,8 @@ export interface PowerEnv {
   rules: Rules;
   /** Radio del pincel elegido, en celdas. */
   brushRadius(): number;
+  /** Píxeles por celda de la cámara del mapa (para pasar un alcance en pantalla a celdas). */
+  cellPx(): number;
   openSheet(body: Body): void;
   openGasSheet(x: number, y: number): void;
   askName(body: Body): void;

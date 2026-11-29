@@ -346,8 +346,8 @@ export function drawStarSheet(
   rules: Rules,
   system: string | null,
   actions: { onClose(): void; onName(): void; onSystem?: () => void },
-  /** Su galaxia (render/ui/galaxyText.ts): «12 estrellas» o «gira en Sagitario». */
-  galaxy: string | null = null,
+  /** Su galaxia (render/ui/galaxyText.ts): «enana, 12 estrellas» o «gira en Sagitario». */
+  galaxy: string | readonly string[] | null = null,
 ): void {
   const life = lifeInfo(body, rules);
   const lines = wrapText(milestoneText(life), SHEET.w - 18);

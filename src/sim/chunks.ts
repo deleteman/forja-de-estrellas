@@ -7,7 +7,7 @@ import { rules as baseRules } from '../rules/config';
 import { COMPOSITION_LENGTH, isMarker } from '../rules/groups';
 
 // Clave de celda: (y + OFFSET) × SPAN + (x + OFFSET). Con 2^21 por eje cabe en un entero exacto
-// de JavaScript (2^42) y deja un millón de celdas (unos 330.000 años luz) a cada lado del origen.
+// de JavaScript (2^42) y deja un millón de celdas (10 millones de años luz con `map.lightYearsPerCell`) a cada lado del origen.
 const KEY_SPAN = 2 ** 21;
 const KEY_OFFSET = 2 ** 20;
 

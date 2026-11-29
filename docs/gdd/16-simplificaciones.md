@@ -8,7 +8,7 @@ El juego es un modelo de juguete: las reglas son reales, los números están red
 | Los umbrales de masa son números redondos (0,08, 8, 25) | Son aproximados y dependen de la composición de la estrella y de su rotación |
 | Las órbitas de los planetas son círculos fijos | Son elipses y los planetas se perturban entre sí |
 | Los continentes no se mueven y el mar sube o baja con la barra de agua | Las placas tectónicas mueven los continentes y el nivel del mar depende también del clima y del hielo |
-| La supernova es peligrosa a 3 celdas | En la realidad, a menos de unos 30 años luz; la escala del mapa no es a escala |
+| La supernova es peligrosa a 3 celdas | Con la regla de medir (10 años luz por celda) son 30 años luz, como en la realidad; a cambio, las galaxias del juego son enanas (unos 6.000 años luz) y dentro de un sistema de estrellas las órbitas se agrandan para que se vean (la regla da allí su separación en UA) |
 | La vida aparece en 500 millones de años si se cumplen cinco condiciones | Nadie sabe cuánto tarda ni cuáles son exactamente las condiciones |
 | Las civilizaciones avanzan por tener ciertos elementos | La tecnología depende de muchísimas más cosas; es una metáfora jugable |
 | El tecnecio parpadea 2 segundos | Se detecta de verdad en gigantes rojas, pero su vida media es de millones de años, no de segundos de juego |

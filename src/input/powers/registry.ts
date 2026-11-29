@@ -20,6 +20,7 @@ import { name } from './name';
 import { orbit } from './orbit';
 import { plague } from './plague';
 import { push } from './push';
+import { ruler } from './ruler';
 import { seed } from './seed';
 import { seedLife } from './seedLife';
 import { supernova } from './supernova';
@@ -52,6 +53,7 @@ export const POWERS: readonly Power[] = [
   info,
   lens,
   name,
+  ruler,
   editorStar,
   ...EDITOR_REMNANTS,
 ];

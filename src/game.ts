@@ -280,6 +280,7 @@ export class Game {
       world: this.world,
       rules,
       brushRadius: () => this.bar.brushRadiusAt(this.camera.zoom),
+      cellPx: () => this.camera.cellPx,
       openSheet: (body) => (this.sheet = { kind: 'star', id: body.id }),
       openGasSheet: (x, y) => {
         const cx = Math.floor(x);

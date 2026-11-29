@@ -64,6 +64,12 @@ export function formatAU(au: number): string {
   return `${formatNumber(au, decimals).replace(/,0+$/, '')} UA`;
 }
 
+/** Distancia de la regla de medir: un decimal por debajo de 100 y ninguno por encima. */
+export function formatLightYears(ly: number): string {
+  const text = formatNumber(ly, ly < 99.95 ? 1 : 0);
+  return `${text} ${text === '1,0' ? 'año luz' : 'años luz'}`;
+}
+
 /** Duración de un año del planeta: en días hasta dos años («365 días», «687 días»), luego en años. */
 export function formatOrbit(years: number, daysPerYear: number): string {
   const days = years * daysPerYear;

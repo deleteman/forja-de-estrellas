@@ -44,6 +44,11 @@ export interface SurfaceEntity {
   glow?: boolean;
   /** Pinta la textura de la casilla k con `px` píxeles de lado; true si era suya. */
   paintTile?(scene: SurfaceScene, k: number, px: number, dot: Dot): boolean;
+  /**
+   * Con tiles (Pixi): el color de la casilla k en vez del de su bioma y si lleva el objeto del
+   * bioma (p. ej. el volcán: el color de la ladera y el icono solo en la cima); null si no es suya.
+   */
+  tileLook?(scene: SurfaceScene, k: number): { fill: string; prop: boolean } | null;
   layer?: DrawLayer;
   draw?(env: DrawEnv): void;
   /** Qué hay en (x, y), en casillas con decimales, en el momento `time`; null si nada suyo. */

@@ -614,6 +614,12 @@ export interface Rules {
     cols: number;
     rows: number;
     cellAU: number;
+    /**
+     * Años luz que vale una celda para la regla de medir (rules/distance.ts). El mapa no está a
+     * escala: 10 cuadra con los peligros (supernova a 3 celdas = 30 años luz) y deja las galaxias
+     * en enanas de unos 6.000 años luz. Dentro de un sistema manda su separación en UA.
+     */
+    lightYearsPerCell: number;
     /** Tamaños de mapa que elige la ley «Tamaño del mapa» (columnas, filas). */
     sizes: number[][];
     /** Tamaños de antes que ya no se ofrecen, pero con los que aún cargan partidas y escenarios. */
