@@ -12,6 +12,7 @@ import { visibleSpan } from '../src/render/civLayer';
 import { EVENT_SECONDS, GeoOverlay, geoSamples } from '../src/render/geoLayer';
 import { secessionNotice } from '../src/render/ui/lifeNotices';
 import { historyText } from '../src/render/ui/planetHistory';
+import { NamedIndex } from '../src/journal/named';
 import { journalText } from '../src/journal/text';
 import type { Body } from '../src/sim/bodies';
 import { civPlanets, createCiv, type Civ } from '../src/sim/civ';
@@ -159,6 +160,32 @@ describe('secesión: simulación', () => {
       `se independiza de ${civ.name}: nace ${child.name}`,
     );
     expect(secessionNotice(e)).toContain(`nace ${child.name}`);
+  });
+
+  it('la nueva sale en Nombres, con el año en que se independizó', () => {
+    const { world, civ } = empire([10, 20, 30, 100]);
+    const index = new NamedIndex();
+    index.refresh(world);
+    world.year = 5e9;
+    const child = secede(world, big, civ)!;
+    for (const e of drainEvents(world)) index.onEvent(e);
+    const civs = index.entries('civ');
+    expect(civs.map((x) => x.name).sort()).toEqual([civ.name, child.name].sort());
+    expect(civs.find((x) => x.id === child.id)!.since).toBe(5e9);
+  });
+
+  it('una partida guardada con secesiones fuera de Nombres las recupera al refrescar', () => {
+    const { world, civ } = empire([10, 20, 30, 100]);
+    world.year = 7e9;
+    const child = secede(world, big, civ)!;
+    drainEvents(world);
+    const index = new NamedIndex();
+    index.restore([{ kind: 'civ', id: civ.id, name: civ.name, since: 0, gone: null }]);
+    index.refresh(world);
+    index.refresh(world);
+    const civs = index.entries('civ');
+    expect(civs).toHaveLength(2);
+    expect(civs.find((x) => x.id === child.id)).toMatchObject({ name: child.name, since: 7e9 });
   });
 
   it('la tirada usa su propia semilla: no mueve el azar del mundo', () => {

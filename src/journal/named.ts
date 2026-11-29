@@ -21,12 +21,14 @@ export interface NamedEntry {
   gone: number | null;
 }
 
-/** Qué evento da nombre a qué tipo de cosa. */
-const NAMING: Record<string, NamedKind> = {
-  star_named: 'star',
-  planet_named: 'planet',
-  civ_born: 'civ',
-  civ_named: 'civ',
+/** Qué evento da nombre a qué tipo de cosa, y en qué campo trae el id (por defecto `id`). */
+const NAMING: Record<string, { kind: NamedKind; idField?: string }> = {
+  star_named: { kind: 'star' },
+  planet_named: { kind: 'planet' },
+  civ_born: { kind: 'civ' },
+  civ_named: { kind: 'civ' },
+  // La que se independiza de un imperio también es una civilización nueva.
+  civ_seceded: { kind: 'civ', idField: 'civId' },
 };
 
 /** ¿Sigue existiendo? Un planeta errante también cuenta. */
@@ -43,27 +45,42 @@ export function namedExists(world: World, kind: NamedKind, id: number): boolean 
 
 export class NamedIndex {
   private list: NamedEntry[] = [];
+  /** Ids de las civilizaciones apuntadas, para ver de un vistazo si falta alguna. */
+  private civIds = new Set<number>();
 
   /** Apunta o renombra lo que nombra el evento. Devuelve si cambió algo. */
   onEvent(e: SimEvent): boolean {
-    const kind = NAMING[e.type];
-    const id = Number(e.id);
+    const naming = NAMING[e.type];
+    if (!naming) return false;
+    const id = Number(e[naming.idField ?? 'id']);
     const name = typeof e.name === 'string' ? e.name : '';
-    if (!kind || !Number.isFinite(id) || !name) return false;
-    const found = this.list.find((x) => x.kind === kind && x.id === id);
+    if (!Number.isFinite(id) || !name) return false;
+    const found = this.list.find((x) => x.kind === naming.kind && x.id === id);
     if (found) {
       found.name = name;
       return true;
     }
-    this.list.push({ kind, id, name, since: e.year, gone: null });
+    this.add({ kind: naming.kind, id, name, since: e.year, gone: null });
     return true;
   }
 
-  /** Marca con el año actual lo que ya no existe. */
+  /**
+   * Marca con el año actual lo que ya no existe y apunta las civilizaciones vivas que falten (las
+   * de una partida guardada antes de que la secesión entrara en la lista).
+   */
   refresh(world: World): void {
     for (const e of this.list) {
       if (e.gone === null && !namedExists(world, e.kind, e.id)) e.gone = world.year;
     }
+    for (const civ of world.civs) {
+      if (this.civIds.has(civ.id) || !civ.name) continue;
+      this.add({ kind: 'civ', id: civ.id, name: civ.name, since: civ.bornYear, gone: null });
+    }
+  }
+
+  private add(entry: NamedEntry): void {
+    this.list.push(entry);
+    if (entry.kind === 'civ') this.civIds.add(entry.id);
   }
 
   /** Por grupos (estrellas, planetas, civilizaciones); dentro, lo vivo primero y por nombre. */
@@ -88,5 +105,6 @@ export class NamedIndex {
 
   restore(entries: readonly NamedEntry[] | undefined): void {
     this.list = (entries ?? []).map((e) => ({ ...e }));
+    this.civIds = new Set(this.list.filter((e) => e.kind === 'civ').map((e) => e.id));
   }
 }

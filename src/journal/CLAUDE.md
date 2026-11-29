@@ -3,8 +3,9 @@
 Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.md de la raíz.
 
 - Índice de nombrados: src/journal/named.ts (`NamedIndex`, escucha `star_named`, `planet_named`,
-  `civ_born`, `civ_named`; marca el año en que algo desaparece con `refresh(world)` tras cada
-  tanda de eventos). Se guarda en la partida (`named`). Es la pestaña «Nombres» del diario
+  `civ_born`, `civ_named` y `civ_seceded`, con el id en `civId` según `idField` de la tabla NAMING).
+  `refresh(world)`, tras cada tanda de eventos, marca el año en que algo desaparece y apunta las
+  civilizaciones vivas que falten (partidas de antes). Se guarda en la partida (`named`). Es la pestaña «Nombres» del diario
   (src/render/screens/namedList.ts). Una civilización atascada dice por qué en su estado y sale
   en color de aviso (`namedStuck`; el texto es `stuckReason` de render/ui/stuckText.ts, el mismo
   de la ficha); tocarla abre la ficha de su planeta en la vista del sistema.

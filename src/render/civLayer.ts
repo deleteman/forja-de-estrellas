@@ -173,12 +173,22 @@ export function drawShip(
   if (len < 1) return;
   const ux = (x1 - x0) / len;
   const uy = (y1 - y0) / len;
+  // Solo el tramo que se ve: con zoom, el camino mide decenas de miles de píxeles y una flota
+  // galáctica lleva muchas naves (dibujarlo entero bajaba el mapa a 1 fps en el móvil).
+  const seen = visibleSpan(x0, y0, x1, y1, VIEW_W, VIEW_H, 2);
+  if (!seen) return;
   const done = len * at.t;
   // Lo que queda: puntos cada 6 px que avanzan hacia el destino.
   const shift = Math.floor(timeSec * 6) % 6;
-  for (let d = done + 6 - shift; d < len; d += 6) {
+  const start = done + 6 - shift;
+  const skip = Math.max(0, Math.ceil((seen[0] * len - start) / 6));
+  const end = Math.min(len, seen[1] * len + 6);
+  for (let d = start + skip * 6; d < end; d += 6) {
     p.rect(Math.round(x0 + ux * d), Math.round(y0 + uy * d), 1, 1, color, 0.35);
   }
+  // La nave fuera de la pantalla: ni estela ni cruz (su estela mide 12 px como mucho).
+  const pad = TRAIL * 2 + 2;
+  if (sx < -pad || sy < -pad || sx > VIEW_W + pad || sy > VIEW_H + pad) return;
   // Estela: los últimos píxeles recorridos, cada vez más tenues.
   for (let k = 1; k <= TRAIL; k++) {
     const d = done - k * 2;

@@ -174,7 +174,8 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `geo.warMy`. Las fuentes (sim/geo.ts `geoSources`) solo se rehacen con eventos de
   civilización (`changesGeo`, suscrito al bus en game.ts), como mucho cada `EVENT_SECONDS`; entre
   tanto siguen a sus estrellas. Cada muestra solo mira las fuentes de su cubo (`SourceBuckets`).
-  Rutas y anillos de civilizaciones (civLayer.ts): solo el tramo que se ve (`visibleSpan`).
+  Rutas, anillos y caminos de las naves (civLayer.ts): solo el tramo que se ve (`visibleSpan`);
+  la nave fuera de pantalla no pinta estela ni cruz (tests/ships.test.ts, «con zoom»).
 - Luz y sombra de los planetas en la vista de sistema: render/planetShading.ts (puro). `drawPlanet`
   recibe `shade` (la estrella como `Light`, los planetas más cercanos a ella como `Occluder` con
   `occludersFor`, y el color del espacio): cara de atrás oscura con terminador (`dayTone`, tres

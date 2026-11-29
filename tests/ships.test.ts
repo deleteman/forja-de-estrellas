@@ -17,6 +17,7 @@ import { shipOf, shipPosition, shipYears } from '../src/sim/ships';
 import { addStar, createWorld, drainEvents, type World } from '../src/sim/world';
 import { journalText } from '../src/journal/text';
 import { Camera } from '../src/render/camera';
+import { VIEW_W } from '../src/render/screen';
 import { drawShip } from '../src/render/civLayer';
 import { shipText } from '../src/render/ui/shipText';
 import { RecordingPainter } from './helpers/recordingPainter';
@@ -206,5 +207,28 @@ describe('la nave se ve', () => {
     const red = p.rects.filter((q) => q.color === '#ff0000');
     expect(red.some((q) => q.x < sx - 2)).toBe(true); // estela
     expect(red.some((q) => q.x > sx + 2)).toBe(true); // camino que queda
+  });
+
+  it('con zoom solo se dibuja el tramo del camino que se ve (una flota no hunde los fps)', () => {
+    const r = calm();
+    const world = createWorld(big, 1);
+    const civ = interstellar(world, star(world, 100, 100));
+    const dest = star(world, 1900, 100);
+    planet(world, dest);
+    updateExpansion(world, r, 1e4);
+    const ship = shipOf(world, civ)!;
+    world.year = ship.departYear + (ship.arriveYear - ship.departYear) * 0.1;
+    const cam = new Camera(2048, 2048);
+    cam.zoomAt(0, 0, 64);
+    cam.centerOn(1000, 100);
+    const p = new RecordingPainter();
+    drawShip(p, cam, world, ship, '#ff0000', 0);
+    // El camino que queda mide decenas de miles de píxeles; solo cuentan los de la pantalla.
+    expect(p.rects.length).toBeGreaterThan(0);
+    expect(p.rects.length).toBeLessThan(VIEW_W);
+    for (const q of p.rects) {
+      expect(q.x).toBeGreaterThanOrEqual(-8);
+      expect(q.x).toBeLessThanOrEqual(VIEW_W + 8);
+    }
   });
 });

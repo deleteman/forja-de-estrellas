@@ -95,3 +95,10 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   docs/PLAN.md la seguía llamando «Siguiente» → Una tarea nueva va en la fase en curso, que es la
   del último commit y la de la rama (comprobar: `git log -1` dice «Fase N:» y la tarea va en
   docs/fases/fase-N.md).
+- 2026-11-29 · render · Recorté las rutas de las civilizaciones a la pantalla pero no el camino de
+  las naves: una flota galáctica con zoom pintaba decenas de miles de puntos fuera y bajaba a 1 fps
+  → Todo lo que se dibuja a lo largo de un segmento del mapa pasa por `visibleSpan` (comprobar: con
+  zoom, el número de rects no depende del largo del camino; prueba en tests/ships.test.ts).
+- 2026-11-29 · nombres · Las civilizaciones nacidas por secesión (`civ_seceded`) no salían en
+  Nombres, que solo escuchaba `civ_born` → Al añadir otra forma de crear algo con nombre, búscalo en
+  NAMING de journal/named.ts (comprobar: toda llamada a `newCiv` acaba en la lista).

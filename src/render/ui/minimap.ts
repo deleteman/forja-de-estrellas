@@ -5,7 +5,7 @@
 // dedo encima lleva la cámara allí. A su izquierda, el botón «volver al centro» (solo el icono).
 import type { Chunk } from '../../sim/chunks';
 import { shipPosition } from '../../sim/ships';
-import type { World } from '../../sim/state';
+import { findBody, type World } from '../../sim/state';
 import type { Camera } from '../camera';
 import { civColor, civRoutes } from '../civLayer';
 import { gasColor, gasIntensity } from '../gasLayer';
@@ -229,8 +229,8 @@ export class Minimap {
       ctx.fillStyle = civColor(civ);
       ctx.globalAlpha = 0.75;
       for (const [a, b] of civRoutes(world, civ)) {
-        const sa = world.bodies.find((x) => x.id === a);
-        const sb = world.bodies.find((x) => x.id === b);
+        const sa = findBody(world, a);
+        const sb = findBody(world, b);
         if (!sa || !sb) continue;
         const [ax, ay] = toMinimap(view, sa.x, sa.y);
         const [bx, by] = toMinimap(view, sb.x, sb.y);
