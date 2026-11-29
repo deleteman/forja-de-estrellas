@@ -4,6 +4,7 @@
 // código y compartir este universo.
 import type { ScenarioChoice } from '../../share/included';
 import type { SizeChoice } from './mapSizes';
+import { ChangelogPage, changelogButton, cornerLabel } from './changelogPage';
 import { drawText, wrapText } from '../font';
 import { VIEW_H, VIEW_W } from '../screen';
 import { MIN_BUTTON, THEME, drawButton, drawScreen, type Rect, type UiFrame } from '../ui/widgets';
@@ -80,7 +81,7 @@ export function mainMenuItems(s: MenuState, a: MenuActions, openNew: () => void)
   ];
 }
 
-export type MenuPage = 'main' | 'new';
+export type MenuPage = 'main' | 'new' | 'changelog';
 
 const ITEM_W = 176;
 const ITEM_GAP = 4;
@@ -153,12 +154,16 @@ export class MainMenu {
     this.page = 'main';
     this.size = null;
     this.choice = EMPTY_CHOICE;
+    this.changelog.reset();
   }
+
+  private readonly changelog = new ChangelogPage();
 
   draw(ctx: CanvasRenderingContext2D, ui: UiFrame, state: MenuState, actions: MenuActions): void {
     drawScreen(ctx, ui, VIEW_W, VIEW_H);
     drawText(ctx, 'Forja de Estrellas', VIEW_W / 2, 14, THEME.gold, 2, 'center');
     if (this.page === 'new') this.drawNew(ctx, ui, state, actions);
+    else if (this.page === 'changelog') this.changelog.draw(ctx, ui, () => (this.page = 'main'));
     else this.drawMain(ctx, ui, state, actions);
   }
 
@@ -168,6 +173,16 @@ export class MainMenu {
       const it = items[i]!;
       drawButton(ctx, r, { label: it.label, disabled: it.disabled, active: i === 0 });
       if (!it.disabled) ui.button({ ...r, id: `menu:${it.id}`, onPress: it.press });
+    });
+    const corner = changelogButton();
+    drawButton(ctx, corner, { label: cornerLabel() });
+    ui.button({
+      ...corner,
+      id: 'menu:changelog',
+      onPress: () => {
+        this.changelog.reset();
+        this.page = 'changelog';
+      },
     });
   }
 

@@ -109,6 +109,8 @@ export interface MoonInfo {
   tide: Tide;
   ocean: boolean;
   big?: boolean;
+  /** Ya se sabe que tiene océano (lo sondeó una civilización o la vida brilla en sus grietas). */
+  oceanFound?: boolean;
 }
 
 /** Una zona de la superficie (casilla central y radio en casillas) vacía hasta el año `until`. */
@@ -565,6 +567,7 @@ export function destroyPlanet(
   y?: number,
 ): void {
   world.planets = world.planets.filter((q) => q.id !== p.id);
+  if (p.moon) world.moons = world.moons.filter((q) => q.id !== p.id);
   dropMoonsOf(world, p.id, cause);
   emit(world, {
     type: 'planet_destroyed',
@@ -587,6 +590,7 @@ export function destroyPlanet(
  */
 export function ejectPlanet(world: World, p: Planet, cause: string, x?: number, y?: number): void {
   world.planets = world.planets.filter((q) => q.id !== p.id);
+  if (p.moon) world.moons = world.moons.filter((q) => q.id !== p.id);
   const rogue = typeof x === 'number' && typeof y === 'number';
   emit(world, {
     type: 'planet_ejected',

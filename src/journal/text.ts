@@ -1,6 +1,7 @@
 // Rellena las plantillas del diario con los datos del evento, en palabras: el tipo de estrella
 // con su nombre, la etapa con su nombre, las listas con «y».
 import planetsJson from '../../data/planets.json';
+import { MOONS } from '../rules/moons';
 import starsJson from '../../data/stars.json';
 import { climateDegrees } from '../render/ui/climateText';
 import { causeText } from '../render/ui/planetHistory';
@@ -12,7 +13,10 @@ import { findBody, type World } from '../sim/state';
 import { templateFor } from './chronicle';
 
 const STAR_LABELS = (starsJson as { types: Record<string, { label: string }> }).types;
-const PLANET_LABELS = (planetsJson as { types: Record<string, { label: string }> }).types;
+const PLANET_LABELS: Record<string, { label: string }> = {
+  ...MOONS.types,
+  ...(planetsJson as { types: Record<string, { label: string }> }).types,
+};
 
 function lowerFirst(s: string): string {
   return s.charAt(0).toLowerCase() + s.slice(1);

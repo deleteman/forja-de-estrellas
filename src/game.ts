@@ -679,7 +679,7 @@ export class Game {
     if (this.scene.kind === 'pixi') ctx.clearRect(0, 0, VIEW_W, VIEW_H);
     const inSystem = !this.isModal() && !this.surface.open && this.system.open;
     this.systemScene = inSystem
-      ? this.system.prepare(world, rules, this.sheet !== null, this.clock)
+      ? this.system.prepare(world, rules, this.sheet !== null, this.clock, this.orbitClock)
       : null;
     // La estrella del sistema ya no existe: se vuelve al mapa.
     if (inSystem && !this.systemScene) this.closeSystem();
@@ -888,6 +888,12 @@ export class Game {
           this.sheet = null;
           this.system.selectedPlanet = null;
         },
+        focusMoon: this.system.open
+          ? (moon) => {
+              this.system.focusMoon(moon);
+              this.sheet = { kind: 'planet', id: moon.id };
+            }
+          : undefined,
       });
     if (!shown) this.sheet = null;
     this.banner.draw(ctx, this.ui, () => this.openModal(() => (this.table.open = true)));

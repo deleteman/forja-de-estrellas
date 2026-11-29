@@ -1,12 +1,19 @@
 // Ficha de planeta: nombre, tipo, distancia, temperatura, cinco barras de composición, elementos
 // presentes y, en su propia pestaña, el historial completo (sección 6 del GDD).
-import { moonCountOf } from '../../sim/moons';
+import { moonsOf } from '../../sim/moons';
+import { moonColor } from '../moonView';
 import type { Rules } from '../../rules/config';
 import { elementByZ } from '../../rules/elements';
 import { BAR_KEYS } from '../../rules/planets';
 import type { Body } from '../../sim/bodies';
 import type { LifeStatus } from '../../sim/life';
-import { planetClimate, planetName, type Planet, type PlanetHistory } from '../../sim/planets';
+import {
+  findPlanet,
+  planetClimate,
+  planetName,
+  type Planet,
+  type PlanetHistory,
+} from '../../sim/planets';
 import { drawText, measureText, wrapText } from '../font';
 import { formatAU, formatOrbit, formatTemp } from '../format';
 import { planetYear } from '../../sim/orbits';
@@ -190,7 +197,14 @@ export function drawPlanetSheet(
   life: LifeStatus | null,
   scene: SurfaceScene | null,
   time: number,
-  actions: { onClose(): void; onName(): void; onNameCiv(): void; onSurface?(): void },
+  actions: {
+    onClose(): void;
+    onName(): void;
+    onNameCiv(): void;
+    onSurface?(): void;
+    /** Tocar el icono de una luna: la vista de sistema se acerca a ella. */
+    onMoon?(moon: Planet): void;
+  },
   /** Con el mundo, la ficha enseña la población y la pestaña Vida. */
   world?: World,
 ): void {
@@ -248,13 +262,7 @@ export function drawPlanetSheet(
   row(ctx, tx, y + 18, 'Dist.', distanceText(world, rules, planet, host));
   row(ctx, tx, y + 27, 'Temp.', formatTemp(tempK));
   drawText(ctx, temperate ? 'templado' : '', tx + 24 + 44, y + 27, '#7aff9a');
-  row(
-    ctx,
-    tx,
-    y + 36,
-    'Lunas',
-    `${world ? moonCountOf(world, planet.id) : 0}${planet.rings ? ' + anillos' : ''}`,
-  );
+  drawMoonRow(ctx, ui, world, planet, tx, y + 36, actions.onMoon);
   if (planet.radioactive || planet.fallout !== undefined)
     drawIcon(ctx, 'radiation', SHEET.x + SHEET.w - 14, y + 35, '#ffe04a');
   row(ctx, tx, y + 45, 'Vida', lifeText.value);
@@ -448,4 +456,48 @@ function drawTip(
   ctx.fillStyle = '#0a0c1c';
   ctx.fillRect(bx, by, w, h);
   drawText(ctx, text, bx + 3, by + 2, THEME.gold);
+}
+
+/** Lado y paso de los iconos de luna de la ficha (cada uno se toca). */
+const MOON_ICON = 4;
+const MOON_ICON_STEP = 7;
+
+/**
+ * Fila «Lunas»: cuántas, con un icono del color de su tipo por cada una que se toca para acercarse
+ * a ella. En la ficha de una luna, «Gira» y el nombre de su planeta.
+ */
+function drawMoonRow(
+  ctx: CanvasRenderingContext2D,
+  ui: UiFrame,
+  world: World | undefined,
+  planet: Planet,
+  x: number,
+  y: number,
+  onMoon?: (moon: Planet) => void,
+): void {
+  if (planet.hostPlanetId !== undefined) {
+    const host = world ? findPlanet(world, planet.hostPlanetId) : undefined;
+    row(ctx, x, y, 'Gira', host ? planetName(host) : '?');
+    return;
+  }
+  const moons = world ? moonsOf(world, planet.id) : [];
+  const text = `${moons.length}${planet.rings ? ' + anillos' : ''}`;
+  row(ctx, x, y, 'Lunas', text);
+  let ix = x + 24 + measureText(text) + 4;
+  for (const m of moons) {
+    if (ix + MOON_ICON > SHEET.x + SHEET.w - 16) break;
+    ctx.fillStyle = moonColor(m.type);
+    ctx.fillRect(ix, y, MOON_ICON, MOON_ICON);
+    if (onMoon) {
+      ui.button({
+        x: ix - 2,
+        y: y - 3,
+        w: MOON_ICON_STEP,
+        h: 11,
+        id: `sheet:moon:${m.id}`,
+        onPress: () => onMoon(m),
+      });
+    }
+    ix += MOON_ICON_STEP;
+  }
 }

@@ -4,7 +4,7 @@
 // Cada fotograma va en tres pasos: `prepare` (qué hay que enseñar), `paint` (la escena, con un
 // Painter: la misma para Canvas y Pixi) y `drawUi` (lo que se toca y la columna de datos, en el
 // lienzo de la interfaz). `draw` hace los tres sobre un mismo contexto 2D.
-import { moonCountOf } from '../../sim/moons';
+import { moonsOf } from '../../sim/moons';
 import type { Rules } from '../../rules/config';
 import { habitableZone, iceLineAU, luminosityForPhase } from '../../rules/planets';
 import { orbitAllowed, type OrbitLimits } from '../../rules/multiples';
@@ -47,6 +47,13 @@ import {
 } from './systemCompanions';
 import { drawSystemInfo } from './systemInfo';
 import { OrbitPhases } from '../orbitPhases';
+import {
+  MOON_FOCUS_ZOOM,
+  moonsTappable,
+  paintMoons,
+  placeMoons,
+  type PlacedMoon,
+} from '../moonView';
 
 export { starInfoLines, starKindLabel } from './systemInfo';
 
@@ -88,7 +95,6 @@ const BACKGROUND = '#04050c';
 const ORBIT = '#1c2244';
 const ZONE = '#3aff6a';
 const ICE = '#7ab8ff';
-const MOON = '#d0d0d0';
 
 export class SystemView {
   private alarms = new PlanetAlarms();
@@ -152,12 +158,26 @@ export class SystemView {
    * Lo que hay que enseñar en este fotograma, y lo que la vista recuerda de un fotograma a otro
    * (alarmas de los planetas, cambio de fase). null si la estrella ya no existe.
    */
-  prepare(world: World, rules: Rules, sheetOpen: boolean, clock: number): SystemScene | null {
+  prepare(
+    world: World,
+    rules: Rules,
+    sheetOpen: boolean,
+    clock: number,
+    orbitClock = 0,
+  ): SystemScene | null {
     const host = this.hostId === null ? undefined : findBody(world, this.hostId);
     if (!host) return null;
     const planets = planetsOf(world, host.id);
     this.phases.keep(world.planets.map((p) => p.id));
-    const f = this.zoom.apply(this.frame(host, rules, sheetOpen, planets));
+    const base = this.frame(host, rules, sheetOpen, planets);
+    let f = this.zoom.apply(base);
+    // Tocar una luna en la ficha: la vista se acerca y sigue a su planeta mientras gira.
+    const followed = planets.find((q) => q.id === this.zoom.follow);
+    if (followed) {
+      const [sx, sy] = planetPosition(followed, orbitClock, f, rules);
+      this.zoom.centerOn(sx, sy);
+      f = this.zoom.apply(base);
+    } else if (this.zoom.follow !== null) this.zoom.follow = null;
     this.alarms.observe(planets, clock);
     if (this.seenPhase !== host.phase) {
       this.seenPhase = host.phase;
@@ -219,16 +239,14 @@ export class SystemView {
       drawPlanet(ctx, planet, sx, sy, r, clock, { light, occluders, color: BACKGROUND });
       if (planet.rings) drawRings(ctx, sx, sy, r);
       drawLifeMarks(ctx, world, rules, planet, sx, sy, r, f.cx, f.cy, clock);
-      for (let m = 0, n = moonCountOf(world, planet.id); m < n; m++) {
-        const a = clock * 2 + m * 2.1;
-        p.rect(
-          Math.round(sx + Math.cos(a) * (r + 2)),
-          Math.round(sy + Math.sin(a) * (r + 2)),
-          1,
-          1,
-          MOON,
-        );
-      }
+      const moons = this.moonsAt(world, planet, sx, sy, r, orbitClock);
+      const host = { x: Math.round(sx), y: Math.round(sy), r };
+      paintMoons(p, moons, sx, sy, this.zoom.zoom, this.selectedPlanet, {
+        light,
+        host,
+        color: BACKGROUND,
+        clock,
+      });
       if (planet.fallout !== undefined) this.alarms.drawFallout(ctx, sx, sy, r, clock);
       const nuke = this.alarms.nuke(planet.id, clock);
       if (nuke !== null) this.alarms.drawNuke(ctx, sx, sy, r, nuke);
@@ -325,12 +343,7 @@ export class SystemView {
         w: hit * 2,
         h: hit * 2,
         id: `planet:${p.id}`,
-        onTap: () => {
-          const double = this.lastTap.id === p.id && clock - this.lastTap.at < DOUBLE_TAP_S;
-          this.lastTap = double ? { id: -1, at: -Infinity } : { id: p.id, at: clock };
-          if (double && actions.openSurface) actions.openSurface(p);
-          else actions.tapPlanet(p);
-        },
+        onTap: () => this.tapBody(p, clock, actions),
         onDrag: (dx, dy) => {
           if (actions.canDrag()) this.drag = { id: p.id, sx: dx, sy: dy };
         },
@@ -340,6 +353,24 @@ export class SystemView {
           actions.dropPlanet(p, distanceForRadius(Math.hypot(dx - f.cx, dy - f.cy), f, rules));
         },
       });
+    }
+    // Con zoom, las lunas se tocan como un planeta más (después de los planetas: gana la más cercana).
+    if (moonsTappable(this.zoom.zoom)) {
+      for (const p of planets) {
+        if (isTravelling(world, p)) continue;
+        const [sx, sy] = planetPosition(p, orbitClock, f, rules);
+        for (const m of this.moonsAt(world, p, sx, sy, planetPx(p, f), orbitClock)) {
+          const hit = Math.max(HIT / 2 + 1, m.px + 2);
+          ui.draggable({
+            x: m.x - hit,
+            y: m.y - hit,
+            w: hit * 2,
+            h: hit * 2,
+            id: `moon:${m.moon.id}`,
+            onTap: () => this.tapBody(m.moon, clock, actions),
+          });
+        }
+      }
     }
     drawSystemInfo(ctx, {
       host,
@@ -378,13 +409,40 @@ export class SystemView {
     sheetOpen: boolean,
     actions: SystemActions,
   ): void {
-    const scene = this.prepare(world, rules, sheetOpen, clock);
+    const scene = this.prepare(world, rules, sheetOpen, clock, orbitClock);
     if (!scene) {
       actions.close();
       return;
     }
     this.paint(new CanvasPainter(ctx), scene, world, rules, clock, orbitClock);
     this.drawUi(ctx, ui, scene, world, rules, clock, orbitClock, actions);
+  }
+
+  /** Toque corto: ficha (o el poder); dos seguidos sobre el mismo: su superficie. */
+  private tapBody(p: Planet, clock: number, actions: SystemActions): void {
+    const double = this.lastTap.id === p.id && clock - this.lastTap.at < DOUBLE_TAP_S;
+    this.lastTap = double ? { id: -1, at: -Infinity } : { id: p.id, at: clock };
+    if (double && actions.openSurface) actions.openSurface(p);
+    else actions.tapPlanet(p);
+  }
+
+  /** Las lunas de un planeta donde se ven ahora. */
+  private moonsAt(
+    world: World,
+    planet: Planet,
+    sx: number,
+    sy: number,
+    r: number,
+    orbitClock: number,
+  ): PlacedMoon[] {
+    return placeMoons(moonsOf(world, planet.id), sx, sy, r, this.zoom.zoom, orbitClock);
+  }
+
+  /** Tocar una luna en la ficha de su planeta: acerca la vista, sigue al planeta y la elige. */
+  focusMoon(moon: Planet): void {
+    if (moon.hostPlanetId === undefined) return;
+    this.zoom.focus(moon.hostPlanetId, MOON_FOCUS_ZOOM);
+    this.selectedPlanet = moon.id;
   }
 
   /** La estrella del centro y, con pareja cerrada, las dos bailando: [cuerpo, dx, dy, id]. */

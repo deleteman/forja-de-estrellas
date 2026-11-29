@@ -107,3 +107,14 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
 - 2026-11-29 · nombres · Las civilizaciones nacidas por secesión (`civ_seceded`) no salían en
   Nombres, que solo escuchaba `civ_born` → Al añadir otra forma de crear algo con nombre, búscalo en
   NAMING de journal/named.ts (comprobar: toda llamada a `newCiv` acaba en la lista).
+- 2026-11-29 · render · Hice las lunas de la vista de sistema de 1 a 3 px y dejé los planetas
+  creciendo más despacio que el zoom (zoom^0,75): a ×4-×5 casi no se veían → Lo que el zoom acerca
+  para tocarlo crece al menos como el zoom (`bodyScale` lineal; una luna a ×4 mide 5 px o más) y
+  su tamaño se decide mirando el zoom al que se usa, no el de partida (prueba en
+  tests/moonView.test.ts: «a ×4 una luna mide al menos 5 px» y tests/systemZoom.test.ts).
+- 2026-11-29 · render · Hice tocables las lunas pero el cometa y el asteroide lanzados a una luna
+  seguían volando al punto de su planeta (bolideLayer usaba `planetPosition`, que no sabe de lunas)
+  → Al hacer tocable un cuerpo nuevo, todo lo que dibuja algo llegando a él saca su sitio de una sola
+  función (`bodyOnScreen` de render/moonView.ts), nunca de la del planeta (prueba en
+  tests/moonView.test.ts: «el cometa lanzado a una luna acaba en la luna»).
+

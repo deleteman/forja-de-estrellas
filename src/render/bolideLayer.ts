@@ -13,7 +13,8 @@ import { bolideProgress, type Bolide } from '../sim/bolides';
 import { findPlanet } from '../sim/planets';
 import type { World } from '../sim/state';
 import { mixColor } from './surfaceScene';
-import { planetPosition, planetPx, type SystemFrame } from './systemGeometry';
+import { bodyOnScreen } from './moonView';
+import type { SystemFrame } from './systemGeometry';
 import type { PixelCtx } from './painter';
 
 const FAMILIES = familiesJson as Record<string, { color: string }>;
@@ -261,7 +262,10 @@ export function drawBolides(
     const p = findPlanet(world, b.planetId);
     const look = BOLIDE_LOOKS[b.kind];
     if (!p || !look) continue;
-    const planet = planetPosition(p, orbitClock, f, rules);
+    // Planeta o luna: adonde se ve el cuerpo al que se lanzó.
+    const on = bodyOnScreen(world, p, orbitClock, f, rules);
+    if (!on) continue;
+    const planet: Point = [on.x, on.y];
     const start = bolideStart(b, f);
     const { travel, aftermath } = bolideProgress(b, rules);
     const s: BolideScene = {
@@ -269,7 +273,7 @@ export function drawBolides(
       at: bolidePoint(start, planet, travel),
       before: bolidePoint(start, planet, Math.max(0, travel - 0.05)),
       planet,
-      planetR: planetPx(p, f),
+      planetR: on.r,
       star: [f.cx, f.cy],
       travel,
       clock,

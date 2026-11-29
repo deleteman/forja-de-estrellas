@@ -2,6 +2,7 @@
 // dibujo de un planeta en píxeles. Los sprites del diseñador (art/) llegarán más adelante.
 import planetsJson from '../../data/planets.json';
 import { rules } from '../rules/config';
+import { MOONS } from '../rules/moons';
 import { radiusPx } from '../rules/planetSizes';
 import type { Planet } from '../sim/planets';
 import { massOf } from '../sim/planetSize';
@@ -13,7 +14,11 @@ interface Look {
   color: string;
 }
 
-const TYPES = planetsJson.types as Record<string, Look>;
+// Los tipos de luna (fase 10) tienen su nombre y color en data/moons.json.
+const TYPES: Record<string, Look> = {
+  ...MOONS.types,
+  ...(planetsJson.types as Record<string, Look>),
+};
 const BARS = planetsJson.bars as Record<string, Look>;
 
 export function planetLook(type: string): Look {

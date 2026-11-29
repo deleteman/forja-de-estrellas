@@ -39,6 +39,8 @@ export interface SheetEnv {
   openSurface(planet: Planet): void;
   /** Cierra la ficha de planeta y suelta el planeta elegido en la vista de sistema. */
   closePlanet(): void;
+  /** Tocar una luna en la ficha de su planeta (solo en la vista de sistema): acercarse a ella. */
+  focusMoon?(moon: Planet): void;
 }
 
 type Drawer<K extends Sheet['kind']> = (
@@ -84,6 +86,7 @@ export const SHEETS: { [K in Sheet['kind']]: Drawer<K> } = {
         onName: () => env.namePlanet(planet),
         onNameCiv: () => env.nameCiv(planet),
         onSurface: () => env.openSurface(planet),
+        onMoon: env.focusMoon && ((moon) => env.focusMoon!(moon)),
       },
       world,
     );

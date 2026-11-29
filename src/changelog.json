@@ -1,0 +1,93 @@
+[
+  {
+    "version": "0.3.10",
+    "date": "2026-11-29",
+    "changes": [
+      "Las lunas son cuerpos de verdad: cinco tipos y siguen a su planeta.",
+      "Lista de cambios de cada versión en el menú principal."
+    ]
+  },
+  {
+    "version": "0.3.9",
+    "date": "2026-11-29",
+    "changes": [
+      "Gráfica de clima en la pestaña Vida, también en planetas sin vida.",
+      "Cierre de la fase 9: clima, catástrofes de superficie y choques de estrellas."
+    ]
+  },
+  {
+    "version": "0.3.8",
+    "date": "2026-11-29",
+    "changes": [
+      "Los planetas errantes se capturan dentro de la gravedad de la estrella, en una órbita libre."
+    ]
+  },
+  {
+    "version": "0.3.7",
+    "date": "2026-11-29",
+    "changes": [
+      "Regla de medir: 10 años luz por celda.",
+      "Los volcanes parecen volcanes: cima, cráter y coladas de lava."
+    ]
+  },
+  {
+    "version": "0.3.6",
+    "date": "2026-11-29",
+    "changes": ["El tamaño de los agujeros negros sigue una sola curva según su masa."]
+  },
+  {
+    "version": "0.3.5",
+    "date": "2026-11-29",
+    "changes": [
+      "La flota galáctica ya no hunde los fps.",
+      "Las civilizaciones nacidas por secesión salen en Nombres.",
+      "Clima: se calienta o se enfría, con extinción, invernadero y bola de nieve.",
+      "Catástrofes que pasan solas: bombardeo, supervolcán, cinturón y deshielo.",
+      "Choques de estrellas que se ven: espiral, fogonazo y cáscara.",
+      "Tamaños de planeta (supertierras) y versión de escritorio."
+    ]
+  },
+  {
+    "version": "0.3.4",
+    "date": "2026-11-14",
+    "changes": [
+      "Agujero negro supermasivo y galaxias.",
+      "Barra de poderes solo con iconos: el nombre sale al tocar.",
+      "Etapa Galáctica, con flota, habilidades y ciudades propias.",
+      "Freno y secesión de imperios, y guerra nuclear con superviviente.",
+      "Luz y sombra en los planetas de la vista de sistema."
+    ]
+  },
+  {
+    "version": "0.3.1",
+    "date": "2026-11-14",
+    "changes": [
+      "Universo grande: mapas por trozos, con bordes o infinito, y minimapa.",
+      "Las naves interestelares no tienen límite de alcance."
+    ]
+  },
+  {
+    "version": "0.3.0",
+    "date": "2026-10-31",
+    "changes": [
+      "Planetas, vista de sistema y elementos tardíos.",
+      "Vida, civilizaciones, guerras, catástrofes y diario del dios.",
+      "Estrellas múltiples, planetas errantes y panspermia.",
+      "Superficie de los planetas: pinceles, ríos, nubes, estaciones y globo.",
+      "Leyes del universo, modo caos, retos, misiones, tienda y editor.",
+      "Códigos FE1- con QR para compartir universos."
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-10-31",
+    "changes": [
+      "Forja: ciclo de vida de las estrellas, choques, nucleosíntesis y tabla periódica."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-10-31",
+    "changes": ["Primera versión jugable: la Chispa."]
+  }
+]

@@ -9,7 +9,7 @@
 **Tareas de programación**
 
 - [x] M · Lunas como cuerpos: `data/moons.json`, generación con semilla por planeta (rocosos 0 a 2, gigantes 2 a 6, helados 1 a 4), índice de marea para las dos más cercanas de un gigante, composición heredada con menos gases, tipos como estrategias (rocosa, grande, helada, con océano bajo el hielo, volcánica), órbitas sobre raíles alrededor del planeta. Migración desde el número `moons` (`moon_born`).
-- [ ] M · Vista de sistema: lunas como puntos girando alrededor de su planeta; con el zoom de src/render/systemZoom.ts se agrandan, se separan y se vuelven tocables (toque corto: ficha con las tres pestañas; doble toque: superficie); iconos de luna en la ficha del planeta que hacen el zoom solos; punto azul de océano confirmado y anillo verde de vida (render/lifeMarks.ts). En la vista de región no se ven. En los dos renders (las capas de puntos reciben `PixelCtx`).
+- [x] M · Vista de sistema: lunas como puntos girando alrededor de su planeta; con el zoom de src/render/systemZoom.ts se agrandan, se separan y se vuelven tocables (toque corto: ficha con las tres pestañas; doble toque: superficie); iconos de luna en la ficha del planeta que hacen el zoom solos; punto azul de océano confirmado y anillo verde de vida (render/lifeMarks.ts). En la vista de región no se ven. En los dos renders (las capas de puntos reciben `PixelCtx`).
 - [ ] M · Vida bajo el hielo en rules/life.ts: calor de marea en vez de estrella, agua asegurada, 750 millones de años de estabilidad, tope en Vida compleja, inmune a supernovas y rayos gamma; descubrimiento por sondeo de una civilización Espacial del sistema (`moon_ocean_found`) o por el brillo de las grietas. `moon_life_started`.
 - [ ] M · Lunas habitables de gigante en zona templada (`habitableGiantOdds`): planeta a todos los efectos (vida, Tribus, civilización); el gigante ocupa media bóveda y eclipsa el sol en la vista de superficie (`eclipse_seen`). La luna grande acelera un 20 % la vida de su planeta.
 - [ ] M · Superficie de luna (96 × 48, misma tubería): hielo con grietas que se iluminan con vida, cráteres sin mar en la rocosa; Hundir hasta el agua abre el hielo (mata la vida de la zona sin atmósfera, permite sondear). Tiles nuevos en data/tileset.json.
@@ -44,13 +44,15 @@
 
 ## Estado y siguiente paso
 
-29 nov: rama `fase-10` creada desde `fase-9` (aún sin fusionar en main). Hecha la primera tarea,
-lunas como cuerpos, sin render: data/moons.json, src/rules/moons.ts, cinco tipos de luna en
-src/rules/planetTypes/ (`MOON_TYPES`), src/sim/moons.ts (+ moonIds.ts), migración 15 → 16 en
-save/serialize.ts y tests/moons.test.ts. Tocados también sim/planets.ts (844 líneas: lo nuevo de
-lunas va en moons.ts), impacts.ts, rogues.ts, state.ts, world.ts y la ficha y la vista de sistema
-(solo cuentan `moonsOf`). Decisión: las lunas van en `world.moons` y no en world.planets, con ids y
-azar propios, para no cambiar partidas con la misma semilla; cada tarea que las necesite (vida,
-clima, colonización) las recorre a mano. Abierto para el diseñador: revisar data/moons.json y si
-`rules.planets.formation.moons` (ya sin uso) se borra de rules.json. Siguiente tarea: la vista de
-sistema con las lunas girando y tocables con el zoom (render/systemZoom.ts), en los dos renders.
+29 nov: rama `fase-10` desde `fase-9` (sin fusionar en main). Hechas las dos primeras tareas.
+1) Lunas como cuerpos (commit a13ae5f): data/moons.json, rules/moons.ts, `MOON_TYPES` en
+rules/planetTypes/, sim/moons.ts, migración 15 → 16. Van en `world.moons` (no en world.planets),
+con ids y azar propios: cada tarea que las necesite (vida, clima, colonización) las recorre a mano.
+2) Vista de sistema: render/moonView.ts, SystemView (pinta, toca desde ×3, `focusMoon` sigue al
+planeta), SystemZoom (`focus`, `follow`, `centerOn`), fila Lunas con iconos en planetSheet.ts,
+tests/moonView.test.ts. Destruir/expulsar ya vale para una luna (los poderes sobre lunas, tarea 6).
+Sin ver aún en el móvil: probar a ×3-×8 que se tocan bien y si el seguimiento marea.
+Abierto para el diseñador: data/moons.json, cuántas lunas se ven bien por gigante y si se borra
+`rules.planets.formation.moons` (sin uso). Siguiente tarea: vida bajo el hielo en rules/life.ts
+(calor de marea, 750 M años, tope en Vida compleja, inmune a supernovas y GRB, `moon_ocean_found`),
+que obliga a meter `world.moons` en el bucle de la vida (sim/life.ts) sin mover el azar del mundo.

@@ -31,8 +31,8 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   de la gravedad (`insideGravity`, `stableDistance`). Con una estrella elegida, solo los suyos. La
   gravedad de cada cuerpo sale de `gravityCells` (el supermasivo, con su `reachCells`).
 - Zoom de la vista de sistema: src/render/systemZoom.ts escala el marco (rMin/rMax) desde la
-  estrella y agranda planetas y estrella con `bodyScale` (zoom^BODY_GROWTH, más despacio que las
-  órbitas; radio de planeta con `planetPx(p, f)` de systemGeometry.ts); el pellizco y la rueda van a `zoomTarget()` (cámara del mapa o la vista de sistema) y
+  estrella y agranda planetas y estrella con `bodyScale` (zoom^BODY_GROWTH; desde el 29 nov
+  BODY_GROWTH = 1, igual que las órbitas, porque de cerca se veían muy pequeños; radio de planeta con `planetPx(p, f)` de systemGeometry.ts); el pellizco y la rueda van a `zoomTarget()` (cámara del mapa o la vista de sistema) y
   un panel con `onPan` se arrastra con un dedo.
 - Vida más visible: src/rules/surfaceDecor.ts (puro: ciudades con radio por etapa `cityRadius`,
   campos, caminos, puertos, peces y manadas con semilla; `fishDots`/`herdDots`/`shimmerOn`).
@@ -216,3 +216,21 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   pendiente). volcano.ts pinta la textura con ella (volcanes de 1-2 casillas: el cono de antes) y
   dibuja brillo, humo (`smokePuffs`) y bombas solo desde la cima. En Pixi, el gancho
   `SurfaceEntity.tileLook` da el color de la casilla y pone el icono del bioma solo en la cima.
+- Lunas en la vista de sistema (fase 10): render/moonView.ts (puro + `paintMoons` por el Painter,
+  igual en Canvas y Pixi). `placeMoons` las reparte en anillos alrededor del planeta
+  (`moonRingPx`: hueco `moonGapPx` y lado `moonPx`, los dos proporcionales al zoom:
+  `MOON_PX_PER_ZOOM`, la grande × `BIG_MOON`; cada planeta deja sitio a su luna más gorda; desde
+  4 px son discos), girando con el reloj de las
+  órbitas (las de dentro más deprisa). Desde `MOON_TAP_ZOOM` se ve su órbita tenue y se tocan
+  (`moon:<id>` en drawUi, tras los planetas; `tapBody`: toque = ficha o poder, doble = superficie).
+  Vida = anillo verde fino, `moon.oceanFound` = punto azul, elegida = anillo dorado. En la región
+  no se ven. Ficha: fila «Lunas» con un icono por luna del color de su tipo (`sheet:moon:<id>`,
+  `onMoon` → `SystemView.focusMoon`: `SystemZoom.focus` acerca a `MOON_FOCUS_ZOOM` y `follow`
+  centra el planeta cada fotograma en `prepare(…, orbitClock)`; cualquier gesto lo suelta). La
+  ficha de una luna dice «Gira» y su planeta. Zoom hasta ×10 (`SYSTEM_MAX_ZOOM`). Desde
+  `MOON_DETAIL_PX` la luna se pinta de cerca (render/moonLook.ts, `MOON_DETAILS`, un detalle por
+  tipo con semilla de la luna: cráteres, grietas, grietas que laten con vida, manchas de Ío) con
+  cara de noche y la sombra de su planeta (`MoonShade`, shadePlanet). Lo que llega a un cuerpo
+  (bólidos) saca su sitio de `bodyOnScreen` (planeta o luna), nunca de `planetPosition` a secas. Nombres y colores de los tipos de luna en
+  data/moons.json (planetLook y journal/text los juntan con los de planets.json).
+

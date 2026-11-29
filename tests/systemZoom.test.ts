@@ -18,7 +18,7 @@ const BASE: SystemFrame = { cx: 186, cy: 134, rMin: 12, rMax: 82, scale: 1 };
 describe('zoom de la vista de sistema', () => {
   it('sin zoom el marco no cambia', () => {
     const z = new SystemZoom();
-    expect(z.apply(BASE)).toEqual({ ...BASE, bodyScale: 1 });
+    expect(z.apply(BASE)).toEqual({ ...BASE, bodyScale: 1, zoom: 1 });
   });
 
   it('con zoom, las órbitas se separan y la distancia de un radio sigue siendo la misma', () => {
@@ -59,7 +59,7 @@ describe('zoom de la vista de sistema', () => {
     expect(z.panX).toBe(BASE.rMax);
     expect(z.panY).toBe(-BASE.rMax);
     z.reset();
-    expect(z.apply(BASE)).toEqual({ ...BASE, bodyScale: 1 });
+    expect(z.apply(BASE)).toEqual({ ...BASE, bodyScale: 1, zoom: 1 });
   });
 
   it('el fondo de la vista es un panel que se arrastra; lo de encima se lo traga', () => {
@@ -74,7 +74,7 @@ describe('zoom de la vista de sistema', () => {
     expect([z.panX, z.panY]).toEqual([10, -5]);
   });
 
-  it('con zoom, los planetas se agrandan, pero menos que las órbitas', () => {
+  it('con zoom, los planetas se agrandan tanto como las órbitas', () => {
     const z = new SystemZoom();
     z.apply(BASE);
     const rocky = { cls: 'rocky', mass: 1 } as Planet;
@@ -84,9 +84,9 @@ describe('zoom de la vista de sistema', () => {
     z.zoomAt(BASE.cx, BASE.cy, SYSTEM_MAX_ZOOM);
     const f = z.apply(BASE);
     expect(f.bodyScale).toBeCloseTo(bodyScale(SYSTEM_MAX_ZOOM), 6);
-    expect(planetPx(rocky, f)).toBeGreaterThan(2 * 4);
-    expect(planetPx(giant, f)).toBeGreaterThan(4 * 4);
-    expect(bodyScale(SYSTEM_MAX_ZOOM)).toBeLessThan(SYSTEM_MAX_ZOOM);
+    expect(planetPx(rocky, f)).toBe(2 * SYSTEM_MAX_ZOOM);
+    expect(planetPx(giant, f)).toBe(4 * SYSTEM_MAX_ZOOM);
+    expect(bodyScale(SYSTEM_MAX_ZOOM)).toBe(SYSTEM_MAX_ZOOM);
     // Crece sin saltos: más zoom, más grande.
     expect(bodyScale(2)).toBeGreaterThan(bodyScale(1.5));
     expect(bodyScale(1)).toBe(1);

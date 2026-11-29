@@ -16,6 +16,8 @@ export interface SystemFrame {
   scale: number;
   /** Cuánto crecen planetas y estrella con el zoom (sin zoom, 1). */
   bodyScale?: number;
+  /** Aumento de la vista (sin zoom, 1): las lunas se reparten según él (render/moonView.ts). */
+  zoom?: number;
   /** Masa de la estrella en soles: alrededor de una pequeña se gira más despacio (sin ella, 1). */
   mass?: number;
   /** Giro recordado de cada planeta (sin él, el ángulo puro, que salta si cambia la velocidad). */
