@@ -79,7 +79,10 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Extras de la fase 4: personalidad de civilización (`life.personalities`, sesgos en
   rules/civs.ts), panspermia (src/sim/panspermia.ts, `life.panspermia`) y planetas errantes
   (src/sim/rogues.ts, world.rogues; `ejectPlanet` con posición los crea; `planet_captured`,
-  `rogue_lost`).
+  `rogue_lost`). Los captura la estrella viva más cercana que los tiene dentro de su gravedad
+  entera (`captureReach` = `fullGravityCells` de rules/physics.ts; ni la suya ni las de su
+  sistema); `rogues.captureCells` solo es el trago del agujero. La órbita es una libre al azar
+  (`freeOrbit`, semilla propia, ± `spacingJitter`).
 - Fogonazos visibles: en la vista de sistema src/render/flareLayer.ts (protuberancia, onda hasta
   `radiusAU` y aviso «¡Fogonazo!»; SystemView.onEvent recibe los eventos desde game.ts); en el mapa,
   un chispazo en effects.ts. Toda enana roja viva tira sus fogonazos en cada comprobación de la

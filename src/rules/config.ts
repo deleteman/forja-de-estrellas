@@ -158,8 +158,9 @@ export interface PlanetRules {
     rings: { rocky: number; giant: number };
   };
   /**
-   * Planetas errantes: celdas por paso a las que cruzan el mapa, y a qué distancia (celdas) los
-   * captura una estrella viva o se los traga un agujero negro.
+   * Planetas errantes: celdas por paso a las que cruzan el mapa, y a qué distancia (celdas) se
+   * los traga un agujero negro. Una estrella viva los captura dentro de su gravedad entera
+   * (`fullGravityCells` de rules/physics.ts), no a `captureCells`.
    */
   rogues: { speed: number; captureCells: number };
   /** Choques entre planetas (se ven: viaje, impacto y desenlace). */

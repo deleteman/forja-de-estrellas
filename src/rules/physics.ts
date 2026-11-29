@@ -19,6 +19,14 @@ export function reachScale(mass: number, rules: Rules): number {
   return Math.min(r.maxScale, Math.max(1, Math.pow(Math.max(0, mass), r.exponent)));
 }
 
+/**
+ * Casillas hasta las que llega entera la gravedad de un cuerpo de `mass` soles (gravityRange ×
+ * reachScale). Hasta ahí una estrella captura a un planeta errante (sim/rogues.ts).
+ */
+export function fullGravityCells(mass: number, rules: Rules): number {
+  return rules.physics.gravityRange * reachScale(mass, rules);
+}
+
 /** Casillas hasta las que llega algo de la gravedad de un cuerpo de `mass` soles. */
 export function gravityLimit(mass: number, rules: Rules): number {
   const { gravityRange, gravityFade } = rules.physics;

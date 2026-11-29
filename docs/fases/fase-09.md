@@ -24,6 +24,7 @@
 - [x] M · Logros: Invernadero, A tiempo, Atlántida, Venus, Deshielo industrial, Bombero cósmico, Invierno largo, Toba, Defensa planetaria, Reciclaje (condiciones declarativas en `achievements.json`; si alguno necesita un recuento nuevo, va a src/sim/counts.ts).
 - [x] M · Pruebas: cada umbral dispara exactamente sus efectos; una civilización industrial sin elementos de Electrónica muere en el año previsto con semilla fija; una con ellos se recupera a 0; Calentar y Enfriar mueven 1 °C; la migración convierte los escalones viejos en grados; el bombardeo impide la vida hasta su fin; cada catástrofe respeta su probabilidad en 10.000 tiradas; las defensas evitan el daño en su etapa.
 - [ ] M · (27 nov, pedido del diseñador.) Regla para medir distancias: se tocan dos cuerpos (estrellas, planetas, agujeros) y se ve la distancia entre ellos en años luz. Es un poder más de la categoría `info` (un archivo nuevo, `src/input/powers/ruler.ts`, registrado en powers/registry.ts como Ficha). El primer toque marca el origen, el segundo el destino y un tercero empieza otra medida. Tocar el vacío no cuenta: el imán lleva al cuerpo más cercano, como en el minimapa. Se dibuja una línea entre los dos con la cifra en medio («12,4 años luz») en los dos renders. La línea sigue a los cuerpos si se mueven, y si uno desaparece la medida se borra. La conversión es una regla pura (`src/rules/distance.ts`) con su número en `rules.json` (`map.lightYearsPerCell`; el comentario de src/sim/chunks.ts da hoy unos 0,31 años luz por celda). La cifra lleva un decimal por debajo de 100 y ninguno por encima. No toca la simulación ni se guarda. Antes de poner el botón, preguntar dónde va (barra de poderes o leyenda de la grilla). Pruebas: dos cuerpos a 10 celdas dan `10 × lightYearsPerCell`; el redondeo de cada tramo; tocar el vacío no marca nada; la medida se borra si un cuerpo desaparece.
+- [ ] M · (29 nov, pedido del diseñador.) Planetas errantes que se capturan de verdad: el alcance de captura sale de la gravedad entera de la estrella (`fullGravityCells`, crece con la masa) en vez de `rogues.captureCells` (que queda para el trago del agujero), la más cercana gana, la compañera de su sistema no lo recupera y la órbita es una libre al azar (antes, sin planetas, siempre la más interior). Pruebas en tests/rogues.test.ts. (29 nov: hecho, falta verlo jugando.)
 - [ ] M · (28 nov, pedido del diseñador.) Choque de estrellas que se vea. Hoy el evento `merge` (src/sim/collisions.ts, tipos `stars`, `accretion` y `swallow`) no tiene efecto en `EFFECTS` (src/render/fx/registry.ts): las dos estrellas se cambian por la nueva de golpe. Hay que añadir un módulo nuevo `src/render/fx/starMerge.ts` registrado ahí, en los dos renders, que corra en segundos reales también en pausa. En un choque de estrellas, las dos se acercan en espiral, salta un fogonazo y sale una cáscara de gas que se abre en anillo. La estrella resultante aparece en medio, primero hinchada y más brillante, y luego se encoge a su tamaño con el color de su tipo nuevo. Si su destino cambia (`fateChanged`), se ve un destello aparte y sale un aviso («Ahora acabará como agujero negro»). `accretion` y `swallow` reciben una versión pequeña: un chorro del cuerpo comido al que come. En Pixi, una onda en `shaderFx.ts` como la del `black_hole_merge`. Los tiempos y tamaños van en `data/`. Pruebas: cada tipo de `merge` tiene su efecto, el efecto termina en su tiempo y el radio final es el de la estrella nueva.
 - [x] M · (28 nov, pedido del diseñador.) Tamaño de los agujeros negros. Hoy el dibujo sale de tres fórmulas que no cuadran entre sí. El disco negro crece con √masa sin tope (`bodyRadius` en src/sim/bodies.ts, `remnants.blackHolePx`). La lente de Pixi deja de crecer a las 16 masas solares (`lensRadiusCells` en render/pixi/region/shaderFx.ts usa `reachScale`, con `reachByMass.maxScale` 4). El supermasivo tiene un radio fijo de 2,5 celdas (`supermassive.radiusCells`), más pequeño que el de un agujero de 100 soles (3,75 celdas). La solución es una sola regla pura, `holeRadiusCells(mass)` en src/rules/, que crezca siempre con la masa (con el logaritmo, para que quepan de 3 a 4 millones de soles) entre un mínimo y un máximo de `rules.json`. Disco, lente, anillo y Órbita leen de ella, y el supermasivo es el último punto de esa misma curva, no un número aparte. Tras un choque de agujeros, el nuevo se ve más grande que los dos de antes. Pruebas: el radio crece con cualquier masa, el supermasivo es el más grande y la lente sale de la misma función que el disco.
 - [ ] E · Animación de marea avanzando desde el litoral; ruinas sumergidas visibles en el zoom cercano (en los dos renders: entidad en src/render/surface/ y tile en data/tileset.json).
@@ -49,16 +50,16 @@
 
 ## Estado y siguiente paso
 
-Hechas (sin marcar hasta verlas en el móvil): tamaños, clima, superficie, finales, catástrofes,
-población, defensas, poderes, interfaz, logros, pruebas, choque de estrellas, flota galáctica,
-secesiones en Nombres, agujeros con una sola curva y regla de medir (powers/ruler.ts,
-rules/distance.ts, `map.lightYearsPerCell` = 10; mismo sistema → UA; «galaxia enana» en la ficha).
-29 nov: volcanes que parecen volcanes. render/surface/volcanoShape.ts (puro, caché por escena):
-cada mancha es una montaña con cima, cráter de lava con borde, coladas (una fresca, las demás
-enfriadas) y luz del noroeste; volcano.ts pinta con ella y echa brillo, humo y bombas solo desde
-la cima (más humo cuanto más alto). En Pixi, gancho `SurfaceEntity.tileLook`: color de la ladera y
-icono solo en la cima (tileLooks.ts). Pruebas en tests/volcanoShape.test.ts.
-Para el diseñador: ver los volcanes en el móvil (colores de ceniza y sombra derivados de
-`volcanoRock`/`smoke`); `minCells`, `maxCells`, `lensScale`, `hysteresisC`, `mergeFx`, pistas,
-medallas; ¿«galaxia enana» en tienda y diario? Abiertos: cosechas de la franja cálida, ciudades a
-−3 °C, ruinas. Siguiente: animación de marea y ruinas sumergidas (E), o gráfica de clima (E).
+Hechas (sin marcar hasta verlas en el móvil): lo de la lista hasta la regla de medir
+(powers/ruler.ts, rules/distance.ts, `map.lightYearsPerCell` = 10; mismo sistema → UA; «galaxia
+enana» en la ficha). 29 nov: volcanes que parecen volcanes. render/surface/volcanoShape.ts (puro,
+caché por escena): cada mancha es una montaña con cima, cráter de lava con borde, coladas (una
+fresca, las demás enfriadas) y luz del noroeste; volcano.ts pinta con ella y echa brillo, humo y
+bombas solo desde la cima (más humo cuanto más alto). En Pixi, gancho `SurfaceEntity.tileLook`:
+color de la ladera y icono solo en la cima (tileLooks.ts). Pruebas en tests/volcanoShape.test.ts.
+Errantes: los captura la estrella que los tiene en su gravedad entera (sim/rogues.ts,
+`captureReach`), en una órbita libre al azar. Para el diseñador: ver los volcanes en el móvil
+(colores de ceniza y sombra derivados de `volcanoRock`/`smoke`); `minCells`, `maxCells`,
+`lensScale`, `hysteresisC`, `mergeFx`, pistas, medallas; ¿«galaxia enana» en tienda y diario?
+Abiertos: cosechas de la franja cálida, ciudades a −3 °C, ruinas. Siguiente: animación de marea y
+ruinas sumergidas (E), o gráfica de clima (E).

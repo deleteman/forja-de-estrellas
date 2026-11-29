@@ -11,6 +11,9 @@ import type { SimEvent } from '../src/sim/events';
 import { startLife } from '../src/sim/life';
 import { formPlanets, movePlanet, planetsOf, type Planet } from '../src/sim/planets';
 import { freeOrbit, updateRogues } from '../src/sim/rogues';
+import { bindStars } from '../src/sim/multiples';
+import { sameSystem } from '../src/sim/starSystems';
+import { fullGravityCells } from '../src/rules/physics';
 import { addStar, createWorld, drainEvents, type World } from '../src/sim/world';
 
 function star(world: World, x: number, y = 30, mass = 1): Body {
@@ -133,10 +136,87 @@ describe('planetas errantes', () => {
     expect(world.rogues).toHaveLength(3);
   });
 
-  it('freeOrbit elige la órbita más separada de las ocupadas', () => {
-    expect(freeOrbit([1, 2, 4, 8], [])).toBe(1);
-    expect(freeOrbit([1, 2, 4, 8], [1, 2])).toBe(8);
-    expect(freeOrbit([1, 2, 4, 8], [1, 8])).toBe(2);
+  it('freeOrbit elige al azar entre las órbitas libres, nunca una ocupada', () => {
+    const slots = [1, 2, 4, 8];
+    const seq =
+      (...v: number[]) =>
+      () =>
+        v.shift() ?? 0.5;
+    // Sin planetas: cualquiera, según la tirada.
+    expect(freeOrbit(slots, [], seq(0))).toBe(1);
+    expect(freeOrbit(slots, [], seq(0.99))).toBe(8);
+    expect(freeOrbit(slots, [], seq(0.3))).toBe(2);
+    // Con 1 y 2 ocupadas solo quedan 4 y 8.
+    for (const u of [0, 0.2, 0.49, 0.5, 0.99])
+      expect([4, 8]).toContain(freeOrbit(slots, [1, 2], seq(u)));
+    // Llenas: la más separada de las ocupadas.
+    expect(freeOrbit(slots, [1, 2, 4, 8.5], seq(0))).toBe(8);
+  });
+
+  it('freeOrbit mueve la órbita como mucho ± jitter', () => {
+    const j = rules.planets.spacingJitter;
+    expect(freeOrbit([1, 2], [], () => 0, j)).toBeCloseTo(1 - j, 9);
+    expect(freeOrbit([1, 2], [], () => 0.999999, j)).toBeCloseTo(2 * (1 + j), 4);
+  });
+
+  it('la órbita de captura no es siempre la misma', () => {
+    const distances = new Set<number>();
+    for (let seed = 1; seed <= 12; seed++) {
+      const world = createWorld(rules, seed);
+      const a = star(world, 40);
+      const b = star(world, 52);
+      const p = planetOf(world, a);
+      launchTowards(world, p, 52, 30);
+      run(world, 1000);
+      expect(p.hostId).toBe(b.id);
+      distances.add(Math.round(p.distance * 100));
+    }
+    expect(distances.size).toBeGreaterThan(4);
+  });
+
+  it('una estrella lo captura dentro de su gravedad entera, no solo al rozarla', () => {
+    const reach = fullGravityCells(1, rules);
+    expect(reach).toBeGreaterThan(rules.planets.rogues.captureCells);
+    const passBy = (offset: number, mass = 1) => {
+      const world = createWorld(rules, 1);
+      const a = star(world, 20);
+      const b = star(world, 60, 30 + offset, mass);
+      const p = planetOf(world, a);
+      launchTowards(world, p, 100, 30);
+      run(world, 4000);
+      return p.hostId === b.id;
+    };
+    expect(passBy(reach * 0.8)).toBe(true);
+    expect(passBy(reach * 1.3)).toBe(false);
+    // Una estrella más pesada llega más lejos (reachScale).
+    expect(passBy(reach * 1.3, 4)).toBe(true);
+  });
+
+  it('de dos estrellas que lo alcanzan, lo captura la más cercana', () => {
+    const world = createWorld(rules, 1);
+    const a = star(world, 20);
+    const near = star(world, 60, 32);
+    const far = star(world, 60, 26);
+    expect(far.id).not.toBe(near.id);
+    const p = planetOf(world, a);
+    launchTowards(world, p, 100, 30);
+    // Se pone justo donde las dos lo alcanzan a la vez.
+    world.rogues[0]!.x = 60;
+    world.rogues[0]!.y = 30;
+    updateRogues(world, rules);
+    expect(p.hostId).toBe(near.id);
+  });
+
+  it('la compañera de su propio sistema no lo recupera', () => {
+    const world = createWorld(rules, 1);
+    const a = star(world, 40);
+    const b = star(world, 43, 30, 0.8);
+    expect(bindStars(world, rules, a, b)).not.toBe('too_far');
+    expect(sameSystem(a, b)).toBe(true);
+    const p = planetOf(world, a);
+    launchTowards(world, p, 100, 30);
+    updateRogues(world, rules);
+    expect(world.rogues).toHaveLength(1);
   });
 
   it('el logro Bienvenido a casa (y no Vagabundo, que es expulsar)', () => {
