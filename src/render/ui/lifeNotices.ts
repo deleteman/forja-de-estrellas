@@ -31,11 +31,17 @@ export function colonyNotice(world: World, e: SimEvent): string | null {
   // Su sistema natal: el de su planeta de origen o, si ya no existe, el primero que tiene.
   const homeStar = findBody(world, findPlanet(world, civ.homeId)?.hostId ?? civ.systems[0] ?? -1);
   const from = homeStar ? ` del sistema ${displayName(homeStar)}` : '';
-  const verb = e.how === 'settled' ? 'se ha asentado en' : 'ha colonizado';
-  return (
-    `Civilización ${civ.name}${from} ${verb} el planeta ${planetName(planet)}` +
-    ` del sistema ${displayName(target)}`
-  );
+  const verb =
+    e.how === 'settled'
+      ? 'se ha asentado en'
+      : e.how === 'base'
+        ? 'ha puesto una base sobre el hielo de'
+        : 'ha colonizado';
+  const owner = planet.hostPlanetId !== undefined ? findPlanet(world, planet.hostPlanetId) : undefined;
+  const what = planet.moon
+    ? `la luna ${planetName(planet)}${owner ? ` de ${planetName(owner)}` : ''}`
+    : `el planeta ${planetName(planet)}`;
+  return `Civilización ${civ.name}${from} ${verb} ${what} del sistema ${displayName(target)}`;
 }
 
 /**

@@ -26,7 +26,15 @@ import { updateExodus } from './exodus';
 import { updateExpansion } from './expansion';
 import { emitEarlyStage, endLife, lifeFacts, startLife } from './lifeState';
 import { cometCarries, spreadLife } from './panspermia';
-import { inFallout, planetClimate, planetName, rememberPlanet, type Planet } from './planets';
+import { lifePace } from '../rules/moons';
+import {
+  inFallout,
+  lifeBodies,
+  planetClimate,
+  planetName,
+  rememberPlanet,
+  type Planet,
+} from './planets';
 import { samplePopulations } from './population';
 import { updateClimate } from './climate';
 import { checkMoons, shieldMoons } from './moonLife';
@@ -74,12 +82,15 @@ function falloutCheck(world: World, p: Planet): boolean {
   return false;
 }
 
-/** Una comprobación de un planeta: contador de estabilidad, aparición o avance de la vida. */
-function checkPlanet(world: World, rules: Rules, p: Planet, years: number): void {
+/**
+ * Una comprobación de un planeta (o luna templada): contador de estabilidad, aparición o avance de
+ * la vida. `pace` > 1 si una luna grande la acelera con sus mareas (`lifePace`).
+ */
+function checkPlanet(world: World, rules: Rules, p: Planet, years: number, pace = 1): void {
   const host = findBody(world, p.hostId);
   if (!host) return;
   const facts = lifeFacts(world, rules, p, host);
-  p.stableYears = stabilityAfter(p.stableYears, meetsAll(facts, rules), years);
+  p.stableYears = stabilityAfter(p.stableYears, meetsAll(facts, rules), years * pace);
   const radioactive = falloutCheck(world, p);
   if (radioactive) p.stableYears = 0;
   // Durante el bombardeo temprano la vida no puede empezar (el contador no arranca).
@@ -108,8 +119,16 @@ function checkPlanet(world: World, rules: Rules, p: Planet, years: number): void
     return;
   }
   if (p.life?.civId === null && rules.laws.lifeEase > 0 && !radioactive) {
-    advanceEarlyLife(world, rules, p, host, years);
+    advanceEarlyLife(world, rules, p, host, years * pace);
   }
+}
+
+/** Los planetas con una luna grande (sus mareas aceleran la vida), mirados una vez por comprobación. */
+function bigMoonHosts(world: World): Set<number> {
+  const out = new Set<number>();
+  for (const m of world.moons)
+    if (m.moon?.big && m.hostPlanetId !== undefined) out.add(m.hostPlanetId);
+  return out;
 }
 
 /**
@@ -273,7 +292,7 @@ export function applyCatastrophes(world: World, rules: Rules): void {
     }
     const kind = catastropheFor(e, rules);
     if (!kind) continue;
-    for (const p of world.planets) {
+    for (const p of lifeBodies(world)) {
       const host = findBody(world, p.hostId);
       if (host && kind.reaches(e, p, host, rules)) strike(world, rules, e, p, kind.id);
     }
@@ -293,7 +312,10 @@ export function updateLife(world: World, rules: Rules, years: number): void {
   world.lifeClock = 0;
   updateExodus(world, rules);
   updateSizes(world, rules, dt);
-  for (const p of [...world.planets]) checkPlanet(world, rules, p, dt);
+  const tides = bigMoonHosts(world);
+  for (const p of [...lifeBodies(world)]) {
+    checkPlanet(world, rules, p, dt, lifePace(tides.has(p.id)));
+  }
   checkMoons(world, rules, dt);
   rollFlares(world, rules, dt);
   spreadLife(world, rules, dt);

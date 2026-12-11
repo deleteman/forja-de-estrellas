@@ -88,6 +88,18 @@ export const MOON_DETAILS: Record<string, MoonDetail> = {
     d.ctx.fillStyle = Math.floor(d.clock * 3) % 2 ? '#fff0a0' : '#ff7a2a';
     d.ctx.fillRect(x, y, 1, 1);
   },
+  // Templada (Pandora): mares azules y nubes; con vida, la tierra se vuelve verde.
+  temperate_moon: (d) => {
+    const n = 2 + Math.floor(d.r / 2);
+    for (let i = 0; i < n; i++) {
+      const [x, y] = inside(d, 2);
+      d.ctx.fillStyle = i % 2 === 0 ? '#3a6ea8' : d.moon.life ? '#4f9a48' : '#8a8a62';
+      d.ctx.fillRect(x, y, 2, 2);
+    }
+    const [x, y] = inside(d, 2);
+    d.ctx.fillStyle = '#eef2f4';
+    d.ctx.fillRect(x, y, 2, 1);
+  },
 };
 
 /** Disco liso del color de la luna, de radio `r` (en píxeles enteros). */

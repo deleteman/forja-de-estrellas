@@ -5,7 +5,8 @@ import type { Rules } from '../rules/config';
 import { hasAbility } from '../rules/civs';
 import { survivorShare } from '../rules/exodus';
 import { lifeYears, stageIndex } from '../rules/life';
-import { type SurfaceInput, type SurfaceMap } from '../rules/surface';
+import { moonSurfaceSize } from '../rules/moonSurfaces/registry';
+import { isStyledMoon, type SurfaceInput, type SurfaceMap } from '../rules/surface';
 import { surfaceClimateKey, surfaceClimateOf, surfaceWithClimate } from '../rules/surfaceClimate';
 import { citiesFor, type LifeLayerInput } from '../rules/surfaceLife';
 import type { Body } from './bodies';
@@ -27,7 +28,8 @@ export function surfaceInputOf(
   level = p.climateLevel ?? 0,
 ): SurfaceInput {
   const { tempK } = planetClimate(p, host, rules);
-  const climate = p.cls === 'giant' ? undefined : surfaceClimateOf(level);
+  // Una luna seca no tiene clima que mueva mar ni casquetes.
+  const climate = p.cls === 'giant' || isStyledMoon(p.type) ? undefined : surfaceClimateOf(level);
   return {
     seed: world.mapSeed,
     planetId: p.id,
@@ -38,6 +40,7 @@ export function surfaceInputOf(
     edits: p.surface,
     ...(p.relief ? { relief: p.relief } : {}),
     ...(climate ? { climate } : {}),
+    ...(p.moon ? moonSurfaceSize() : {}),
   };
 }
 
@@ -69,6 +72,7 @@ export function surfaceKey(input: SurfaceInput): string {
     input.cls,
     input.tempK,
     input.water,
+    `${input.cols ?? ''}x${input.rows ?? ''}`,
     count,
     editHash,
     reliefCount,
@@ -108,7 +112,8 @@ export function surfaceLifeInput(world: World, rules: Rules, p: Planet): LifeLay
   const main = findCiv(world, life.civId);
   const stage = main?.stage ?? life.stage;
   const native = life.origin !== 'colony';
-  const microbes = native
+  // Bajo el hielo, la vida no se ve en el suelo: brilla por las grietas (render/moonGlow.ts).
+  const microbes = native && !isStyledMoon(p.type)
     ? checked(world.year - life.since, rules) / lifeYears(L.microbesFullMy, rules)
     : 0;
   let complex = 0;

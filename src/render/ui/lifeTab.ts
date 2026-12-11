@@ -4,6 +4,7 @@
 // el tiempo (origen, etapa, máximo, lo vivido, la gráfica de población y la de clima). Si no cabe, va por páginas.
 import type { Rules } from '../../rules/config';
 import { stageAt } from '../../rules/life';
+import { MOONS } from '../../rules/moons';
 import {
   HISTORY_COUNTS,
   historyCounts,
@@ -15,6 +16,7 @@ import { shortCount, type PopulationSample } from '../../rules/population';
 import { raceOf } from '../../rules/races';
 import { findCiv, planetCivIds } from '../../sim/civ';
 import { civPopulation, hasLived, populationOf } from '../../sim/population';
+import { hasBigMoon } from '../../sim/moons';
 import { inFallout, planetName, type Planet } from '../../sim/planets';
 import type { World } from '../../sim/state';
 import { drawFlag } from '../flags';
@@ -134,7 +136,8 @@ export function lifeRows(
     // Sin vida, la gráfica de clima sigue saliendo si el clima se ha movido.
     const noLife = textRow('Este planeta no tiene vida', '', THEME.dim);
     const climate = climateGraphRow(p.stats?.samples ?? []);
-    return climate ? [noLife, climate] : [noLife];
+    const tide = tideRow(world, p);
+    return [noLife, ...(tide ? [tide] : []), ...(climate ? [climate] : [])];
   }
   const pop = populationOf(world, rules, p, scene && !scene.map.banded ? scene.layer : undefined);
   const stats = scene && !scene.map.banded ? statsOf(scene, rules) : null;
@@ -208,6 +211,8 @@ export function lifeRows(
   }
 
   rows.push(headerRow('La vida en el tiempo'));
+  const tide = tideRow(world, p);
+  if (tide) rows.push(tide);
   const origin = lifeOrigin(p.history);
   if (p.life) {
     rows.push(textRow('Desde', formatYear(p.life.since).replace('Año ', '')));
@@ -227,6 +232,12 @@ export function lifeRows(
   const climate = climateGraphRow(samples);
   if (climate) rows.push(climate);
   return rows;
+}
+
+/** Con una luna grande, sus mareas aceleran la vida del planeta: la ficha lo dice. */
+export function tideRow(world: World, p: Planet): LifeRow | null {
+  if (!hasBigMoon(world, p.id)) return null;
+  return textRow('Mareas', `vida +${Math.round(MOONS.bigMoonLifeBoost * 100)} % (luna grande)`);
 }
 
 /** Gráfica pequeña de la población: inteligentes si los hay; si no, animales. */

@@ -11,7 +11,12 @@ import { MOON_DETAIL_PX, drawMoonDetail, moonDisc } from './moonLook';
 import type { Painter, PixelCtx } from './painter';
 import { occludersFor, shadePlanet, type Light, type Occluder } from './planetShading';
 import { paintRing } from './starLayer';
-import { planetPosition, planetPx, type SystemFrame } from './systemGeometry';
+import {
+  distanceForRadius,
+  planetPosition,
+  planetPx,
+  type SystemFrame,
+} from './systemGeometry';
 import { bodyScale } from './systemZoom';
 
 /** Desde este zoom las lunas se tocan (toque corto: ficha; doble: superficie). */
@@ -28,6 +33,8 @@ export const MOON_TURNS_PER_SECOND = 0.35;
 
 const LIFE_RING = '#5aff7a';
 const OCEAN_DOT = '#3a9aff';
+/** Luz de la base sobre el hielo (moon.base), abajo a la izquierda de la luna. */
+export const BASE_DOT = '#ffb347';
 const MOON_ORBIT = '#2a3050';
 const SELECTED = '#ffd65a';
 
@@ -70,6 +77,32 @@ function paintDot(p: Painter, x: number, y: number, px: number, color: string): 
 
 export function moonColor(type: string): string {
   return MOONS.types[type]?.color ?? '#d0d0d0';
+}
+
+/** Píxeles de margen alrededor del planeta y de sus órbitas de luna al soltar una luna. */
+export const MOON_DROP_SLACK = 3;
+
+/**
+ * Dónde cae una luna arrastrada con Empujar: sobre su planeta (choque), entre sus lunas (se queda
+ * como estaba) o fuera, en una órbita de la estrella a `distanceAU` (deja de ser luna).
+ */
+export type MoonDrop =
+  | { kind: 'planet' }
+  | { kind: 'stay' }
+  | { kind: 'orbit'; distanceAU: number };
+
+export function moonDrop(
+  x: number,
+  y: number,
+  planet: { x: number; y: number; r: number },
+  ringPx: number,
+  f: SystemFrame,
+  rules: Rules,
+): MoonDrop {
+  const d = Math.hypot(x - planet.x, y - planet.y);
+  if (d <= planet.r + MOON_DROP_SLACK) return { kind: 'planet' };
+  if (d <= ringPx + MOON_DROP_SLACK) return { kind: 'stay' };
+  return { kind: 'orbit', distanceAU: distanceForRadius(Math.hypot(x - f.cx, y - f.cy), f, rules) };
 }
 
 export interface PlacedMoon {
@@ -181,6 +214,7 @@ export function paintMoons(
     else paintDot(p, x, y, m.px, moonColor(m.moon.type));
     if (m.moon.life) paintRing(p, m.x, m.y, m.px / 2 + 2, LIFE_RING, 12);
     if (m.moon.moon?.oceanFound) p.rect(x + m.px, y - 1, 1, 1, OCEAN_DOT);
+    if (m.moon.moon?.base) p.rect(x - 1, y + m.px, 1, 1, BASE_DOT);
     if (m.moon.id === selectedId) paintRing(p, m.x, m.y, m.px / 2 + 3, SELECTED, 12);
   }
 }

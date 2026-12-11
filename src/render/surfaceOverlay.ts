@@ -8,6 +8,7 @@ import { LIFE_LOOK } from '../rules/surfaceLife';
 import { cloudCover } from '../rules/weather';
 import type { Painter } from './painter';
 import { sceneTiles } from './surface/types';
+import { drawIceGlow } from './moonGlow';
 import { drawLifeDetails } from './surfaceCreatures';
 import type { SurfaceFx } from './surfaceFx';
 import { isNightAt, nightStart, wrapCols } from './surfaceLayout';
@@ -71,15 +72,18 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
   if (!map.banded) drawSeasons(px, scene, frame, o.dayClock, rules);
   // Lo que vive y se mueve, bajo la noche; las luces y las ciudades, encima.
   details('under', () => false);
-  // Las nubes pasan por encima de todo menos de las luces; con un pincel se ven tenues.
-  if (!map.banded) {
+  // Las nubes pasan por encima de todo menos de las luces; con un pincel se ven tenues. Una luna
+  // seca no tiene aire que las lleve.
+  if (!map.banded && !scene.dryMoon) {
     const cover = cloudCover(map.water, rules.surface);
     const time = o.staticClouds ? 0 : o.dayClock;
-    drawClouds(p, frame, o.seed, o.planetId, cover, time, rules, o.painting);
+    drawClouds(p, frame, o.seed, o.planetId, cover, time, rules, o.painting, map);
   }
   p.layer('shade');
   drawNight(p, o, night);
   p.layer('base');
+  // La vida bajo el hielo brilla por las grietas también de noche.
+  drawIceGlow(p, o);
   details('over', isNight);
   if (scene.fallout) drawCraterGlow(p, o);
   const fxFrame = {

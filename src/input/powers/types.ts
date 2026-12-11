@@ -5,6 +5,7 @@ import type { Body } from '../../sim/bodies';
 import type { Belt, Planet } from '../../sim/planets';
 import type { World } from '../../sim/world';
 import type { Camera } from '../../render/camera';
+import type { MoonDrop } from '../../render/moonView';
 
 /** Lo que un poder puede tocar del juego. */
 export interface PowerEnv {
@@ -96,6 +97,8 @@ export interface Power {
   tapBelt?(env: PowerEnv, belt: Belt): void;
   /** En la vista de sistema: arrastrar un planeta y soltarlo a `distanceAU` de su estrella. */
   dropPlanet?(env: PowerEnv, planet: Planet, distanceAU: number): void;
+  /** En la vista de sistema, con zoom: arrastrar una luna y soltarla sobre su planeta o fuera. */
+  dropMoon?(env: PowerEnv, moon: Planet, drop: MoonDrop): void;
   /**
    * Opciones del poder: con él elegido salen en una fila encima de la barra, con la elegida
    * marcada y `detail` encima, para que siempre se vea qué se va a poner.

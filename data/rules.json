@@ -150,7 +150,7 @@
   "life": {
     "stableMy": 500, "supernovaDangerCells": 3, "collapseChance": 0.05, "collapseEveryMy": 100, "atomSelfDestruct": 0.10, "falloutMy": 300,
     "checkYears": 10000,
-    "types": ["rocky", "ocean"],
+    "types": ["rocky", "ocean", "temperate_moon"],
     "minWater": 0.05,
     "chnops": [1, 6, 7, 8, 15, 16],
     "minStarLifeLeftMy": 1000,

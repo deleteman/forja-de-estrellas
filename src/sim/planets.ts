@@ -13,6 +13,7 @@ import {
   BAR_KEYS,
   barsFromComposition,
   formationClass,
+  habitableZone,
   iceLineAU,
   initialRings,
   isTemperate,
@@ -44,7 +45,9 @@ import type { PlanetStats } from '../rules/population';
 import { nextRandom } from './rng';
 import { companionLight, orbitLimits } from './starSystems';
 import { emit, findBody, type World } from './state';
-import type { Tide } from '../rules/moons';
+import { UNDER_ICE_TYPE } from '../rules/life';
+import { habitableGiantRoll, type Tide } from '../rules/moons';
+import { hashSeed, seededRandom } from '../rules/names';
 import { MOON_ID_BASE } from './moonIds';
 import { bornMoons } from './moons';
 
@@ -90,7 +93,13 @@ export interface PlanetHistory {
     | 'flash_melt'
     | 'defended'
     | 'belt_gathered'
-    | 'ocean_found';
+    | 'ocean_found'
+    | 'ice_opened'
+    | 'freed'
+    | 'thawed'
+    | 'base'
+    | 'probed'
+    | 'base_lost';
   /** Tipo nuevo, elemento regalado, escalones de calor, civilización... según `kind`. */
   value?: string | number;
   from?: string;
@@ -110,8 +119,19 @@ export interface MoonInfo {
   tide: Tide;
   ocean: boolean;
   big?: boolean;
+  /** Gira alrededor de un gigante (lo copia updateMoons de su planeta cada paso). */
+  giant?: boolean;
   /** Ya se sabe que tiene océano (lo sondeó una civilización o la vida brilla en sus grietas). */
   oceanFound?: boolean;
+  /** Base de una civilización sobre el hielo (moonColonies.ts): la vida de debajo sigue aparte. */
+  base?: MoonBase;
+}
+
+/** La base sobre el hielo: de quién, desde cuándo y si ya sondeó el océano. */
+export interface MoonBase {
+  civId: number;
+  since: number;
+  probed?: boolean;
 }
 
 /** Una zona de la superficie (casilla central y radio en casillas) vacía hasta el año `until`. */
@@ -167,6 +187,11 @@ export interface Planet {
   hostPlanetId?: number;
   /** Solo las lunas: órbita en radios de su planeta, marea, océano bajo el hielo y si es la grande. */
   moon?: MoonInfo;
+  /**
+   * Luna helada empujada a la zona templada (sim/moonPowers.ts): sigue helada `chillK` kelvin por
+   * debajo hasta el año `until`, y entonces se deshiela.
+   */
+  thaw?: { until: number; chillK: number };
   /** Ya ha fabricado sus elementos por desintegración (lleva el icono radiactivo). */
   radioactive: boolean;
   /** Tras una guerra nuclear: año hasta el que el planeta queda radiactivo e inhabitable. */
@@ -252,6 +277,8 @@ export interface Impact {
   force: number;
   seconds: number;
   outcome: string | null;
+  /** Resultado fijado al lanzarlo (una luna contra su planeta), sin tirar en la tabla. */
+  forced?: { outcome: string; level: string };
 }
 
 /** Disco que gira unos segundos antes de condensarse en planetas. */
@@ -271,16 +298,31 @@ export function inFallout(world: World, p: Planet): boolean {
 
 export function planetName(p: Planet): string {
   if (p.name) return p.name;
-  return p.moon ? `Luna ${p.id - MOON_ID_BASE + 1}` : `Planeta ${p.id}`;
+  return p.id >= MOON_ID_BASE ? `Luna ${p.id - MOON_ID_BASE + 1}` : `Planeta ${p.id}`;
 }
 
 export function planetsOf(world: World, hostId: number): Planet[] {
   return world.planets.filter((p) => p.hostId === hostId).sort((a, b) => a.distance - b.distance);
 }
 
+/**
+ * Los cuerpos donde la vida sigue las reglas de un planeta (comprobaciones, catástrofes,
+ * civilizaciones, población): los planetas y las lunas, salvo las de océano bajo el hielo, que
+ * tienen las suyas (sim/moonLife.ts). Una luna templada es así un planeta a todos los efectos.
+ */
+export function lifeBodies(world: World): Planet[] {
+  if (world.moons.length === 0) return world.planets;
+  const out = [...world.planets];
+  for (const m of world.moons) if (m.type !== UNDER_ICE_TYPE) out.push(m);
+  return out;
+}
+
 /** Un planeta o una luna por su id. */
 export function findPlanet(world: World, id: number): Planet | undefined {
-  if (id >= MOON_ID_BASE) return world.moons.find((p) => p.id === id);
+  // Una luna empujada fuera de su planeta conserva su id y pasa a world.planets.
+  if (id >= MOON_ID_BASE) {
+    return world.moons.find((p) => p.id === id) ?? world.planets.find((p) => p.id === id);
+  }
   return world.planets.find((p) => p.id === id);
 }
 
@@ -325,11 +367,18 @@ export function planetFacts(p: Planet, host: Body, rules: Rules): PlanetFacts {
       (p.circumbinary ? (host.companionL ?? 0) : 0),
     baseLuminosity: p.baseLuminosity,
     heat: p.heat,
-    impactHeatK: p.impactHeatK,
+    impactHeatK: p.impactHeatK - (p.thaw?.chillK ?? 0),
     climateC: planetClimateC(p),
     bars: p.bars,
     ...(p.moon
-      ? { moon: { tide: p.moon.tide, ocean: p.moon.ocean, big: p.moon.big === true } }
+      ? {
+          moon: {
+            tide: p.moon.tide,
+            ocean: p.moon.ocean,
+            big: p.moon.big === true,
+            giant: p.moon.giant === true,
+          },
+        }
       : {}),
   };
 }
@@ -410,6 +459,39 @@ function chooseDistances(world: World, rules: Rules, luminosity: number, count: 
     .map((i) => slots[i]! * scale * (1 + jitter * (nextRandom(world.rng) * 2 - 1)));
 }
 
+export const TEMPERATE_GIANT_SALT = 0x54474e54;
+
+/**
+ * Gigante en la zona templada (anexo 1 § 2, `habitableGiantOdds`, azar propio de la estrella): el
+ * planeta de la zona se hace gigante, o si no hay ninguno, el más cercano se lleva a su centro (si
+ * esa órbita es estable). Devuelve su índice en `distances` (que puede cambiar) o -1.
+ */
+function temperateGiant(
+  world: World,
+  rules: Rules,
+  star: Body,
+  baseL: number,
+  distances: number[],
+  limits: ReturnType<typeof orbitLimits>,
+): number {
+  const roll = seededRandom(hashSeed(world.mapSeed, star.id, TEMPERATE_GIANT_SALT))();
+  const canGiant = star.mass >= rules.planets.giantMinMass;
+  if (distances.length === 0 || !habitableGiantRoll(star.type, canGiant, roll)) return -1;
+  const [lo, hi] = habitableZone(baseL, rules);
+  const mid = Math.sqrt(lo * hi);
+  let best = 0;
+  for (let i = 1; i < distances.length; i++) {
+    if (Math.abs(Math.log(distances[i]! / mid)) < Math.abs(Math.log(distances[best]! / mid))) {
+      best = i;
+    }
+  }
+  const d = distances[best]!;
+  if (d >= lo && d <= hi) return best;
+  if (!orbitAllowed(mid, limits)) return -1;
+  distances[best] = mid;
+  return best;
+}
+
 /** Condensa el disco: crea los planetas y emite `planet_born` por cada uno. */
 export function formPlanets(world: World, rules: Rules, star: Body, count: number): Planet[] {
   // En una estrella múltiple solo quedan las órbitas estables (y en una pareja cerrada los
@@ -419,14 +501,17 @@ export function formPlanets(world: World, rules: Rules, star: Body, count: numbe
   const distances = chooseDistances(world, rules, baseL, count).filter((d) =>
     orbitAllowed(d, limits),
   );
-  return distances.map((distance) => {
+  const giantAt = temperateGiant(world, rules, star, baseL, distances, limits);
+  return distances.map((distance, i) => {
     const roll = () => nextRandom(world.rng);
-    const cls = formationClass(
+    // La tirada de siempre se hace igual: el gigante templado no mueve el azar del mundo.
+    const rolled = formationClass(
       planetClassAt(distance, baseL, star.mass, rules),
       star.mass >= rules.planets.giantMinMass,
       roll(),
       rules,
     );
+    const cls = i === giantAt ? 'giant' : rolled;
     const bars = jitterBars(
       barsFromComposition(star.composition, cls, rules),
       BAR_KEYS.map(() => roll()),

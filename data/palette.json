@@ -81,6 +81,13 @@
     "biome.beach": "peach",
     "biome.dry": "tan",
     "biome.rock": "clay",
+    "biome.moon_ice": "white",
+    "biome.ice_crack": "grey_blue",
+    "biome.regolith": "grey_blue",
+    "biome.moon_crater": "slate",
+    "biome.crater_rim": "silver",
+    "biome.sulfur": "yellow",
+    "biome.pit": "dusk",
 
     "water.deep": "navy",
     "water.coast": "blue",

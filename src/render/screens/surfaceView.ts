@@ -2,7 +2,8 @@
 // casillas que da la vuelta en horizontal. Se arrastra para girarlo, tiene dos zooms y un
 // terminador día/noche que avanza con el tiempo. El mapa se pinta en un lienzo aparte que solo se
 // rehace cuando cambian sus casillas; cada fotograma solo se copia y se oscurece la noche.
-import type { Rules } from '../../rules/config';
+import { rules as RULES, type Rules } from '../../rules/config';
+import { moonSurfaceSize } from '../../rules/moonSurfaces/registry';
 import { brushTiles, seaShare, tileLevel, type SurfaceMap } from '../../rules/surface';
 import {
   PAN_TOOL,
@@ -32,6 +33,7 @@ import {
   bandScroll,
   isNightAt,
   nightStart,
+  startZoom,
   surfaceLayout,
   TILES_FROM_PX,
   tileAt,
@@ -43,6 +45,8 @@ import { drawTipLabel, drawTipPortrait, tipText } from '../surfaceTip';
 import { findCiv } from '../../sim/civ';
 import { formatTemp } from '../format';
 import { planetLook } from '../planetLook';
+import { EclipseWatch, drawEclipse, drawGiantSky, skyGiant } from '../moonSky';
+import { eclipseShade } from '../../rules/moons';
 import { VIEW_H, VIEW_W } from '../screen';
 import { MIN_BUTTON, THEME, drawButton, type UiFrame } from '../ui/widgets';
 
@@ -61,6 +65,8 @@ export interface SurfaceActions {
   /** ¿Falta el logro de esta recompensa? Y avisar de cuál es. */
   isLocked?(reward: string): boolean;
   sayLocked?(reward: string): void;
+  /** Se ha visto un eclipse del gigante en la superficie de su luna (una vez por eclipse). */
+  eclipseSeen?(planet: Planet): void;
 }
 
 /** Segundos que se sigue viendo un planeta que ya no está, y lo que se funde un cambio grande. */
@@ -149,6 +155,7 @@ export class SurfaceView {
   private charge: { k: number; share: number; fired: boolean } | null = null;
   /** Efectos de los cambios bruscos, el mapa de antes mientras se funde y la historia abierta. */
   private fx = new SurfaceFx();
+  private eclipses = new EclipseWatch();
   private previous: Painted | null = null;
   private fading: { painted: Painted; at: number } | null = null;
   /** El planeta ya no está (destruido, expulsado): se ve unos segundos antes de salir. */
@@ -172,7 +179,8 @@ export class SurfaceView {
     if (this.planetId !== p.id) {
       this.scroll = 0;
       this.panY = 0;
-      this.zoom = 0;
+      const s = RULES.surface;
+      this.zoom = p.moon ? startZoom(s.zoomCells, moonSurfaceSize().cols, s.cols) : 0;
     }
     if (this.planetId !== p.id) {
       this.painted = null;
@@ -318,6 +326,16 @@ export class SurfaceView {
       this.drawMap(ctx, painted, layout, rules, clock, dayClock, world.mapSeed);
     }
     ctx.restore();
+    // Luna de un gigante: el gigante en el cielo del globo y, una vez por vuelta, su eclipse.
+    const giant = skyGiant(world, planet);
+    if (giant) {
+      if (this.globe) drawGiantSky(ctx, g, planetLook(giant.type).color, VIEW_W, VIEW_H);
+      const mapArea = { x: 0, y: layout.top, w: VIEW_W, h: map.rows * layout.cell };
+      drawEclipse(ctx, eclipseShade(dayClock, rules.surface.daySeconds), this.globe ? g : mapArea);
+      if (this.eclipses.fresh(planet.id, dayClock, rules.surface.daySeconds)) {
+        actions.eclipseSeen?.(planet);
+      }
+    }
     this.fx.drawFlash(ctx, VIEW_W, VIEW_H, clock);
     // Casilla y punto bajo el dedo, en el globo o en el mapa plano.
     const under = (sx: number, sy: number) =>

@@ -52,8 +52,10 @@ import { OrbitPhases } from '../orbitPhases';
 import {
   MOON_FOCUS_ZOOM,
   moonsTappable,
+  moonDrop,
   paintMoons,
   placeMoons,
+  type MoonDrop,
   type PlacedMoon,
 } from '../moonView';
 
@@ -77,6 +79,9 @@ export interface SystemActions {
   canTapBelt?(): boolean;
   /** ¿Arrastra planetas el poder activo? */
   canDrag(): boolean;
+  /** Soltar una luna arrastrada (contra su planeta o fuera de él); solo si `canDragMoon`. */
+  dropMoon?(moon: Planet, drop: MoonDrop): void;
+  canDragMoon?(): boolean;
   close(): void;
 }
 
@@ -121,7 +126,13 @@ export class SystemView {
   /** Última fase vista de la estrella y cuándo cambió (reloj real), para resaltarla. */
   private seenPhase: string | null = null;
   private phaseChangedAt = -Infinity;
-  private drag: { id: number; sx: number; sy: number } | null = null;
+  /** Lo que se arrastra; con `planet`, una luna sobre (o fuera de) ese disco y sus órbitas. */
+  private drag: {
+    id: number;
+    sx: number;
+    sy: number;
+    planet?: { x: number; y: number; r: number; ring: number };
+  } | null = null;
   private lastTap = { id: -1, at: -Infinity };
   /** Escenas de superficie que aún se pueden hacer en este fotograma (globeOf). */
   private sceneBudget = 0;
@@ -383,7 +394,11 @@ export class SystemView {
       for (const p of planets) {
         if (isTravelling(world, p)) continue;
         const [sx, sy] = planetPosition(p, orbitClock, f, rules);
-        for (const m of this.moonsAt(world, p, sx, sy, planetPx(p, f), orbitClock)) {
+        const r = planetPx(p, f);
+        const moons = this.moonsAt(world, p, sx, sy, r, orbitClock);
+        const planet = { x: sx, y: sy, r, ring: Math.max(r, ...moons.map((m) => m.ring)) };
+        const canDrag = () => !!actions.dropMoon && !!actions.canDragMoon?.();
+        for (const m of moons) {
           const hit = Math.max(HIT / 2 + 1, m.px + 2);
           ui.draggable({
             x: m.x - hit,
@@ -392,6 +407,15 @@ export class SystemView {
             h: hit * 2,
             id: `moon:${m.moon.id}`,
             onTap: () => this.tapBody(m.moon, clock, actions),
+            onDrag: (dx, dy) => {
+              if (canDrag()) this.drag = { id: m.moon.id, sx: dx, sy: dy, planet };
+            },
+            onDrop: (dx, dy) => {
+              this.drag = null;
+              if (!canDrag()) return;
+              const drop = moonDrop(dx, dy, planet, planet.ring, f, rules);
+              if (drop.kind !== 'stay') actions.dropMoon!(m.moon, drop);
+            },
           });
         }
       }
@@ -474,7 +498,10 @@ export class SystemView {
     r: number,
     orbitClock: number,
   ): PlacedMoon[] {
-    return placeMoons(moonsOf(world, planet.id), sx, sy, r, this.zoom.zoom, orbitClock);
+    // La que va de camino a chocar se dibuja en su viaje (impactLayer), no en su órbita.
+    return placeMoons(moonsOf(world, planet.id), sx, sy, r, this.zoom.zoom, orbitClock).filter(
+      (m) => !isTravelling(world, m.moon),
+    );
   }
 
   /** Tocar una luna en la ficha de su planeta: acerca la vista, sigue al planeta y la elige. */
@@ -551,6 +578,19 @@ export class SystemView {
 
   private paintDrag(p: Painter, rules: Rules, f: SystemFrame, limits: OrbitLimits) {
     if (!this.drag) return;
+    const planet = this.drag.planet;
+    if (planet) {
+      const drop = moonDrop(this.drag.sx, this.drag.sy, planet, planet.ring, f, rules);
+      if (drop.kind === 'planet') {
+        paintRing(p, planet.x, planet.y, planet.r + 2, THEME.warn, 24);
+        p.text('Contra su planeta', this.drag.sx, this.drag.sy - 10, THEME.warn, 'center');
+        return;
+      }
+      if (drop.kind === 'stay') {
+        paintRing(p, planet.x, planet.y, planet.ring, THEME.gold, 24);
+        return;
+      }
+    }
     const r = Math.hypot(this.drag.sx - f.cx, this.drag.sy - f.cy);
     const d = distanceForRadius(r, f, rules);
     if (d === Infinity) {

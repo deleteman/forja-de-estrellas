@@ -767,7 +767,12 @@ export class Game {
     if (this.surface.open) {
       this.surface.draw(ctx, this.ui, world, rules, this.clock, this.orbitClock, {
         close: () => this.closeSurface(),
-        ...surfaceEdits(world, rules, (text) => this.notices.say(text)),
+        ...surfaceEdits(
+          world,
+          rules,
+          (text) => this.notices.say(text),
+          (type, data) => this.extraEvent(type, data),
+        ),
         isLocked: (reward) => !this.editor.active && !this.shop.owns(reward),
         sayLocked: (reward) => this.sayLockedReward(reward),
       });
@@ -815,6 +820,8 @@ export class Game {
         },
         dropPlanet: (p, d) => this.bar.power.dropPlanet?.(this.env, p, d),
         canDrag: () => !!this.bar.power.dropPlanet && !this.isLocked(this.bar.power),
+        dropMoon: (m, drop) => this.bar.power.dropMoon?.(this.env, m, drop),
+        canDragMoon: () => !!this.bar.power.dropMoon && !this.isLocked(this.bar.power),
         close: () => this.closeSystem(),
       },
     );
@@ -939,7 +946,7 @@ export class Game {
       workshop: this.editor.mode,
       scenarios: scenarioChoices((r) => (this.shop.owns(r) ? null : this.shop.lockedText(r))),
     };
-    this.menu.draw(this.ctx, this.ui, state, actions);
+    this.menu.draw(this.ctx, this.ui, state, actions, this.clock);
   }
 
   /** Tamaño del mapa de esta partida (índice en rules.map.sizes). */

@@ -5,7 +5,9 @@ import { beltChancePer100My, meanEveryMy } from '../../rules/naturalDisasters';
 import type { Rules } from '../../rules/config';
 import { bombardmentEndOf, inBombardment, systemBelts } from '../../sim/natural/common';
 import type { Planet } from '../../sim/planets';
-import { planetCivIds } from '../../sim/civ';
+import { findCiv, planetCivIds } from '../../sim/civ';
+import { probeLeftYears } from '../../sim/moonColonies';
+import { thawLeftYears } from '../../sim/moonPowers';
 import { populationLosses } from '../../sim/populationLoss';
 import type { World } from '../../sim/state';
 
@@ -28,6 +30,19 @@ export const HAZARD_NOTES: readonly HazardNote[] = [
     const g = p.greenhouse;
     if (!g || g.done) return null;
     return `Invernadero: lava en ${roundMy(Math.max(0, g.until - world.year) / 1e6)} M años`;
+  },
+  (world, _rules, p) => {
+    const left = thawLeftYears(world, p);
+    return left !== null ? `Deshielo: oceánico en ${roundMy(left / 1e6)} M años` : null;
+  },
+  (world, _rules, p) => {
+    const base = p.moon?.base;
+    if (!base) return null;
+    const who = findCiv(world, base.civId)?.name ?? 'una civilización';
+    const left = probeLeftYears(world, p);
+    return left !== null
+      ? `Base de ${who}: sondeo en ${roundMy(left / 1e6)} M años`
+      : `Base de ${who}: océano sondeado`;
   },
   (_world, _rules, p) => (p.frozenSince !== undefined ? 'Bola de nieve: helado entero' : null),
   (world, _rules, p) => {

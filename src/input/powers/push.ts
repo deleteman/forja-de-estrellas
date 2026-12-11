@@ -1,6 +1,8 @@
 // Empujar: arrastra desde un cuerpo y suéltalo; sale disparado en la dirección del gesto.
 // Los cuerpos pesados cuestan más de mover. En un sistema, arrastra planetas de órbita.
 import { pushImpulse } from '../../sim/godPowers';
+import { MOONS } from '../../rules/moons';
+import { crashMoon, freeMoon } from '../../sim/moonPowers';
 import { movePlanet } from '../../sim/planets';
 import type { Power } from './types';
 
@@ -20,6 +22,19 @@ export const push: Power = {
     if (outcome === 'ejected') env.notify('¡Fuera del sistema!');
     else if (outcome === 'busy') env.notify('Espera a que acabe el choque');
     // Un choque no se anuncia: se ve (sim/impacts.ts y la vista de sistema).
+  },
+  // Con zoom, una luna: contra su planeta (choque medio) o fuera de él (planeta del sistema).
+  dropMoon(env, moon, drop) {
+    if (drop.kind === 'stay') return;
+    const outcome =
+      drop.kind === 'planet'
+        ? crashMoon(env.world, moon)
+        : freeMoon(env.world, env.rules, moon, drop.distanceAU);
+    if (outcome === 'ejected') env.notify('¡Fuera del sistema!');
+    else if (outcome === 'busy') env.notify('Espera a que acabe el choque');
+    else if (outcome === 'moved' && moon.thaw) {
+      env.notify(`Se deshiela: oceánico en ${MOONS.powers.thawMy} M años`);
+    } else if (outcome === 'moved') env.notify('Ya no es una luna: gira alrededor de la estrella');
   },
   end(env, g) {
     if (!g.body) return;

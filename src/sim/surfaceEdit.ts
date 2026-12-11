@@ -16,9 +16,12 @@ import {
   type SurfaceMap,
 } from '../rules/surface';
 import { landmasses } from '../rules/landmasses';
+import { hasAir } from '../rules/moonGlow';
+import { moonSurfaceStyle } from '../rules/moonSurfaces/registry';
 import { planetCivIds } from './civ';
 import { endLife } from './lifeState';
-import { reclassify, type Planet } from './planets';
+import { isUnderIce, markOceanFound } from './moonLife';
+import { planetName, rememberPlanet, reclassify, type Planet } from './planets';
 import { emit, findBody, type World } from './state';
 import { planetSurface } from './surface';
 
@@ -137,8 +140,11 @@ export function paintSurface(
     bars = { ...bars };
     for (const k of BAR_KEYS) bars[k] += (extra[k] ?? 0) * changed;
   }
-  // Si el mar no cambia, el agua tampoco (aunque no cuadre al millonésimo con las casillas).
-  const water = sea === map.seaCount ? p.bars.water : waterForSeaFraction(sea / n, rules.surface);
+  // Si el mar no cambia, el agua tampoco (aunque no cuadre al millonésimo con las casillas). En
+  // una luna seca, lo hundido no es mar de la barra: el agua (si hay) sigue bajo el hielo.
+  const style = moonSurfaceStyle(p.type);
+  const water =
+    style || sea === map.seaCount ? p.bars.water : waterForSeaFraction(sea / n, rules.surface);
   p.bars = withWater(bars, water);
 
   const before = p.type;
@@ -149,13 +155,39 @@ export function paintSurface(
     hostId: p.hostId,
     tool: toolId,
     tiles: changed,
-    // Masas de tierra que quedan (Pangea, Archipiélago).
-    ...landmasses(land, map.cols, map.rows, rules.surface.minIslandTiles),
+    // Masas de tierra que quedan (Pangea, Archipiélago); una luna seca no tiene continentes.
+    ...(style ? {} : landmasses(land, map.cols, map.rows, rules.surface.minIslandTiles)),
     x: host.x,
     y: host.y,
   });
+  if (style?.ice && sea > map.seaCount) openIce(world, p, sea - map.seaCount);
   const flooded = sea >= n && drown(world, rules, p);
   return { tiles: changed, typeChanged: p.type !== before, flooded };
+}
+
+/**
+ * Hundir hasta el agua abre el hielo de una luna helada (anexo 1 § 2): con océano debajo, se ve el
+ * océano (`moon_ocean_found` por `opened`); sin aire, el agua hierve en el vacío y la vida de las
+ * grietas de alrededor muere (se deriva de lo abierto: render/moonGlow.ts). Historia y `ice_opened`.
+ */
+function openIce(world: World, p: Planet, tiles: number): void {
+  const ocean = isUnderIce(p);
+  const killed = ocean && p.life !== null && !hasAir(p.bars.gases);
+  rememberPlanet(p, { year: world.year, kind: 'ice_opened', from: killed ? 'killed' : undefined });
+  const host = findBody(world, p.hostId);
+  emit(world, {
+    type: 'ice_opened',
+    id: p.id,
+    planetId: p.hostPlanetId,
+    hostId: p.hostId,
+    tiles,
+    ocean,
+    killed,
+    name: planetName(p),
+    x: host?.x,
+    y: host?.y,
+  });
+  if (ocean) markOceanFound(world, p, 'opened');
 }
 
 /** Sin una casilla de tierra, la civilización del planeta se ahoga, y con ella su vida. */

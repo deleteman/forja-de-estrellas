@@ -24,6 +24,7 @@ const IMPACT_TEXT: Record<string, string> = {
   strip: 'un golpe le arranca la roca',
   eject: 'un golpe rasante lanza fuera a otro',
   giant_merge: 'se funde con otro gigante',
+  moon_crash: 'su luna cae sobre él',
 };
 
 /** Por qué se acabó algo, en pocas palabras (sin entrada: no se dice). */
@@ -105,7 +106,12 @@ function citiesText(n: number): string {
 function meteorText(h: PlanetHistory): string {
   const cities = Number(h.value) > 0 ? `: arrasa ${citiesText(Number(h.value))}` : '';
   const end = h.cause === 'extinction' ? '; la vida compleja no sobrevive' : '';
-  const what = h.from === 'belt' ? 'cae un asteroide del cinturón' : 'cae un meteorito';
+  const what =
+    h.from === 'belt'
+      ? 'cae un asteroide del cinturón'
+      : h.from === 'moon'
+        ? 'su luna deja un cráter'
+        : 'cae un meteorito';
   return `${what}${cities}${end}`;
 }
 
@@ -182,9 +188,25 @@ export function historyText(h: PlanetHistory): string {
         ? `la vida resiste bajo el hielo${causeText(h.cause)}`
         : `la vida resiste${causeText(h.cause)}`;
     case 'ocean_found':
-      return h.from === 'glow'
-        ? 'la vida brilla por las grietas: hay un océano bajo el hielo'
-        : `${h.who || 'una civilización'} la sondea: hay un océano bajo el hielo`;
+      if (h.from === 'glow') return 'la vida brilla por las grietas: hay un océano bajo el hielo';
+      if (h.from === 'opened') return 'el hielo se abre: debajo hay un océano';
+      return `${h.who || 'una civilización'} la sondea: hay un océano bajo el hielo`;
+    case 'freed':
+      return h.from ? `deja de girar alrededor de ${h.from}` : 'deja de ser una luna';
+    case 'thawed':
+      return 'se deshiela';
+    case 'base':
+      return `${h.who || 'una civilización'} pone una base sobre el hielo`;
+    case 'probed':
+      return h.value
+        ? `${h.who || 'la base'} sondea el océano: hay ${String(h.value).toLowerCase()}`
+        : `${h.who || 'la base'} sondea el océano: no hay vida`;
+    case 'base_lost':
+      return 'se abandona la base del hielo';
+    case 'ice_opened':
+      return h.from === 'killed'
+        ? 'se abre el hielo: el agua hierve en el vacío y la vida de alrededor muere'
+        : 'se abre el hielo';
     case 'conquered':
       return h.from ? `${h.value} conquista a ${h.from}` : `lo conquista ${h.value}`;
     case 'seceded':

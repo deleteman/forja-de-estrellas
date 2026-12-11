@@ -157,7 +157,9 @@ export function tileLooks(input: TileLookInput): TileLooks {
     if (scene.fallout && !isSea(k)) color = mix(color, fallout, LIFE_LOOK.falloutShare);
     if (scorched) color = mix(color, scorch, LIFE_LOOK.scorchShare);
     out.fill[k] = color;
-    out.water[k] = isSea(k) && !biomeIs(k, 'sea_ice') && !biomeIs(k, 'lava') ? 1 : 0;
+    // Agua que se mueve: bajo el mar, menos el hielo, la lava y lo que no tiene agua (`still`).
+    const still = SURFACE.biomes[map.biome[k]!]?.still === true;
+    out.water[k] = isSea(k) && !still && !biomeIs(k, 'sea_ice') && !biomeIs(k, 'lava') ? 1 : 0;
 
     // Lo que va encima: lo construido manda; si no, lo del bioma con su densidad.
     const town = decor.urban[k]!;

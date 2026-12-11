@@ -9,6 +9,9 @@ import { cloudMask, cloudOffset, iceNow, seasonalIce, type SeasonalIce } from '.
 import type { MaskImage, Painter, PixelCtx } from './painter';
 import { columnsOf, type SceneFrame, type SurfaceScene } from './surfaceScene';
 
+/** Tamaño del mapa (el de un planeta o el de una luna). */
+type MapSize = { cols: number; rows: number };
+
 const iceCache = new WeakMap<SurfaceScene, SeasonalIce[]>();
 
 const colorOf = (id: string) => SURFACE.biomes.find((b) => b.id === id)?.color ?? '#ffffff';
@@ -42,11 +45,17 @@ export function drawSeasons(
 const clouds = new Map<string, MaskImage>();
 
 /** Las nubes de un planeta como imagen de una tinta: núcleo opaco y borde a media opacidad. */
-export function cloudImage(seed: number, planetId: number, cover: number, rules: Rules): MaskImage {
-  const key = `clouds|${seed}|${planetId}|${cover.toFixed(2)}`;
+export function cloudImage(
+  seed: number,
+  planetId: number,
+  cover: number,
+  rules: Rules,
+  size: MapSize = rules.surface,
+): MaskImage {
+  const key = `clouds|${seed}|${planetId}|${cover.toFixed(2)}|${size.cols}x${size.rows}`;
   let image = clouds.get(key);
   if (!image) {
-    const s = rules.surface;
+    const s = { ...rules.surface, cols: size.cols, rows: size.rows };
     const mask = cloudMask(seed, planetId, s, cover);
     const alpha = new Uint8Array(mask.length);
     for (let k = 0; k < mask.length; k++) alpha[k] = mask[k] === 2 ? 255 : mask[k] === 1 ? 128 : 0;
@@ -71,10 +80,11 @@ export function drawClouds(
   time: number,
   rules: Rules,
   painting = false,
+  size: MapSize = rules.surface,
 ): boolean {
   if (cover <= 0) return false;
-  const image = cloudImage(seed, planetId, cover, rules);
-  const s = rules.surface;
+  const image = cloudImage(seed, planetId, cover, rules, size);
+  const s = { ...rules.surface, cols: size.cols, rows: size.rows };
   const mapW = s.cols * f.cw;
   const shift = ((((cloudOffset(time, s) - f.scroll) % s.cols) + s.cols) % s.cols) * f.cw;
   const alpha = painting ? s.weather.cloudToolAlpha : s.weather.cloudAlpha;

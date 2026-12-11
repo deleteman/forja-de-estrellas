@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.3.13",
+    "date": "2026-12-11",
+    "changes": [
+      "Pantalla de título nueva: una estrella que lanza fogonazos y estrellas con profundidad.",
+      "Lunas templadas de gigante donde puede nacer la vida y llegar a civilización, con eclipses del gigante.",
+      "La luna grande acelera la vida de su planeta.",
+      "Las lunas tienen superficie propia: hielo con grietas que brillan con vida, cráteres y azufre.",
+      "Hundir hasta el agua en una luna helada abre el hielo.",
+      "Empujar una luna: fuera de su planeta, contra él o a la zona templada para deshelarla.",
+      "Las civilizaciones espaciales colonizan lunas: primero las de su planeta y luego las heladas.",
+      "En una luna con océano ponen una base sobre el hielo que lo sondea a los 20 M años."
+    ]
+  },
+  {
+    "version": "0.3.12",
+    "date": "2026-11-29",
+    "changes": [
+      "Vida bajo el hielo de las lunas: océanos escondidos que se descubren sondeando o por el brillo de sus grietas.",
+      "Los planetas de cerca se ven como un globo con su superficie, y los anillos en bandas.",
+      "Las lunas hacen sombra sobre su planeta.",
+      "La ficha de una luna dice cuánto tarda en dar la vuelta a su planeta y a qué distancia está."
+    ]
+  },
+  {
     "version": "0.3.11",
     "date": "2026-11-29",
     "changes": [

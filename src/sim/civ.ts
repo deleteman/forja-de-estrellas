@@ -24,7 +24,14 @@ import {
 import { displayName, type Body } from './bodies';
 import { nuclearWar } from './nuclear';
 import { categoryOf } from './planetSize';
-import { findPlanet, planetClimate, planetName, rememberPlanet, type Planet } from './planets';
+import {
+  findPlanet,
+  lifeBodies,
+  planetClimate,
+  planetName,
+  rememberPlanet,
+  type Planet,
+} from './planets';
 import { nextRandom, randomRange } from './rng';
 import { emit, findBody, type World } from './state';
 
@@ -90,7 +97,7 @@ export function planetCivIds(p: Planet): number[] {
 
 /** Planetas donde vive la civilización (también como un pueblo más de un planeta ajeno). */
 export function civPlanets(world: World, civ: Civ): Planet[] {
-  return world.planets.filter((p) => planetCivIds(p).includes(civ.id));
+  return lifeBodies(world).filter((p) => planetCivIds(p).includes(civ.id));
 }
 
 /**

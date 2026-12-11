@@ -2,6 +2,7 @@
 // superficie (la que se dibuja) cuenta lo que se ve: ciudades puestas, casillas verdes y mar
 // teñido. Sin ella (planetas que nadie mira, muestras de la gráfica) la estima con lo mismo de lo
 // que sale esa capa: ciudades de cada etapa y la fracción de mar y tierra cubiertas.
+import { moonSurfaceSize } from '../rules/moonSurfaces/registry';
 import type { Rules } from '../rules/config';
 import { stageIndex } from '../rules/life';
 import {
@@ -17,7 +18,7 @@ import { categoryOf } from './planetSize';
 import { populationLossFactor } from './populationLoss';
 import type { LifeLayer } from '../rules/surfaceLife';
 import { civPlanets, findCiv, type Civ } from './civ';
-import { thresholdClimateC, type Planet } from './planets';
+import { lifeBodies, thresholdClimateC, type Planet } from './planets';
 import type { World } from './state';
 import { civProgress, surfaceLifeInput } from './surface';
 
@@ -55,7 +56,8 @@ export function populationInputOf(
     }
     return { peoples, complexTiles, microbeTiles, density };
   }
-  const tiles = rules.surface.cols * rules.surface.rows;
+  const { cols, rows } = p.moon ? moonSurfaceSize() : rules.surface;
+  const tiles = cols * rows;
   const sea = seaFractionForWater(p.bars.water, rules.surface);
   return {
     peoples,
@@ -87,7 +89,7 @@ export function civPopulation(world: World, rules: Rules, civ: Civ): number {
  * ella, desde que su clima se mueve de 0 (la gráfica de clima sale también sin vida).
  */
 export function samplePopulations(world: World, rules: Rules): void {
-  for (const p of world.planets) {
+  for (const p of lifeBodies(world)) {
     const climate = Math.round(thresholdClimateC(p) * 10) / 10;
     if (!p.life && !p.stats && climate === 0) continue;
     const pop = p.life ? populationOf(world, rules, p) : null;

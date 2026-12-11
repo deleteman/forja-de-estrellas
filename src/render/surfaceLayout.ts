@@ -38,6 +38,17 @@ export function surfaceLayout(cell: number, cols: number, rows: number, panY = 0
   return { cell, mapW, mapH, top };
 }
 
+/**
+ * El zoom con el que se entra en un mapa de `cols` columnas: el primero con el que se ve al menos
+ * tan ancho como el de un planeta (`planetCols`) al zoom más alejado. Una luna (96 columnas) entra
+ * con las casillas el doble de grandes, y se ve del mismo tamaño que un planeta.
+ */
+export function startZoom(cells: readonly number[], cols: number, planetCols: number): number {
+  const want = (cells[0] ?? 1) * planetCols;
+  const i = cells.findIndex((c) => c * cols >= want);
+  return i >= 0 ? i : Math.max(0, cells.length - 1);
+}
+
 /** Lleva un desplazamiento horizontal (en casillas) a [0, cols). */
 export function wrapCols(x: number, cols: number): number {
   return ((x % cols) + cols) % cols;

@@ -124,6 +124,12 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   Cambios de cada versión: botón con la versión arriba a la derecha del menú (página `changelog`,
   screens/changelogPage.ts; se arrastra o se pasa con ↑ ↓). Entradas en src/changelog.json, la
   primera = la de package.json (tests/changelog.test.ts); la fuente no tiene «;» ni «×».
+  Pantalla de título (maqueta B, 11 dic): screens/titleScreen.ts (`TitleBackdrop`, en el lienzo
+  de la interfaz, igual en los dos renders) con las cuentas puras en screens/titleArt.ts
+  (`titleLayout`, `titleStarPixels` a STAR_FPS, `nebulaPixels` una vez por tamaño, capas de
+  estrellas con `depth` y `titleSway`/`layerPoint` para el parallax). Fogonazos con el FlareFx de
+  siempre (`scale` = r/20). Botones de la columna derecha con `TITLE_BUTTONS` (`ButtonLook.palette`).
+  Universo nuevo y Cambios llevan el mismo fondo bajo el panel y el título centrado.
 - Opciones de un poder (`options`/`chosen`/`choose`/`detail` en Power): fila de botones encima de
   la barra con la elegida marcada y el texto encima (render/ui/powerOptions.ts); la usa la Estrella
   del editor. Barra del editor en render/ui/editorBar.ts; elementos en screens/editorElements.ts.
@@ -249,4 +255,13 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Ficha de una luna: la fila «Dist.» (`distanceText`) dice su distancia a su planeta y su vuelta
   («420.000 km · vuelta: 1,8 días»: `moonOrbitOf` de sim/moons.ts con Kepler, `moonOrbitDays` de
   rules/moons.ts y `orbit.periodDaysAtOneRadius` de data/moons.json; `formatKm`, `formatMoonOrbit`).
-
+- Cielo de una luna de gigante (fase 10): render/moonSky.ts, en el lienzo de la interfaz (igual en
+  los dos renders). En el globo, el gigante con bandas arriba a la izquierda, recortado fuera del
+  globo; una vez por vuelta el eclipse oscurece el mapa o el globo (`eclipseShade`) y
+  `EclipseWatch` avisa una vez por eclipse: `SurfaceActions.eclipseSeen` → aviso y
+  `extraEvent('eclipse_seen')` (gameSurfaceActions.ts). Fila «Mareas» de la pestaña Vida
+  (`tideRow`) con luna grande.
+- Superficie de luna: `scene.dryMoon` (sin nubes) y `scene.glowTiles` (grietas con vida, desde
+  `underIce.glowStage`), dibujadas por render/moonGlow.ts (`drawIceGlow`, tras la noche: brillan de
+  noche). Las nubes siguen el tamaño del mapa (`drawClouds(..., size)`). Se entra en una luna con
+  `startZoom` (surfaceLayout.ts). En Pixi, un bioma `still` bajo el mar no lleva agua animada.

@@ -297,8 +297,8 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Lunas como cuerpos (fase 10): src/sim/moons.ts. Una luna es un `Planet` con `hostPlanetId` y
   `moon` (órbita en radios del planeta, marea, `ocean`, `big`); `hostId` sigue siendo la estrella y
   `distance` la de su planeta (updateMoons la copia cada paso, tras updatePlanets). Viven en
-  `world.moons`, no en world.planets: órbitas, choques, recuentos y la vida no las ven todavía (la
-  vida y la colonización se las añaden a mano en sus tareas). Ids desde `MOON_ID_BASE` (moonIds.ts,
+  `world.moons`, no en world.planets: órbitas, choques y recuentos no las ven; la vida sí, por
+  `lifeBodies` (ver «Lunas templadas»). Ids desde `MOON_ID_BASE` (moonIds.ts,
   `world.nextMoonId`) y azar propio (`moonRandom`, mapSeed + id del planeta): con la misma semilla los
   planetas salen igual que antes (addPlanet conserva el orden de tiradas: ángulo, lunas, anillos).
   `findPlanet` encuentra también lunas. Destruir el planeta = `moon_lost` (dropMoonsOf); expulsarlo
@@ -307,11 +307,42 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Vida bajo el hielo (fase 10): src/sim/moonLife.ts (`checkMoons` desde updateLife tras los
   planetas; puras en rules/life.ts: `underIceConditions` solo pide el tipo `under_ice_ocean` y CHNOPS,
   `underIceDue` con `underIce.stableMy` de data/moons.json, tope `underIceCap` = Vida compleja). No
-  usa el azar del mundo. Inmune a `underIce.immuneTo` sin código aparte: applyCatastrophes solo
-  recorre world.planets; `shieldMoons` apunta que resistió (historia `survived` con from
+  usa el azar del mundo. Inmune a `underIce.immuneTo` sin código aparte: applyCatastrophes recorre
+  `lifeBodies`, que deja fuera estas lunas; `shieldMoons` apunta que resistió (historia `survived` con from
   `under_ice`, `life_survived` con `underIce`). Océano conocido = `moon.oceanFound` por
   `markOceanFound` (`moon_ocean_found`, `by` glow al llegar a `glowStage` o probe si una
   civilización desde `probeFrom` tiene un planeta en el sistema; historia `ocean_found`).
   `moon_lost` con vida acaba en `life_ended` (LOST_PLANET). La ficha dice «atascada: bajo el hielo
   no hay Tribus» (`LifeStatus.capped`). `emitEarlyStage` vive ahora en lifeState.ts.
-
+- Lunas templadas (fase 10): `lifeBodies(world)` (planets.ts) = planetas + lunas que no son de océano
+  bajo el hielo. Lo recorren la comprobación de la vida y las catástrofes (life.ts), `civPlanets`
+  (civ.ts), `hostsByCiv`/`tidySystems` (expansion.ts) y `samplePopulations`: una luna
+  `temperate_moon` es un planeta a todos los efectos (vida, Tribus, civilización). `moon.giant` lo copia
+  updateMoons de su planeta. Gigante en la zona templada al formarse: `temperateGiant` en
+  formPlanets (azar propio, `TEMPERATE_GIANT_SALT`; la tirada del mundo se hace igual). Luna grande:
+  `bigMoonHosts` en updateLife multiplica los años de estabilidad y de las primeras etapas por
+  `lifePace` (no los de la civilización).
+- Superficie de luna: `surfaceInputOf` pone el tamaño de `moons.surface` a toda luna y quita el clima
+  a las secas; `surfaceLifeInput` no pone microbios en el suelo de una luna seca (la vida bajo el hielo
+  brilla por las grietas). En `paintSurface`, una luna seca no cambia la barra de agua ni manda
+  `islands`/`landShare` (Pangea); abrir hielo llama a `openIce` (historia e `ice_opened` con `ocean` y
+  `killed`; con océano, `markOceanFound(..., 'opened')`).
+- Poderes sobre lunas: src/sim/moonPowers.ts (números en data/moons.json `powers`). Empujar con zoom
+  arrastra una luna (`Power.dropMoon`, `moonDrop` de render/moonView.ts: sobre su planeta, entre sus
+  lunas = nada, fuera = órbita). `freeMoon`: pasa a world.planets con su id (findPlanet busca en
+  las dos listas; `planetName` sigue «Luna N»), historia `freed`, `moon_freed` (`thaw`) y luego
+  movePlanet (órbita, choque, errante). Helada (`thawTypes`) a la zona templada: `p.thaw`
+  (`chillK` resta en planetFacts, sigue bola de nieve) hasta `until`; `updateThaws` (world.ts,
+  tras updateMoons) la reclasifica (causa `thaw`), historia `thawed`, `moon_thawed`. `crashMoon`:
+  Impact con `forced` (sin tirar en la tabla) → `moon_crash` en IMPACT_OUTCOMES (masa y elementos,
+  cráter `moon_crater` con strikeSurface y semilla propia, funde si no es gigante; sin luna nueva).
+- Lunas colonizadas: src/sim/moonColonies.ts (data/moons.json `colony`). updateColonies prueba
+  antes `moonTargets` (lunas del planeta natal, la grande primero; luego las de `icyTypes` de los
+  gigantes de sus sistemas): en las de `types` una colonia normal (colonize, p.life); en las de
+  `baseTypes` (océano bajo el hielo) `placeBase` = `moon.base` (civId, since, probed), la vida de
+  debajo sigue aparte. `civ_claimed` con `how: base`, historia `base`. `updateBases` (al final de
+  updateExpansion): sin su civilización o su sistema se pierde (`moon_base_lost`, historia
+  `base_lost`); a los `probeMy` sondea (`markOceanFound` probe, `moon_probed` con `stage`, historia
+  `probed` con la etiqueta de la etapa). claimTarget: planeta vacío → luna vacía → vida propia.
+  `icyMoonsOf` (colonias + bases heladas de una civilización en un sistema) es para el −25 % de la
+  terraformación.

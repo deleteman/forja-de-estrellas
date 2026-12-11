@@ -37,7 +37,8 @@ export class FlareFx {
 
   /**
    * Dibuja el fogonazo de la estrella en (cx, cy), de radio `starPx`; la onda llega a `reachPx`.
-   * Devuelve true si había alguno.
+   * Devuelve true si había alguno. `scale` agranda la protuberancia para una estrella grande (la de
+   * la pantalla de título): más alta y con más puntos.
    */
   draw(
     ctx: PixelCtx,
@@ -47,6 +48,7 @@ export class FlareFx {
     starPx: number,
     reachPx: number,
     clock: number,
+    scale = 1,
   ): boolean {
     const flare = this.current(starId, clock);
     if (!flare) return false;
@@ -58,8 +60,9 @@ export class FlareFx {
     // Resplandor: la estrella brilla de más al principio.
     if (t < 0.3) {
       ctx.globalAlpha = 1 - t / 0.3;
-      for (let i = 0; i < 20; i++) {
-        const a = (i / 20) * Math.PI * 2;
+      const ring = Math.round(20 * scale);
+      for (let i = 0; i < ring; i++) {
+        const a = (i / ring) * Math.PI * 2;
         dot(cx + Math.cos(a) * (starPx + 1), cy + Math.sin(a) * (starPx + 1), '#fff6c0');
       }
     }
@@ -67,11 +70,11 @@ export class FlareFx {
     const base = flare.at * 2.3;
     const rise = Math.sin(Math.min(1, t / 0.6) * Math.PI);
     ctx.globalAlpha = Math.max(0, 1 - t);
-    const loops = 9;
+    const loops = Math.round(9 * scale);
     for (let i = 0; i <= loops; i++) {
       const u = i / loops;
       const a = base + (u - 0.5) * 0.9;
-      const h = starPx + 1 + Math.sin(u * Math.PI) * (2 + 6 * rise);
+      const h = starPx + 1 + Math.sin(u * Math.PI) * (2 + 6 * rise) * scale;
       dot(cx + Math.cos(a) * h, cy + Math.sin(a) * h, i % 2 ? '#ffd65a' : '#ff8a3a');
     }
     // La onda que se abre hasta donde llega el fogonazo, con una franja más tenue detrás.

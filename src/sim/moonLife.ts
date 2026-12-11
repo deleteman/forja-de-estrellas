@@ -32,7 +32,7 @@ export function isUnderIce(p: Planet): boolean {
 export function markOceanFound(
   world: World,
   m: Planet,
-  by: 'probe' | 'glow',
+  by: 'probe' | 'glow' | 'opened',
   civ?: { id: number; name: string },
 ): void {
   if (!m.moon || m.moon.oceanFound) return;

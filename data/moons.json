@@ -16,11 +16,38 @@
     "probeFrom": "space",
     "immuneTo": ["supernova", "grb"]
   },
+  "habitableGiantOdds": 0.15,
+  "habitableGiantStars": ["sunlike"],
+  "bigMoonLifeBoost": 0.2,
+  "colony": {
+    "types": ["rocky_moon", "big_moon", "icy_moon", "volcanic_moon", "temperate_moon"],
+    "baseTypes": ["under_ice_ocean"],
+    "icyTypes": ["icy_moon", "under_ice_ocean"],
+    "probeMy": 20
+  },
+  "powers": { "thawMy": 200, "thawTypes": ["icy_moon", "under_ice_ocean"], "crashLevel": "medium" },
+  "sky": { "eclipseEveryDays": 1, "eclipseSeconds": 4, "eclipseDark": 0.55, "giantShare": 0.5 },
+  "surface": {
+    "cols": 96, "rows": 48,
+    "relief": 0.3,
+    "styles": {
+      "icy_moon": "ice", "under_ice_ocean": "ice",
+      "rocky_moon": "craters", "big_moon": "craters",
+      "volcanic_moon": "sulfur"
+    },
+    "cracks": { "count": 14, "length": [12, 40], "turn": 0.6 },
+    "craters": { "count": 26, "radius": [1, 5] },
+    "lava": { "count": 7, "radius": [1, 2] },
+    "airGases": 0.1,
+    "deadReach": 3,
+    "glow": { "color": "#7affc8", "bubble": "#eaffff", "bubbleShare": 0.15 }
+  },
   "types": {
     "rocky_moon":      { "label": "Luna rocosa",                 "color": "#9a9a98" },
     "big_moon":        { "label": "Luna grande",                 "color": "#b8b8b4" },
     "icy_moon":        { "label": "Luna helada",                 "color": "#e8f2ff" },
     "under_ice_ocean": { "label": "Luna con océano bajo el hielo", "color": "#bfe4f0" },
+    "temperate_moon":  { "label": "Luna templada",               "color": "#7fa87a" },
     "volcanic_moon":   { "label": "Luna volcánica",              "color": "#e8d040" }
   }
 }

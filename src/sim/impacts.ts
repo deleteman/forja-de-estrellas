@@ -11,7 +11,10 @@ import { addToSystem, createSystem } from './multiples';
 import { couldHostLife } from './panspermia';
 import { addBigMoon, adoptMoons, moonCountOf } from './moons';
 import { massOf } from './planetSize';
+import { hashSeed, seededRandom } from '../rules/names';
 import { nextRandom } from './rng';
+import { planetSurface } from './surface';
+import { strikeSurface } from './surfaceDisasters';
 import { systemOf } from './starSystems';
 import {
   destroyPlanet,
@@ -81,6 +84,23 @@ function melt(world: World, rules: Rules, p: Planet, host: Body): void {
   reclassify(world, rules, p, host, 'impact');
 }
 
+const CRATER_SALT = 0x63726174;
+
+/** El cráter que deja una luna al caer, en una casilla de tierra que sale de su semilla. */
+function moonCrater(world: World, rules: Rules, target: Planet, moon: Planet): void {
+  const host = findBody(world, target.hostId);
+  if (!host || target.cls === 'giant') return;
+  const map = planetSurface(world, rules, target, host);
+  const random = seededRandom(hashSeed(world.mapSeed, moon.id, CRATER_SALT));
+  const tile = Math.floor(random() * map.rel.length);
+  strikeSurface(world, rules, target, 'meteor', tile, {
+    event: 'moon_crater',
+    from: 'moon',
+    extra: { tile, moonId: moon.id },
+    random,
+  });
+}
+
 export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult> = {
   /** Se rompen los dos y queda un cinturón de asteroides en esa órbita. */
   belt({ world, striker, target, host }) {
@@ -144,6 +164,24 @@ export const IMPACT_OUTCOMES: Record<string, (c: ImpactContext) => OutcomeResult
       x: host.x,
       y: host.y,
     });
+    melt(world, rules, target, host);
+    return { molten: true };
+  },
+
+  /**
+   * Una luna lanzada contra su planeta (sim/moonPowers.ts): golpe medio sin luna nueva. El planeta
+   * gana su masa y sus elementos, queda fundido y, al enfriarse, con el cráter.
+   */
+  moon_crash({ world, rules, striker, target, host }) {
+    target.mass = massOf(target, rules) + massOf(striker, rules);
+    joinElements(target, striker);
+    rememberPlanet(target, { year: world.year, kind: 'impact', value: 'moon_crash' });
+    moonCrater(world, rules, target, striker);
+    destroyPlanet(world, striker, 'collision', host.x, host.y);
+    if (target.cls === 'giant') {
+      reclassify(world, rules, target, host, 'impact');
+      return {};
+    }
     melt(world, rules, target, host);
     return { molten: true };
   },
@@ -279,10 +317,19 @@ function debrisCarryLife(world: World, rules: Rules, from: Planet, host: Body): 
 
 /** El choque llega: se decide el resultado, se aplica y se apunta (`planet_impact`). */
 function resolve(c: ImpactContext): void {
-  const { world, rules, impact, striker, target, host } = c;
+  const { world, rules, impact, striker, target } = c;
+  if (impact.forced) {
+    finish(c, impact.forced.outcome, impact.forced.level, false);
+    return;
+  }
   const level = impactLevel(impact.force, rules);
   const graze = nextRandom(world.rng) < rules.planets.impacts.grazeChance;
-  const chosen = chooseImpact(striker, target, level, graze);
+  finish(c, chooseImpact(striker, target, level, graze), level, graze);
+}
+
+/** Aplica el resultado elegido y lo apunta. */
+function finish(c: ImpactContext, chosen: string, level: string, graze: boolean): void {
+  const { world, rules, impact, striker, target, host } = c;
   impact.outcome = chosen;
   const strikerType = striker.type;
   const targetType = target.type;

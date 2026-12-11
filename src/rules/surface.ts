@@ -4,6 +4,8 @@
 // casilla, la tabla de biomas de data/surface.json (gana el primero que encaja).
 import surfaceJson from '../../data/surface.json';
 import type { SurfaceRules } from './config';
+import { MOONS } from './moons';
+import { moonSurfaceStyle } from './moonSurfaces/registry';
 import { hashSeed, seededRandom } from './names';
 import type { PlanetClass } from './planets';
 
@@ -31,6 +33,8 @@ export interface BiomeDef {
   fertile?: boolean;
   /** Pintado a mano, la casilla sube al menos a esta altura (un volcán). */
   liftTo?: number;
+  /** Bajo el «mar» pero sin agua que se mueva (la hondonada de una luna seca). */
+  still?: boolean;
 }
 
 export interface SurfaceData {
@@ -110,6 +114,14 @@ export interface SurfaceInput {
   relief?: SurfaceRelief;
   /** Lo que el clima le hace al mapa (fase 9; rules/surfaceClimate.ts). Sin él, nada. */
   climate?: SurfaceClimate;
+  /** Tamaño del mapa si no es el de un planeta (una luna: data/moons.json `surface`). */
+  cols?: number;
+  rows?: number;
+}
+
+/** El tamaño del mapa de esta entrada. */
+export function surfaceSize(input: Pick<SurfaceInput, 'cols' | 'rows'>, s: SurfaceRules) {
+  return { cols: input.cols ?? s.cols, rows: input.rows ?? s.rows };
 }
 
 /** Un bioma que el clima cambia por otro en una franja de latitud («*»: cualquiera de tierra). */
@@ -313,7 +325,8 @@ export function editedHeight(
 }
 
 /** Las bandas de un gigante: filas de color que ondulan con el ruido. */
-function bandedMap(heights: Float32Array, input: SurfaceInput, s: SurfaceRules): SurfaceMap {
+function bandedMap(heights: Float32Array, input: SurfaceInput, sr: SurfaceRules): SurfaceMap {
+  const s = { ...sr, ...surfaceSize(input, sr) };
   const colors = SURFACE.bands[input.type] ?? SURFACE.bands.gas_giant ?? ['#e0a050'];
   const biome = new Uint8Array(heights.length);
   for (let j = 0; j < s.rows; j++) {
@@ -346,8 +359,11 @@ export function generateSurface(
   s: SurfaceRules,
   biomes: readonly BiomeDef[] = SURFACE.biomes,
 ): SurfaceMap {
-  const heights = surfaceHeights(input.seed, input.planetId, s);
+  const size = surfaceSize(input, s);
+  const heights = surfaceHeights(input.seed, input.planetId, { ...s, ...size });
   if (input.cls === 'giant') return bandedMap(heights, input, s);
+  const style = moonSurfaceStyle(input.type);
+  if (style) return styledMap(heights, input, s, biomes);
   const n = heights.length;
   const edits = input.edits ?? {};
   const relief = input.relief ?? {};
@@ -392,13 +408,12 @@ export function generateSurface(
       biome[k] = forced;
       continue;
     }
-    const j = Math.floor(k / s.cols);
-    const tempK = tileTemp(input.tempK, latitude(j, s.rows), r, s);
+    const j = Math.floor(k / size.cols);
+    const tempK = tileTemp(input.tempK, latitude(j, size.rows), r, s);
     biome[k] = naturalBiome({ sea, rel: r, tempK, type: input.type, water: input.water }, biomes);
   }
   return {
-    cols: s.cols,
-    rows: s.rows,
+    ...size,
     banded: false,
     rel,
     biome,
@@ -407,6 +422,78 @@ export function generateSurface(
     tempK: input.tempK,
     water: input.water,
   };
+}
+
+/**
+ * La superficie de una luna con estilo (rules/moonSurfaces/): seca, sin mar de la barra de agua (el
+ * de la helada está bajo el hielo), con las alturas repartidas en `surface.relief` por encima del
+ * llano y las marcas del estilo (grietas, cráteres, lava) donde nadie pintó. Lo hundido a mano sí
+ * queda bajo el «mar»: el agua abierta de la helada o la hondonada de la rocosa (biomas de la tabla).
+ */
+function styledMap(
+  heights: Float32Array,
+  input: SurfaceInput,
+  s: SurfaceRules,
+  biomes: readonly BiomeDef[],
+): SurfaceMap {
+  const style = moonSurfaceStyle(input.type)!;
+  const { cols, rows } = surfaceSize(input, s);
+  const n = heights.length;
+  const edits = input.edits ?? {};
+  const relief = input.relief ?? {};
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const h of heights) {
+    lo = Math.min(lo, h);
+    hi = Math.max(hi, h);
+  }
+  const span = hi > lo ? hi - lo : 1;
+  const marks = style.marks(
+    seededRandom(hashSeed(input.seed, input.planetId, 0x6d73_7266)),
+    cols,
+    rows,
+    MOONS.surface,
+  );
+  const rel = new Float32Array(n);
+  const biome = new Uint8Array(n);
+  let seaCount = 0;
+  for (let k = 0; k < n; k++) {
+    const lifted = relief[k];
+    let r = lifted
+      ? levelHeight(lifted, s)
+      : s.raiseHeight + ((heights[k]! - lo) / span) * MOONS.surface.relief;
+    const code = edits[k];
+    if (code !== undefined) r = editedHeight(r, code, s, biomes);
+    rel[k] = r;
+    const sea = r < 0;
+    if (sea) seaCount++;
+    const painted =
+      code !== undefined && code !== SEA && code !== LAND ? biomeIndex(code, biomes) : -1;
+    const mark = !sea && !lifted && code === undefined ? marks.get(k) : undefined;
+    const forced = painted >= 0 ? painted : mark ? biomeIndex(mark, biomes) : -1;
+    if (forced >= 0) {
+      biome[k] = forced;
+      continue;
+    }
+    const tempK = tileTemp(input.tempK, latitude(Math.floor(k / cols), rows), r, s);
+    biome[k] = naturalBiome({ sea, rel: r, tempK, type: input.type, water: input.water }, biomes);
+  }
+  return {
+    cols,
+    rows,
+    banded: false,
+    rel,
+    biome,
+    seaCount,
+    type: input.type,
+    tempK: input.tempK,
+    water: input.water,
+  };
+}
+
+/** ¿Es esta superficie la de una luna con estilo (seca, sin nubes ni mar propio)? */
+export function isStyledMoon(type: string): boolean {
+  return moonSurfaceStyle(type) !== null;
 }
 
 /** Fracción del mapa bajo el mar. */

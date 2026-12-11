@@ -72,7 +72,15 @@
     "diamond": { "fill": "biome.diamond", "props": ["kenney:crystal"], "propDensity": 0.15 },
     "metal": { "fill": "biome.metal", "props": ["kenney:rock_small"], "propDensity": 0.05 },
     "volcano": { "fill": "biome.volcano", "props": ["kenney:volcano"], "propDensity": 1 },
-    "crater": { "fill": "biome.crater", "props": ["kenney:crater"], "propDensity": 0.3 }
+    "crater": { "fill": "biome.crater", "props": ["kenney:crater"], "propDensity": 0.3 },
+    "moon_ice": { "fill": "biome.moon_ice", "props": [], "propDensity": 0 },
+    "ice_crack": { "fill": "biome.ice_crack", "props": [], "propDensity": 0 },
+    "regolith": { "fill": "biome.regolith", "props": ["kenney:rock_small"], "propDensity": 0.04 },
+    "moon_crater": { "fill": "biome.moon_crater", "props": [], "propDensity": 0 },
+    "crater_rim": { "fill": "biome.crater_rim", "props": [], "propDensity": 0 },
+    "sulfur": { "fill": "biome.sulfur", "props": [], "propDensity": 0 },
+    "open_water": { "fill": "water.deep", "props": [], "propDensity": 0 },
+    "pit": { "fill": "biome.pit", "props": [], "propDensity": 0 }
   },
   "water": {
     "deep": "water.deep",

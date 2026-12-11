@@ -41,7 +41,57 @@ export interface MoonRules {
     probeFrom: string;
     immuneTo: string[];
   };
+  /**
+   * Gigante en la zona templada (anexo 1 § 2): probabilidad por sistema de las estrellas de
+   * `habitableGiantStars` (tipos de stars.bands) que pueden tener gigantes; sus lunas son templadas.
+   */
+  habitableGiantOdds: number;
+  habitableGiantStars: string[];
+  /** Lo que acelera la luna grande la vida de su planeta con sus mareas (0,2 = un 20 %). */
+  bigMoonLifeBoost: number;
+  /**
+   * Poderes sobre lunas: una luna de `thawTypes` empujada a la zona templada tarda `thawMy` M años
+   * en deshelarse en un mundo oceánico; lanzarla contra su planeta es un choque de nivel `crashLevel`.
+   */
+  powers: { thawMy: number; thawTypes: string[]; crashLevel: string };
+  /**
+   * Lunas que colonizan las Espaciales (anexo 1 § 2): en las de `types` una colonia normal; en las
+   * de `baseTypes` (océano bajo el hielo) una base sobre el hielo que deja la vida de debajo y la
+   * sondea a los `probeMy` M años. Las de `icyTypes` dan agua (terraformación).
+   */
+  colony: { types: string[]; baseTypes: string[]; icyTypes: string[]; probeMy: number };
+  /**
+   * Cielo de una luna de gigante en la superficie: un eclipse cada `eclipseEveryDays` días del
+   * mapa, de `eclipseSeconds` segundos, que quita hasta `eclipseDark` de luz; el gigante ocupa
+   * `giantShare` del alto del cielo en el globo.
+   */
+  sky: {
+    eclipseEveryDays: number;
+    eclipseSeconds: number;
+    eclipseDark: number;
+    giantShare: number;
+  };
+  /**
+   * Superficie de una luna (rules/moonSurfaces/): mapa de `cols` × `rows`, alturas repartidas en
+   * `relief` por encima del llano, el estilo de cada tipo y los números de cada estilo. Sin aire
+   * (gases por debajo de `airGases`), abrir el hielo mata la vida de las grietas a `deadReach`.
+   */
+  surface: MoonSurfaceRules;
   types: Record<string, { label: string; color: string }>;
+}
+
+export interface MoonSurfaceRules {
+  cols: number;
+  rows: number;
+  relief: number;
+  /** Tipo de luna → estilo (MOON_SURFACES). Los que no salen aquí usan la superficie de un planeta. */
+  styles: Record<string, string>;
+  cracks: { count: number; length: [number, number]; turn: number };
+  craters: { count: number; radius: [number, number] };
+  lava: { count: number; radius: [number, number] };
+  airGases: number;
+  deadReach: number;
+  glow: { color: string; bubble: string; bubbleShare: number };
 }
 
 export const MOONS = moonsJson as unknown as MoonRules;
@@ -53,6 +103,53 @@ export interface MoonFacts {
   ocean: boolean;
   /** La luna grande de un choque medio. */
   big: boolean;
+  /** Gira alrededor de un gigante (las templadas solo salen así). */
+  giant?: boolean;
+}
+
+/**
+ * ¿Nace un gigante en la zona templada de esta estrella? Solo en `habitableGiantStars` con gas de
+ * sobra para gigantes, con `roll` (0..1) por debajo de `habitableGiantOdds`.
+ */
+export function habitableGiantRoll(
+  starType: string,
+  canGiant: boolean,
+  roll: number,
+  m: MoonRules = MOONS,
+): boolean {
+  return canGiant && m.habitableGiantStars.includes(starType) && roll < m.habitableGiantOdds;
+}
+
+/** Ritmo de la vida de un planeta: con luna grande, sus mareas la aceleran (`bigMoonLifeBoost`). */
+export function lifePace(hasBigMoon: boolean, m: MoonRules = MOONS): number {
+  return hasBigMoon ? 1 + m.bigMoonLifeBoost : 1;
+}
+
+/** Segundos de reloj del día entre dos eclipses del gigante en la superficie de su luna. */
+export function eclipsePeriod(daySeconds: number, m: MoonRules = MOONS): number {
+  return Math.max(1e-6, daySeconds * m.sky.eclipseEveryDays);
+}
+
+/**
+ * Luz que quita el gigante al pasar por delante del sol (0 = nada, `eclipseDark` en el centro del
+ * eclipse): sube y baja como medio seno durante `eclipseSeconds` al empezar cada periodo.
+ */
+export function eclipseShade(dayClock: number, daySeconds: number, m: MoonRules = MOONS): number {
+  const period = eclipsePeriod(daySeconds, m);
+  const len = Math.min(m.sky.eclipseSeconds, period);
+  const t = ((dayClock % period) + period) % period;
+  if (len <= 0 || t >= len) return 0;
+  return m.sky.eclipseDark * Math.sin((Math.PI * t) / len);
+}
+
+/** Número del eclipse en curso (o null si no hay): sirve para avisar una vez por eclipse. */
+export function eclipseIndex(
+  dayClock: number,
+  daySeconds: number,
+  m: MoonRules = MOONS,
+): number | null {
+  if (eclipseShade(dayClock, daySeconds, m) <= 0) return null;
+  return Math.floor(dayClock / eclipsePeriod(daySeconds, m));
 }
 
 /** Lunas al nacer, entre el mínimo y el máximo de su tipo de planeta (o de su clase). */
@@ -166,4 +263,39 @@ export function makeMoons(
     });
   }
   return out;
+}
+
+/** ¿Se deshiela esta luna si se empuja a la zona templada? (`powers.thawTypes`). */
+export function thawsInWarmth(type: string, m: MoonRules = MOONS): boolean {
+  return m.powers.thawTypes.includes(type);
+}
+
+/** Años que tarda en deshelarse una luna helada llegada a la zona templada. */
+export function thawYears(m: MoonRules = MOONS): number {
+  return m.powers.thawMy * 1e6;
+}
+
+/** Kelvin de frío que la mantienen helada (justo por debajo de `snowK`) mientras se deshiela. */
+export function thawChillK(tempK: number, snowK: number): number {
+  return Math.max(0, tempK - snowK + 1);
+}
+
+/** ¿Lleva una colonia normal una luna de este tipo? (`colony.types`). */
+export function moonTakesColony(type: string, m: MoonRules = MOONS): boolean {
+  return m.colony.types.includes(type);
+}
+
+/** ¿Lleva una base sobre el hielo una luna de este tipo? (`colony.baseTypes`). */
+export function moonTakesBase(type: string, m: MoonRules = MOONS): boolean {
+  return m.colony.baseTypes.includes(type);
+}
+
+/** ¿Es una luna helada (da agua a quien la coloniza)? (`colony.icyTypes`). */
+export function isIcyMoonType(type: string, m: MoonRules = MOONS): boolean {
+  return m.colony.icyTypes.includes(type);
+}
+
+/** Año en que una base puesta en `since` sondea el océano de debajo. */
+export function baseProbeYear(since: number, m: MoonRules = MOONS): number {
+  return since + m.colony.probeMy * 1e6;
 }

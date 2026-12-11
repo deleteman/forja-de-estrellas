@@ -139,6 +139,15 @@ export interface ButtonLook {
   icon?: string;
   active?: boolean;
   disabled?: boolean;
+  /** Colores propios del botón (la pantalla de título los usa cálidos); por defecto, THEME. */
+  palette?: ButtonPalette;
+}
+
+export interface ButtonPalette {
+  button: string;
+  buttonActive: string;
+  border: string;
+  borderActive: string;
 }
 
 /** Margen que se deja a cada lado del texto dentro de un botón. */
@@ -155,9 +164,10 @@ export function fitLabel(candidates: readonly string[], maxW: number): string {
 }
 
 export function drawButton(ctx: CanvasRenderingContext2D, r: Rect, look: ButtonLook): void {
-  ctx.fillStyle = look.active ? THEME.buttonActive : THEME.button;
+  const pal = look.palette ?? THEME;
+  ctx.fillStyle = look.active ? pal.buttonActive : pal.button;
   ctx.fillRect(r.x, r.y, r.w, r.h);
-  ctx.fillStyle = look.active ? THEME.borderActive : THEME.border;
+  ctx.fillStyle = look.active ? pal.borderActive : pal.border;
   ctx.fillRect(r.x, r.y, r.w, 1);
   ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1);
   ctx.fillRect(r.x, r.y, 1, r.h);

@@ -13,6 +13,7 @@ import {
   radiusForDistance,
   type SystemFrame,
 } from './systemGeometry';
+import { bodyOnScreen } from './moonView';
 import type { PixelCtx } from './painter';
 
 const BELT_DOTS = 90;
@@ -193,12 +194,15 @@ export function drawImpact(
     // El viaje: acelera hacia el otro planeta, dejando una estela.
     const striker = findPlanet(world, impact.strikerId);
     if (!striker) return;
-    // Sale de donde se veía el planeta (con su giro recordado), no del ángulo puro.
+    // Una luna cae en línea recta desde donde se ve girando (bodyOnScreen) hasta su planeta.
+    const from = striker.hostPlanetId !== undefined && bodyOnScreen(world, striker, orbitClock, f, rules);
+    // Un planeta sale de donde se veía (con su giro recordado), no del ángulo puro.
     const a0 = planetAngle(striker, orbitClock, f, rules);
     const a1 = Math.atan2(ty - f.cy, tx - f.cx);
     const r0 = radiusForDistance(impact.fromDistance, f, rules);
     const r1 = Math.hypot(tx - f.cx, ty - f.cy);
     const at = (k: number): [number, number] => {
+      if (from) return [from.x + (tx - from.x) * k, from.y + (ty - from.y) * k];
       const a = lerpAngle(a0, a1, k);
       const r = r0 + (r1 - r0) * k;
       return [f.cx + Math.cos(a) * r, f.cy + Math.sin(a) * r];
@@ -211,7 +215,7 @@ export function drawImpact(
     }
     ctx.globalAlpha = 1;
     const [sx, sy] = at(k);
-    drawPlanet(ctx, striker, sx, sy, planetPx(striker, f), clock);
+    drawPlanet(ctx, striker, sx, sy, from ? from.r : planetPx(striker, f), clock);
     return;
   }
 
@@ -253,6 +257,14 @@ export function drawImpact(
       break;
     case 'swallow':
       swirl(ctx, tx, ty, tr + 2 + 4 * aftermath, 20, 0, ['#ffd65a', '#ff8a4a']);
+      break;
+    case 'moon_crash':
+      // La luna se rompe contra el planeta: roca al rojo que salta y vuelve a caer.
+      swirl(ctx, tx, ty, tr + 2 + 8 * Math.sin(aftermath * Math.PI), 16, clock * 3, [
+        '#b8b8b4',
+        '#ff7a4a',
+        '#ffd65a',
+      ]);
       break;
     case 'strip':
       // La roca sale despedida y deja el núcleo de hierro al rojo.

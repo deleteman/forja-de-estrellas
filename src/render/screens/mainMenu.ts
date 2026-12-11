@@ -1,5 +1,6 @@
 // Menú principal (versión básica adelantada de la fase 7): sale al abrir el juego y con el botón
-// de arriba a la derecha del mapa. Continuar, universo nuevo (con el tamaño del mapa; las leyes
+// de arriba a la derecha del mapa. La página principal es la pantalla de título de la maqueta B
+// (titleScreen.ts: estrella a la izquierda, título y botones a la derecha). Continuar, universo nuevo (con el tamaño del mapa; las leyes
 // son las de ahora, o uno de los escenarios incluidos), retos, editor de escenarios, abrir un
 // código y compartir este universo.
 import type { ScenarioChoice } from '../../share/included';
@@ -7,7 +8,17 @@ import type { SizeChoice } from './mapSizes';
 import { ChangelogPage, changelogButton, cornerLabel } from './changelogPage';
 import { drawText, wrapText } from '../font';
 import { VIEW_H, VIEW_W } from '../screen';
-import { MIN_BUTTON, THEME, drawButton, drawScreen, type Rect, type UiFrame } from '../ui/widgets';
+import {
+  MIN_BUTTON,
+  THEME,
+  drawButton,
+  drawPanel,
+  type ButtonPalette,
+  type Rect,
+  type UiFrame,
+} from '../ui/widgets';
+import { TITLE_COLUMN_W, TITLE_SIDE } from './titleArt';
+import { TitleBackdrop } from './titleScreen';
 
 export interface MenuActions {
   continue(): void;
@@ -83,15 +94,23 @@ export function mainMenuItems(s: MenuState, a: MenuActions, openNew: () => void)
 
 export type MenuPage = 'main' | 'new' | 'changelog';
 
-const ITEM_W = 176;
+const ITEM_W = TITLE_COLUMN_W;
 const ITEM_GAP = 4;
 const TOP = 44;
 
-/** Rectángulos de los `count` botones del menú, centrados y en columna. */
+/** Botones cálidos de la pantalla de título (maqueta B); el elegido sigue morado y dorado. */
+export const TITLE_BUTTONS: ButtonPalette = {
+  button: 'rgba(30, 14, 14, 0.88)',
+  buttonActive: '#3a3270',
+  border: '#7a4a34',
+  borderActive: '#ffd65a',
+};
+
+/** Rectángulos de los `count` botones del menú, en columna a la derecha (la estrella va a la izquierda). */
 export function menuItems(count: number, w = VIEW_W, h = VIEW_H): Rect[] {
   const total = count * MIN_BUTTON + (count - 1) * ITEM_GAP;
   const top = Math.max(TOP, Math.floor((h - total) / 2) + 12);
-  const x = Math.floor((w - ITEM_W) / 2);
+  const x = w - TITLE_SIDE - ITEM_W;
   return Array.from({ length: count }, (_, i) => ({
     x,
     y: top + i * (MIN_BUTTON + ITEM_GAP),
@@ -159,19 +178,42 @@ export class MainMenu {
 
   private readonly changelog = new ChangelogPage();
 
-  draw(ctx: CanvasRenderingContext2D, ui: UiFrame, state: MenuState, actions: MenuActions): void {
-    drawScreen(ctx, ui, VIEW_W, VIEW_H);
+  private readonly backdrop = new TitleBackdrop();
+
+  /** `clock`: segundos reales (la estrella hierve y el fondo se mueve también en pausa). */
+  draw(
+    ctx: CanvasRenderingContext2D,
+    ui: UiFrame,
+    state: MenuState,
+    actions: MenuActions,
+    clock = 0,
+  ): void {
+    const full = { x: 0, y: 0, w: VIEW_W, h: VIEW_H };
+    const layout = this.backdrop.layout(VIEW_W, VIEW_H, changelogButton());
+    const main = this.page === 'main';
+    this.backdrop.draw(ctx, VIEW_W, VIEW_H, layout, clock, main);
+    ui.panel(full);
+    if (main) {
+      this.backdrop.drawTitle(ctx, layout);
+      this.drawMain(ctx, ui, state, actions);
+      return;
+    }
+    drawPanel(ctx, full);
     drawText(ctx, 'Forja de Estrellas', VIEW_W / 2, 14, THEME.gold, 2, 'center');
     if (this.page === 'new') this.drawNew(ctx, ui, state, actions);
-    else if (this.page === 'changelog') this.changelog.draw(ctx, ui, () => (this.page = 'main'));
-    else this.drawMain(ctx, ui, state, actions);
+    else this.changelog.draw(ctx, ui, () => (this.page = 'main'));
   }
 
   private drawMain(ctx: CanvasRenderingContext2D, ui: UiFrame, s: MenuState, a: MenuActions): void {
     const items = mainMenuItems(s, a, () => (this.page = 'new'));
     menuItems(items.length).forEach((r, i) => {
       const it = items[i]!;
-      drawButton(ctx, r, { label: it.label, disabled: it.disabled, active: i === 0 });
+      drawButton(ctx, r, {
+        label: it.label,
+        disabled: it.disabled,
+        active: i === 0,
+        palette: TITLE_BUTTONS,
+      });
       if (!it.disabled) ui.button({ ...r, id: `menu:${it.id}`, onPress: it.press });
     });
     const corner = changelogButton();

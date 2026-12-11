@@ -224,6 +224,8 @@ describe('qué sistemas reclama una interestelar', () => {
     const { world, far } = claimWorld();
     const native = planetOf(world, far, 1.2);
     startLife(world, native, far);
+    // Solo planetas: las lunas vacías van entre el hostil y la vida propia (moonColonies.test.ts).
+    world.moons = [];
     expect(claimTarget(world, far, rules)).toBe(native);
     const lava = planetOf(world, far, 0.2);
     lava.type = 'lava';
@@ -237,6 +239,8 @@ describe('qué sistemas reclama una interestelar', () => {
     const gas = planetOf(world, far, 5);
     gas.type = 'gas_giant';
     expect(rules.life.expansion.colonyTypes).not.toContain('gas_giant');
+    // Sin lunas: una luna vacía sí se reclamaría (moonColonies.test.ts).
+    world.moons = [];
     expect(claimTarget(world, far, rules)).toBeNull();
   });
 
@@ -244,6 +248,7 @@ describe('qué sistemas reclama una interestelar', () => {
     const { world, far } = claimWorld();
     const p = planetOf(world, far, 1);
     p.fallout = world.year + 1e9;
+    world.moons = [];
     expect(claimTarget(world, far, rules)).toBeNull();
   });
 

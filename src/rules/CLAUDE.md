@@ -114,3 +114,13 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   volcanic_moon, under_ice_ocean, icy_moon, rocky_moon): `classifyPlanet` usa esa tabla si
   `PlanetFacts.moon` está (planetFacts lo pone desde `planet.moon`). `rules.planets.formation.moons`
   ya no se usa (ahora es data/moons.json `count`).
+- Lunas templadas (fase 10): tipo `temperate_moon` (planetTypes/temperateMoon.ts: luna de gigante,
+  templada y no helada), en `rules.life.types`. data/moons.json: `habitableGiantOdds` y
+  `habitableGiantStars` (`habitableGiantRoll`), `bigMoonLifeBoost` (`lifePace`) y `sky` (eclipse en
+  la superficie: `eclipseShade`, `eclipseIndex`, `eclipsePeriod`; `giantShare` del cielo).
+- Superficie de luna: `generateSurface` mira `moonSurfaceStyle(type)` (rules/moonSurfaces/, un módulo
+  por estilo registrado en MOON_SURFACES; `moons.surface.styles` dice cuál usa cada tipo) y hace un
+  mapa seco (`styledMap`: sin mar de la barra, alturas de `raiseHeight` a +`relief`, marcas del estilo
+  donde nadie pintó). El tamaño va en `SurfaceInput.cols/rows` (`surfaceSize`); sin ellos, el de
+  `rules.surface`. Lo hundido cae en `open_water` (helada con océano), `sea_ice` o `pit` (`still`: sin
+  agua animada). rules/moonGlow.ts: `liveCracks`, `nearOpenWater`, `hasAir` (`airGases`).

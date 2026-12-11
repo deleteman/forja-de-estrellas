@@ -1,41 +1,74 @@
-# Fase 11 · Visitantes y avisos
+# Fase 11 · Superficie viva
 
-**Objetivo:** que el espacio tenga sorpresas: visitantes raros y grandes que entran en la región desde fuera, avisan con tiempo, siguen una trayectoria visible y amenazan sistemas enteros, cada uno con su contramedida (docs/gdd/anexo1-06-visitantes.md). Unas 8 horas; si no cabe, se hace el enjambre entero y los demás visitantes pasan a la siguiente fase, porque son módulos de la misma tabla.
+**Objetivo:** que la superficie se juegue como un sim de pueblos: zoom continuo hasta ver cada
+persona y cada animal, planos de los pueblos, perfiles que se tocan y se cambian, gente que se mueve
+a saltos por los caminos y reacciona a lo que pasa en su planeta o su luna (docs/gdd/anexo2-superficie-viva.md).
+Unos tres fines de semana; los hitos 1 a 4 son lo mínimo para que se juegue.
 
-**Jugable cuando:** el aviso de un enjambre errante detiene el juego, se ve su trayectoria cruzando dos sistemas con vida, el dios aparta uno empujando su estrella, una civilización interestelar defiende el otro, el enjambre sale del mapa y los dos sistemas siguen vivos («Ni un rasguño»).
+**Jugable cuando:** se acerca el zoom con los dedos desde el planeta entero hasta un pueblo de
+metales, el reloj pasa a días, la gente va a saltos de casa al campo por los caminos, se toca a una
+persona, se le pone el rasgo «valiente» y, cuando un fogonazo de su estrella llega, ella sigue
+fuera mientras los demás se refugian, y su historia lo cuenta.
 
-**Cómo encaja con lo que ya hay.** El modo caos (src/sim/chaos.ts) ya lanza estrellas errantes, agujeros vagabundos y cometas gigantes sin aviso; los visitantes son su versión rara, con aviso y con regla propia, y el caos sigue igual y se puede combinar. La ley Visitantes es un deslizador más en `SLIDERS` (src/rules/laws.ts) con sus textos en data/laws.json, y cuenta para el asterisco. Empujar sobre una estrella ya mueve su sistema entero (`moveSystems` en starSystems.ts); aquí solo se comprueba con pruebas y se le añaden el punto de posición original y la entrada en la historia. El magnetar no viene de fuera: es una variante de estrella de neutrones que nace en un destino de src/sim/fates/. Los avisos de la fase 9 y el de `confirm.ts` comparten la barra nueva.
+**Cómo encaja con lo que ya hay.** La superficie (192 × 96, tiles en Pixi desde `TILES_FROM_PX`) y
+sus entidades de src/render/surface/ siguen; las manadas, peces y aves pasan a ser individuos al
+acercarse. El zoom usa `zoomTarget()` de input/pointer.ts como la vista de sistema. Las ciudades de
+`surfaceDecor` dan dónde va cada pueblo y su etapa; `population.ts` sigue contando la población. Los
+retratos salen de render/portrait/, los nombres de rules/names.ts, las razas de rules/races.ts y la
+personalidad de la civilización de `life.personalities`. Los fogonazos ya pasan por
+sim/catastrophes.ts con `flareEffect`. Va después de cerrar la fase 10; los visitantes pasan a la 12.
 
 **Tareas de programación**
 
-- [ ] M · `data/threats.json` y la ley Visitantes (0 a 3, `laws.visitors`) con su deslizador y su texto en la pantalla de leyes; frecuencia por nivel, primer visitante nunca antes del año 3.000 millones, nunca dos a la vez salvo a nivel 3; con nivel 0, asterisco en los logros.
-- [ ] M · Visitantes como cuerpos especiales en `src/sim/visitors/`, uno por módulo registrado en una tabla (`VISITORS`): enjambre, errante oscuro, nube oscura, estrella intrusa; el magnetar como variante de estrella de neutrones en `stars.json` con su estallido periódico en cono (`magnetar_flare`). Estado en `world.visitors`, guardado con versión nueva.
-- [ ] M · Trayectorias, radios de efecto, daño por etapa de civilización, defensas (Espacial e Interestelar), evacuaciones (`civ_evacuated`) y lo que cada visitante deja (cinturón en `world.belts`, metales y agua en los planetas, gas en la rejilla, cuerpos capturados que se lleva, `visitor_captured_body`). El enfriamiento de la nube oscura y del enjambre usa el clima de la fase 9. Eventos `visitor_spawned`, `visitor_warning`, `visitor_hit`, `visitor_left`.
-- [ ] M · Comportamientos especiales: el errante oscuro gira hacia el gas más denso a su alcance y se entretiene 200 millones de años con una estrella lanzada con Atraer; la nube oscura es gas comprimible (Comprimir enciende estrellas con su metalicidad); el magnetar gira con Empujar y su cono sigue el giro; Agujero negro en el camino del enjambre se lo traga.
-- [ ] M · Barra de avisos ámbar arriba (icono, nombre, sistemas en peligro, cuenta atrás en millones de años): tocarla lleva la cámara al visitante, dibuja la trayectoria punteada con el cono de incertidumbre y resalta los sistemas; ajuste «Pausar al avisar» (`pauseOnWarning`, activo por defecto); radio de efecto como rango nuevo en src/render/ranges.ts para el modo grilla. El aviso de clima a +2 °C de la fase 9 pasa a esta barra. En los dos renders.
-- [ ] M · Empujar sobre sistemas: pruebas de que un empujón sobre la estrella mueve el sistema entero con planetas y lunas intactos y uno contrario lo frena; punto gris de posición original en la ficha del sistema durante 1.000 millones de años (`system_moved`, `system_returned` al volver a menos de 2 celdas); entrada «el cielo cambió» en la historia de las civilizaciones Tribus o superiores del sistema.
-- [ ] M · Nombres generados para los visitantes («el Enjambre de Korrak», sílabas en `threats.json`, generador puro de rules/names.ts) y su ficha en la pestaña Nombres (src/journal/named.ts); cuerpos capturados marcados como «perdidos en el espacio».
-- [ ] M · Logros: Visitante (desbloquea el escenario Tormenta, con un visitante ya en camino, en cuanto existan los escenarios de la fase 6), Pastor de sombras, Apuntar la tormenta, Regalo del frío, Bala perdida, Mudanza estelar, Ni un rasguño, Demasiado tarde.
-- [ ] M · Pruebas: frecuencia por nivel de ley en 10.000 años simulados con semilla; ningún visitante antes del año 3.000 millones ni dos a la vez por debajo del nivel 3; cada visitante cruza el mapa en el tiempo previsto y aplica su daño exacto por etapa; el errante oscuro gira hacia el gas; el cono del magnetar sigue su giro; un empujón sobre la estrella mueve el sistema entero con planetas y lunas intactos y uno contrario lo frena; el aviso salta con la antelación de `threats.json`; la ley a 0 pone el asterisco.
-- [ ] E · Visitantes que recorren los trozos dormidos del universo grande y vuelven (depende de la fase 8).
-- [ ] E · Sonido propio de cada aviso y del paso de cada visitante (con el sonido de la fase 7).
+- [ ] M · Hito 1, zoom continuo: quitar la lupa (`surface:zoom`) y los pasos de `zoomCells`;
+  pellizco y rueda con ancla bajo el dedo, cámara libre en las dos direcciones, capas por tamaño
+  con fundido (`rules.surface.lod`). En los dos renders. Pruebas de los umbrales y del ancla.
+- [ ] M · Hito 2, plano de los pueblos: rejilla fina por trozos (solo donde hay gente),
+  `rules/settlementLayout.ts` puro con semilla, `data/buildings.json` (plantilla para el
+  diseñador), un edificio = una entrada; sprites de Kenney teñidos; ruinas al destruirse. Pruebas:
+  misma semilla, mismo plano; cada etapa tiene sus edificios; nada se construye en el agua.
+- [ ] M · Hito 3, reloj cercano: el reloj cambia con el zoom (`rules.surface.closeClock`), sus
+  velocidades propias, el mundo avanza los años acumulados y se ve qué reloj manda. Pruebas: a zoom
+  cercano un segundo son días; al alejarse vuelven las velocidades cósmicas.
+- [ ] M · Hito 4, habitantes: agentes con semilla y tope (`people.maxAgents`), máquina de estados
+  con necesidades y oficios por etapa, campos de flujo, separación local, salto con gravedad y
+  deformación (`rules.surface.hop`). Pruebas: el campo de flujo llega por los caminos; dos agentes
+  no se pisan; la altura del salto sigue la parábola; el tope se respeta; regresión de rendimiento.
+- [ ] M · Hito 5, perfil: ficha con retrato, rasgos (`data/traits.json`), necesidades, relaciones
+  e historia; acciones como comandos con apply/undo; notables guardados (versión de guardado nueva
+  y su migración). Pruebas: un rasgo cambia las puntuaciones; deshacer deja todo igual; una partida
+  de la fase 10 carga.
+- [ ] M · Hito 6, reacciones: suscriptor del diario y `data/reactions.json` (volcán, meteorito,
+  clima, plaga, guerra, noche, eclipse y **fogonazo**: muerte, enfermedad o rasgo nuevo por
+  `flareEffect`, refugio según `life.abilities`). Cada reacción se ve y queda en la historia.
+  Pruebas: una por reacción.
+- [ ] M · Hito 7, animales: `data/fauna.json` por bioma y etapa de la vida, mismos agentes con su
+  tabla de estados (pastar, huir, cazar, migrar, domesticados), también a saltos. Pruebas: un
+  depredador persigue y la presa huye; cada bioma tiene su fauna.
+- [ ] M · Hito 8, linajes: un notable muerto deja descendientes que heredan rasgos; los rasgos de
+  los linajes empujan `life.personalities` de su civilización. Pruebas: el empujón tiene su número
+  en rules.json y su tope.
+- [ ] E · La gravedad del salto sale de la del cuerpo (lunas con saltos altos y lentos).
+- [ ] E · Alejarse del todo pasa al globo.
+- [ ] E · Logros (propuesta): Vecino (abrir un perfil), Bajo la estrella (alguien sobrevive a un
+  fogonazo marcado), Linaje (cinco generaciones de un notable), Pastor (una manada domesticada).
 
 **Tareas del diseñador**
 
-- [ ] Sprites de los cinco visitantes y del punto gris de posición original.
-- [ ] Sílabas de nombres de visitantes y textos de los avisos (una frase por visitante, en el tono del juego).
-- [ ] Decidir jugando si 300 millones de años de aviso son suficientes para reaccionar a ×100; medallas de los ocho logros.
+- [ ] Revisar las plantillas de `buildings.json`, `traits.json`, `reactions.json` y `fauna.json`.
+- [ ] Números de `hop` (altura, tiempo en el aire, pausa, deformación) jugando en el móvil.
+- [ ] Decidir si la gravedad del salto depende del cuerpo.
+- [ ] Sprites propios para reemplazar los de Kenney cuando quiera; medallas de los logros.
 
 **Peticiones de ejemplo para Claude Code**
 
-> Lee el estado de docs/fases/fase-11.md y docs/gdd/anexo1-06-visitantes.md (y docs/gdd/08-poderes.md o 09-leyes.md solo si hace falta). Implementa el enjambre errante entero (aparición por la ley, aviso, trayectoria, daño por etapa, salida) con sus pruebas antes de tocar ningún otro visitante; el resto son módulos nuevos registrados en la misma tabla.
+> Fase 11, hito 1. Lee el estado de docs/fases/fase-11.md y el apartado 1 de
+> docs/gdd/anexo2-superficie-viva.md. Quita la lupa y haz el zoom continuo con capas por tamaño.
 
-> Añade la barra de avisos ámbar con cuenta atrás, trayectoria y «Pausar al avisar», y mueve a ella el aviso de clima de la fase 9. Mantén cada archivo por debajo de 1.000 líneas.
-
-**Hecho cuando** el hito se ve en el móvil (con el escenario Tormenta o con la ley a 3 para no esperar), una partida de la fase 10 carga igual, el diseñador consigue Visitante y Mudanza estelar, y las pruebas de visitantes y avisos pasan.
-
-**Al terminar las tres fases:** el diseñador sube los umbrales de rango para el total de 272 puntos; se actualizan la sección 14 del GDD (fases) y la 16 (simplificaciones, con la tabla de la sección 9 del Anexo 1); y los 31 logros quedan en `achievements.json` con sus medallas.
+**Hecho cuando** el hito se ve en el móvil sin bajar de 30 fps con el tope de agentes, una partida
+de la fase 10 carga igual y las pruebas de la superficie pasan.
 
 ## Estado y siguiente paso
 
-Sin empezar.
+11 dic: plan escrito (anexo 2 del GDD). Sin empezar; antes se cierra la fase 10 (lunas).
+Siguiente tarea: hito 1, zoom continuo.

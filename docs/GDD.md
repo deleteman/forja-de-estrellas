@@ -26,3 +26,5 @@ El documento está partido en un archivo por sección, en docs/gdd/. Para trabaj
 - [16. Simplificaciones científicas y glosario](gdd/16-simplificaciones.md)
 
 **Anexo 1** (lunas, clima, terraformación y visitantes): índice en [ANEXO-1.md](ANEXO-1.md); sus secciones son los archivos `gdd/anexo1-*.md`.
+
+**Anexo 2** (superficie viva: zoom continuo, pueblos, personas con perfil, animales): [gdd/anexo2-superficie-viva.md](gdd/anexo2-superficie-viva.md).

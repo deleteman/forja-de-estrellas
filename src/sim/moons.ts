@@ -86,7 +86,13 @@ export function moonBody(
     moltenSince: null,
     impactHeatK: 0,
     ...(host.circumbinary ? { circumbinary: true } : {}),
-    moon: { orbit: seed.orbit, tide: seed.tide, ocean: seed.ocean, ...(big ? { big: true } : {}) },
+    moon: {
+      orbit: seed.orbit,
+      tide: seed.tide,
+      ocean: seed.ocean,
+      ...(big ? { big: true } : {}),
+      ...(host.cls === 'giant' ? { giant: true } : {}),
+    },
   };
 }
 
@@ -217,6 +223,7 @@ export function updateMoons(world: World, rules: Rules): void {
     m.hostId = host.hostId;
     m.distance = host.distance;
     m.baseLuminosity = host.baseLuminosity;
+    followGiant(m, host);
     if (host.circumbinary) m.circumbinary = true;
     else delete m.circumbinary;
     if (m.type === '') settle(world, rules, m, star);
@@ -230,6 +237,19 @@ export function settleLoadedMoons(world: World, rules: Rules): void {
     if (m.type !== '') continue;
     const host = world.planets.find((p) => p.id === m.hostPlanetId);
     const star = host && findBody(world, host.hostId);
+    if (host) followGiant(m, host);
     if (star) settle(world, rules, m, star);
   }
+}
+
+/** Si su planeta es un gigante (de él depende que pueda ser templada). */
+function followGiant(m: Planet, host: Planet): void {
+  if (!m.moon) return;
+  if (host.cls === 'giant') m.moon.giant = true;
+  else delete m.moon.giant;
+}
+
+/** ¿Tiene su planeta una luna grande? (sus mareas aceleran la vida, `lifePace`). */
+export function hasBigMoon(world: World, planetId: number): boolean {
+  return world.moons.some((m) => m.hostPlanetId === planetId && m.moon?.big === true);
 }

@@ -55,12 +55,15 @@ Cada fase depende de la anterior y ninguna se salta: la fase 2 necesita las estr
 | 8 · Universo grande | [fase-08.md](fases/fase-08.md) | Hecha (quedan tareas del diseñador y las E) |
 | 9 · Clima y catástrofes de superficie | [cerradas/fase-09.md](fases/cerradas/fase-09.md) | Cerrada |
 | 10 · Lunas y terraformación | [fase-10.md](fases/fase-10.md) | Siguiente |
-| 11 · Visitantes y avisos | [fase-11.md](fases/fase-11.md) | Pendiente |
+| 11 · Superficie viva | [fase-11.md](fases/fase-11.md) | Pendiente |
+| 12 · Visitantes y avisos | [fase-12.md](fases/fase-12.md) | Pendiente |
 | 7 · Pulido | [fase-07.md](fases/fase-07.md) | Pendiente |
 
 **Orden (13 nov 2026, decisión del diseñador):** Pulido es la última fase, después de la 11; se
 mantiene el número 7 para no renombrar archivos. Lo que la fase 8 tomaba de la 7 (las medidas de
 rendimiento) ya existe en src/render/perf (panel `f`, `?bench=`).
+
+**Superficie viva (11 dic 2026, decisión del diseñador):** entra como fase 11 (docs/gdd/anexo2-superficie-viva.md) y los visitantes pasan a ser la 12; donde arriba dice «la 11» de los visitantes, léase la 12.
 
 Al cerrar una fase, su archivo pasa a `docs/fases/cerradas/` y se actualiza esta tabla.
 

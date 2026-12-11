@@ -11,6 +11,7 @@ import {
   linesHeight,
 } from '../src/render/screens/changelogPage';
 import { menuItems } from '../src/render/screens/mainMenu';
+import { TITLE_LINES, TITLE_SCALE, titleLayout } from '../src/render/screens/titleArt';
 import { glyphKey, measureText } from '../src/render/font';
 import { MIN_BUTTON, type Rect } from '../src/render/ui/widgets';
 
@@ -50,8 +51,14 @@ describe('cambios de cada versión', () => {
     const corner = changelogButton(w, '0.3.10');
     expect(corner.x + corner.w).toBeLessThanOrEqual(w);
     expect(corner.h).toBeGreaterThanOrEqual(MIN_BUTTON);
+    // En Universo nuevo y en Cambios el título va centrado en una línea.
     const titleW = measureText('Forja de Estrellas', 2);
     expect(corner.x).toBeGreaterThanOrEqual(w / 2 + titleW / 2);
+    // En la pantalla de título, el título en dos líneas no llega a la esquina.
+    const l = titleLayout(w, h, corner, (t) => measureText(t, TITLE_SCALE));
+    for (const text of TITLE_LINES) {
+      expect(l.title.cx + measureText(text, TITLE_SCALE) / 2).toBeLessThanOrEqual(corner.x);
+    }
     for (const r of menuItems(6, w, h)) expect(overlaps(corner, r)).toBe(false);
   });
 

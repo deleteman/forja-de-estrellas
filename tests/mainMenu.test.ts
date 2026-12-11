@@ -1,6 +1,6 @@
 // Menú principal: los botones caben y no se pisan en las pantallas posibles.
 import { describe, expect, it } from 'vitest';
-import { menuItems, sizeButtons } from '../src/render/screens/mainMenu';
+import { menuItems, newPageLayout, sizeButtons } from '../src/render/screens/mainMenu';
 import { MIN_BUTTON, type Rect } from '../src/render/ui/widgets';
 
 const inside = (r: Rect, w: number, h: number) =>
@@ -23,8 +23,8 @@ describe('menú principal', () => {
     for (let i = 1; i < items.length; i++) expect(overlaps(items[i - 1]!, items[i]!)).toBe(false);
   });
 
-  it('los tamaños de mapa van en una fila dentro de la columna del menú', () => {
-    const col = menuItems(4, 384, 256)[1]!;
+  it('los tamaños de mapa van en una fila dentro de la columna de Universo nuevo', () => {
+    const col = newPageLayout(4, 384, 256).start;
     const sizes = sizeButtons(3, col.y, 384);
     expect(sizes[0]!.x).toBe(col.x);
     expect(sizes[2]!.x + sizes[2]!.w).toBeLessThanOrEqual(col.x + col.w);

@@ -12,10 +12,23 @@ import { strikeSurface } from './sim/surfaceDisasters';
 import { paintSurface } from './sim/surfaceEdit';
 import { findBody, type World } from './sim/world';
 
-type Edits = Required<Pick<SurfaceActions, 'paint' | 'placeLife' | 'strike' | 'supervolcano'>>;
+type Edits = Required<
+  Pick<SurfaceActions, 'paint' | 'placeLife' | 'strike' | 'supervolcano' | 'eclipseSeen'>
+>;
 
-/** Los pinceles de la superficie sobre `world`, con `say` para el aviso de lo que pasó. */
-export function surfaceEdits(world: World, rules: Rules, say: (text: string) => void): Edits {
+/** Lo que se apunta fuera de la simulación (logros de lo que ve el jugador). */
+type ExtraEvent = (type: string, data: Record<string, unknown>) => void;
+
+/**
+ * Los pinceles de la superficie sobre `world`, con `say` para el aviso de lo que pasó, y el eclipse
+ * del gigante visto desde su luna (`eclipse_seen` por `event`).
+ */
+export function surfaceEdits(
+  world: World,
+  rules: Rules,
+  say: (text: string) => void,
+  event: ExtraEvent = () => {},
+): Edits {
   return {
     paint(planet, tool, tiles) {
       const result = paintSurface(world, rules, planet, tool, tiles);
@@ -34,6 +47,14 @@ export function surfaceEdits(world: World, rules: Rules, say: (text: string) => 
     supervolcano(planet, tile) {
       const host = findBody(world, planet.hostId);
       if (host && godEruption(world, rules, planet, host, tile)) say('¡Estalla un supervolcán!');
+    },
+    eclipseSeen(planet) {
+      say('Eclipse: el gigante tapa el sol');
+      event('eclipse_seen', {
+        id: planet.id,
+        planetType: planet.type,
+        hasLife: planet.life !== null,
+      });
     },
   };
 }

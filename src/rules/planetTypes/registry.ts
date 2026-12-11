@@ -13,6 +13,7 @@ import { snowballPlanet } from './snowball';
 import { bigMoon } from './bigMoon';
 import { icyMoon } from './icyMoon';
 import { rockyMoon } from './rockyMoon';
+import { temperateMoon } from './temperateMoon';
 import { underIceOcean } from './underIceOcean';
 import { volcanicMoon } from './volcanicMoon';
 import type { PlanetTypeRule } from './types';
@@ -36,6 +37,7 @@ export const MOON_TYPES: readonly PlanetTypeRule[] = [
   volcanicMoon,
   underIceOcean,
   icyMoon,
+  temperateMoon,
   rockyMoon,
 ];
 

@@ -6,22 +6,18 @@
 // - Electrónica: detecta a las vecinas de su mismo sistema; se alían (`alliance`) o pelean.
 // La perdedora de una guerra pierde ese sistema (sus planetas pasan a la ganadora) o desaparece si
 // no le queda ninguno. Todo el azar sale del generador del mundo. Nada aquí dibuja.
-import {
-  allianceChance,
-  civBias,
-  claimIntervalYears,
-  hasAbility,
-  resolveWar,
-} from '../rules/civs';
+import { allianceChance, civBias, claimIntervalYears, hasAbility, resolveWar } from '../rules/civs';
 import { scorching } from '../rules/exodus';
 import { raceOf, raceTolerates } from '../rules/races';
 import type { Rules } from '../rules/config';
 import { displayName, isAliveStar, type Body } from './bodies';
 import { civPlanets, killCiv, leavePlanet, planetCivIds, type Civ } from './civ';
 import { endLife } from './lifeState';
+import { colonizableMoon, colonizableMoonsOf, moonTargets, placeBase, updateBases } from './moonColonies';
 import {
   findPlanet,
   inFallout,
+  lifeBodies,
   planetClimate,
   planetName,
   rememberPlanet,
@@ -202,7 +198,7 @@ function meetNeighbors(world: World, rules: Rules, civ: Civ): void {
  */
 export function hostsByCiv(world: World): Map<number, number[]> {
   const out = new Map<number, number[]>();
-  for (const p of world.planets) {
+  for (const p of lifeBodies(world)) {
     for (const id of planetCivIds(p)) {
       const list = out.get(id);
       if (list) list.push(p.hostId);
@@ -220,6 +216,14 @@ function updateColonies(world: World, rules: Rules, civ: Civ, years: number): vo
   const pace = civBias(civ.personality, civ.race, rules).expansionPace;
   if (civ.colonyYears < e.colonyEveryMy * 1e6 * pace) return;
   civ.colonyYears = 0;
+  // Primero las lunas: las de su planeta natal y luego las heladas de los gigantes (moonColonies.ts).
+  const moon = moonTargets(world, rules, civ)[0];
+  if (moon) {
+    const host = findBody(world, moon.hostId)!;
+    if (colonizableMoon(world, moon, rules)) colonize(world, civ, moon, host, 'planet');
+    else placeBase(world, civ, moon);
+    return;
+  }
   for (const starId of civ.systems) {
     const host = findBody(world, starId);
     if (!host || !isAliveStar(host)) continue;
@@ -253,7 +257,8 @@ export function colonizable(world: World, p: Planet, rules: Rules): boolean {
 /**
  * Lo que hace interesante un sistema para reclamarlo: un planeta vacío donde poner una colonia
  * (antes uno habitable, luego el más cercano a la estrella; las colonias viven en cúpulas) o, si
- * no hay, uno con vida propia que se queda sin tocar. null si no tiene nada de eso.
+ * no hay, una luna vacía (colonizableMoon) o, si tampoco, uno con vida propia que se queda sin
+ * tocar. null si no tiene nada de eso.
  */
 export function claimTarget(world: World, star: Body, rules: Rules, civ?: Civ): Planet | null {
   const planets = world.planets
@@ -268,7 +273,9 @@ export function claimTarget(world: World, star: Body, rules: Rules, civ?: Civ): 
   return (
     empty.find((p) => isHabitable(world, p, star, rules)) ??
     empty[0] ??
+    preferClimate(civ, star, rules, colonizableMoonsOf(world, star.id, rules))[0] ??
     planets.find((p) => p.life) ??
+    lifeBodies(world).find((p) => p.moon && p.hostId === star.id && p.life) ??
     null
   );
 }
@@ -351,7 +358,7 @@ export function tidySystems(world: World, civ: Civ): void {
     const star = findBody(world, id);
     if (!star) return false;
     if (mine.some((p) => p.hostId === id)) return true;
-    if (world.planets.some((p) => p.hostId === id && p.life)) return true;
+    if (lifeBodies(world).some((p) => p.hostId === id && p.life)) return true;
     emit(world, {
       type: 'civ_abandoned',
       civId: civ.id,
@@ -377,6 +384,7 @@ export function updateExpansion(world: World, rules: Rules, years: number): void
     updateColonies(world, rules, civ, years);
     updateClaims(world, rules, civ, years);
   }
+  updateBases(world, rules);
 }
 
 /** Sistemas colonizados: los que no son el natal y donde tiene algún planeta. */

@@ -4,7 +4,9 @@
 // planeta y la vida solo si cambia algo que se ve. Lo que se dibuja encima en cada fotograma está
 // en render/surface/ (una cosa por módulo).
 import type { Rules } from '../rules/config';
-import { stageIndex } from '../rules/life';
+import { glowsThroughIce, stageIndex } from '../rules/life';
+import { hasAir, liveCracks } from '../rules/moonGlow';
+import { isStyledMoon } from '../rules/surface';
 import { surfaceDecor, type SurfaceDecor } from '../rules/surfaceDecor';
 import { SURFACE, type SurfaceMap } from '../rules/surface';
 import { surfaceWithClimate } from '../rules/surfaceClimate';
@@ -17,6 +19,7 @@ import {
   type StageLook,
 } from '../rules/surfaceLife';
 import { findCiv } from '../sim/civ';
+import { isUnderIce } from '../sim/moonLife';
 import { inFallout, type Planet } from '../sim/planets';
 import { findBody, type World } from '../sim/state';
 import { lifeKey, scorched, surfaceInputOf, surfaceKey, surfaceLifeInput } from '../sim/surface';
@@ -45,6 +48,10 @@ export interface SurfaceScene {
   decor: SurfaceDecor;
   /** Casillas de mar con microbios (las que brillan). */
   microbeTiles: number[];
+  /** Luna seca (rules/moonSurfaces/): sin nubes ni mar propio. */
+  dryMoon?: boolean;
+  /** Grietas de una luna helada por las que brilla la vida de debajo (render/moonGlow.ts). */
+  glowTiles?: number[];
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -159,7 +166,15 @@ export function sceneOf(world: World, rules: Rules, p: Planet): SurfaceScene | n
     .join(',');
   const fallout = inFallout(world, p);
   const burnt = scorched(world, p);
-  const key = `${mapKey}#${lifeKey(lifeIn, base.map)}#${civStages}#${fallout ? 'F' : ''}${burnt ? 'S' : ''}`;
+  // Bajo el hielo, la vida se ve por las grietas desde la etapa en que brilla (y sin aire, no junto
+  // al agua abierta).
+  const glow =
+    isUnderIce(p) && p.life !== null && glowsThroughIce(p.life.stage, rules)
+      ? hasAir(p.bars.gases)
+        ? 'A'
+        : 'G'
+      : '';
+  const key = `${mapKey}#${lifeKey(lifeIn, base.map)}#${civStages}#${fallout ? 'F' : ''}${burnt ? 'S' : ''}${glow}`;
   const cached = cache.get(p.id);
   if (cached?.key === key) return cached;
   sceneBuilds++;
@@ -190,6 +205,8 @@ export function sceneOf(world: World, rules: Rules, p: Planet): SurfaceScene | n
     scorched: burnt,
     decor,
     microbeTiles,
+    ...(isStyledMoon(p.type) ? { dryMoon: true } : {}),
+    ...(glow ? { glowTiles: liveCracks(base.map, glow === 'A') } : {}),
   };
   remember(cache, p.id, scene);
   return scene;
