@@ -6,6 +6,7 @@ import { planetName, type Planet, type PlanetHistory } from '../../sim/planets';
 import { drawText, measureText, wrapText } from '../font';
 import { formatAU, formatYear } from '../format';
 import { planetLook } from '../planetLook';
+import { terraformHistoryText } from './terraformText';
 import { SHEET, sheetFrame, sheetMaxH } from './hud';
 import { THEME, drawButton, type UiFrame } from './widgets';
 
@@ -203,6 +204,8 @@ export function historyText(h: PlanetHistory): string {
         : `${h.who || 'la base'} sondea el océano: no hay vida`;
     case 'base_lost':
       return 'se abandona la base del hielo';
+    case 'terraform':
+      return terraformHistoryText(h);
     case 'ice_opened':
       return h.from === 'killed'
         ? 'se abre el hielo: el agua hierve en el vacío y la vida de alrededor muere'
@@ -433,6 +436,8 @@ export function lifeOriginText(h: PlanetHistory): string {
       return 'le siembran vida';
     case 'colony':
       return h.who ? `llega una colonia de ${h.who}` : 'llega una colonia';
+    case 'terraformed':
+      return h.who ? `${h.who} lo hace habitable` : 'lo hacen habitable';
     case 'settlers':
       return h.who ? `se asientan colonos de ${h.who}` : 'se asientan colonos';
     case 'panspermia':

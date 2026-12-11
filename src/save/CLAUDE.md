@@ -10,3 +10,4 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   opcionales). 16: lunas como cuerpos (fase 10): la migración convierte `planet.moons` (número) en
   `world.moons` con la semilla de la partida (las grandes, por la historia `impact`/`moon`) y
   `settleLoadedMoons` les pone el tipo al cargar.
+  Terraformación (fase 10) tampoco la subió: `terraforms` y `terraformSeq` son opcionales.

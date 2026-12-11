@@ -346,3 +346,20 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `probed` con la etiqueta de la etapa). claimTarget: planeta vacío → luna vacía → vida propia.
   `icyMoonsOf` (colonias + bases heladas de una civilización en un sistema) es para el −25 % de la
   terraformación.
+- Terraformación (fase 10): src/sim/terraform.ts (`world.terraforms`, `updateTerraform` tras
+  updateExpansion en life.ts; números en data/terraform.json, puras en rules/terraform.ts). Pasos
+  como estrategias en src/sim/terraformSteps/ (TERRAFORM_STEPS, en orden: temperatura = escalones
+  de heatPlanet, agua = cometHit, aire = barra de gases hasta `hasAir` × overshoot, suelo =
+  giftAsteroid con los CHNOPS que haya en el sistema; `stuck` dice el que falta). El paso en curso
+  es siempre el primero que falta (se deriva del planeta); el proyecto guarda solo plan, unidades al
+  empezar el paso, años por unidad (con personalidad e `icyMoonsOf`) y años de la unidad actual.
+  Candidato: `pickCandidate` (menos pasos, luego el más cercano; `canTerraform`: ni gigante ni
+  > maxK ni vida propia desde `nativeLimit` salvo bajo el hielo, y `endsHabitable` con
+  `terraformedType`). Una luna de marea alta calentada sale volcánica: no se elige. Pausa si baja
+  de `from`, falla (`terraform_failed` con `cause` star_phase/climate/lost/abandoned) si cambia la
+  fase de la estrella, hay invernadero o bola de nieve, o pierde el sistema (si otra se queda el
+  planeta, sigue la obra, historia `taken`). Supernova (`loseStepOn`, lee el diario por
+  `world.terraformSeq`): `terraform_setback`. Al acabar: `planet.terraformedBy`, la colonia pasa a
+  origen `terraformed` (ciudades, y su vida queda si la civilización se va). Sin otro candidato, la
+  que se lo quitó es guerra (`war` con `opts.reason: 'terraform'`, azar propio). Textos en
+  render/ui/terraformText.ts (ficha en HAZARD_NOTES, historia `terraform`, avisos).

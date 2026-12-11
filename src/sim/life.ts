@@ -23,6 +23,7 @@ import { catastropheFor } from './catastrophes';
 import { civPlanets, createCiv, findCiv, killCiv, updateCivs } from './civ';
 import type { SimEvent } from './events';
 import { updateExodus } from './exodus';
+import { updateTerraform } from './terraform';
 import { updateExpansion } from './expansion';
 import { emitEarlyStage, endLife, lifeFacts, startLife } from './lifeState';
 import { cometCarries, spreadLife } from './panspermia';
@@ -321,6 +322,7 @@ export function updateLife(world: World, rules: Rules, years: number): void {
   spreadLife(world, rules, dt);
   updateCivs(world, rules, dt);
   updateExpansion(world, rules, dt);
+  updateTerraform(world, rules, dt);
   updateSecession(world, rules, dt);
   updateGalactic(world, rules, dt);
   updateClimate(world, rules, dt);

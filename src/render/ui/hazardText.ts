@@ -7,6 +7,7 @@ import { bombardmentEndOf, inBombardment, systemBelts } from '../../sim/natural/
 import type { Planet } from '../../sim/planets';
 import { findCiv, planetCivIds } from '../../sim/civ';
 import { probeLeftYears } from '../../sim/moonColonies';
+import { terraformNote } from './terraformText';
 import { thawLeftYears } from '../../sim/moonPowers';
 import { populationLosses } from '../../sim/populationLoss';
 import type { World } from '../../sim/state';
@@ -22,6 +23,7 @@ export function roundMy(my: number): string {
 type HazardNote = (world: World, rules: Rules, p: Planet) => string | null;
 
 export const HAZARD_NOTES: readonly HazardNote[] = [
+  terraformNote,
   (world, _rules, p) =>
     inBombardment(world, p)
       ? `Bombardeo: quedan ${roundMy((bombardmentEndOf(world, p) - world.year) / 1e6)} M años`

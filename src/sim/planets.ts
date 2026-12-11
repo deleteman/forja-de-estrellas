@@ -99,7 +99,8 @@ export interface PlanetHistory {
     | 'thawed'
     | 'base'
     | 'probed'
-    | 'base_lost';
+    | 'base_lost'
+    | 'terraform';
   /** Tipo nuevo, elemento regalado, escalones de calor, civilización... según `kind`. */
   value?: string | number;
   from?: string;
@@ -192,6 +193,8 @@ export interface Planet {
    * debajo hasta el año `until`, y entonces se deshiela.
    */
   thaw?: { until: number; chillK: number };
+  /** Civilización que lo terraformó (su bandera en la ficha; sim/terraform.ts). */
+  terraformedBy?: number;
   /** Ya ha fabricado sus elementos por desintegración (lleva el icono radiactivo). */
   radioactive: boolean;
   /** Tras una guerra nuclear: año hasta el que el planeta queda radiactivo e inhabitable. */

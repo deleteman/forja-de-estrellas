@@ -20,6 +20,7 @@ import {
   secessionNotice,
 } from './render/ui/lifeNotices';
 import type { Notices } from './render/ui/notices';
+import { terraformNotice } from './render/ui/terraformText';
 
 export interface ReactionHost {
   world: World;
@@ -91,6 +92,13 @@ export function reactToEvent(h: ReactionHost, e: SimEvent): void {
     }
     case 'chaos_event': {
       const text = chaosNotice(e);
+      if (text) h.notices.say(text, COLONY_NOTICE_SECONDS);
+      break;
+    }
+    case 'terraform_started':
+    case 'terraform_done':
+    case 'terraform_failed': {
+      const text = terraformNotice(e);
       if (text) h.notices.say(text, COLONY_NOTICE_SECONDS);
       break;
     }

@@ -1,0 +1,19 @@
+{
+  "from": "space",
+  "manyFrom": "interstellar",
+  "startAfterMy": 50,
+  "maxK": 800,
+  "nativeLimit": "complex",
+  "systemsPerProject": 3,
+  "steps": {
+    "temperature": { "unitMy": 50 },
+    "water": { "unitMy": 50, "icyMoonDiscount": 0.25, "minShare": 0.25 },
+    "air": { "unitMy": 100, "overshoot": 1.25 },
+    "soil": { "stepMy": 100 }
+  },
+  "personalities": {
+    "scientific": { "pace": 0.75, "startAfter": 0.5 },
+    "expansive": { "onlyWhenFull": true }
+  },
+  "loseStepOn": ["supernova"]
+}

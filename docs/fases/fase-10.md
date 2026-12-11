@@ -15,7 +15,7 @@
 - [x] M · Superficie de luna (96 × 48, misma tubería): hielo con grietas que se iluminan con vida, cráteres sin mar en la rocosa; Hundir hasta el agua abre el hielo (mata la vida de la zona sin atmósfera, permite sondear). Tiles nuevos en data/tileset.json.
 - [x] M · Poderes sobre lunas (los de planeta valen tal cual): Empujar fuera de su planeta (pasa a planeta del sistema o a errante con src/sim/rogues.ts), contra su planeta (choque de rocosos con golpe medio, sin luna nueva) y hacia la zona templada (deshielo en mundo oceánico en 200 millones de años).
 - [x] M · Colonización de lunas por civilizaciones Espaciales (primero la del planeta natal, luego las heladas, en `claimTarget` de expansion.ts), sondeo a los 20 millones de años.
-- [ ] M · Terraformación en `src/sim/terraform.ts` (reglas puras en src/rules/terraform.ts): elección del candidato por pasos que faltan (nunca gigantes, lava por encima de 800 K ni mundos con vida compleja propia; sí lunas con océano bajo el hielo), los cuatro pasos (temperatura, agua, aire, suelo) con sus tiempos y lo que mueven de verdad (clima de la fase 9, barra de agua, vida, elementos), un proyecto por civilización Espacial y uno por cada tres sistemas en Interestelar, sesgo por personalidad, −25 % por luna helada colonizada, pausa al bajar de etapa, cancelación por cambio de fase o clima disparado, paso perdido por supernova, cambio de tipo al terminar y cúpulas que pasan a ciudades, bandera en el mundo terminado, conflicto por candidato entre Vecinos (motivo de guerra en expansion.ts). Ficha «Terraformando: paso 2 de 4, 40 %». Eventos `terraform_started`, `terraform_step`, `terraform_done`, `terraform_failed`, `terraform_paused`.
+- [x] M · Terraformación en `src/sim/terraform.ts` (reglas puras en src/rules/terraform.ts): elección del candidato por pasos que faltan (nunca gigantes, lava por encima de 800 K ni mundos con vida compleja propia; sí lunas con océano bajo el hielo), los cuatro pasos (temperatura, agua, aire, suelo) con sus tiempos y lo que mueven de verdad (clima de la fase 9, barra de agua, vida, elementos), un proyecto por civilización Espacial y uno por cada tres sistemas en Interestelar, sesgo por personalidad, −25 % por luna helada colonizada, pausa al bajar de etapa, cancelación por cambio de fase o clima disparado, paso perdido por supernova, cambio de tipo al terminar y cúpulas que pasan a ciudades, bandera en el mundo terminado, conflicto por candidato entre Vecinos (motivo de guerra en expansion.ts). Ficha «Terraformando: paso 2 de 4, 40 %». Eventos `terraform_started`, `terraform_step`, `terraform_done`, `terraform_failed`, `terraform_paused`.
 - [ ] M · Influencia del dios sobre un proyecto en curso: Bendecir (mitad del paso), Maldecir (cancela), Calentar o Enfriar (completan el paso 1), Cometa (un nivel del paso 2), Asteroide con el elemento que falte (esa parte del paso 4), Sembrar vida (completa el 3 con agua y temperatura); Al agujero, Empujar fuera o un choque acaban con proyecto y colonia.
 - [ ] M · Logros: Europa, Bajo el hielo, Pandora, Mareas, Eclipse, Marte verde, Luna verde, Jardineros, Obra abandonada, Manos a la obra (categoría I), Ío y Deshielo lunar (D), Primer paso (E).
 - [ ] M · Pruebas: número y tipo de lunas por tipo de planeta con semilla; probabilidad de océano por índice de marea en 10.000 tiradas; la vida bajo el hielo nunca pasa de Vida compleja y sobrevive a una supernova; una luna habitable de gigante llega a Tribus; el candidato elegido es siempre el de menos pasos; un proyecto completo tarda lo previsto y deja el tipo correcto; cada poder del dios adelanta exactamente su paso; la migración convierte el número de lunas en cuerpos; el zoom de sistema hace tocables las lunas a la escala prevista.
@@ -45,16 +45,16 @@
 
 ## Estado y siguiente paso
 
-11 dic, rama `fase-10`, sin commit desde v0.3.12 (lunas habitables, superficie, poderes y
-colonización de lunas irán juntos). 8) Colonización de lunas (src/sim/moonColonies.ts, `colony` en
-data/moons.json): la Espacial coloniza primero las lunas de su planeta natal (la grande antes) y
-luego las heladas de los gigantes; en la de océano bajo el hielo pone una base aparte (`moon.base`,
-decisión del diseñador: la vida de debajo no se toca) que la sondea a los 20 M años (`moon_probed`).
-Interestelar: planeta vacío → luna vacía → vida propia (claimTarget). Se ve: punto naranja de base
-(moonView.ts `BASE_DOT`), «Base de X: sondeo en N M años» en la ficha (hazardText.ts), historia
-`base`/`probed`/`base_lost`, aviso «ha colonizado la luna X de P». Pruebas: tests/moonColonies.test.ts
-(tres de colonies.test.ts vacían las lunas para seguir probando solo planetas). Abierto para el
-diseñador: textos del diario de `moon_probed`, `moon_base_lost`, `moon_freed`, `moon_thawed`,
-`moon_crater`; de antes, ver en el móvil poderes de luna y pantalla de título (`FLARE_EVERY`).
-planets.ts va por ~937 líneas: partirlo antes de crecer.
-Siguiente tarea: terraformación (proponer antes el diseño de src/sim/terraform.ts; usar `icyMoonsOf`).
+12 dic, rama `fase-10`, v0.3.14 sin commit (v0.3.13 ya incluía colonización de lunas y título).
+Terraformación hecha con las cuatro decisiones del diseñador (un grado = un escalón de Calentar;
+candidatos: sus colonias y mundos vacíos, donde pone colonia o base; números en data/terraform.json;
+aire = barra de gases). Archivos: src/rules/terraform.ts, src/sim/terraform.ts,
+src/sim/terraformSteps/ (temperatura, agua, aire, suelo + registry), render/ui/terraformText.ts
+(ficha en HAZARD_NOTES, historia `terraform`, avisos en gameReactions.ts); `world.terraforms` y
+`terraformSeq` (opcionales en el guardado); `planet.terraformedBy`; `war` admite `opts`
+(`roll`, `reason`). Pruebas: tests/terraform.test.ts. Abierto para el diseñador: una luna de océano
+bajo el hielo con marea alta, calentada, sale volcánica (Ío) y no se elige; la bandera solo sale
+en la ficha («Terraformado por X»), no dibujada en el planeta. Diario: textos de `terraform_*` y de
+la guerra por un mundo (`reason: terraform`) en data/journal.json.
+Siguiente tarea: influencia del dios sobre un proyecto en curso (Bendecir, Maldecir, Calentar,
+Cometa, Asteroide, Sembrar vida, Al agujero / Empujar fuera), sobre `projectOn` y su `years`.

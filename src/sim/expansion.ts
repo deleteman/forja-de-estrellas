@@ -116,10 +116,11 @@ export function war(
   starId: number,
   kind: 'interstellar' | 'neighbors',
   planetId?: number,
+  opts: { roll?: number; reason?: string } = {},
 ): Civ {
   const a = { stage: attacker.stage, systems: attacker.systems.length };
   const b = { stage: defender.stage, systems: defender.systems.length };
-  const won = resolveWar(a, b, nextRandom(world.rng), rules);
+  const won = resolveWar(a, b, opts.roll ?? nextRandom(world.rng), rules);
   const [winner, loser] = won === 'a' ? [attacker, defender] : [defender, attacker];
   const host = findBody(world, starId);
   const loserHadSystem = loser.systems.includes(starId);
@@ -137,6 +138,7 @@ export function war(
     loser: loser.name,
     star: host ? displayName(host) : undefined,
     ...(planet ? { planetId: planet.id, planet: planetName(planet), onPlanet: true } : {}),
+    ...(opts.reason ? { reason: opts.reason } : {}),
     x: host?.x,
     y: host?.y,
   });

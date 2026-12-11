@@ -20,6 +20,7 @@ import type { LateEvent, World } from '../sim/state';
 import { bornIcy, buildMoons, MOON_ID_BASE, settleLoadedMoons } from '../sim/moons';
 import type { Ship } from '../sim/ships';
 import type { StarSystem } from '../sim/starSystems';
+import type { TerraformProject } from '../sim/terraform';
 
 export const SAVE_VERSION = 16;
 
@@ -87,6 +88,9 @@ interface SavedWorld {
   /** Clima (versión 16; en las de antes, desde el último evento y sin reloj). */
   climateSeq?: number;
   climateClock?: number;
+  /** Terraformación (fase 10, campos opcionales: las partidas de antes no tienen obras). */
+  terraforms?: TerraformProject[];
+  terraformSeq?: number;
   mapSeed: number;
   /** Leyes del universo (desde la versión 14; las que falten son las normales). */
   laws?: Partial<World['laws']>;
@@ -375,6 +379,8 @@ export function serialize(
       systemSeq: world.systemSeq,
       climateSeq: world.climateSeq,
       climateClock: world.climateClock,
+      terraforms: world.terraforms,
+      terraformSeq: world.terraformSeq,
       mapSeed: world.mapSeed,
       laws: world.laws,
       chaosYears: world.chaosYears,
@@ -461,6 +467,8 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       systemSeq: w.systemSeq ?? (w.nextSeq ?? 1) - 1,
       climateSeq: w.climateSeq ?? (w.nextSeq ?? 1) - 1,
       climateClock: w.climateClock ?? 0,
+      terraforms: w.terraforms ?? [],
+      terraformSeq: w.terraformSeq ?? (w.nextSeq ?? 1) - 1,
       mapSeed: w.mapSeed ?? w.seed,
       // Leyes que falten (partidas viejas o leyes nuevas): las normales de rules.json.
       laws: { ...copyLaws(rules.laws), ...(w.laws ?? {}) },

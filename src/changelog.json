@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.3.14",
+    "date": "2026-12-12",
+    "changes": [
+      "Las civilizaciones espaciales terraforman: eligen el mundo de su sistema más cerca de ser habitable y lo arreglan paso a paso.",
+      "Cuatro obras en orden: temperatura, agua con cometas, aire y suelo con asteroides de los elementos que falten.",
+      "La ficha dice en qué paso va la obra y cuánto lleva, o por qué está parada.",
+      "Las lunas heladas colonizadas acortan la obra del agua y las científicas terraforman más deprisa.",
+      "Una obra se abandona si la estrella cambia o el clima se dispara, y una supernova cercana deshace lo avanzado del paso.",
+      "Dos vecinas que quieren el mismo mundo pueden ir a la guerra por él.",
+      "El diario cuenta cada obra de terraformación: cuándo empieza, cada paso, el final o por qué se abandona."
+    ]
+  },
+  {
     "version": "0.3.13",
     "date": "2026-12-11",
     "changes": [
