@@ -5,6 +5,7 @@
 import type { Rules } from '../rules/config';
 import { cometHit, findPlanet, giftAsteroid, type Planet } from './planets';
 import type { World } from './state';
+import { helpTerraform } from './terraformGod/registry';
 
 /** Un bólido en camino (o ya estrellado, mientras se ve el golpe). */
 export interface Bolide {
@@ -27,16 +28,22 @@ export interface BolideKind {
 }
 
 export const BOLIDE_KINDS: Record<string, BolideKind> = {
-  /** Cometa de hielo: al chocar sube el agua del planeta. */
+  /** Cometa de hielo: al chocar sube el agua del planeta (un nivel de la obra, si la hay). */
   comet: {
     canLaunch: () => true,
-    land: (world, rules, p) => cometHit(world, rules, p),
+    land: (world, rules, p) =>
+      helpTerraform(world, rules, p, 'comet', { effect: () => cometHit(world, rules, p) }),
   },
-  /** Asteroide de regalo: trae un elemento ya descubierto. */
+  /** Asteroide de regalo: trae un elemento ya descubierto (el que le falte al suelo de la obra). */
   asteroid: {
     canLaunch: (world, z) => z !== null && !!world.discovered[z],
     land: (world, rules, p, b) => {
-      if (b.z !== null) giftAsteroid(world, rules, p, b.z);
+      const z = b.z;
+      if (z === null) return;
+      helpTerraform(world, rules, p, 'asteroid', {
+        z,
+        effect: () => giftAsteroid(world, rules, p, z),
+      });
     },
   },
 };

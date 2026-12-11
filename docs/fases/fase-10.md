@@ -16,7 +16,7 @@
 - [x] M · Poderes sobre lunas (los de planeta valen tal cual): Empujar fuera de su planeta (pasa a planeta del sistema o a errante con src/sim/rogues.ts), contra su planeta (choque de rocosos con golpe medio, sin luna nueva) y hacia la zona templada (deshielo en mundo oceánico en 200 millones de años).
 - [x] M · Colonización de lunas por civilizaciones Espaciales (primero la del planeta natal, luego las heladas, en `claimTarget` de expansion.ts), sondeo a los 20 millones de años.
 - [x] M · Terraformación en `src/sim/terraform.ts` (reglas puras en src/rules/terraform.ts): elección del candidato por pasos que faltan (nunca gigantes, lava por encima de 800 K ni mundos con vida compleja propia; sí lunas con océano bajo el hielo), los cuatro pasos (temperatura, agua, aire, suelo) con sus tiempos y lo que mueven de verdad (clima de la fase 9, barra de agua, vida, elementos), un proyecto por civilización Espacial y uno por cada tres sistemas en Interestelar, sesgo por personalidad, −25 % por luna helada colonizada, pausa al bajar de etapa, cancelación por cambio de fase o clima disparado, paso perdido por supernova, cambio de tipo al terminar y cúpulas que pasan a ciudades, bandera en el mundo terminado, conflicto por candidato entre Vecinos (motivo de guerra en expansion.ts). Ficha «Terraformando: paso 2 de 4, 40 %». Eventos `terraform_started`, `terraform_step`, `terraform_done`, `terraform_failed`, `terraform_paused`.
-- [ ] M · Influencia del dios sobre un proyecto en curso: Bendecir (mitad del paso), Maldecir (cancela), Calentar o Enfriar (completan el paso 1), Cometa (un nivel del paso 2), Asteroide con el elemento que falte (esa parte del paso 4), Sembrar vida (completa el 3 con agua y temperatura); Al agujero, Empujar fuera o un choque acaban con proyecto y colonia.
+- [x] M · Influencia del dios sobre un proyecto en curso: Bendecir (mitad del paso), Maldecir (cancela), Calentar o Enfriar (completan el paso 1), Cometa (un nivel del paso 2), Asteroide con el elemento que falte (esa parte del paso 4), Sembrar vida (completa el 3 con agua y temperatura); Al agujero, Empujar fuera o un choque acaban con proyecto y colonia.
 - [ ] M · Logros: Europa, Bajo el hielo, Pandora, Mareas, Eclipse, Marte verde, Luna verde, Jardineros, Obra abandonada, Manos a la obra (categoría I), Ío y Deshielo lunar (D), Primer paso (E).
 - [ ] M · Pruebas: número y tipo de lunas por tipo de planeta con semilla; probabilidad de océano por índice de marea en 10.000 tiradas; la vida bajo el hielo nunca pasa de Vida compleja y sobrevive a una supernova; una luna habitable de gigante llega a Tribus; el candidato elegido es siempre el de menos pasos; un proyecto completo tarda lo previsto y deja el tipo correcto; cada poder del dios adelanta exactamente su paso; la migración convierte el número de lunas en cuerpos; el zoom de sistema hace tocables las lunas a la escala prevista.
 - [ ] M · (14 nov, idea del hijo del diseñador.) Eclipses que cambian una sociedad (docs/gdd/anexo1-02-lunas.md, «Eclipses que cambian una sociedad»). Cuentan los de una luna grande o los del gigante en su luna habitable, de Tribus a Espacial, con una tirada de azar propio (hashSeed). Mito o estudio según la etapa y la personalidad, como una tabla de efectos en `moons.eclipse`. Al llegar, oscurece la superficie y sale el aviso con Mito y Ciencia durante unos segundos reales (también en pausa). El mito congela la etapa X M años y la ficha lo dice; el estudio acorta la espera de la etapa, nunca sus elementos. Historia del planeta y diario `eclipse_myth`/`eclipse_study` (con `forced`). Pruebas: en Tribus sale mito la mayoría de las veces y en Industrial, estudio (10.000 tiradas); la científica estudia más; el botón cambia el resultado; el estudio no pasa de etapa si faltan elementos.
@@ -45,16 +45,16 @@
 
 ## Estado y siguiente paso
 
-12 dic, rama `fase-10`, v0.3.15 (terraformación en v0.3.14, textos del diario en v0.3.15).
-Terraformación hecha con las cuatro decisiones del diseñador (un grado = un escalón de Calentar;
-candidatos: sus colonias y mundos vacíos, donde pone colonia o base; números en data/terraform.json;
-aire = barra de gases). Archivos: src/rules/terraform.ts, src/sim/terraform.ts,
-src/sim/terraformSteps/ (temperatura, agua, aire, suelo + registry), render/ui/terraformText.ts
-(ficha en HAZARD_NOTES, historia `terraform`, avisos en gameReactions.ts); `world.terraforms` y
-`terraformSeq` (opcionales en el guardado); `planet.terraformedBy`; `war` admite `opts`
-(`roll`, `reason`). Pruebas: tests/terraform.test.ts. Abierto para el diseñador: una luna de océano
-bajo el hielo con marea alta, calentada, sale volcánica (Ío) y no se elige; la bandera solo sale
-en la ficha («Terraformado por X»), no dibujada en el planeta. Diario: textos de `terraform_*` y de
-la guerra por un mundo (`reason: terraform`) y de las lunas (v0.3.15) en data/journal.json.
-Siguiente tarea: influencia del dios sobre un proyecto en curso (Bendecir, Maldecir, Calentar,
-Cometa, Asteroide, Sembrar vida, Al agujero / Empujar fuera), sobre `projectOn` y su `years`.
+12 dic, rama `fase-10`, v0.3.16 (terraformación en v0.3.14, diario de lunas en v0.3.15).
+Hecha la influencia del dios sobre una obra en curso (v0.3.16): src/sim/terraformGod/ (tabla
+GOD_HELPS con `helpTerraform`, finales por el diario en endings.ts), llamada desde los poderes
+bless/curse, heat/cool, seed_life y desde bolides.ts; terraform.ts exporta `projectContext`,
+`failProject`, `syncProject` y lee el diario en `readJournal`. Textos en terraformText.ts y
+data/journal.json; `god.blessShare` en data/terraform.json. Pruebas: tests/terraformGod.test.ts
+(helper compartido en tests/helpers/terraformWorld.ts).
+Decisiones mías para revisar: Bendecir acorta una vez por paso (y además intenta subir la etapa);
+Calentar/Enfriar al revés de lo que hace falta no es ayuda (da su escalón normal); empujar a otra
+órbita del mismo sistema no acaba la obra; la ayuda solo se ve en aviso, historia y diario.
+Abierto (de antes): luna de océano de marea alta calentada sale volcánica y no se elige; bandera
+solo en la ficha.
+Siguiente tarea: logros de la fase (Europa, Bajo el hielo, Pandora, Mareas, Eclipse, Marte verde...).

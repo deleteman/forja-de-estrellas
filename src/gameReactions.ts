@@ -97,6 +97,7 @@ export function reactToEvent(h: ReactionHost, e: SimEvent): void {
     }
     case 'terraform_started':
     case 'terraform_done':
+    case 'terraform_helped':
     case 'terraform_failed': {
       const text = terraformNotice(e);
       if (text) h.notices.say(text, COLONY_NOTICE_SECONDS);

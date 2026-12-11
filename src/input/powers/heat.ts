@@ -4,6 +4,7 @@
 import { CLIMATE } from '../../rules/climate';
 import { evaluateClimate } from '../../sim/climate';
 import { heatPlanet, type Planet } from '../../sim/planets';
+import { helpTerraform } from '../../sim/terraformGod/registry';
 import type { PowerEnv } from './types';
 import { entersSystem } from './planetOnly';
 import type { Power } from './types';
@@ -31,7 +32,12 @@ export const cool: Power = {
   },
 };
 
+/** Sobre un mundo que se terraforma y en la dirección buena, hace el paso de la temperatura entero. */
 function warm(env: PowerEnv, planet: Planet, dir: 1 | -1): void {
-  heatPlanet(env.world, env.rules, planet, dir);
+  helpTerraform(env.world, env.rules, planet, dir > 0 ? 'heat' : 'cool', {
+    effect: (helped) => {
+      if (!helped) heatPlanet(env.world, env.rules, planet, dir);
+    },
+  });
   evaluateClimate(env.world, env.rules, planet, 0, CLIMATE, 'god');
 }

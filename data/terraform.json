@@ -15,5 +15,6 @@
     "scientific": { "pace": 0.75, "startAfter": 0.5 },
     "expansive": { "onlyWhenFull": true }
   },
-  "loseStepOn": ["supernova"]
+  "loseStepOn": ["supernova"],
+  "god": { "blessShare": 0.5 }
 }

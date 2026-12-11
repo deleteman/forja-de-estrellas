@@ -35,6 +35,7 @@ import {
   type Planet,
 } from './planets';
 import { emit, findBody, type World } from './state';
+import { endingFor, loseColony } from './terraformGod/endings';
 import { missingSteps, stepById, TERRAFORM_STEPS } from './terraformSteps/registry';
 import type { StepContext, StepId } from './terraformSteps/types';
 
@@ -55,6 +56,8 @@ export interface TerraformProject {
   startYear: number;
   /** Su civilización bajó de etapa: no avanza hasta que vuelva. */
   paused?: boolean;
+  /** Paso que el dios ya bendijo (una vez por paso; se olvida al empezar otro). */
+  blessed?: StepId;
 }
 
 const WAR_SALT = 0x7e44a;
@@ -65,7 +68,11 @@ export function projectOn(world: World, planetId: number): TerraformProject | un
   return world.terraforms.find((t) => t.planetId === planetId);
 }
 
-function contextOf(world: World, rules: Rules, t: TerraformProject): StepContext | null {
+export function projectContext(
+  world: World,
+  rules: Rules,
+  t: TerraformProject,
+): StepContext | null {
   const planet = findPlanet(world, t.planetId);
   const host = findBody(world, t.hostId);
   const civ = findCiv(world, t.civId);
@@ -91,7 +98,7 @@ export function terraformProgress(
   rules: Rules,
   t: TerraformProject,
 ): TerraformProgress | null {
-  const c = contextOf(world, rules, t);
+  const c = projectContext(world, rules, t);
   const step = stepById(t.step);
   if (!c || !step) return null;
   const left = step.units(c);
@@ -190,7 +197,12 @@ export function pickCandidate(
 
 // ——— Empezar ———
 
-function eventBase(world: World, t: TerraformProject, civ: Civ | undefined, p: Planet | undefined) {
+export function terraformEventBase(
+  world: World,
+  t: TerraformProject,
+  civ: Civ | undefined,
+  p: Planet | undefined,
+) {
   const host = findBody(world, t.hostId);
   return {
     civId: t.civId,
@@ -263,7 +275,7 @@ export function startProject(world: World, rules: Rules, civ: Civ, pick: Pick): 
     who: civ.name,
     value: plan.length,
   });
-  emit(world, { type: 'terraform_started', ...eventBase(world, t, civ, p), steps: plan });
+  emit(world, { type: 'terraform_started', ...terraformEventBase(world, t, civ, p), steps: plan });
   return t;
 }
 
@@ -272,6 +284,7 @@ function beginStep(t: TerraformProject, c: StepContext): void {
   t.stepUnits = step.units(c);
   t.unitYears = step.unitMy(c) * 1e6 * terraformPace(c.civ.personality);
   t.years = 0;
+  delete t.blessed;
 }
 
 function tryStart(world: World, rules: Rules, civ: Civ): void {
@@ -296,7 +309,7 @@ function tryStart(world: World, rules: Rules, civ: Civ): void {
 
 // ——— Avanzar, pausar, cancelar, acabar ———
 
-function failProject(world: World, t: TerraformProject, cause: string): void {
+export function failProject(world: World, t: TerraformProject, cause: string): void {
   world.terraforms = world.terraforms.filter((x) => x !== t);
   const p = findPlanet(world, t.planetId);
   const civ = findCiv(world, t.civId);
@@ -311,7 +324,7 @@ function failProject(world: World, t: TerraformProject, cause: string): void {
     });
   emit(world, {
     type: 'terraform_failed',
-    ...eventBase(world, t, civ, p),
+    ...terraformEventBase(world, t, civ, p),
     cause,
     stepsDone,
     abandoned: stepsDone > 0,
@@ -334,7 +347,7 @@ function finishProject(world: World, t: TerraformProject, c: StepContext): void 
   });
   emit(world, {
     type: 'terraform_done',
-    ...eventBase(world, t, civ, p),
+    ...terraformEventBase(world, t, civ, p),
     planetType: p.type,
     years: world.year - t.startYear,
   });
@@ -375,7 +388,7 @@ function advance(world: World, rules: Rules, t: TerraformProject, years: number)
         from: 'paused',
         who: civ.name,
       });
-      emit(world, { type: 'terraform_paused', ...eventBase(world, t, civ, planet) });
+      emit(world, { type: 'terraform_paused', ...terraformEventBase(world, t, civ, planet) });
     }
     return;
   }
@@ -384,18 +397,10 @@ function advance(world: World, rules: Rules, t: TerraformProject, years: number)
     rememberPlanet(planet, { year: world.year, kind: 'terraform', from: 'resumed', who: civ.name });
   }
   const c: StepContext = { world, rules, planet, host, civ };
-  let missing = missingSteps(c);
-  if (missing.length === 0) return finishProject(world, t, c);
-  if (missing[0] !== t.step) {
-    // Un paso nuevo (o uno de antes que se deshizo): se apunta en el plan, en su orden.
-    t.step = missing[0]!;
-    if (!t.plan.includes(t.step)) {
-      t.plan = TERRAFORM_STEPS.map((s) => s.id).filter(
-        (id) => t.plan.includes(id) || id === t.step,
-      );
-    }
-    beginStep(t, c);
-  }
+  if (missingSteps(c).length === 0) return finishProject(world, t, c);
+  // El paso en curso lo acabó otro (el dios, un cometa...): cuenta como hecho.
+  if (stepById(t.step)!.units(c) === 0) stepDone(world, t, c);
+  else moveOn(t, c);
   const step = stepById(t.step)!;
   if (step.stuck?.(c) != null) return;
   t.years += years;
@@ -403,33 +408,64 @@ function advance(world: World, rules: Rules, t: TerraformProject, years: number)
     t.years -= t.unitYears;
     step.apply(c);
     if (step.units(c) === 0) {
-      t.years = 0;
-      const index = t.plan.indexOf(t.step) + 1;
-      rememberPlanet(planet, {
-        year: world.year,
-        kind: 'terraform',
-        from: 'step',
-        value: step.label,
-        who: civ.name,
-      });
-      emit(world, {
-        type: 'terraform_step',
-        ...eventBase(world, t, civ, planet),
-        step: t.step,
-        label: step.label,
-        index,
-        of: t.plan.length,
-      });
+      stepDone(world, t, c);
       break;
     }
     if (step.stuck?.(c) != null) break;
   }
-  missing = missingSteps(c);
-  if (missing.length === 0) finishProject(world, t, c);
+  if (missingSteps(c).length === 0) finishProject(world, t, c);
 }
 
-/** Supernovas (y lo de `loseStepOn`) que alcanzan una obra: se pierde lo avanzado del paso. */
-function readSetbacks(world: World, rules: Rules): void {
+/** El paso en curso pasa a ser el primero que falta (uno nuevo o uno de antes que se deshizo). */
+function moveOn(t: TerraformProject, c: StepContext): void {
+  const next = missingSteps(c)[0];
+  if (next === undefined || next === t.step) return;
+  t.step = next;
+  if (!t.plan.includes(t.step)) {
+    t.plan = TERRAFORM_STEPS.map((s) => s.id).filter((id) => t.plan.includes(id) || id === t.step);
+  }
+  beginStep(t, c);
+}
+
+/** El paso en curso está hecho: se apunta y la obra pasa al siguiente. */
+function stepDone(world: World, t: TerraformProject, c: StepContext): void {
+  const step = stepById(t.step)!;
+  t.years = 0;
+  rememberPlanet(c.planet, {
+    year: world.year,
+    kind: 'terraform',
+    from: 'step',
+    value: step.label,
+    who: c.civ.name,
+  });
+  emit(world, {
+    type: 'terraform_step',
+    ...terraformEventBase(world, t, c.civ, c.planet),
+    step: t.step,
+    label: step.label,
+    index: t.plan.indexOf(t.step) + 1,
+    of: t.plan.length,
+  });
+  moveOn(t, c);
+}
+
+/**
+ * Tras una ayuda del dios (terraformGod/): si el paso en curso ya está hecho, cuenta como hecho
+ * (historia y `terraform_step`) y la obra sigue con el siguiente; si no falta nada, se acaba.
+ */
+export function syncProject(world: World, rules: Rules, t: TerraformProject): void {
+  if (!world.terraforms.includes(t)) return;
+  const c = projectContext(world, rules, t);
+  if (!c) return;
+  if (stepById(t.step)!.units(c) === 0) stepDone(world, t, c);
+  if (missingSteps(c).length === 0) finishProject(world, t, c);
+}
+
+/**
+ * Lo que llega por el diario: supernovas (y lo de `loseStepOn`), que hacen perder lo avanzado del
+ * paso, y los finales del dios (terraformGod/endings.ts), que acaban con la obra y la colonia.
+ */
+function readJournal(world: World, rules: Rules): void {
   const fresh: SimEvent[] = [];
   for (let i = world.journal.length - 1; i >= 0; i--) {
     const e = world.journal[i]!;
@@ -440,34 +476,45 @@ function readSetbacks(world: World, rules: Rules): void {
   world.terraformSeq = fresh[0]!.seq as number;
   if (world.terraforms.length === 0) return;
   for (const e of fresh.reverse()) {
-    const cat = catastropheFor(e, rules);
-    if (!cat || !TERRAFORM.loseStepOn.includes(cat.id)) continue;
-    for (const t of world.terraforms) {
+    for (const t of [...world.terraforms]) {
+      const end = endingFor(e, t.planetId);
+      if (!end) continue;
       const p = findPlanet(world, t.planetId);
-      const host = findBody(world, t.hostId);
-      if (!p || !host || !cat.reaches(e, p, host, rules)) continue;
-      t.years = 0;
-      const civ = findCiv(world, t.civId);
-      rememberPlanet(p, {
-        year: world.year,
-        kind: 'terraform',
-        from: 'setback',
-        cause: cat.id,
-        who: civ?.name,
-      });
-      emit(world, {
-        type: 'terraform_setback',
-        ...eventBase(world, t, civ, p),
-        cause: cat.id,
-        step: t.step,
-      });
+      if (p) loseColony(world, rules, p, t.civId, end.cause);
+      failProject(world, t, end.cause);
     }
+    setback(world, rules, e);
+  }
+}
+
+function setback(world: World, rules: Rules, e: SimEvent): void {
+  const cat = catastropheFor(e, rules);
+  if (!cat || !TERRAFORM.loseStepOn.includes(cat.id)) return;
+  for (const t of world.terraforms) {
+    const p = findPlanet(world, t.planetId);
+    const host = findBody(world, t.hostId);
+    if (!p || !host || !cat.reaches(e, p, host, rules)) continue;
+    t.years = 0;
+    const civ = findCiv(world, t.civId);
+    rememberPlanet(p, {
+      year: world.year,
+      kind: 'terraform',
+      from: 'setback',
+      cause: cat.id,
+      who: civ?.name,
+    });
+    emit(world, {
+      type: 'terraform_setback',
+      ...terraformEventBase(world, t, civ, p),
+      cause: cat.id,
+      step: t.step,
+    });
   }
 }
 
 /** Cada comprobación de la vida (tras la expansión). */
 export function updateTerraform(world: World, rules: Rules, years: number): void {
-  readSetbacks(world, rules);
+  readJournal(world, rules);
   for (const t of [...world.terraforms]) {
     if (world.terraforms.includes(t)) advance(world, rules, t, years);
   }

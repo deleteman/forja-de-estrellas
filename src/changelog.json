@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.3.16",
+    "date": "2026-12-12",
+    "changes": [
+      "El dios puede meter mano en una terraformación en curso.",
+      "Bendecir a la civilización deja el paso en curso en la mitad de lo que le quedaba, una vez por paso.",
+      "Maldecirla cancela la obra, aunque lo ya hecho se queda en el planeta.",
+      "Calentar o Enfriar hacia donde hace falta completa la temperatura de golpe.",
+      "Un cometa adelanta el agua un nivel y un asteroide con el elemento que falta completa esa parte del suelo.",
+      "Sembrar vida en un mundo que ya tiene agua y temperatura le da el aire de golpe.",
+      "Tirarlo a un agujero negro, empujarlo fuera del sistema o estrellarlo acaba con la obra y con su colonia.",
+      "Cada ayuda sale en un aviso, en la historia del planeta y en el diario."
+    ]
+  },
+  {
     "version": "0.3.15",
     "date": "2026-12-12",
     "changes": [

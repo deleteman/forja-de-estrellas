@@ -44,6 +44,8 @@ export interface TerraformRules {
   personalities: Record<string, PersonalityTerraform>;
   /** Catástrofes (ids de sim/catastrophes.ts) que hacen perder lo avanzado del paso en curso. */
   loseStepOn: string[];
+  /** Bendecir: el paso en curso tarda esta parte de lo que le quedaba (una vez por paso). */
+  god: { blessShare: number };
 }
 
 export const TERRAFORM = terraformJson as unknown as TerraformRules;
@@ -122,6 +124,16 @@ export function waterUnitMy(icyMoons: number, t: TerraformRules = TERRAFORM): nu
 /** Lo que dura traer cada elemento que falta (el paso entero dura `stepMy`, M años). */
 export function soilUnitMy(parts: number, t: TerraformRules = TERRAFORM): number {
   return t.steps.soil.stepMy / Math.max(1, parts);
+}
+
+/** Años y años por unidad tras Bendecir: lo que queda del paso se queda en `blessShare`. */
+export function blessedTiming(
+  years: number,
+  unitYears: number,
+  t: TerraformRules = TERRAFORM,
+): { years: number; unitYears: number } {
+  const k = t.god.blessShare;
+  return { years: years * k, unitYears: unitYears * k };
 }
 
 /** Proyectos a la vez: uno desde `from`; desde `manyFrom`, uno por cada `systemsPerProject`. */

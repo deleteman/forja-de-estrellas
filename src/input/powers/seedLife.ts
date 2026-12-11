@@ -2,6 +2,7 @@
 // dice qué faltó (para poder arreglarlo: un cometa, un asteroide con el elemento...).
 import { unfitText } from '../../render/ui/planetHistory';
 import { seedCheck, seedLife as seed } from '../../sim/lifePowers';
+import { helpTerraform } from '../../sim/terraformGod/registry';
 import { entersSystem } from './planetOnly';
 import type { Power } from './types';
 
@@ -21,6 +22,8 @@ export const seedLife: Power = {
   requires: 'power:seed_life',
   ...entersSystem,
   tapPlanet(env, planet) {
+    // En un mundo que se terraforma con agua y temperatura, sus microbios hacen el aire.
+    if (helpTerraform(env.world, env.rules, planet, 'seed_life').length > 0) return;
     const check = seedCheck(env.world, env.rules, planet);
     const result = seed(env.world, env.rules, planet);
     env.notify(

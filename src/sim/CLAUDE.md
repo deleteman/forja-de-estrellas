@@ -363,3 +363,15 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   origen `terraformed` (ciudades, y su vida queda si la civilización se va). Sin otro candidato, la
   que se lo quitó es guerra (`war` con `opts.reason: 'terraform'`, azar propio). Textos en
   render/ui/terraformText.ts (ficha en HAZARD_NOTES, historia `terraform`, avisos).
+- Influencia del dios en la terraformación: src/sim/terraformGod/. `GOD_HELPS` (registry.ts, una
+  entrada por poder: bless, curse, heat, cool, comet, asteroid, seed_life) con `projects` (targets.ts:
+  las obras de la civilización del planeta o solo la del planeta) y `apply`. Los poderes pasan por
+  `helpTerraform(world, rules, p, power, { z, effect })`: mira qué obras ayuda, hace el efecto propio
+  del poder (`effect(helped)`: Calentar no da su escalón suelto si ayudó; el cometa y el asteroide
+  ponen su agua o su elemento al chocar, en bolides.ts) y apunta historia `terraform` from `helped`
+  (value = efecto) y `terraform_helped` (`power`, `effect`, `step`); luego `syncProject` (un paso
+  acabado desde fuera cuenta como hecho, con `terraform_step`; advance hace lo mismo). Bendecir
+  multiplica años y años por unidad por `god.blessShare` una vez por paso (`t.blessed`). Maldecir
+  cancela (causa `curse`). Finales por el diario (endings.ts, `GOD_ENDINGS`, leídos en readJournal
+  de terraform.ts): `planet_destroyed` black_hole → `swallowed`, `planet_ejected` push → `pushed`,
+  `planet_impact` con el planeta → `impact`; `loseColony` quita su vida, su pueblo o su base.

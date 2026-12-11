@@ -14,7 +14,24 @@ const CAUSES: Record<string, string> = {
   climate: 'el clima se ha disparado',
   lost: 'ha perdido el sistema',
   abandoned: 'su civilización ya no existe',
+  curse: 'el dios la ha maldecido',
+  swallowed: 'el mundo ha caído a un agujero negro',
+  pushed: 'el mundo ha salido despedido del sistema',
+  impact: 'un choque ha arrasado la colonia',
 };
+
+/** Lo que hizo un poder del dios a la obra (historia y aviso). */
+const HELPS: Record<string, string> = {
+  halved: 'el dios la bendice: el paso en curso irá el doble de rápido',
+  temperature: 'el dios lo templa de golpe: la temperatura ya está',
+  water: 'un cometa del dios adelanta el agua un nivel',
+  element: 'un asteroide del dios trae lo que le faltaba al suelo',
+  air: 'los microbios del dios le dan aire de golpe',
+};
+
+function helpText(effect: unknown): string {
+  return HELPS[String(effect)] ?? 'el dios ayuda a la obra';
+}
 
 function causeText(cause: unknown): string {
   return CAUSES[String(cause)] ?? 'se ha abandonado';
@@ -59,16 +76,22 @@ export function terraformHistoryText(h: PlanetHistory): string {
       return `${who} se queda con la terraformación`;
     case 'setback':
       return 'una supernova deshace lo avanzado de la terraformación';
+    case 'helped':
+      return `terraformación de ${who}: ${helpText(h.value)}`;
     default:
       return 'terraformación';
   }
 }
 
-/** Avisos generales: empieza, termina o se abandona una obra. */
+/** Avisos generales: empieza, termina, el dios la ayuda o se abandona una obra. */
 export function terraformNotice(e: SimEvent): string | null {
   const what = `${e.moon ? 'la luna' : 'el planeta'} ${String(e.planet)}`;
   if (e.type === 'terraform_started') return `${String(e.civ)} empieza a terraformar ${what}`;
   if (e.type === 'terraform_done') return `${String(e.civ)} ha terraformado ${what}`;
+  if (e.type === 'terraform_helped') {
+    const text = helpText(e.effect);
+    return `Terraformación de ${what}: ${text}`;
+  }
   if (e.type === 'terraform_failed') {
     return `Se abandona la terraformación de ${what}: ${causeText(e.cause)}`;
   }
