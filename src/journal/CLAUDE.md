@@ -20,3 +20,7 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   en una (Chronicle `absorb`: quita la vieja, guarda una copia con `grouped` = las que lleva dentro;
   el texto termina en «(y N más)», `groupedText`). Lo usan las catástrofes (`catastrophe`).
   `{degrees}` es el umbral del clima con signo (`at`, `climateDegrees`).
+- Diario de lunas y terraformación (fase 10): plantillas de `moon_probed` (`hasLife`),
+  `moon_base_lost`, `moon_freed` (`thaw`), `moon_thawed`, `moon_crater` (`extinction`) y
+  `terraform_*`. `moon_freed` y `moon_thawed` llevan `name` (la luna). En diaryTarget el `id` de los
+  tipos de `ID_IS` va antes que `planetId`: el sondeo lleva a la luna, no a su planeta.

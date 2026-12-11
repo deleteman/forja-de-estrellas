@@ -15,6 +15,11 @@ const ID_IS: Record<string, 'planet' | 'star' | 'civ'> = {
   planet_named: 'planet',
   rogue_lost: 'planet',
   moon_formed: 'planet',
+  moon_probed: 'planet',
+  moon_base_lost: 'planet',
+  moon_freed: 'planet',
+  moon_thawed: 'planet',
+  moon_crater: 'planet',
   life_started: 'planet',
   life_ended: 'planet',
   life_survived: 'planet',
@@ -65,7 +70,8 @@ function planetTarget(world: World, id: number | null): NamedTarget | null {
 }
 
 export function diaryTarget(world: World, e: SimEvent): NamedTarget | null {
-  const planet = planetTarget(world, num(e.planetId) ?? idOf(e, 'planet') ?? num(e.targetId));
+  // El `id` de los de ID_IS es lo más concreto (una luna, aunque `planetId` sea su planeta).
+  const planet = planetTarget(world, idOf(e, 'planet') ?? num(e.planetId) ?? num(e.targetId));
   if (planet) return planet;
 
   const starId = num(e.starId) ?? num(e.hostId);

@@ -95,6 +95,7 @@ export function freeMoon(
   emit(world, {
     type: 'moon_freed',
     id: moon.id,
+    name: planetName(moon),
     planetId: hostPlanetId,
     hostId: moon.hostId,
     moonType,
@@ -120,6 +121,7 @@ export function updateThaws(world: World, rules: Rules): void {
     emit(world, {
       type: 'moon_thawed',
       id: p.id,
+      name: planetName(p),
       hostId: p.hostId,
       planetType: p.type,
       x: star?.x,

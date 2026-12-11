@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.15",
+    "date": "2026-12-12",
+    "changes": [
+      "El diario cuenta lo que pasa con las lunas: el sondeo del océano bajo el hielo, la base abandonada, la luna que se suelta de su planeta, el deshielo y la luna que cae sobre su planeta.",
+      "Tocar esas entradas del diario lleva a la luna."
+    ]
+  },
+  {
     "version": "0.3.14",
     "date": "2026-12-12",
     "changes": [

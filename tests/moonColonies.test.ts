@@ -13,6 +13,9 @@ import type { Painter } from '../src/render/painter';
 import { hazardNotes } from '../src/render/ui/hazardText';
 import { colonyNotice } from '../src/render/ui/lifeNotices';
 import { historyText } from '../src/render/ui/planetHistory';
+import { diaryTarget } from '../src/render/screens/diaryTarget';
+import { journalText } from '../src/journal/text';
+import { planetName } from '../src/sim/planets';
 import type { Body } from '../src/sim/bodies';
 import { createCiv } from '../src/sim/civ';
 import { claimTarget, updateExpansion } from '../src/sim/expansion';
@@ -136,7 +139,13 @@ describe('orden de colonización', () => {
   it('una Espacial sin lunas sigue colonizando planetas', () => {
     const { world, home, civ } = spaceWorld();
     world.moons = [];
-    const empty: Planet = { ...structuredClone(home), id: 900, type: 'rocky', distance: 1.4, life: null };
+    const empty: Planet = {
+      ...structuredClone(home),
+      id: 900,
+      type: 'rocky',
+      distance: 1.4,
+      life: null,
+    };
     world.planets.push(empty);
     civ.colonyYears = 2e6;
     updateExpansion(world, calm(), 1);
@@ -178,7 +187,7 @@ describe('base sobre el hielo', () => {
   });
 
   it('a los 20 M años sondea el océano y cuenta lo que vive debajo', () => {
-    const { world, ocean, civ } = withBase();
+    const { world, ocean, civ, giant } = withBase();
     drainEvents(world);
     world.year += 19e6;
     updateBases(world, rules);
@@ -189,6 +198,11 @@ describe('base sobre el hielo', () => {
     const probed = events.find((e) => e.type === 'moon_probed')!;
     expect(probed.stage).toBe('complex');
     expect(probed.civ).toBe(civ.name);
+    // El diario lo cuenta y lleva a la luna, no a su planeta.
+    expect(journalText(probed, rules, world)).toBe(
+      `La base de ${civ.name} sondea el océano bajo el hielo de ${planetName(ocean)} (${planetName(giant)}) y encuentra vida: Vida compleja`,
+    );
+    expect(diaryTarget(world, probed)).toMatchObject({ kind: 'planet', planetId: ocean.id });
     expect(ocean.moon?.oceanFound).toBe(true);
     expect(ocean.moon?.base?.probed).toBe(true);
     expect(historyText(ocean.history.at(-1)!)).toBe(
@@ -206,6 +220,8 @@ describe('base sobre el hielo', () => {
     ocean.life = null;
     world.year += 20e6;
     updateBases(world, rules);
+    const probed = drainEvents(world).find((e) => e.type === 'moon_probed')!;
+    expect(journalText(probed, rules, world)).toMatch(/: no hay vida$/);
     expect(historyText(ocean.history.at(-1)!)).toBe(`${civ.name} sondea el océano: no hay vida`);
   });
 
@@ -215,7 +231,10 @@ describe('base sobre el hielo', () => {
     drainEvents(world);
     updateBases(world, rules);
     expect(ocean.moon?.base).toBeUndefined();
-    expect(drainEvents(world).some((e) => e.type === 'moon_base_lost')).toBe(true);
+    const lost = drainEvents(world).find((e) => e.type === 'moon_base_lost')!;
+    expect(journalText(lost, rules, world)).toBe(
+      `Se abandona la base sobre el hielo de ${planetName(ocean)}`,
+    );
     expect(historyText(ocean.history.at(-1)!)).toBe('se abandona la base del hielo');
   });
 });

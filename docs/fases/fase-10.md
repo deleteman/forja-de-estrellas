@@ -45,7 +45,7 @@
 
 ## Estado y siguiente paso
 
-12 dic, rama `fase-10`, v0.3.14 sin commit (v0.3.13 ya incluía colonización de lunas y título).
+12 dic, rama `fase-10`, v0.3.15 (terraformación en v0.3.14, textos del diario en v0.3.15).
 Terraformación hecha con las cuatro decisiones del diseñador (un grado = un escalón de Calentar;
 candidatos: sus colonias y mundos vacíos, donde pone colonia o base; números en data/terraform.json;
 aire = barra de gases). Archivos: src/rules/terraform.ts, src/sim/terraform.ts,
@@ -55,6 +55,6 @@ src/sim/terraformSteps/ (temperatura, agua, aire, suelo + registry), render/ui/t
 (`roll`, `reason`). Pruebas: tests/terraform.test.ts. Abierto para el diseñador: una luna de océano
 bajo el hielo con marea alta, calentada, sale volcánica (Ío) y no se elige; la bandera solo sale
 en la ficha («Terraformado por X»), no dibujada en el planeta. Diario: textos de `terraform_*` y de
-la guerra por un mundo (`reason: terraform`) en data/journal.json.
+la guerra por un mundo (`reason: terraform`) y de las lunas (v0.3.15) en data/journal.json.
 Siguiente tarea: influencia del dios sobre un proyecto en curso (Bendecir, Maldecir, Calentar,
 Cometa, Asteroide, Sembrar vida, Al agujero / Empujar fuera), sobre `projectOn` y su `years`.

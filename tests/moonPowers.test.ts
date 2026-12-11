@@ -10,6 +10,7 @@ import { push } from '../src/input/powers/push';
 import type { PowerEnv } from '../src/input/powers/types';
 import { moonDrop } from '../src/render/moonView';
 import { historyText } from '../src/render/ui/planetHistory';
+import { journalText } from '../src/journal/text';
 import { hazardNotes } from '../src/render/ui/hazardText';
 import type { Body } from '../src/sim/bodies';
 import { advanceImpacts } from '../src/sim/impacts';
@@ -133,7 +134,7 @@ describe('Empujar una luna fuera de su planeta', () => {
 
 describe('Deshielo lunar', () => {
   it('una luna helada en la zona templada sigue helada 200 M años y luego es oceánica', () => {
-    const { world, star, moon } = icy();
+    const { world, star, host, moon } = icy();
     const start = world.year;
     expect(freeMoon(world, rules, moon, 1)).toBe('moved');
     expect(moon.thaw?.until).toBe(start + 200e6);
@@ -141,7 +142,11 @@ describe('Deshielo lunar', () => {
     expect(planetTemp(planetFacts(moon, star, rules), rules)).toBeLessThanOrEqual(
       rules.planets.snowK,
     );
-    expect(drainEvents(world).find((e) => e.type === 'moon_freed')?.thaw).toBe(true);
+    const freed = drainEvents(world).find((e) => e.type === 'moon_freed')!;
+    expect(freed.thaw).toBe(true);
+    expect(journalText(freed, rules, world)).toBe(
+      `${planetName(moon)} deja de girar alrededor de ${planetName(host)} y va hacia el calor, donde se deshelará`,
+    );
     // La ficha dice cuánto falta.
     world.year = start + 50e6;
     expect(thawLeftYears(world, moon)).toBe(150e6);
@@ -153,8 +158,13 @@ describe('Deshielo lunar', () => {
     updateThaws(world, rules);
     expect(moon.thaw).toBeUndefined();
     expect(moon.type).toBe('ocean');
-    const types = drainEvents(world).map((e) => e.type);
+    const later = drainEvents(world);
+    const types = later.map((e) => e.type);
     expect(types).toContain('moon_thawed');
+    const thawed = later.find((e) => e.type === 'moon_thawed')!;
+    expect(journalText(thawed, rules, world)).toBe(
+      `${planetName(moon)} se deshiela: ahora es oceánico`,
+    );
     expect(types).toContain('planet_type_changed');
     expect(moon.history.some((h) => h.kind === 'thawed')).toBe(true);
   });
@@ -185,7 +195,12 @@ describe('Lanzar una luna contra su planeta', () => {
     const impact = events.find((e) => e.type === 'planet_impact')!;
     expect(impact).toMatchObject({ outcome: 'moon_crash', level: 'medium', molten: true });
     expect(events.some((e) => e.type === 'moon_formed')).toBe(false);
-    expect(events.some((e) => e.type === 'moon_crater')).toBe(true);
+    const crater0 = events.find((e) => e.type === 'moon_crater')!;
+    expect(journalText(crater0, rules, world)).toMatch(
+      new RegExp(
+        `^Una luna cae sobre ${planetName(host)} y (deja un cráter|acaba con su vida compleja)$`,
+      ),
+    );
     const crater = host.history.find((h) => h.kind === 'meteor')!;
     expect(historyText(crater)).toContain('su luna');
     const hit = host.history.find((h) => h.kind === 'impact')!;
