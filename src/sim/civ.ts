@@ -206,6 +206,8 @@ export function createCiv(
     hostId: host.id,
     name: civ.name,
     planet: planetName(planet),
+    // Tipo del planeta natal (Pandora: la luna templada de un gigante).
+    planetType: planet.type,
     star: displayName(host),
     neighbors,
     personality: civ.personality,

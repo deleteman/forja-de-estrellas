@@ -18,6 +18,7 @@ import { blessHelp } from './bless';
 import { curseHelp } from './curse';
 import { coolHelp, warmHelp } from './heat';
 import { seedLifeHelp } from './seedLife';
+import { stepById } from '../terraformSteps/registry';
 import type { GodHelp, HelpEffect } from './types';
 
 export const GOD_HELPS: readonly GodHelp[] = [
@@ -93,6 +94,8 @@ function record(
     power,
     effect,
     step: t.step,
+    // Con esto el paso en curso queda hecho (Manos a la obra).
+    completes: stepById(t.step)!.units(c) === 0,
   });
   syncProject(world, rules, t);
 }

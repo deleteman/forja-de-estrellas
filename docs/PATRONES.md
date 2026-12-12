@@ -126,4 +126,8 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   estrella → Un cuerpo que gira alrededor de otro dice lo de su propia órbita (la luna: cuánto tarda
   en dar la vuelta a su planeta y a qué distancia de él); al reutilizar una ficha para un cuerpo
   nuevo, se repasa fila a fila qué significa para él (prueba en tests/moonOrbit.test.ts).
+- 2026-12-12 · logros · Añadí Luna verde, Jardineros y Manos a la obra con la lección vacía porque
+  el GDD no la traía (y había 15 más así) → Ningún logro sin lección, nunca: si el GDD no la da, se
+  escribe una (un hecho real con ejemplo, en una línea) y se avisa al diseñador para que la revise
+  (prueba en tests/achievements.test.ts: «todo logro tiene su lección»).
 

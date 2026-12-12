@@ -179,4 +179,11 @@ describe('identidad de los logros', () => {
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
   });
+
+  // Regla del diseñador (12 dic): ningún logro sin lección, nunca.
+  it('todo logro tiene su lección, en una línea y con lo que la fuente sabe escribir', () => {
+    const defs = achievementsJson as Array<{ id: string; lesson: string }>;
+    expect(defs.filter((d) => d.lesson.trim() === '').map((d) => d.id)).toEqual([]);
+    expect(defs.filter((d) => /[;×\n]/.test(d.lesson)).map((d) => d.id)).toEqual([]);
+  });
 });

@@ -96,6 +96,8 @@ export function startLife(
     planetType: p.type,
     // Categoría de tamaño (Vida en una supertierra). El tamaño no depende de las leyes.
     planetSize: categoryOf(p, baseRules).id,
+    // Tiene una luna grande (Mareas).
+    bigMoon: world.moons.some((m) => m.hostPlanetId === p.id && m.moon?.big === true),
     origin,
     fromId,
     name: planetName(p),

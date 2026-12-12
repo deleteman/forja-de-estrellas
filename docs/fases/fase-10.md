@@ -17,7 +17,7 @@
 - [x] M · Colonización de lunas por civilizaciones Espaciales (primero la del planeta natal, luego las heladas, en `claimTarget` de expansion.ts), sondeo a los 20 millones de años.
 - [x] M · Terraformación en `src/sim/terraform.ts` (reglas puras en src/rules/terraform.ts): elección del candidato por pasos que faltan (nunca gigantes, lava por encima de 800 K ni mundos con vida compleja propia; sí lunas con océano bajo el hielo), los cuatro pasos (temperatura, agua, aire, suelo) con sus tiempos y lo que mueven de verdad (clima de la fase 9, barra de agua, vida, elementos), un proyecto por civilización Espacial y uno por cada tres sistemas en Interestelar, sesgo por personalidad, −25 % por luna helada colonizada, pausa al bajar de etapa, cancelación por cambio de fase o clima disparado, paso perdido por supernova, cambio de tipo al terminar y cúpulas que pasan a ciudades, bandera en el mundo terminado, conflicto por candidato entre Vecinos (motivo de guerra en expansion.ts). Ficha «Terraformando: paso 2 de 4, 40 %». Eventos `terraform_started`, `terraform_step`, `terraform_done`, `terraform_failed`, `terraform_paused`.
 - [x] M · Influencia del dios sobre un proyecto en curso: Bendecir (mitad del paso), Maldecir (cancela), Calentar o Enfriar (completan el paso 1), Cometa (un nivel del paso 2), Asteroide con el elemento que falte (esa parte del paso 4), Sembrar vida (completa el 3 con agua y temperatura); Al agujero, Empujar fuera o un choque acaban con proyecto y colonia.
-- [ ] M · Logros: Europa, Bajo el hielo, Pandora, Mareas, Eclipse, Marte verde, Luna verde, Jardineros, Obra abandonada, Manos a la obra (categoría I), Ío y Deshielo lunar (D), Primer paso (E).
+- [x] M · Logros: Europa, Bajo el hielo, Pandora, Mareas, Eclipse, Marte verde, Luna verde, Jardineros, Obra abandonada, Manos a la obra (categoría I), Ío y Deshielo lunar (D), Primer paso (E).
 - [ ] M · Pruebas: número y tipo de lunas por tipo de planeta con semilla; probabilidad de océano por índice de marea en 10.000 tiradas; la vida bajo el hielo nunca pasa de Vida compleja y sobrevive a una supernova; una luna habitable de gigante llega a Tribus; el candidato elegido es siempre el de menos pasos; un proyecto completo tarda lo previsto y deja el tipo correcto; cada poder del dios adelanta exactamente su paso; la migración convierte el número de lunas en cuerpos; el zoom de sistema hace tocables las lunas a la escala prevista.
 - [ ] M · (14 nov, idea del hijo del diseñador.) Eclipses que cambian una sociedad (docs/gdd/anexo1-02-lunas.md, «Eclipses que cambian una sociedad»). Cuentan los de una luna grande o los del gigante en su luna habitable, de Tribus a Espacial, con una tirada de azar propio (hashSeed). Mito o estudio según la etapa y la personalidad, como una tabla de efectos en `moons.eclipse`. Al llegar, oscurece la superficie y sale el aviso con Mito y Ciencia durante unos segundos reales (también en pausa). El mito congela la etapa X M años y la ficha lo dice; el estudio acorta la espera de la etapa, nunca sus elementos. Historia del planeta y diario `eclipse_myth`/`eclipse_study` (con `forced`). Pruebas: en Tribus sale mito la mayoría de las veces y en Industrial, estudio (10.000 tiradas); la científica estudia más; el botón cambia el resultado; el estudio no pasa de etapa si faltan elementos.
 - [x] M · (11 dic, elección del hijo del diseñador.) Pantalla de título de la maqueta B (docs/gdd/13-interfaz.md, «Pantalla de título»): estrella granulada a la izquierda con fogonazos de vez en cuando (los de flareLayer.ts), título y botones a la derecha, nebulosa y estrellas en capas con parallax leve.
@@ -45,16 +45,16 @@
 
 ## Estado y siguiente paso
 
-12 dic, rama `fase-10`, v0.3.16 (terraformación en v0.3.14, diario de lunas en v0.3.15).
-Hecha la influencia del dios sobre una obra en curso (v0.3.16): src/sim/terraformGod/ (tabla
-GOD_HELPS con `helpTerraform`, finales por el diario en endings.ts), llamada desde los poderes
-bless/curse, heat/cool, seed_life y desde bolides.ts; terraform.ts exporta `projectContext`,
-`failProject`, `syncProject` y lee el diario en `readJournal`. Textos en terraformText.ts y
-data/journal.json; `god.blessShare` en data/terraform.json. Pruebas: tests/terraformGod.test.ts
-(helper compartido en tests/helpers/terraformWorld.ts).
-Decisiones mías para revisar: Bendecir acorta una vez por paso (y además intenta subir la etapa);
-Calentar/Enfriar al revés de lo que hace falta no es ayuda (da su escalón normal); empujar a otra
-órbita del mismo sistema no acaba la obra; la ayuda solo se ve en aviso, historia y diario.
-Abierto (de antes): luna de océano de marea alta calentada sale volcánica y no se elige; bandera
-solo en la ficha.
-Siguiente tarea: logros de la fase (Europa, Bajo el hielo, Pandora, Mareas, Eclipse, Marte verde...).
+12 dic, rama `fase-10`, v0.3.17 (influencia del dios en v0.3.16, logros en v0.3.17).
+Logros hechos: diez en la categoría I, Ío y Deshielo lunar (D) y Primer paso (E), todos declarativos
+en data/achievements.json. Campos nuevos en eventos: `civ_born.planetType`, `life_started.bigMoon`,
+`civ_claimed.homeMoon`, `terraform_done.byCiv`, `terraform_helped.completes` (notas en
+src/achievements/CLAUDE.md). Pruebas: tests/moonAchievements.test.ts; recuentos D (30) y E (34)
+actualizados en achievements-d y lifeEvents.
+Para el diseñador: revisar pistas y las lecciones que escribí (Luna verde: Titán, Jardineros:
+Ascensión, Manos a la obra: el hielo del polo sur de Marte), medallas de los trece, y si se suben los umbrales de rango (el GDD pide ~27 %
+con los logros del anexo). Jardineros cuenta los mundos terraformados que aún existen.
+Decisiones de antes (v0.3.16) aún sin revisar: Bendecir una vez por paso; Calentar al revés no
+ayuda; empujar dentro del sistema no acaba la obra.
+Siguiente tarea: la tarea de pruebas de la fase (lo que aún no cubren: océano por marea en 10.000
+tiradas, migración del número de lunas, zoom de sistema) y después los eclipses que cambian una sociedad.

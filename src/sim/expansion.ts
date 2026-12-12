@@ -69,6 +69,8 @@ export function colonize(world: World, civ: Civ, p: Planet, host: Body, kind: st
     star: displayName(host),
     planet: planetName(p),
     how: 'colony',
+    // Una luna de su propio planeta natal (Primer paso).
+    homeMoon: p.hostPlanetId !== undefined && p.hostPlanetId === civ.homeId,
     x: host.x,
     y: host.y,
   });

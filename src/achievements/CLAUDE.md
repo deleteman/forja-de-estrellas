@@ -30,3 +30,9 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   sim/counts.ts, condición `state`) y recuentos `life_earth_years` y `resonant_pairs`, de
   sim/orbitCounts.ts. `countOf`/`stateOf` reciben las reglas (game.ts pasa las de la partida). Un
   tracker falso de prueba no debe devolver 0 para todo el estado: «año más corto ≤ 7» saltaría.
+- Logros de la fase 10 (lunas y terraformación; tests/moonAchievements.test.ts): campos añadidos a
+  eventos que ya salían para no necesitar código especial: `civ_born.planetType` (Pandora),
+  `life_started.bigMoon` (Mareas), `civ_claimed.homeMoon` (Primer paso, en colonize y placeBase),
+  `terraform_done.byCiv` (mundos terraformados por ella que quedan: Jardineros) y
+  `terraform_helped.completes` (Manos a la obra). Europa = `moon_probed` con `hasLife`; Obra
+  abandonada = `terraform_failed` con `abandoned` (algún paso hecho).

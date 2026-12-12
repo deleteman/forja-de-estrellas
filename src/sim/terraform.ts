@@ -350,6 +350,8 @@ function finishProject(world: World, t: TerraformProject, c: StepContext): void 
     ...terraformEventBase(world, t, civ, p),
     planetType: p.type,
     years: world.year - t.startYear,
+    // Mundos que le quedan terraformados por ella, este incluido (Jardineros).
+    byCiv: [...world.planets, ...world.moons].filter((q) => q.terraformedBy === civ.id).length,
   });
 }
 

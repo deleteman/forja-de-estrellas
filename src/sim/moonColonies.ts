@@ -82,6 +82,7 @@ export function placeBase(world: World, civ: Civ, m: Planet): void {
     star: host ? displayName(host) : undefined,
     planet: planetName(m),
     how: 'base',
+    homeMoon: m.hostPlanetId === civ.homeId,
     x: host?.x,
     y: host?.y,
   });
