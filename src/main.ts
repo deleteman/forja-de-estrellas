@@ -62,7 +62,7 @@ if (bench && benchView === 'surface') {
   const giant = new URLSearchParams(window.location.search).get('giant') === '1';
   const id = benchSurfacePlanet(bench, giant);
   if (id !== null) game.showSurface(id);
-  // &zoom=N: entra con esa zoom (0 = la más lejana); &col=X&row=Y: centrada en esa casilla;
+  // &zoom=N: entra con casillas de N px (2 = lo más lejos); &col=X&row=Y: centrada en esa casilla;
   // &globe=1: en vista de globo.
   const q = new URLSearchParams(window.location.search);
   const num = (k: string) => (q.has(k) ? Number(q.get(k)) : null);

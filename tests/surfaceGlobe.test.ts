@@ -83,16 +83,17 @@ describe('en la vista de superficie', () => {
     set: (t, k, v) => ((t[k] = v), true),
   }) as unknown as CanvasRenderingContext2D;
 
-  it('el botón Globo va junto al zoom y no tapa los datos del planeta de arriba a la izquierda', () => {
+  it('el botón Globo va junto a Atrás y no tapa los datos del planeta de arriba a la izquierda', () => {
     const { world, p } = setup();
     const view = new SurfaceView();
     view.enter(p);
     const ui = new UiFrame();
     view.draw(ctx, ui, world, rules, 0, 0, { close: () => undefined });
     const globe = ui.buttons.find((b) => b.id === 'surface:globe')!;
-    const zoom = ui.buttons.find((b) => b.id === 'surface:zoom')!;
-    expect(globe.y).toBe(zoom.y);
-    expect(globe.x).toBeGreaterThanOrEqual(zoom.x + zoom.w);
+    const back = ui.buttons.find((b) => b.id === 'surface:back')!;
+    expect(ui.buttons.some((b) => b.id === 'surface:zoom')).toBe(false);
+    expect(globe.y).toBe(back.y);
+    expect(globe.x).toBeGreaterThanOrEqual(back.x + back.w);
     // El cuadro de datos (nombre y hasta cinco líneas desde y = 48) acaba antes de y = 100.
     for (const b of ui.buttons.filter((x) => x.x < 60 && x.id.startsWith('surface:'))) {
       expect(b.y).toBeGreaterThanOrEqual(100);
@@ -115,7 +116,7 @@ describe('en la vista de superficie', () => {
       paint: (_p, _t, tiles) => painted.push(tiles),
     });
     const g = globeFrame();
-    const center = (view.scroll + VIEW_W / (2 * rules.surface.zoomCells[0]!)) % COLS;
+    const center = (view.scroll + VIEW_W / (2 * view.cell)) % COLS;
     const map = ui.draggables.find((d) => d.id === 'surface:map')!;
     map.onTap(g.cx, g.cy);
     expect(painted[0]).toContain(globeTile(g.cx, g.cy, g, center, COLS, ROWS));

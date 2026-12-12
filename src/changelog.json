@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.3.18",
+    "date": "2026-12-12",
+    "changes": [
+      "Superficie: el zoom ya no va a pasos. Pellizca o usa la rueda para acercarte sin saltos.",
+      "Lo que hay bajo el dedo se queda bajo el dedo al acercar y al alejar.",
+      "Con dos dedos se mueve el mapa en las dos direcciones.",
+      "Los bordes de la costa y los tiles aparecen fundiéndose al acercarte.",
+      "Se quita el botón de la lupa."
+    ]
+  },
+  {
     "version": "0.3.17",
     "date": "2026-12-12",
     "changes": [

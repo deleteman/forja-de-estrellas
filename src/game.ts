@@ -311,7 +311,8 @@ export class Game {
       onBodyDoubleTap: (body) => this.openSystem(body),
       modal: () => this.isModal() || this.system.open || this.surface.open,
       zoomTarget: () => {
-        if (this.isModal() || this.surface.open) return null;
+        if (this.isModal()) return null;
+        if (this.surface.open) return this.surface.zoomable();
         return this.system.open ? this.system.zoom : this.camera;
       },
     });
@@ -488,16 +489,16 @@ export class Game {
   }
 
   /**
-   * Zoom de la superficie (índice en rules.surface.zoomCells) y casilla en el centro de la vista,
-   * para la escena de referencia (null: lo deja como está); con `globe`, en vista de globo.
+   * Zoom de la superficie (píxeles por casilla, dentro de rules.surface.lod) y casilla en el centro
+   * de la vista, para la escena de referencia (null: lo deja como está); con `globe`, en globo.
    */
   setSurfaceView(zoom: number | null, col: number | null, row: number | null, globe = false): void {
     this.surface.globe = globe;
-    const cells = this.rules.surface.zoomCells;
+    const s = this.rules.surface;
     if (zoom !== null && Number.isFinite(zoom)) {
-      this.surface.zoom = Math.max(0, Math.min(cells.length - 1, Math.round(zoom)));
+      this.surface.cell = Math.min(s.lod.maxCell, Math.max(s.lod.minCell, zoom));
     }
-    const cell = cells[this.surface.zoom] ?? 4;
+    const cell = this.surface.cell;
     if (col !== null && Number.isFinite(col)) this.surface.scroll = col - VIEW_W / (2 * cell);
     if (row !== null && Number.isFinite(row)) this.surface.panY = VIEW_H / 2 - row * cell;
   }

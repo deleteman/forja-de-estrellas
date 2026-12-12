@@ -130,4 +130,8 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   el GDD no la traía (y había 15 más así) → Ningún logro sin lección, nunca: si el GDD no la da, se
   escribe una (un hecho real con ejemplo, en una línea) y se avisa al diseñador para que la revise
   (prueba en tests/achievements.test.ts: «todo logro tiene su lección»).
+- 2026-12-12 · arte · Pasé los dibujos de los edificios al 1-bit de Kenney porque es lo que ya
+  usa la superficie → El arte nuevo de la superficie viva va hacia el estilo WorldBox: color tipo
+  16 bits, contorno oscuro, luz arriba a la izquierda; Kenney es provisional y no es la referencia
+  (comprobar: un sprite nuevo tiene color propio y no depende del tinte).
 

@@ -16,8 +16,8 @@ renders, en el ordenador y en el móvil.
 | --- | --- | --- | --- |
 | Región (100 cuerpos, gas, civilizaciones) | `?bench=region&renderer=canvas&perf=1` | `?bench=region&renderer=pixi&quality=normal&perf=1` | `…&quality=light` |
 | Sistema (pareja central) | `?bench=system&renderer=canvas&perf=1` | `?bench=system&renderer=pixi&quality=normal&perf=1` | `…&quality=light` |
-| Superficie a ×8 (16 px) | `?bench=surface&zoom=3&col=2&row=54&renderer=canvas&perf=1` | `…&renderer=pixi&quality=normal` | `…&quality=light` |
-| Superficie a ×1 (minimapa) | `?bench=surface&zoom=0&renderer=canvas&perf=1` | `…&renderer=pixi&quality=normal` | `…&quality=light` |
+| Superficie a ×8 (16 px) | `?bench=surface&zoom=16&col=2&row=54&renderer=canvas&perf=1` | `…&renderer=pixi&quality=normal` | `…&quality=light` |
+| Superficie a ×1 (minimapa) | `?bench=surface&zoom=2&renderer=canvas&perf=1` | `…&renderer=pixi&quality=normal` | `…&quality=light` |
 | Efectos | `?bench=region&fx=supernova&fxDelay=2&renderer=canvas&perf=1` | `…&renderer=pixi&quality=normal` | `…&quality=light` |
 
 `?renderer=` y `?quality=` se recuerdan en el navegador: al acabar, `?quality=auto` vuelve a lo

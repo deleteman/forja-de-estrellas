@@ -277,8 +277,11 @@ export class PointerInput {
   }
 
   private startPinch(target: Zoomable): void {
-    // El segundo dedo termina lo que hiciera el primero (sin soltar lo que arrastraba).
+    // El segundo dedo termina lo que hiciera el primero: si arrastraba algo (la superficie), se
+    // suelta para que no siga arrastrando desde donde estaba al volver a un dedo.
     this.finishGesture();
+    const first = this.firstPtr();
+    if (this.mode === 'drag' && this.dragMoved && first) this.dragged?.onDrop?.(first.sx, first.sy);
     this.dragged = null;
     this.zoomed = target;
     const [a, b] = [...this.ptrs.values()] as [Ptr, Ptr];

@@ -43,8 +43,14 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   tabla; render/surfaceTip.ts dice qué hay donde se toca (también lo que se mueve). Qué tiene cada etapa (`fields`, `roads`, `ports`, `roadLights`) en
   data/surface.json `stages`; colores en `life`.
 - Superficie a 192 × 96 casillas (SAVE_VERSION 12: la migración 11 → 12 pasa cada casilla vieja a
-  cuatro con `upscaleTile`). Tres zooms (`zoomCells` 2, 4, 8). Ciudades y campos con forma
-  irregular (`blobTiles`).
+  cuatro con `upscaleTile`). Ciudades y campos con forma irregular (`blobTiles`).
+- Zoom continuo de la superficie (fase 11, hito 1): sin lupa. `SurfaceView` es `Zoomable`
+  (`cell` en px por casilla, `zoomAt` con ancla bajo el dedo vía `zoomCamAt`, `panBy`); game.ts
+  `zoomTarget` le pasa el pellizco y la rueda con `surface.zoomable()` (null en globo o con ficha).
+  Cuentas puras en render/surfaceLod.ts con `rules.surface.lod`: `minCell`/`maxCell` (una luna
+  sube el mínimo, `cellRange`), `startCell`, capas `edges`/`tiles`/`towns`/`people` que se ven
+  enteras desde su px y se funden desde px / `fade` (`lodAlpha`). `surfaceLayout` ya no redondea
+  `top` (movía el ancla); quien dibuja redondea. `overlay.tiled` = tiles con alfa ≥ 0,5.
 - Rendimiento de la superficie: la vida se ve crecer a saltos (`surface.life.visualSteps`,
   `visualStep` en sim/surface.ts), así que la escena no se rehace en cada comprobación; la imagen
   se escribe en un ImageData (surfaceTexture.ts) y la huella de las ediciones se recuerda por
@@ -107,7 +113,7 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   fotograma `surface` (`overlay`) y la vista ya no pinta nada del mapa. Capas del Painter: `shade`
   (en Pixi multiplica por `night.shade`, `multiplyAlpha`) y `light` (se suma; entidades con
   `glow`); `Painter.mask` (imagen de una tinta: las nubes, `cloudImage`) y `Painter.tile` (false
-  en Canvas: quien llama dibuja sus puntos). Con `tiled` (Pixi, casilla ≥ `TILES_FROM_PX`) la
+  en Canvas: quien llama dibuja sus puntos). Con `tiled` (Pixi, tiles de `lod` con alfa ≥ 0,5) la
   ciudad no se repinta encima de su tile y barco y humo usan tiles. Gigantes (pixi/surface/Bands.ts,
   `bandScroll`) y globo (pixi/surface/GlobeMesh.ts: shader con la proyección de surfaceGlobe.ts)
   también en Pixi, desde la textura de colores (colorTexture.ts). Cuentas puras de la vista en
@@ -264,4 +270,4 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Superficie de luna: `scene.dryMoon` (sin nubes) y `scene.glowTiles` (grietas con vida, desde
   `underIce.glowStage`), dibujadas por render/moonGlow.ts (`drawIceGlow`, tras la noche: brillan de
   noche). Las nubes siguen el tamaño del mapa (`drawClouds(..., size)`). Se entra en una luna con
-  `startZoom` (surfaceLayout.ts). En Pixi, un bioma `still` bajo el mar no lleva agua animada.
+  `startCell` (surfaceLod.ts). En Pixi, un bioma `still` bajo el mar no lleva agua animada.

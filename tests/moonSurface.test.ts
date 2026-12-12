@@ -19,7 +19,7 @@ import { bubbles, drawIceGlow } from '../src/render/moonGlow';
 import { PALETTE } from '../src/render/pixi/assets/Palette';
 import { TILESET } from '../src/render/pixi/assets/Tileset';
 import { tileLooks } from '../src/render/pixi/surface/tileLooks';
-import { startZoom } from '../src/render/surfaceLayout';
+import { startCell } from '../src/render/surfaceLod';
 import { paintSurfaceOverlay } from '../src/render/surfaceOverlay';
 import { sceneOf } from '../src/render/surfaceScene';
 import type { Body } from '../src/sim/bodies';
@@ -334,10 +334,8 @@ describe('render', () => {
   });
 
   it('se entra en una luna con el zoom que la deja del ancho de un planeta', () => {
-    const cells = S.zoomCells;
-    expect(startZoom(cells, S.cols, S.cols)).toBe(0);
-    const z = startZoom(cells, MOONS.surface.cols, S.cols);
-    expect(cells[z]! * MOONS.surface.cols).toBeGreaterThanOrEqual(cells[0]! * S.cols);
-    expect(z).toBe(1);
+    expect(startCell(S.cols, S.cols, S.lod)).toBe(S.lod.startCell);
+    const cell = startCell(MOONS.surface.cols, S.cols, S.lod);
+    expect(cell * MOONS.surface.cols).toBeCloseTo(S.lod.startCell * S.cols);
   });
 });

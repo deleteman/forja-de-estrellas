@@ -51,8 +51,8 @@ describe('data/tileset.json', () => {
     expect(license).toMatch(/CC0/);
   });
 
-  it('el zoom más cercano de la superficie mide lo mismo que un tile de Kenney', () => {
-    expect(rules.surface.zoomCells.at(-1)).toBe(TILESET.atlas.kenney!.tile);
+  it('el horneado más fino de la superficie mide lo mismo que un tile de Kenney', () => {
+    expect(rules.surface.lod.bakeCells.at(-1)).toBe(TILESET.atlas.kenney!.tile);
   });
 
   it('lo dudoso está marcado con todo para el diseñador', () => {

@@ -11,6 +11,7 @@ import {
   nightStart,
   surfaceLayout,
   tileAt,
+  tilePoint,
   wrapCols,
 } from '../src/render/screens/surfaceView';
 import { UiFrame } from '../src/render/ui/widgets';
@@ -110,12 +111,12 @@ describe('vista de superficie', () => {
   const s = rules.surface;
 
   it('a ×1 el mapa cabe de alto y va centrado; a ×2 se mueve sin salirse', () => {
-    const one = surfaceLayout(s.zoomCells[0]!, s.cols, s.rows);
+    const one = surfaceLayout(s.lod.minCell, s.cols, s.rows);
     expect(one.mapH).toBeLessThanOrEqual(VIEW_H);
     expect(one.top).toBe(Math.floor((VIEW_H - one.mapH) / 2));
-    const two = surfaceLayout(s.zoomCells[1]!, s.cols, s.rows, 50);
+    const two = surfaceLayout(2 * s.lod.minCell, s.cols, s.rows, 50);
     expect(two.top).toBe(0);
-    const bottom = surfaceLayout(s.zoomCells[1]!, s.cols, s.rows, -9999);
+    const bottom = surfaceLayout(2 * s.lod.minCell, s.cols, s.rows, -9999);
     expect(bottom.top + bottom.mapH).toBe(VIEW_H);
   });
 
@@ -198,16 +199,16 @@ describe('vista de superficie', () => {
     const { world, p } = withPlanet();
     const view = new SurfaceView();
     view.enter(p);
-    const cells = rules.surface.zoomCells;
-    view.zoom = 0;
-    expect(view.baseFrame(world, rules, 0, 0)!.overlay.tiled).toBe(cells[0]! >= 8);
-    view.zoom = cells.length - 1;
+    const lod = rules.surface.lod;
+    view.cell = lod.minCell;
+    expect(view.baseFrame(world, rules, 0, 0)!.overlay.tiled).toBe(false);
+    view.cell = lod.layers.tiles;
     expect(view.baseFrame(world, rules, 0, 0)!.overlay.tiled).toBe(true);
     view.globe = true;
     view.scroll = 10;
     const g = view.baseFrame(world, rules, 0, 0)!.globe!;
     expect(g.frame.r).toBeGreaterThan(0);
-    expect(g.center).toBeCloseTo(wrapCols(10 + VIEW_W / (2 * cells.at(-1)!), rules.surface.cols));
+    expect(g.center).toBeCloseTo(wrapCols(10 + VIEW_W / (2 * lod.layers.tiles), rules.surface.cols));
     expect(g.night).toBeCloseTo(nightStart(0, rules, rules.surface.cols));
   });
 
@@ -222,28 +223,58 @@ describe('vista de superficie', () => {
     map.onDrag!(100, 100);
     map.onDrag!(60, 100);
     map.onDrop!(60, 100);
-    expect(view.scroll).toBeCloseTo(40 / rules.surface.zoomCells[0]!, 5);
+    expect(view.scroll).toBeCloseTo(40 / rules.surface.lod.startCell, 5);
     // Tocar una casilla de mar: el globo enseña «Mar» (se pinta su fondo).
     const surface = planetSurface(world, rules, p, star);
-    const layout = surfaceLayout(rules.surface.zoomCells[0]!, surface.cols, surface.rows);
+    const layout = surfaceLayout(rules.surface.lod.startCell, surface.cols, surface.rows);
     map.onTap(VIEW_W / 2, layout.top + layout.mapH / 2);
     fills.length = 0;
     view.draw(ctx, new UiFrame(), world, rules, 1, 0, { close: () => undefined });
     expect(fills).toContain('#0a0c1c');
   });
 
-  it('el botón de zoom pasa por los zooms de rules.json y vuelve al primero', () => {
+  it('sin lupa: el pellizco y la rueda acercan la superficie dejando quieto lo de bajo el dedo', () => {
     const { world, p } = withPlanet();
     const view = new SurfaceView();
     view.enter(p);
-    const levels = rules.surface.zoomCells.length;
-    expect(levels).toBeGreaterThan(1);
-    for (let i = 1; i <= levels; i++) {
-      const ui = new UiFrame();
-      view.draw(fakeCtx().ctx, ui, world, rules, 0, 0, { close: () => undefined });
-      ui.buttons.find((b) => b.id === 'surface:zoom')!.onPress();
-      expect(view.zoom).toBe(i % levels);
-    }
+    const ui = new UiFrame();
+    view.draw(fakeCtx().ctx, ui, world, rules, 0, 0, { close: () => undefined });
+    expect(ui.buttons.some((b) => b.id === 'surface:zoom')).toBe(false);
+    const cam = view.zoomable()!;
+    expect(cam).toBe(view);
+    const { cols, rows, lod } = rules.surface;
+    const at = (sx: number, sy: number) =>
+      tilePoint(sx, sy, surfaceLayout(view.cell, cols, rows, view.panY), view.scroll, cols, rows)!;
+    const before = at(150, 120);
+    cam.zoomAt(150, 120, 11.3);
+    expect(view.cell).toBeCloseTo(11.3);
+    const after = at(150, 120);
+    expect(after[0]).toBeCloseTo(before[0], 5);
+    expect(after[1]).toBeCloseTo(before[1], 5);
+    // Ni más cerca ni más lejos de lo que deja rules.json.
+    cam.zoomAt(150, 120, 1e6);
+    expect(view.cell).toBe(lod.maxCell);
+    cam.zoomAt(150, 120, 0.01);
+    expect(view.cell).toBe(lod.minCell);
+    // En el globo o con una ficha abierta, el pellizco no hace nada aquí.
+    view.globe = true;
+    expect(view.zoomable()).toBeNull();
+  });
+
+  it('con dos dedos se mueve la vista sin salirse del mapa de alto', () => {
+    const { world, p } = withPlanet();
+    const view = new SurfaceView();
+    view.enter(p);
+    view.draw(fakeCtx().ctx, new UiFrame(), world, rules, 0, 0, { close: () => undefined });
+    view.zoomAt(VIEW_W / 2, VIEW_H / 2, 16);
+    view.panBy(-32, 0);
+    const s0 = view.scroll;
+    view.panBy(-32, 0);
+    expect(view.scroll).toBeCloseTo(wrapCols(s0 + 2, rules.surface.cols), 5);
+    view.panBy(0, 1e5);
+    expect(view.panY).toBe(0);
+    view.panBy(0, -1e6);
+    expect(view.panY + rules.surface.rows * 16).toBe(VIEW_H);
   });
 
   it('si el planeta desaparece, la vista se cierra sola', () => {

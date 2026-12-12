@@ -219,7 +219,11 @@
     "raiseHeight": 0.03, "sinkDepth": 0.03,
     "levels": { "deepBelow": -0.08, "mountainFrom": 0.22, "deepDepth": 0.12, "mountainHeight": 0.28 },
     "bandRows": 3, "bandWobble": 2, "bandSpeed": 0.02,
-    "zoomCells": [2, 4, 8, 16], "daySeconds": 40,
+    "lod": {
+      "minCell": 2, "maxCell": 64, "startCell": 2, "fade": 1.5, "bakeCells": [2, 4, 8, 16],
+      "layers": { "edges": 4, "tiles": 8, "towns": 16, "people": 32 }
+    },
+    "daySeconds": 40,
     "weather": {
       "cloudPerWater": 1.5, "cloudMaxCover": 0.4, "cloudSpeed": 4, "cloudAlpha": 0.5, "cloudToolAlpha": 0.18,
       "cloudShape": {

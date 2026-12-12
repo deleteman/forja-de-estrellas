@@ -3,17 +3,8 @@
 import type { Rules, SurfaceRules } from '../rules/config';
 import { VIEW_H } from './screen';
 
-/**
- * Desde este tamaño de casilla el suelo lleva tiles (render Pixi); por debajo, solo color y
- * sombreado, como un minimapa.
- */
-export const TILES_FROM_PX = 8;
-
-/**
- * Desde este tamaño de casilla el suelo lleva al menos los bordes (costa tramada, espuma, hielo),
- * con los tiles reducidos; por debajo, solo color.
- */
-export const EDGES_FROM_PX = 4;
+// Desde qué tamaño de casilla se ven los bordes, los tiles, los pueblos y la gente: rules.surface.lod
+// (render/surfaceLod.ts).
 
 /** Dónde va el mapa en pantalla con `cell` píxeles por casilla. */
 export interface SurfaceLayout {
@@ -25,8 +16,9 @@ export interface SurfaceLayout {
 }
 
 /**
- * Si el mapa cabe de alto, va centrado; si no (zoom ×2), `panY` lo mueve sin dejar ver por
- * encima ni por debajo.
+ * Si el mapa cabe de alto, va centrado; si no, `panY` lo mueve sin dejar ver por encima ni por
+ * debajo. Sin redondear (con zoom continuo, redondear aquí movía el ancla en cada fotograma del
+ * pellizco): quien dibuja redondea.
  */
 export function surfaceLayout(cell: number, cols: number, rows: number, panY = 0): SurfaceLayout {
   const mapW = cols * cell;
@@ -34,19 +26,8 @@ export function surfaceLayout(cell: number, cols: number, rows: number, panY = 0
   const top =
     mapH <= VIEW_H
       ? Math.floor((VIEW_H - mapH) / 2)
-      : Math.round(Math.max(VIEW_H - mapH, Math.min(0, panY)));
+      : Math.max(VIEW_H - mapH, Math.min(0, panY));
   return { cell, mapW, mapH, top };
-}
-
-/**
- * El zoom con el que se entra en un mapa de `cols` columnas: el primero con el que se ve al menos
- * tan ancho como el de un planeta (`planetCols`) al zoom más alejado. Una luna (96 columnas) entra
- * con las casillas el doble de grandes, y se ve del mismo tamaño que un planeta.
- */
-export function startZoom(cells: readonly number[], cols: number, planetCols: number): number {
-  const want = (cells[0] ?? 1) * planetCols;
-  const i = cells.findIndex((c) => c * cols >= want);
-  return i >= 0 ? i : Math.max(0, cells.length - 1);
 }
 
 /** Lleva un desplazamiento horizontal (en casillas) a [0, cols). */

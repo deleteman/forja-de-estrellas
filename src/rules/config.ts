@@ -471,6 +471,18 @@ export interface SurfaceDisasterRules {
   scorchKinds: string[];
 }
 
+/** Capas de la superficie según el tamaño de la casilla en pantalla (fase 11). */
+export type SurfaceLayer = 'edges' | 'tiles' | 'towns' | 'people';
+
+export interface SurfaceLod {
+  minCell: number;
+  maxCell: number;
+  startCell: number;
+  fade: number;
+  bakeCells: number[];
+  layers: Record<SurfaceLayer, number>;
+}
+
 /** Superficie de un planeta (fase 5, rules/surface.ts). Alturas relativas al nivel del mar. */
 export interface SurfaceRules {
   /** Casillas de la rejilla (da la vuelta en horizontal). */
@@ -500,8 +512,14 @@ export interface SurfaceRules {
   bandRows: number;
   bandWobble: number;
   bandSpeed: number;
-  /** Píxeles por casilla en cada zoom de la vista. */
-  zoomCells: number[];
+  /**
+   * Zoom continuo de la vista y capas por tamaño (fase 11, render/surfaceLod.ts). La casilla mide
+   * de minCell a maxCell píxeles (un mapa más estrecho que el de un planeta, como una luna, sube el
+   * mínimo para verse igual de ancho) y se entra con startCell. Cada capa de `layers` se ve entera
+   * desde su tamaño de casilla y aparece fundiéndose desde ese tamaño / fade. Pixi hornea el suelo
+   * a los tamaños de bakeCells y lo escala.
+   */
+  lod: SurfaceLod;
   /** Segundos reales de un día entero en la vista (con el tiempo corriendo). */
   daySeconds: number;
   /**

@@ -1,6 +1,6 @@
 // Vista de superficie (fase 5, sección 7 del GDD): el planeta de cerca, como un mapa plano de
-// casillas que da la vuelta en horizontal. Se arrastra para girarlo, tiene dos zooms y un
-// terminador día/noche que avanza con el tiempo. El mapa se pinta en un lienzo aparte que solo se
+// casillas que da la vuelta en horizontal. Se arrastra para girarlo, el pellizco y la rueda acercan
+// sin pasos (fase 11, render/surfaceLod.ts) y tiene un terminador día/noche que avanza con el tiempo. El mapa se pinta en un lienzo aparte que solo se
 // rehace cuando cambian sus casillas; cada fotograma solo se copia y se oscurece la noche.
 import { rules as RULES, type Rules } from '../../rules/config';
 import { moonSurfaceSize } from '../../rules/moonSurfaces/registry';
@@ -33,14 +33,14 @@ import {
   bandScroll,
   isNightAt,
   nightStart,
-  startZoom,
   surfaceLayout,
-  TILES_FROM_PX,
   tileAt,
   tilePoint,
   wrapCols,
   type SurfaceLayout,
 } from '../surfaceLayout';
+import { clampCell, lodAlpha, startCell, zoomCamAt } from '../surfaceLod';
+import type { Zoomable } from '../../input/pointer';
 import { drawTipLabel, drawTipPortrait, tipText } from '../surfaceTip';
 import { findCiv } from '../../sim/civ';
 import { formatTemp } from '../format';
@@ -125,10 +125,12 @@ interface Painted {
 /** Veces que se ha repintado un mapa (para comprobar que no se rehace en cada fotograma). */
 export let surfacePaints = 0;
 
-export class SurfaceView {
+export class SurfaceView implements Zoomable {
   planetId: number | null = null;
-  /** Índice en rules.surface.zoomCells. */
-  zoom = 0;
+  /** Píxeles por casilla en pantalla (continuo, de rules.surface.lod). */
+  cell = RULES.surface.lod.startCell;
+  /** Columnas y filas del mapa abierto (para el zoom, que llega entre fotogramas). */
+  private size = { cols: RULES.surface.cols, rows: RULES.surface.rows };
   /** Columna que queda en el borde izquierdo (decimal: gira suave). */
   scroll = 0;
   panY = 0;
@@ -180,7 +182,8 @@ export class SurfaceView {
       this.scroll = 0;
       this.panY = 0;
       const s = RULES.surface;
-      this.zoom = p.moon ? startZoom(s.zoomCells, moonSurfaceSize().cols, s.cols) : 0;
+      this.size = p.moon ? moonSurfaceSize() : { cols: s.cols, rows: s.rows };
+      this.cell = startCell(this.size.cols, s.cols, s.lod);
     }
     if (this.planetId !== p.id) {
       this.painted = null;
@@ -196,6 +199,34 @@ export class SurfaceView {
     this.tip = null;
     this.lastBrush = null;
     this.ending = null;
+  }
+
+  /** El zoom del pellizco y la rueda: el tamaño de la casilla. */
+  get zoom(): number {
+    return this.cell;
+  }
+
+  /** Acerca o aleja dejando quieto el punto del mapa que hay bajo (sx, sy). */
+  zoomAt(sx: number, sy: number, zoom: number): void {
+    const { cols, rows } = this.size;
+    const cell = clampCell(zoom, cols, RULES.surface.cols, RULES.surface.lod);
+    const cam = zoomCamAt(this, sx, sy, cell, cols, rows);
+    this.cell = cam.cell;
+    this.scroll = cam.scroll;
+    this.panY = cam.panY;
+  }
+
+  /** Mueve la vista (dos dedos o botón derecho): gira en horizontal y baja o sube. */
+  panBy(dsx: number, dsy: number): void {
+    const { cols, rows } = this.size;
+    this.scroll = wrapCols(this.scroll - dsx / this.cell, cols);
+    this.panY = surfaceLayout(this.cell, cols, rows, this.panY + dsy).top;
+  }
+
+  /** Lo que recibe el pellizco y la rueda ahora (null en el globo o con una ficha abierta). */
+  zoomable(): Zoomable | null {
+    if (!this.open || this.globe || this.historyOpen || this.lifeOpen || this.ending) return null;
+    return this;
   }
 
   leave(): void {
@@ -232,8 +263,7 @@ export class SurfaceView {
     const painted = this.mapFor(world, rules, planet);
     if (!painted) return null;
     const { cols, rows } = painted.map;
-    const cells = rules.surface.zoomCells;
-    const cell = cells[this.zoom] ?? cells[0] ?? 4;
+    const cell = this.cell;
     const layout = surfaceLayout(cell, cols, rows, this.panY);
     // Lo que se funde tras un cambio grande lo lleva el otro render con sus tiles.
     this.fx.observe(planet, painted.scene, clock);
@@ -258,7 +288,7 @@ export class SurfaceView {
         clock,
         dayClock,
         world.mapSeed,
-        cell >= TILES_FROM_PX && !painted.map.banded,
+        lodAlpha('tiles', cell, rules.surface.lod) >= 0.5 && !painted.map.banded,
       ),
     };
   }
@@ -270,6 +300,7 @@ export class SurfaceView {
     if (this.painted?.key === scene.key) return this.painted;
     surfacePaints++;
     const { map, colors } = scene;
+    this.size = { cols: map.cols, rows: map.rows };
     const image = offscreen(map.cols * TEXTURE_PX, map.rows * TEXTURE_PX);
     const c = image?.getContext('2d') as Canvas2D | null | undefined;
     if (c) paintScene(c, scene, TEXTURE_PX);
@@ -295,8 +326,7 @@ export class SurfaceView {
       return;
     }
     const { map } = painted;
-    const cells = rules.surface.zoomCells;
-    const layout = surfaceLayout(cells[this.zoom] ?? cells[0] ?? 4, map.cols, map.rows, this.panY);
+    const layout = surfaceLayout(this.cell, map.cols, map.rows, this.panY);
     this.panY = layout.top;
     if (this.fx.observe(planet, painted.scene, clock) && this.previous && !map.banded) {
       this.fading = { painted: this.previous, at: clock };
@@ -498,24 +528,9 @@ export class SurfaceView {
         ...(actions.sayLocked && { onLocked: (r: string) => actions.sayLocked!(r) }),
       });
     }
-    const zoom = { x: back.x + back.w + 2, y: back.y, w: 36, h: MIN_BUTTON };
-    const factor = (cells[this.zoom] ?? 1) / (cells[0] ?? 1);
-    drawButton(ctx, zoom, { icon: 'lens', label: `×${factor}` });
-    ui.button({
-      ...zoom,
-      id: 'surface:zoom',
-      onPress: () => {
-        // Al cambiar de zoom se mantiene la columna del centro de la pantalla.
-        const center = this.scroll + VIEW_W / 2 / layout.cell;
-        this.zoom = (this.zoom + 1) % Math.max(1, cells.length);
-        const cell = cells[this.zoom] ?? layout.cell;
-        this.scroll = wrapCols(center - VIEW_W / 2 / cell, map.cols);
-        this.panY = (VIEW_H - map.rows * cell) / 2;
-      },
-    });
-    // Globo/Plano junto al zoom, en la fila de Atrás: en la columna de la izquierda tapaba la
-    // última línea de los datos del planeta.
-    const sphere = { x: zoom.x + zoom.w + 2, y: back.y, w: 50, h: MIN_BUTTON };
+    // Globo/Plano junto a Atrás, en su fila: en la columna de la izquierda tapaba la última línea
+    // de los datos del planeta. El zoom va con el pellizco y la rueda (ya no hay lupa).
+    const sphere = { x: back.x + back.w + 2, y: back.y, w: 50, h: MIN_BUTTON };
     drawButton(ctx, sphere, {
       icon: this.globe ? 'grid' : 'planet',
       label: this.globe ? 'Plano' : 'Globo',
@@ -612,9 +627,8 @@ export class SurfaceView {
     }
     const t = (clock - this.ending.at) / ENDING_SECONDS;
     if (t >= 1) return false;
-    const cells = rules.surface.zoomCells;
     const { map } = painted;
-    const layout = surfaceLayout(cells[this.zoom] ?? cells[0] ?? 4, map.cols, map.rows, this.panY);
+    const layout = surfaceLayout(this.cell, map.cols, map.rows, this.panY);
     if (!this.baseElsewhere) {
       ctx.fillStyle = '#04050c';
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -645,7 +659,7 @@ export class SurfaceView {
     const { map } = painted;
     const x0 = -Math.round(wrapCols(scroll, map.cols) * layout.cell);
     for (let x = x0; x < VIEW_W; x += layout.mapW) {
-      const y = layout.top + j0 * layout.cell;
+      const y = Math.round(layout.top + j0 * layout.cell);
       if (painted.image) {
         ctx.drawImage(
           painted.image,
