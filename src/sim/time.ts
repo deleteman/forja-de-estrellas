@@ -6,6 +6,10 @@
 // stepBudgetMs según lo que han tardado los últimos (`recordSteps`); si con eso no basta, cada
 // paso cubre más años: los años no se pierden, lo que se frena es el movimiento. La velocidad
 // real se mide aparte (RealSpeedMeter) para enseñarla.
+//
+// Reloj cercano (fase 11, hito 3): al acercarse a la superficie hasta ver personas, los años
+// corren a días por segundo (`closeClock`); se acumulan y el mundo da un paso de stepYears al
+// llegar. Al alejarse vuelve el reloj cósmico con la velocidad que tenía.
 
 export interface TimeOptions {
   stepYears: number;
@@ -28,20 +32,82 @@ export interface TimePlan {
   stopped?: boolean;
 }
 
+/**
+ * Reloj cercano (fase 11, hito 3): velocidades en días por segundo real. El mundo avanza los años
+ * acumulados y da un paso de stepYears cuando llegan.
+ */
+export interface CloseClockOptions {
+  speeds: readonly { days: number; label: string }[];
+  daysPerYear: number;
+}
+
 export class TimeControl {
   paused = false;
+  /** Velocidad del reloj cósmico (la que se guarda). */
   speedIndex = 0;
+  /** Velocidad del reloj cercano: la suya propia, se recuerda al alejarse. */
+  closeSpeedIndex = 0;
+  private closeOn = false;
   private yearsOwed = 0;
   private frozenMs = 0;
   private readonly maxFrameMs: number;
   /** Media de lo que tarda un paso, en milisegundos (0 = aún sin medir). */
   private stepMs = 0;
 
-  constructor(private readonly opts: TimeOptions) {
+  constructor(
+    private readonly opts: TimeOptions,
+    private readonly closeOpts?: CloseClockOptions,
+  ) {
     if (opts.stepsPerSecond <= 0) throw new Error('stepsPerSecond debe ser mayor que 0');
     if (opts.maxStepsPerFrame < 1) throw new Error('maxStepsPerFrame debe ser al menos 1');
     if (opts.speeds.length === 0) throw new Error('speeds no puede estar vacío');
+    if (closeOpts && (closeOpts.speeds.length === 0 || closeOpts.daysPerYear <= 0)) {
+      throw new Error('closeClock necesita velocidades y daysPerYear mayor que 0');
+    }
     this.maxFrameMs = opts.maxFrameMs ?? 250;
+  }
+
+  /** ¿Manda el reloj cercano? */
+  get close(): boolean {
+    return this.closeOn;
+  }
+
+  /** Cambia de reloj; devuelve true si ha cambiado. Sin closeClock se queda en el cósmico. */
+  setClose(on: boolean): boolean {
+    const next = on && !!this.closeOpts;
+    if (next === this.closeOn) return false;
+    this.closeOn = next;
+    return true;
+  }
+
+  get closeSpeeds(): readonly { days: number; label: string }[] {
+    return this.closeOpts?.speeds ?? [];
+  }
+
+  get daysPerYear(): number {
+    return this.closeOpts?.daysPerYear ?? 365;
+  }
+
+  /** Días por segundo real del reloj cercano a su velocidad de ahora. */
+  get closeDaysPerSecond(): number {
+    return this.closeSpeeds[this.closeSpeedIndex]?.days ?? 0;
+  }
+
+  setCloseSpeed(index: number): void {
+    const n = this.closeSpeeds.length;
+    this.closeSpeedIndex = Math.min(Math.max(0, n - 1), Math.max(0, index));
+    this.paused = false;
+  }
+
+  /** Años que van por segundo real con el reloj que manda (sin contar la pausa). */
+  get yearsPerSecond(): number {
+    if (this.closeOn) return this.closeDaysPerSecond / this.daysPerYear;
+    return this.speed * this.baseYearsPerSecond;
+  }
+
+  /** Años acumulados que aún no han dado un paso (el reloj cercano los enseña como días). */
+  get pendingYears(): number {
+    return this.yearsOwed;
   }
 
   get speed(): number {
@@ -64,7 +130,8 @@ export class TimeControl {
 
   togglePause(): void {
     this.paused = !this.paused;
-    this.yearsOwed = 0;
+    // Con el reloj cercano lo acumulado son días vividos: no se pierden al pausar.
+    if (!this.closeOn) this.yearsOwed = 0;
   }
 
   /** Congela el tiempo unos milisegundos (p. ej. al forjar un elemento nuevo). */
@@ -95,7 +162,7 @@ export class TimeControl {
     }
     if (this.paused) return { steps: 0, yearsPerStep: this.opts.stepYears, stopped: true };
     const dt = Math.min(Math.max(dtMs, 0), this.maxFrameMs) / 1000;
-    this.yearsOwed += dt * this.speed * this.baseYearsPerSecond;
+    this.yearsOwed += dt * this.yearsPerSecond;
     const stepYears = this.opts.stepYears;
     const wanted = Math.floor(this.yearsOwed / stepYears + 1e-9);
     const cap = this.stepCap;

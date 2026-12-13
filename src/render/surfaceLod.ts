@@ -16,6 +16,14 @@ export function lodAlpha(layer: SurfaceLayer, cell: number, lod: SurfaceLod): nu
   return (cell - start) / (full - start);
 }
 
+/**
+ * ¿Manda el reloj cercano (fase 11, hito 3)? Desde que las personas se ven enteras (capa `people`):
+ * el reloj sale del mismo número que la capa, nunca de uno aparte.
+ */
+export function closeClockOn(cell: number, lod: SurfaceLod): boolean {
+  return cell >= lod.layers.people;
+}
+
 /** ¿Se ve algo de la capa a este tamaño? */
 export function lodOn(layer: SurfaceLayer, cell: number, lod: SurfaceLod): boolean {
   return lodAlpha(layer, cell, lod) > 0;

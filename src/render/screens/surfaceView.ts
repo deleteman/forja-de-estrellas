@@ -40,7 +40,7 @@ import {
   wrapCols,
   type SurfaceLayout,
 } from '../surfaceLayout';
-import { clampCell, lodAlpha, startCell, zoomCamAt } from '../surfaceLod';
+import { clampCell, closeClockOn, lodAlpha, startCell, zoomCamAt } from '../surfaceLod';
 import type { Zoomable } from '../../input/pointer';
 import { drawTipLabel, drawTipPortrait, tipText } from '../surfaceTip';
 import { findCiv } from '../../sim/civ';
@@ -50,6 +50,7 @@ import { EclipseWatch, drawEclipse, drawGiantSky, skyGiant } from '../moonSky';
 import { eclipseShade } from '../../rules/moons';
 import { VIEW_H, VIEW_W } from '../screen';
 import { MIN_BUTTON, THEME, drawButton, type UiFrame } from '../ui/widgets';
+import { BELOW_PAD, belowTimeBar } from '../ui/hud';
 
 /** Lo que la vista necesita del juego. */
 export interface SurfaceActions {
@@ -72,7 +73,6 @@ export interface SurfaceActions {
 
 /** Segundos que se sigue viendo un planeta que ya no está, y lo que se funde un cambio grande. */
 const ENDING_SECONDS = 2.5;
-
 /** Qué le pasó a un planeta que ya no está, mirando el diario. */
 export function endingText(world: World, planetId: number): string {
   for (let i = world.journal.length - 1; i >= 0; i--) {
@@ -225,6 +225,12 @@ export class SurfaceView implements Zoomable {
     const { cols, rows } = this.size;
     this.scroll = wrapCols(this.scroll - dsx / this.cell, cols);
     this.panY = surfaceLayout(this.cell, cols, rows, this.panY + dsy).top;
+  }
+
+  /** ¿Manda el reloj cercano? Con el mapa de cerca, no en el globo ni mientras acaba. */
+  get closeClock(): boolean {
+    if (!this.open || this.globe || this.ending) return false;
+    return closeClockOn(this.cell, RULES.surface.lod);
   }
 
   /** Lo que recibe el pellizco y la rueda ahora (null en el globo o con una ficha abierta). */
@@ -792,7 +798,7 @@ export class SurfaceView implements Zoomable {
     const { map } = scene;
     const host = findBody(world, planet.hostId);
     const x = 4;
-    const y = 50;
+    const y = belowTimeBar();
     const lines: Array<{ text: string; color: string }> = [
       { text: planetLook(planet.type).label, color: THEME.text },
     ];
@@ -814,7 +820,7 @@ export class SurfaceView implements Zoomable {
     const w =
       Math.max(measureText(planetName(planet)), ...lines.map((l) => measureText(l.text))) + 6;
     ctx.fillStyle = 'rgba(4, 5, 12, 0.7)';
-    ctx.fillRect(x - 2, y - 2, w, 10 + lines.length * 8);
+    ctx.fillRect(x - BELOW_PAD, y - BELOW_PAD, w, 10 + lines.length * 8);
     drawText(ctx, planetName(planet), x, y, THEME.gold);
     lines.forEach((line, i) => drawText(ctx, line.text, x, y + 10 + i * 8, line.color));
   }

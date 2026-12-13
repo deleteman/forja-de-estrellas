@@ -471,6 +471,12 @@ export interface SurfaceDisasterRules {
   scorchKinds: string[];
 }
 
+/** Reloj cercano de la superficie (fase 11, hito 3). */
+export interface CloseClockRules {
+  speeds: { days: number; label: string }[];
+  daysPerYear: number;
+}
+
 /** Capas de la superficie según el tamaño de la casilla en pantalla (fase 11). */
 export type SurfaceLayer = 'edges' | 'tiles' | 'towns' | 'people';
 
@@ -563,6 +569,12 @@ export interface SurfaceRules {
   lod: SurfaceLod;
   /** Planos de los pueblos (fase 11, hito 2, rules/settlementLayout.ts). */
   settlement: SettlementRules;
+  /**
+   * Reloj cercano (fase 11, hito 3, sim/time.ts): desde que se ven las personas (capa `people` de
+   * `lod`) el tiempo va en días por segundo, con sus propias velocidades (`days` por segundo y su
+   * botón `label`); el mundo da un paso cuando los años acumulados llegan a `sim.stepYears`.
+   */
+  closeClock: CloseClockRules;
   /** Segundos reales de un día entero en la vista (con el tiempo corriendo). */
   daySeconds: number;
   /**

@@ -8,7 +8,7 @@ import { drawText, wrapText } from '../font';
 import { formatAgeShort, formatMass } from '../format';
 import type { LifeLegendEntry } from '../lifeMarks';
 import { phaseLabel, starLook } from '../starColors';
-import { milestoneText } from '../ui/hud';
+import { belowTimeBar, milestoneText } from '../ui/hud';
 import { whiteDwarfLines } from '../ui/systemSheet';
 import { MIN_BUTTON, THEME, fitLabel, type UiFrame } from '../ui/widgets';
 
@@ -51,7 +51,7 @@ export interface SystemInfo {
 export function drawSystemInfo(ctx: CanvasRenderingContext2D, s: SystemInfo): void {
   const { host, rules, count, legend, clock, ui } = s;
   const x = 4;
-  let y = 50;
+  let y = belowTimeBar();
   drawText(ctx, fitLabel([displayName(host)], INFO_W), x, y, THEME.gold);
   const flash = s.sincePhase < PHASE_FLASH_S && Math.floor(s.sincePhase * 4) % 2 === 0;
   starInfoLines(host, rules).forEach((line, i) => {

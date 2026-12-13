@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.3.22",
+    "date": "2026-12-13",
+    "changes": [
+      "Al acercarte a la superficie hasta ver a la gente, el tiempo pasa a días: un segundo es un día, un mes o un año.",
+      "Arriba se ve qué reloj manda, con el año y el día, y un aviso al cambiar de reloj.",
+      "Al alejarte vuelven los milenios con la velocidad que tenías.",
+      "La fecha y las líneas de debajo de las velocidades van sobre un fondo oscuro y se leen con cualquier cosa detrás."
+    ]
+  },
+  {
     "version": "0.3.21",
     "date": "2026-12-13",
     "changes": [

@@ -55,6 +55,7 @@ import { sceneFrame } from './render/sceneFrame';
 import { SystemView, type SystemScene } from './render/screens/systemView';
 import { DiscoveryBanner } from './render/ui/discoveries';
 import { debugRect, drawDebug, drawSideButtons, drawTimeBar } from './render/ui/hud';
+import { clockNotice } from './render/ui/clockText';
 import { NameDialog } from './render/ui/nameDialog';
 import { CodeDialog } from './render/ui/codeDialog';
 import { Notices } from './render/ui/notices';
@@ -163,7 +164,7 @@ export class Game {
     const rules = withLaws(baseRules, this.world.laws, this.world.gas);
     this.rules = rules;
     if (!bench && !loaded) discoverInitialElements(this.world, rules);
-    this.time = new TimeControl(rules.sim);
+    this.time = new TimeControl(rules.sim, rules.surface.closeClock);
     if (loaded) this.time.setSpeed(loaded.speedIndex);
     const gas = this.world.gas;
     this.camera = new Camera(
@@ -397,6 +398,10 @@ export class Game {
     if (!this.isModal()) this.input.update(dtSec);
     // En el editor el tiempo no corre (lo que pase al abrir o cerrar pantallas da igual).
     if (this.editor.active && !this.time.paused) this.time.togglePause();
+    // De cerca, donde se ven las personas, manda el reloj cercano (días por segundo).
+    if (this.time.setClose(this.surface.closeClock)) {
+      this.notices.say(clockNotice(this.time));
+    }
     const plan = this.time.advance(dtMs);
     // Lo que se ve decide qué trozos de gas se difunden (sim/chunkSleep.ts).
     const c = this.camera;
@@ -655,7 +660,9 @@ export class Game {
       this.time.togglePause();
       e.preventDefault();
     } else if (e.key >= '1' && e.key <= '9') {
-      this.time.setSpeed(Number(e.key) - 1);
+      // Las teclas eligen la velocidad del reloj que manda.
+      if (this.time.close) this.time.setCloseSpeed(Number(e.key) - 1);
+      else this.time.setSpeed(Number(e.key) - 1);
     } else if (e.key === 'Escape') {
       if (this.isModal()) this.closeModals();
       else if (this.sheet) this.sheet = null;

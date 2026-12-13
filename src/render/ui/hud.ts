@@ -15,21 +15,84 @@ import type { TimeControl } from '../../sim/time';
 import type { Power } from '../../input/powers/types';
 import type { CategoryInfo } from '../../input/powers/registry';
 import { drawText, measureText, wrapText } from '../font';
-import { formatAge, formatMass, formatPercent, formatSpeed, formatYear } from '../format';
+import { formatAge, formatMass, formatPercent, formatSpeed } from '../format';
 import { VIEW_H, VIEW_W } from '../screen';
 import { phaseLabel, starLook } from '../starLayer';
 import { drawIcon } from './icons';
+import { CLOSE_CLOCK_LABEL, clockDateText, closeSpeedText } from './clockText';
 import {
   MIN_BUTTON,
   THEME,
   drawButton,
+  PLATE_PAD,
   drawPanel,
+  drawPlatedText,
   fitLabel,
   type Rect,
   type UiFrame,
 } from './widgets';
 
 const GAP = 1;
+
+/** Un botón de velocidad de la barra de tiempo. */
+export interface TimeButton {
+  id: string;
+  label: string;
+  w: number;
+  active: boolean;
+  press(): void;
+}
+
+/**
+ * Las velocidades del reloj que manda: ×1..×1000 del cósmico o Día, Mes y Año del cercano (con sus
+ * propios ids, `time:close:<i>`, para no pisar la velocidad cósmica guardada).
+ */
+export function timeButtons(time: TimeControl): TimeButton[] {
+  const size = MIN_BUTTON;
+  if (time.close) {
+    return time.closeSpeeds.map((s, i) => ({
+      id: `time:close:${i}`,
+      label: s.label,
+      w: Math.max(size, measureText(s.label) + 8),
+      active: !time.paused && time.closeSpeedIndex === i,
+      press: () => time.setCloseSpeed(i),
+    }));
+  }
+  return time.speeds.map((speed, i) => ({
+    id: `time:${i}`,
+    label: `×${speed}`,
+    w: speed >= 1000 ? 30 : size,
+    active: !time.paused && time.speedIndex === i,
+    press: () => time.setSpeed(i),
+  }));
+}
+
+/** Distancia entre las líneas de la barra de tiempo: la altura de una placa. */
+export const TIME_LINE = 5 + 2 * PLATE_PAD;
+
+/** Arriba de la barra de tiempo y de la fecha (debajo de los botones). */
+const TIME_BAR_Y = 2;
+const TIME_TEXT_GAP = 4;
+
+/**
+ * Donde acaba la barra de tiempo con sus dos líneas de texto (fecha y reloj o velocidad real).
+ * Se reservan siempre las dos para que lo de debajo no salte al salir la segunda.
+ */
+export function timeBarBottom(): number {
+  return TIME_BAR_Y + MIN_BUTTON + TIME_TEXT_GAP + 2 * TIME_LINE - PLATE_PAD;
+}
+
+/** Hueco entre la barra de tiempo y lo que va debajo, más lo que su fondo sobresale por arriba. */
+const BELOW_GAP = 3;
+export const BELOW_PAD = 2;
+
+/**
+ * Primera línea de texto de lo que va a la izquierda bajo la barra de tiempo (datos del planeta en
+ * la superficie, de la estrella en la vista de sistema): nunca encima de la fecha ni del reloj.
+ */
+export function belowTimeBar(): number {
+  return timeBarBottom() + BELOW_GAP + BELOW_PAD;
+}
 
 export function drawTimeBar(
   ctx: CanvasRenderingContext2D,
@@ -42,37 +105,40 @@ export function drawTimeBar(
 ): void {
   const size = MIN_BUTTON;
   let x = 2;
-  const y = 2;
+  const y = TIME_BAR_Y;
   const pauseRect = { x, y, w: size, h: size };
   drawButton(ctx, pauseRect, { icon: time.paused ? 'play' : 'pause', active: time.paused });
   ui.button({ ...pauseRect, id: 'time:pause', onPress: () => time.togglePause() });
   x += size + GAP;
 
-  time.speeds.forEach((speed, i) => {
-    const w = speed >= 1000 ? 30 : size;
-    const r = { x, y, w, h: size };
-    drawButton(ctx, r, { label: `×${speed}`, active: !time.paused && time.speedIndex === i });
-    ui.button({ ...r, id: `time:${i}`, onPress: () => time.setSpeed(i) });
-    x += w + GAP;
-  });
+  for (const b of timeButtons(time)) {
+    const r = { x, y, w: b.w, h: size };
+    drawButton(ctx, r, { label: b.label, active: b.active });
+    ui.button({ ...r, id: b.id, onPress: b.press });
+    x += b.w + GAP;
+  }
   if (grid) {
     const r = { x: x + 4, y, w: size, h: size };
     drawButton(ctx, r, { icon: 'grid', active: grid.on });
     ui.button({ ...r, id: 'time:grid', onPress: grid.toggle });
   }
 
-  const textY = y + size + 4;
-  drawText(ctx, formatYear(year), 4, textY, THEME.text);
+  // Fecha y línea de debajo sobre placas oscuras que se tocan sin pisarse: se leen con
+  // cualquier cosa detrás.
+  const textY = y + size + TIME_TEXT_GAP;
+  const nextY = textY + TIME_LINE;
+  drawPlatedText(ctx, clockDateText(time, year), 4, textY, THEME.text);
+  if (time.close) {
+    // Se ve qué reloj manda y cuánto corre.
+    const speed = closeSpeedText(time.closeDaysPerSecond, time.daysPerYear);
+    drawPlatedText(ctx, `${CLOSE_CLOCK_LABEL} · ${speed}`, 4, nextY, THEME.warn);
+    return;
+  }
   // Si el móvil no llega a la velocidad pedida, se enseña la real.
   const wanted = time.speed * time.baseYearsPerSecond;
   if (!time.paused && realYearsPerSecond > 0 && realYearsPerSecond < wanted * 0.9) {
-    drawText(
-      ctx,
-      `Real ${formatSpeed(realYearsPerSecond, time.baseYearsPerSecond)}`,
-      4,
-      textY + 8,
-      THEME.warn,
-    );
+    const real = `Real ${formatSpeed(realYearsPerSecond, time.baseYearsPerSecond)}`;
+    drawPlatedText(ctx, real, 4, nextY, THEME.warn);
   }
 }
 

@@ -122,6 +122,37 @@ export function drawScreen(ctx: CanvasRenderingContext2D, ui: UiFrame, w: number
   ui.panel({ x: 0, y: 0, w, h });
 }
 
+/** Margen de la placa alrededor del texto, en píxeles. */
+export const PLATE_PAD = 2;
+
+/** El rectángulo de la placa de un texto de una línea (fuente 3 × 5) dibujado en (x, y). */
+export function plateRect(text: string, x: number, y: number, scale = 1): Rect {
+  return {
+    x: x - PLATE_PAD,
+    y: y - PLATE_PAD,
+    w: measureText(text, scale) + 2 * PLATE_PAD,
+    h: 5 * scale + 2 * PLATE_PAD,
+  };
+}
+
+/**
+ * Texto suelto sobre la escena (fecha, avisos de la barra de tiempo): va sobre una placa oscura para
+ * leerse con cualquier cosa detrás.
+ */
+export function drawPlatedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  color: string,
+): void {
+  if (!text) return;
+  const r = plateRect(text, x, y);
+  ctx.fillStyle = THEME.panel;
+  ctx.fillRect(r.x, r.y, r.w, r.h);
+  drawText(ctx, text, x, y, color);
+}
+
 export function drawPanel(ctx: CanvasRenderingContext2D, r: Rect): void {
   ctx.fillStyle = THEME.panel;
   ctx.fillRect(r.x, r.y, r.w, r.h);

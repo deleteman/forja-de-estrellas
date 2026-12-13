@@ -37,7 +37,7 @@ sim/catastrophes.ts con `flareEffect`. Va después de cerrar la fase 10; los vis
   suelos, calles y caminos de pueblo y sombras. Horneado de 48 px solo de lo que se ve. Se borra
   townGround.ts. Pruebas: hojas completas, colores de paleta, sin ruido por píxel, tope de memoria.
   Plan completo en docs/fases/fase-11-suelo48.md.
-- [ ] M · Hito 3, reloj cercano: el reloj cambia con el zoom (`rules.surface.closeClock`), sus
+- [x] M · Hito 3, reloj cercano: el reloj cambia con el zoom (`rules.surface.closeClock`), sus
   velocidades propias, el mundo avanza los años acumulados y se ve qué reloj manda. Pruebas: a zoom
   cercano un segundo son días; al alejarse vuelven las velocidades cósmicas.
 - [ ] M · Hito 4, habitantes: agentes con semilla y tope (`people.maxAgents`), máquina de estados
@@ -85,15 +85,16 @@ de la fase 10 carga igual y las pruebas de la superficie pasan.
 
 ## Estado y siguiente paso
 
-13 dic, rama `fase-11`, v0.3.21 (sin commitear, junto al instalador de Windows): suelo a 48 px
-cerrado. FPS en el móvil ≥ 30 (diseñador): sin plan B. Los horneados de lejos (16, 8, 4 px) llevan
-las hojas de 48 px reducidas al cargar (pixi/assets/reduceDetail.ts; contorno solo en el borde de la
-silueta, lo fino con `lineShare`), con el mismo código por casilla que el de cerca
-(pixi/surface/groundSprites.ts); agua y barco reducidos; edges.png y los bordes de 16 px de
-tileLooks fuera. Objetos del pueblo desde sus PNG (`townPropPath`); peces y manadas con tope
-`creatureDot` (eran los cuadrados grises sobre el mar). Pruebas: tests/reduceDetail.test.ts,
-settlementDraw (PNG = `pixels`), surfaceEntities, surfaceTiles. Capturas a 4/8/16/32 px correctas.
-Abierto (diseñador): dibujo de caminos e iconos de ciudad (siguen con Kenney: barras marrones de
-lejos); roles de palette.json para el pueblo; el pueblo acaba recto en el borde de sus casillas.
-Medir en el móvil el primer horneado al entrar en un planeta (más sprites por casilla que antes).
-Siguiente tarea: hito 3, reloj cercano.
+13 dic, rama `fase-11`, v0.3.22 (sin commitear): hito 3 hecho. Desde la capa `people` de `lod`
+(32 px, `closeClockOn` en render/surfaceLod.ts; no en el globo) manda el reloj cercano:
+`rules.surface.closeClock` (Día, Mes, Año = 1, 30, 365 días por segundo) en `TimeControl`
+(sim/time.ts, velocidad propia que se recuerda), años acumulados que dan un paso de stepYears al
+llegar y no se pierden al pausar. La barra de tiempo enseña Día/Mes/Año, «Año N · día D» y
+«Reloj cercano · 1 s = …»; aviso al cambiar de reloj (render/ui/clockText.ts, hud.ts `timeButtons`).
+Las teclas 1-9 eligen la velocidad del reloj que manda. Textos de la barra sobre placa oscura
+(`drawPlatedText`, widgets.ts). Pruebas: tests/closeClock.test.ts.
+Abierto (diseñador): el ciclo de día y noche, nubes y estaciones siguen en segundos reales
+(`daySeconds`), no en días del reloj cercano (a 1 día/s parpadearía); números de closeClock.
+Siguen abiertos de antes: caminos e iconos de ciudad con Kenney; roles de palette.json del pueblo;
+medir en el móvil el primer horneado al entrar en un planeta.
+Siguiente tarea: hito 4, habitantes.

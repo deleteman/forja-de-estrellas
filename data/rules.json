@@ -231,6 +231,10 @@
       "featureCells": { "fire": 2, "plaza": 4 },
       "buildingsPerTile": [1.5, 2.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
     },
+    "closeClock": {
+      "speeds": [ { "days": 1, "label": "Día" }, { "days": 30, "label": "Mes" }, { "days": 365, "label": "Año" } ],
+      "daysPerYear": 365
+    },
     "daySeconds": 40,
     "weather": {
       "cloudPerWater": 1.5, "cloudMaxCover": 0.4, "cloudSpeed": 4, "cloudAlpha": 0.5, "cloudToolAlpha": 0.18,

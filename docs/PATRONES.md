@@ -141,3 +141,8 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   color va en zonas planas de 2-3 tonos y solo hay texturas con forma (ladrillo, teja, celda), nunca
   ruido por píxel, tampoco en lo que se hornea en el juego (comprobar: ningún `hsh(x, y, …)` por
   píxel suelto en scripts/sprites/ ni `noise(x, y)` de tono por texel en render/surface/townGround.ts).
+- 2026-12-13 · interfaz · Puse la fecha y «Reloj cercano» como texto suelto sobre el mapa (blanco y
+  naranja), que no se leía según lo de detrás → Todo texto de la interfaz sobre la escena va sobre
+  una placa oscura (`drawPlatedText`), nunca suelto (prueba en tests/closeClock.test.ts: «placa»).
+  Reforzada: la segunda línea pisaba los datos del planeta, colocados con `y = 50` fijo → lo que va
+  bajo algo que crece se coloca desde donde acaba eso (`belowTimeBar()`), nunca con un número.

@@ -6,6 +6,11 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   pasos por fotograma hasta maxStepsPerFrame; por encima, cada paso cubre más años.
   `step(world, rules, years, seconds)` mueve cuerpos y gas un paso y envejece `years`;
   `seconds` (tiempo real) lo usan el parpadeo de hierro y la nebulosa, que duran segundos de verdad.
+- Reloj cercano (fase 11, hito 3): `TimeControl` con `rules.surface.closeClock` (días por segundo,
+  `closeSpeedIndex` propio, no se guarda). game.ts llama a `setClose(surface.closeClock)` en cada
+  fotograma (desde `lod.layers.people`, `closeClockOn` de render/surfaceLod.ts; no en el globo) y
+  avisa al cambiar. Los años se acumulan (`pendingYears`) y dan un paso de stepYears al llegar;
+  pausar no los pierde. Textos en render/ui/clockText.ts; botones en hud.ts `timeButtons`.
 - Estado del mundo en src/sim/state.ts; el paso en world.ts (que re-exporta state).
 - Máquina de estados de la estrella: src/sim/star.ts + un módulo de destino por tipo en
   src/sim/fates/ (registry.ts). Choques: `resolveCollision` pura en src/sim/collisions.ts con una
