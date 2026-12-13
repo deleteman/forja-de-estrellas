@@ -223,6 +223,13 @@
       "minCell": 2, "maxCell": 64, "startCell": 2, "fade": 1.5, "bakeCells": [2, 4, 8, 16],
       "layers": { "edges": 4, "tiles": 8, "towns": 16, "people": 32 }
     },
+    "settlement": {
+      "sub": 8, "spritePxPerTile": 48, "gap": 1, "ringShare": 0.55, "block": 7, "jitter": 0.35,
+      "detailFromCell": 48, "detailFactor": 3,
+      "groundReach": [1.5, 2, 3, 3, 3, 3.5, 3.5, 4], "groundRough": 0.6, "propsPerTile": [2, 2.5, 2, 2, 2, 2, 2, 2],
+      "featureCells": { "fire": 2, "plaza": 4 },
+      "buildingsPerTile": [1.5, 2.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
+    },
     "daySeconds": 40,
     "weather": {
       "cloudPerWater": 1.5, "cloudMaxCover": 0.4, "cloudSpeed": 4, "cloudAlpha": 0.5, "cloudToolAlpha": 0.18,

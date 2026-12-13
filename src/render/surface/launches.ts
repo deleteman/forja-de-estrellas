@@ -7,8 +7,11 @@ import type { SurfaceEntity } from './types';
 export const launches: SurfaceEntity = {
   id: 'launches',
   layer: 'over',
-  draw({ ctx, scene, frame: f, time, unit }) {
+  draw({ ctx, scene, frame: f, time, unit: tileUnit, towns }) {
     const { map } = scene;
+    // Con el plano de los pueblos a la vista, una nave del tamaño de los edificios y no un cuadro
+    // que crece con la casilla.
+    const unit = towns ? Math.max(1, Math.round(f.cw / 16)) : tileUnit;
     const pads = scene.layer.cities.filter((c) => scene.civs.get(c.civId)?.look?.ships);
     if (pads.length === 0) return;
     const c = pads[Math.floor(time) % pads.length]!;

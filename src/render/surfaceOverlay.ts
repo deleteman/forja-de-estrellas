@@ -7,7 +7,9 @@ import { biomeIndex } from '../rules/surface';
 import { LIFE_LOOK } from '../rules/surfaceLife';
 import { cloudCover } from '../rules/weather';
 import type { Painter } from './painter';
+import { drawRubble, type TownsEnv } from './surface/buildings';
 import { sceneTiles } from './surface/types';
+import { lodAlpha } from './surfaceLod';
 import { drawIceGlow } from './moonGlow';
 import { drawLifeDetails } from './surfaceCreatures';
 import type { SurfaceFx } from './surfaceFx';
@@ -33,7 +35,8 @@ export interface OverlayDraw {
   painting: boolean;
   /** El suelo lleva tiles (ver DrawEnv.tiled). */
   tiled: boolean;
-  fx: Pick<SurfaceFx, 'drawRuins' | 'drawBlasts' | 'drawNatural'>;
+  fx: Pick<SurfaceFx, 'drawRuins' | 'drawBlasts' | 'drawNatural'> &
+    Partial<Pick<SurfaceFx, 'rubbleNow'>>;
   /** Modo ligero: las nubes se quedan quietas. */
   staticClouds?: boolean;
 }
@@ -60,6 +63,7 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
   };
   const night = nightStart(o.dayClock, rules, map.cols);
   const isNight = (col: number) => isNightAt(col, night, map.cols);
+  const towns = townsEnv(o);
   const details = (layer: 'under' | 'over', dark: (col: number) => boolean) =>
     drawLifeDetails(px, scene, frame, o.dayClock, dark, {
       layer,
@@ -67,6 +71,7 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
       shimmerShare: rules.surface.life.shimmerShare,
       painter: p,
       tiled: o.tiled,
+      ...(towns ? { towns } : {}),
     });
   // Las estaciones: el invierno de cada hemisferio agranda sus casquetes.
   if (!map.banded) drawSeasons(px, scene, frame, o.dayClock, rules);
@@ -93,9 +98,28 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
     scroll: o.scroll,
     mapW: map.cols * o.cell,
   };
+  if (towns && o.fx.rubbleNow) drawRubble(p, frame, o.fx.rubbleNow(o.clock), towns);
   o.fx.drawRuins(px, fxFrame, o.clock);
   o.fx.drawBlasts(px, fxFrame, o.clock);
   o.fx.drawNatural(px, fxFrame, o.clock);
+}
+
+/** Lo que necesita el plano de los pueblos, o null si su capa no se ve a este tamaño. */
+export function townsEnv(o: OverlayDraw): TownsEnv | null {
+  const { rules } = o;
+  const alpha = lodAlpha('towns', o.cell, rules.surface.lod);
+  if (alpha <= 0 || o.scene.map.banded) return null;
+  const stageIds = rules.life.stages.map((s) => s.id);
+  const from = Math.max(0, stageIds.indexOf(rules.life.civFrom));
+  return {
+    alpha,
+    rules: rules.surface.settlement,
+    stageIds,
+    civStageIds: stageIds.slice(from),
+    seed: o.seed,
+    planetId: o.planetId,
+    reach: Math.max(...rules.surface.life.cityRadius) + 1,
+  };
 }
 
 /** Medio planeta a oscuras, con una franja de penumbra a cada lado. */

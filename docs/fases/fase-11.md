@@ -23,19 +23,21 @@ sim/catastrophes.ts con `flareEffect`. Va después de cerrar la fase 10; los vis
 - [x] M · Hito 1, zoom continuo: quitar la lupa (`surface:zoom`) y los pasos de `zoomCells`;
   pellizco y rueda con ancla bajo el dedo, cámara libre en las dos direcciones, capas por tamaño
   con fundido (`rules.surface.lod`). En los dos renders. Pruebas de los umbrales y del ancla.
-- [ ] M · Hito 2, plano de los pueblos: rejilla fina por trozos (solo donde hay gente),
+- [x] M · Hito 2, plano de los pueblos: rejilla fina por trozos (solo donde hay gente),
   `rules/settlementLayout.ts` puro con semilla, `data/buildings.json` (plantilla para el
-  diseñador), un edificio = una entrada; sprites a color de art/edificios/ (humanos: choza, casa
-  de piedra, salón, caldera, taller, edificio de vidrio, torre de pisos, torres gemelas, aguja, cilindro y cúpula; estilo WorldBox,
-  sin teñir; etapa propuesta de cada uno en art/edificios/LEEME.txt), Kenney teñido solo donde aún no haya; ruinas
-  al destruirse. Pruebas:
+  diseñador), un edificio = una entrada; sprites a color, estilo WorldBox y sin teñir, de
+  art/edificios/: humanos (11, una o dos por etapa), reptilianos (7, falta Espacial) e insectoides
+  (8), cada uno en pequeño y en detalle (-detalle/) para el zoom cercano; altos blancos (8,
+  `tall_*`) y grises (8, `grey_*`); ninguna raza usa ya `skins`. Etapa de cada uno en art/edificios/LEEME.txt; salen de
+  scripts/sprites/generar.py. Kenney teñido solo donde aún no haya; ruinas al destruirse. Pruebas:
   misma semilla, mismo plano; cada etapa tiene sus edificios; nada se construye en el agua.
 - [ ] M · Hito 3, reloj cercano: el reloj cambia con el zoom (`rules.surface.closeClock`), sus
   velocidades propias, el mundo avanza los años acumulados y se ve qué reloj manda. Pruebas: a zoom
   cercano un segundo son días; al alejarse vuelven las velocidades cósmicas.
 - [ ] M · Hito 4, habitantes: agentes con semilla y tope (`people.maxAgents`), máquina de estados
   con necesidades y oficios por etapa, campos de flujo, separación local, salto con gravedad y
-  deformación (`rules.surface.hop`). Sprites de art/personajes/ (humanos: tribu y metales; piel y
+  deformación (`rules.surface.hop`). Sprites de art/personajes/ (humanos: tribu, metales, industrial, electrónica, átomo y espacial, en pequeño para 32 px por casilla y en
+  detalle, humanos-detalle/, para el zoom cercano; piel y
   pelo con los colores de races.json para cambiarlos por los de cada persona). Pruebas: el campo de flujo llega por los caminos; dos agentes
   no se pisan; la altura del salto sigue la parábola; el tope se respeta; regresión de rendimiento.
 - [ ] M · Hito 5, perfil: ficha con retrato, rasgos (`data/traits.json`), necesidades, relaciones
@@ -74,14 +76,16 @@ de la fase 10 carga igual y las pruebas de la superficie pasan.
 
 ## Estado y siguiente paso
 
-12 dic, rama `fase-11` (desde `fase-10`), v0.3.18: hito 1 hecho. Sin lupa: pellizco y rueda con
-ancla bajo el dedo (`SurfaceView` es `Zoomable`; game.ts `zoomTarget`), dos dedos mueven en las dos
-direcciones, casilla continua de `lod.minCell` a `maxCell` (2 a 64 px). Cuentas puras en
-render/surfaceLod.ts con `rules.surface.lod` (sustituye a `zoomCells`): capas edges 4, tiles 8,
-towns 16, people 32, fundido desde px / 1,5. Pixi hornea a 2/4/8/16 px (pixi/surface/BakedChunks.ts)
-y escala; entre dos tamaños funde el de más detalle encima. pointer.ts: el segundo dedo suelta el
-arrastre del primero. Pruebas: tests/surfaceLod.test.ts, tests/surfacePinch.test.ts y las de vista.
-Para el diseñador: probar en el móvil (fps con zoom 64, el fundido de los tiles) y los números de
-`lod`. `towns` y `people` aún no dibujan nada (hitos 2 y 4). Fase 10 sigue con dos tareas M sin
-hacer (pruebas, eclipses). Extras pendientes del hito: alejarse del todo pasa al globo.
-Siguiente tarea: hito 2, plano de los pueblos (con los edificios de art/edificios/humanos/).
+13 dic, rama `fase-11`, v0.3.19: hitos 1 y 2 hechos. Plano puro en rules/settlementLayout.ts
+(`rules.surface.settlement`: sub 8, sprite 48 px por casilla, calles cada 7, detalle desde 48 px);
+data/buildings.json: un edificio por entrada, las cinco razas con dibujos propios (sprite y detalle;
+`skins` ya sin uso; Kenney solo donde no hay: reptilianos en Espacial). Dibujo en
+render/surface/buildings.ts con `Painter.sprite` (render/spriteUrls.ts); escombros (`rubbleNow`).
+Arte: bocetos en art/manuales/, sprites con `python3 scripts/sprites/generar.py [especie]`
+(edificios y 6 personas humanas, en pequeño y en detalle ×3 con contorno de 3 px; ver los LEEME).
+Pruebas: settlementLayout, settlementDraw y townsScene. Móvil: `?bench=towns&zoom=40&race=&stage=`.
+Para el diseñador: revisar buildings.json (pies, pesos, etapas), los números de `settlement`, si las
+ruinas duran para siempre; dibujar reptiliano de Espacial y humanos de Interestelar y Galáctica.
+`maxCell` 64 deja el detalle a ×0,44: para verlo entero, subir `maxCell` o `detailFromCell`.
+Pendiente: tocar un edificio no dice qué es (hito 5). Extra: alejarse lleva al globo.
+Siguiente tarea: hito 3, reloj cercano.

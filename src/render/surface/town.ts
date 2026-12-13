@@ -36,6 +36,8 @@ export const town: SurfaceEntity = {
   draw(env) {
     const { scene } = env;
     const { urban } = scene.decor;
+    // De cerca, el plano del pueblo (buildings.ts) trae sus propias ventanas.
+    if ((env.towns?.alpha ?? 0) >= 0.5) return;
     for (const k of sceneTiles(scene, 'urban', (t) => urban[t] !== 0)) {
       const id = urban[k]!;
       if (!env.isNight(k % scene.map.cols)) continue;

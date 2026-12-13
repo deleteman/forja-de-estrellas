@@ -51,6 +51,20 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   sube el mínimo, `cellRange`), `startCell`, capas `edges`/`tiles`/`towns`/`people` que se ven
   enteras desde su px y se funden desde px / `fade` (`lodAlpha`). `surfaceLayout` ya no redondea
   `top` (movía el ancla); quien dibuja redondea. `overlay.tiled` = tiles con alfa ≥ 0,5.
+- Plano de los pueblos (fase 11, hito 2): render/surface/buildings.ts (entidad `buildings`, capa
+  `under`), desde la capa `towns` de `lod` con su fundido (`townsEnv` en surfaceOverlay.ts, que
+  llega a las entidades como `DrawEnv.towns`). Plano de rules/settlementLayout.ts, calculado solo
+  para las ciudades que se ven y guardado por escena (`planOf`); suelo de la ciudad encima del
+  icono y la textura, calles, fogata o plaza y edificios de atrás adelante (`depthOrder`). Imagen
+  a color con `Painter.sprite` (ruta de art/, render/spriteUrls.ts; false mientras carga): desde
+  `settlement.detailFromCell` la de detalle (al triple); si no hay sprite, tile de Kenney teñido;
+  sin ninguno, bloques. Con el plano a la vista (alfa ≥ 0,5) no se pintan el icono de la ciudad
+  ni su bandera, baliza o humo (cities.ts), ni las luces de town.ts; las farolas encogen. Ciudad
+  perdida: SurfaceFx guarda la escena de antes (`rubbleNow`, RUBBLE_SECONDS) y `drawRubble` pone
+  escombros donde estaba cada edificio. `SceneCiv.race` elige los edificios. Las naves que despegan
+  (launches.ts) encogen a cell/16. Para probarlo: `?bench=towns` (render/perf/townsScene.ts: una
+  estrella y un planeta por etapa con civilización; `&race=` fija la raza, si no van por turnos;
+  `&stage=` cuál se abre, Metales por defecto; `&zoom=` entra centrada en la capital).
 - Rendimiento de la superficie: la vida se ve crecer a saltos (`surface.life.visualSteps`,
   `visualStep` en sim/surface.ts), así que la escena no se rehace en cada comprobación; la imagen
   se escribe en un ImageData (surfaceTexture.ts) y la huella de las ediciones se recuerda por

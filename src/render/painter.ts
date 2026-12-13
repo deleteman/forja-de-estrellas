@@ -120,4 +120,10 @@ export interface Painter {
    * no tiene tiles (Canvas): quien llama dibuja entonces sus puntos de siempre.
    */
   tile(name: string, x: number, y: number, size: number, color: string, alpha?: number): boolean;
+  /**
+   * Una imagen a color de art/ (ruta desde la raíz, render/spriteUrls.ts), sin teñir, escalada por
+   * `scale`, centrada en `cx` y con su última fila sobre `bottom`. false si aún no está cargada o
+   * este render no tiene imágenes (Node): quien llama dibuja entonces otra cosa.
+   */
+  sprite(path: string, cx: number, bottom: number, scale: number, alpha?: number): boolean;
 }

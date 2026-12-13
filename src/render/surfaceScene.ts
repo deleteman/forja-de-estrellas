@@ -31,6 +31,8 @@ export interface SceneCiv {
   look: StageLook | null;
   /** Etapas desde Tribus (0: Tribus). */
   rel: number;
+  /** Raza (data/races.json): de ella salen los edificios del plano (rules/settlementLayout.ts). */
+  race?: string;
 }
 
 export interface SurfaceScene {
@@ -121,6 +123,7 @@ function civsOf(world: World, rules: Rules, layer: LifeLayer): Map<number, Scene
       color: civ ? paletteColor(civ.flag.colors[0]) : '#c8c8c8',
       look: civ ? stageLookAt(rules.life.stages, civ.stage) : null,
       rel: civ ? civ.stage - civFrom : 0,
+      ...(civ ? { race: civ.race } : {}),
     });
   }
   return out;

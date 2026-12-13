@@ -2,6 +2,7 @@
 // (bajo la noche lo que vive y se mueve; encima, las luces y las ciudades). Y qué hay bajo un
 // toque, preguntando a cada una en orden. Solo dibuja (y describe).
 import { SURFACE_ENTITIES } from './surface/registry';
+import type { TownsEnv } from './surface/buildings';
 import type { DescribeEnv, DrawEnv, DrawLayer } from './surface/types';
 import type { Painter, PixelCtx } from './painter';
 import type { SceneFrame, SurfaceScene } from './surfaceScene';
@@ -15,6 +16,8 @@ export interface DetailOptions {
   painter?: Painter;
   /** El suelo ya lleva tiles (ver DrawEnv.tiled). */
   tiled?: boolean;
+  /** El plano de los pueblos (fase 11), si su capa se ve. */
+  towns?: TownsEnv;
 }
 
 /** Lo que solo es adorno vivo: se salta en la miniatura. */
@@ -44,6 +47,7 @@ export function drawLifeDetails(
     isNight,
     unit,
     shimmerShare: opts.shimmerShare,
+    ...(opts.towns ? { towns: opts.towns } : {}),
     at(k, dx, dy, color, size = unit) {
       const y = Math.round(rowY(k) + f.ch / 2 + dy * f.ch - size / 2);
       if (y + size < 0 || y > viewH) return;

@@ -483,6 +483,34 @@ export interface SurfaceLod {
   layers: Record<SurfaceLayer, number>;
 }
 
+/**
+ * Planos de los pueblos (fase 11, hito 2): cada casilla de ciudad se parte en sub × sub subceldas;
+ * un sprite mide spritePxPerTile píxeles por casilla; entre edificios quedan `gap` subceldas.
+ * ring: radio del círculo de Tribus como parte del de la ciudad. grid: calles cada `block`
+ * subceldas. jitter: cuánto azar mueve el orden (organic). featureCells: lado de la fogata o la
+ * plaza. buildingsPerTile: edificios por casilla de ciudad, por etapas desde Tribus.
+ */
+export interface SettlementRules {
+  sub: number;
+  spritePxPerTile: number;
+  gap: number;
+  ringShare: number;
+  block: number;
+  jitter: number;
+  /** Desde esta casilla (px) se usa la imagen de detalle, que mide detailFactor veces la pequeña. */
+  detailFromCell: number;
+  detailFactor: number;
+  /**
+   * Suelo pisado (settlementGround.ts): hasta groundReach subceldas de lo construido, por etapas
+   * desde Tribus, con el borde movido ± groundRough / 2; y propsPerTile objetos por casilla.
+   */
+  groundReach: number[];
+  groundRough: number;
+  propsPerTile: number[];
+  featureCells: Record<string, number>;
+  buildingsPerTile: number[];
+}
+
 /** Superficie de un planeta (fase 5, rules/surface.ts). Alturas relativas al nivel del mar. */
 export interface SurfaceRules {
   /** Casillas de la rejilla (da la vuelta en horizontal). */
@@ -520,6 +548,8 @@ export interface SurfaceRules {
    * a los tamaños de bakeCells y lo escala.
    */
   lod: SurfaceLod;
+  /** Planos de los pueblos (fase 11, hito 2, rules/settlementLayout.ts). */
+  settlement: SettlementRules;
   /** Segundos reales de un día entero en la vista (con el tiempo corriendo). */
   daySeconds: number;
   /**

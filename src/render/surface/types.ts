@@ -3,6 +3,7 @@
 // cada fotograma y qué es si se toca. Añadir una es un archivo más y una entrada en la tabla.
 import type { Painter, PixelCtx } from '../painter';
 import type { SceneFrame, SurfaceScene } from '../surfaceScene';
+import type { TownsEnv } from './buildings';
 
 /** Un píxel dentro de la casilla que se está pintando (x, y en píxeles de la imagen). */
 export type Dot = (x: number, y: number, color: string) => void;
@@ -25,6 +26,8 @@ export interface DrawEnv {
   /** Un puntito a (dx, dy) casillas del centro de la casilla k (repetido si el mapa da la vuelta). */
   at(k: number, dx: number, dy: number, color: string, size?: number): void;
   shimmerShare: number;
+  /** El plano de los pueblos, si la capa `towns` se ve (ver buildings.ts). */
+  towns?: TownsEnv;
 }
 
 /** Para describir lo tocado: nombres de civilizaciones y ciudades, y cuánto se perdona al dedo. */

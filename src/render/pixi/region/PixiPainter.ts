@@ -18,6 +18,7 @@ import {
   type PixelCtx,
   type StarSpriteSpec,
 } from '../../painter';
+import { onForget, spriteSource } from '../../spriteUrls';
 import { starSprite } from '../../starLayer';
 import { pixelText, setPixelText } from '../assets/Fonts';
 import { NO_TINT, PALETTE } from '../assets/Palette';
@@ -70,6 +71,26 @@ function maskTexture(image: MaskImage): Texture {
   g.putImageData(data, 0, 0);
   const tex = Texture.from(canvas);
   tex.source.scaleMode = 'nearest';
+  return tex;
+}
+
+/** Imágenes a color de art/ como textura, sin suavizado (null mientras se cargan). */
+const IMAGE_TEXTURES = new Map<string, Texture | null>();
+// Una imagen hecha por código que se olvida (el suelo de un pueblo viejo) suelta su textura.
+onForget((path) => {
+  IMAGE_TEXTURES.get(path)?.destroy(true);
+  IMAGE_TEXTURES.delete(path);
+});
+
+function imageTexture(path: string): Texture | null {
+  if (typeof document === 'undefined') return null;
+  const cached = IMAGE_TEXTURES.get(path);
+  if (cached !== undefined) return cached;
+  const img = spriteSource(path);
+  if (!img) return null;
+  const tex = Texture.from(img.source);
+  tex.source.scaleMode = 'nearest';
+  IMAGE_TEXTURES.set(path, tex);
   return tex;
 }
 
@@ -213,6 +234,19 @@ export class PixiPainter implements Painter {
     s.position.set(Math.round(x), Math.round(y));
     s.setSize(size, size);
     s.tint = PALETTE.snap(cssColor(color)?.hex ?? color);
+    s.alpha = alpha;
+    return true;
+  }
+
+  sprite(path: string, cx: number, bottom: number, scale: number, alpha = 1): boolean {
+    const tex = imageTexture(path);
+    if (!tex) return false;
+    const w = Math.max(1, Math.round(tex.width * scale));
+    const h = Math.max(1, Math.round(tex.height * scale));
+    const s = this.next(tex);
+    s.position.set(Math.round(cx - w / 2), Math.round(bottom - h));
+    s.setSize(w, h);
+    s.tint = NO_TINT;
     s.alpha = alpha;
     return true;
   }

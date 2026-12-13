@@ -1,0 +1,195 @@
+// El plano de los pueblos en pantalla (fase 11, hito 2; render/surface/buildings.ts): solo desde la
+// capa `towns` de rules.surface.lod; los humanos con sus sprites a color sin teñir, las demás razas
+// con Kenney teñido; sin sprites ni tiles (Canvas en Node), bloques; y lo destruido deja escombros.
+import { describe, expect, it } from 'vitest';
+import { rules } from '../src/rules/config';
+import { SURFACE, type SurfaceMap } from '../src/rules/surface';
+import { surfaceDecor } from '../src/rules/surfaceDecor';
+import { STAGE_LOOKS, type LifeLayer } from '../src/rules/surfaceLife';
+import { depthOrder, planOf } from '../src/render/surface/buildings';
+import { SurfaceFx } from '../src/render/surfaceFx';
+import { lodAlpha } from '../src/render/surfaceLod';
+import { paintSurfaceOverlay, townsEnv, type OverlayDraw } from '../src/render/surfaceOverlay';
+import { sceneColors, type SceneCiv, type SurfaceScene } from '../src/render/surfaceScene';
+import type { Planet } from '../src/sim/planets';
+import { RecordingPainter } from './helpers/recordingPainter';
+
+const B = (id: string) => SURFACE.biomes.findIndex((b) => b.id === id);
+const COLS = 40;
+const ROWS = 20;
+const at = (i: number, j: number) => j * COLS + i;
+const TOWNS = rules.surface.lod.layers.towns;
+
+/** Pasto con una ciudad en (20, 10). */
+function scene(stageId: string, rel: number, race = 'human', withCity = true): SurfaceScene {
+  const n = COLS * ROWS;
+  const map: SurfaceMap = {
+    cols: COLS,
+    rows: ROWS,
+    banded: false,
+    rel: new Float32Array(n).fill(0.1),
+    biome: new Uint8Array(n).fill(B('grass')),
+    seaCount: 0,
+    type: 'rocky',
+    tempK: 288,
+    water: 0.3,
+  };
+  const layer: LifeLayer = {
+    microbes: new Uint8Array(n),
+    growth: new Int16Array(n).fill(-1),
+    cities: withCity ? [{ tile: at(20, 10), civId: 1, capital: true }] : [],
+    owner: new Int32Array(n),
+  };
+  const civ: SceneCiv = { color: '#ff0000', look: STAGE_LOOKS[stageId] ?? null, rel, race };
+  const civs = new Map([[1, civ]]);
+  const decor = surfaceDecor(map, layer, () => civ, 1, 1, rules.surface.life, true);
+  return {
+    key: `${stageId}${withCity}`,
+    map,
+    layer,
+    colors: sceneColors(map, layer, civs, false, decor),
+    civs,
+    fallout: false,
+    decor,
+    microbeTiles: [],
+  };
+}
+
+/** Con la ciudad en el centro de la pantalla. */
+function draw(s: SurfaceScene, cell: number, fx = new SurfaceFx()): OverlayDraw {
+  const viewW = 400;
+  return {
+    scene: s,
+    rules,
+    top: 128 - 10.5 * cell,
+    cell,
+    scroll: 20.5 - viewW / 2 / cell,
+    viewW,
+    dayClock: 0,
+    clock: 0,
+    seed: 1,
+    planetId: 1,
+    painting: false,
+    tiled: false,
+    fx,
+  };
+}
+
+const painter = (sprites = true, tiles = true) => {
+  const p = new RecordingPainter();
+  p.withSprites = sprites;
+  p.withTiles = tiles;
+  return p;
+};
+
+describe('el plano de los pueblos en pantalla', () => {
+  it('por debajo de la capa towns no se dibuja ningún edificio', () => {
+    const cell = TOWNS / rules.surface.lod.fade - 0.5;
+    expect(lodAlpha('towns', cell, rules.surface.lod)).toBe(0);
+    const p = painter();
+    paintSurfaceOverlay(p, draw(scene('metals', 1), cell));
+    expect(p.sprites).toHaveLength(0);
+    expect(townsEnv(draw(scene('metals', 1), cell))).toBeNull();
+  });
+
+  it('desde la capa towns, los humanos con sus sprites a color, enteros y del tamaño de la regla', () => {
+    const s = scene('metals', 1);
+    const p = painter();
+    paintSurfaceOverlay(p, draw(s, TOWNS * 2));
+    const plan = planOf(s, 0, townsEnv(draw(s, TOWNS * 2))!)!;
+    const art = p.sprites.filter((x) => x.path.startsWith('art/'));
+    expect(art.length).toBe(plan.buildings.length);
+    expect(art.every((x) => x.path.startsWith('art/edificios/humanos/'))).toBe(true);
+    expect(p.sprites.filter((x) => x.path.startsWith('pixels:'))).toHaveLength(plan.props.length);
+    expect(p.sprites.every((x) => x.alpha === 1)).toBe(true);
+    const scale = (TOWNS * 2) / rules.surface.settlement.spritePxPerTile;
+    expect(p.sprites.every((x) => x.scale === scale)).toBe(true);
+  });
+
+  it('mientras se funde, los edificios salen con el alfa de la capa', () => {
+    const cell = (TOWNS + TOWNS / rules.surface.lod.fade) / 2;
+    const a = lodAlpha('towns', cell, rules.surface.lod);
+    const p = painter();
+    paintSurfaceOverlay(p, draw(scene('metals', 1), cell));
+    expect(p.sprites.length).toBeGreaterThan(0);
+    expect(p.sprites.every((x) => Math.abs(x.alpha - a) < 1e-9)).toBe(true);
+  });
+
+  it('los de atrás se dibujan antes que los de delante', () => {
+    const s = scene('metals', 1);
+    const p = painter();
+    paintSurfaceOverlay(p, draw(s, TOWNS * 2));
+    const bottoms = p.sprites.map((x) => x.bottom);
+    expect([...bottoms].sort((a, b) => a - b)).toEqual(bottoms);
+    const plan = planOf(s, 0, townsEnv(draw(s, TOWNS * 2))!)!;
+    expect(depthOrder(plan)).toHaveLength(plan.buildings.length + plan.props.length);
+  });
+
+  it('una etapa sin edificios propios de su raza usa Kenney teñido', () => {
+    const p = painter();
+    paintSurfaceOverlay(p, draw(scene('space', 5, 'reptilian'), TOWNS * 2));
+    expect(p.sprites.filter((x) => x.path.startsWith('art/'))).toHaveLength(0);
+    expect(p.tiles.length).toBeGreaterThan(0);
+  });
+
+  it('de cerca, la imagen de detalle a su escala; antes, la pequeña', () => {
+    const { detailFromCell, detailFactor, spritePxPerTile } = rules.surface.settlement;
+    const near = painter();
+    const cell = Math.max(detailFromCell, TOWNS);
+    paintSurfaceOverlay(near, draw(scene('metals', 1), cell));
+    const nearArt = near.sprites.filter((x) => x.path.startsWith('art/'));
+    expect(nearArt.length).toBeGreaterThan(0);
+    expect(nearArt.every((x) => x.path.includes('-detalle/'))).toBe(true);
+    expect(nearArt[0]!.scale).toBeCloseTo(cell / spritePxPerTile / detailFactor);
+    const far = painter();
+    paintSurfaceOverlay(far, draw(scene('metals', 1), detailFromCell - 1));
+    expect(far.sprites.every((x) => !x.path.includes('-detalle/'))).toBe(true);
+  });
+
+  it('sin sprites ni tiles (Canvas aún cargando) quedan bloques del color de la civilización', () => {
+    const p = painter(false, false);
+    paintSurfaceOverlay(p, draw(scene('metals', 1), TOWNS * 2));
+    expect(p.rects.some((r) => r.color === '#ff0000')).toBe(true);
+  });
+
+  it('de cerca, el icono de la ciudad de lejos no se dibuja encima del plano', () => {
+    const near = painter(false, false);
+    paintSurfaceOverlay(near, draw(scene('tribes', 0), TOWNS * 2));
+    const far = painter(false, false);
+    paintSurfaceOverlay(far, draw(scene('tribes', 0), TOWNS / 2));
+    const shadow = (p: RecordingPainter) => p.rects.filter((r) => r.color === '#10121e').length;
+    expect(shadow(far)).toBeGreaterThan(0);
+    expect(shadow(near)).toBe(0);
+  });
+
+  it('lo destruido deja escombros donde estaban sus edificios, que se apagan', () => {
+    const before = scene('metals', 1);
+    const after = scene('metals', 1, 'human', false);
+    const fx = new SurfaceFx();
+    const planet = { id: 1, history: [], bombardment: 'off' } as unknown as Planet;
+    fx.observe(planet, before, 0);
+    fx.observe(planet, after, 1);
+    expect(fx.rubbleNow(1)).toHaveLength(1);
+    const p = painter(true, true);
+    paintSurfaceOverlay(p, draw(after, TOWNS * 2, fx));
+    expect(p.sprites).toHaveLength(0);
+    const plan = planOf(before, 0, townsEnv(draw(before, TOWNS * 2))!)!;
+    const ruins = p.tiles.filter((t) => t.name.startsWith('ruin'));
+    expect(ruins).toHaveLength(plan.buildings.length);
+    expect(fx.rubbleNow(1)[0]!.t).toBeLessThan(fx.rubbleNow(30)[0]!.t);
+  });
+});
+
+describe('lo que crece con la casilla no tapa el plano', () => {
+  it('la nave que despega mide como un edificio, no como la casilla', () => {
+    const cell = 64;
+    const p = painter(false, false);
+    // El color de la civilización es el de la nave; los bloques de los edificios lo usan también,
+    // así que se mira lo que no son bloques: rects de 1 de ancho de nave (cell / 16).
+    paintSurfaceOverlay(p, { ...draw(scene('space', 5), cell), clock: 0, dayClock: 0.1 });
+    const huge = p.rects.filter(
+      (r) => r.color === '#ff0000' && r.w === cell / 4 && r.h === cell / 2,
+    );
+    expect(huge).toHaveLength(0);
+  });
+});

@@ -132,7 +132,11 @@ export const cities: SurfaceEntity = {
   draw(env) {
     const { scene, frame: f, time, unit, ctx } = env;
     const { map } = scene;
+    // De cerca el plano del pueblo (buildings.ts) ocupa su sitio: ni el icono ni lo que va encima
+    // de él (bandera, baliza, humo), que crecen con la casilla y lo taparían.
+    const planned = (env.towns?.alpha ?? 0) >= 0.5;
     scene.layer.cities.forEach((c, n) => {
+      if (planned) return;
       const civ = scene.civs.get(c.civId);
       const shape = cityShape(civ?.rel ?? 0, civ?.look);
       const w = shape[0]!.length * unit;

@@ -16,6 +16,7 @@ import {
   benchSystemStar,
   buildBenchWorld,
 } from './render/perf/benchScene';
+import { buildTownsWorld, townsCapital, townsStart } from './render/perf/townsScene';
 import { buildGalacticWorld, galacticCapital } from './render/perf/galacticScene';
 import { runSimBenchPage, simBenchFromUrl } from './render/perf/simBenchPage';
 import { tryFullscreen, tryLockLandscape } from './input/orientation';
@@ -39,8 +40,13 @@ const { canvas, ctx } = screen;
 // renders (en el mapa o dentro del sistema de su pareja central).
 const benchView = benchFromUrl(window.location.search);
 // ?bench=galactic: una galáctica que ya domina 40 sistemas, para probarla sin jugar desde cero.
-const bench =
-  benchView === 'galactic'
+const query = new URLSearchParams(window.location.search);
+// ?bench=towns: un planeta con civilización por etapa (de Tribus a Galáctica) para probar los
+// planos de los pueblos; &race= fija la raza (si no, van por turnos) y &stage= cuál se abre.
+const towns = benchView === 'towns' ? buildTownsWorld(rules, query.get('race')) : null;
+const bench = towns
+  ? towns.world
+  : benchView === 'galactic'
     ? buildGalacticWorld(rules)
     : benchView
       ? buildBenchWorld(rules)
@@ -67,6 +73,18 @@ if (bench && benchView === 'surface') {
   const q = new URLSearchParams(window.location.search);
   const num = (k: string) => (q.has(k) ? Number(q.get(k)) : null);
   game.setSurfaceView(num('zoom'), num('col'), num('row'), q.get('globe') === '1');
+}
+if (towns) {
+  const start = townsStart(towns.planets, query.get('stage'));
+  if (start) game.showSurface(start.planetId);
+  const num = (k: string) => (query.has(k) ? Number(query.get(k)) : null);
+  // Sin &col=&row=, centrada en la capital (con &zoom=, ya se ve el plano).
+  const capital = start ? townsCapital(towns.world, rules, start.planetId) : null;
+  game.setSurfaceView(
+    num('zoom'),
+    num('col') ?? capital?.col ?? null,
+    num('row') ?? capital?.row ?? null,
+  );
 }
 if (new URLSearchParams(window.location.search).has('perf')) game.togglePerf();
 // ?bench=sim: mide la simulación (gas por celda, cada parte del paso por cuerpo) con el juego en

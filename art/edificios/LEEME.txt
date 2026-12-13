@@ -1,0 +1,114 @@
+Edificios de la superficie viva (fase 11, hito 2), pasados a pixel art desde los dibujos a mano
+de art/manuales/. Estilo buscado: WorldBox, color tipo 16 bits, contorno oscuro (#2a1c1e), luz
+desde arriba a la izquierda, cara lateral a la derecha. A color: el juego no los tiñe.
+Contorno: 1 px en los pequeños y 3 px en los de detalle (por eso miden 6 px más que el triple del
+pequeño). Color en zonas planas de 2-3 tonos; solo texturas con forma, sin motas.
+
+humanos/  (raza «human» de data/races.json). Etapas de Tribus a Metales y Galáctica propuestas;
+          Industrial, Electrónica, Átomo e Interestelar las fijó el diseñador.
+  choza.png    24 × 24  Tribus. Choza redonda de barro con techo cónico de paja. El humo del
+                        dibujo no va en el sprite: lo pone el juego como partícula animada.
+  casa.png     24 × 24  Metales. Casa de piedra con techo rojo de alas y arco sobre la puerta.
+  salon.png    34 × 26  Metales. Casa grande con techo de pizarra a cuatro aguas, frontón con
+                        ventana en arco, chimenea de barril y porche con barandas.
+  caldera.png  36 × 34  Industrial (steampunk). Torre de ladrillo con lateral de yeso y chimenea,
+                        tanque de cobre con ventana en cruz, tubo de hierro arriba y de latón abajo.
+  taller.png   46 × 36  Industrial (steampunk). Techo de pátina con losa plana arriba; ala de
+                        yeso con ventanas, centro de hierro con tubos y válvula, ala de ladrillo con
+                        ventana de cuadros, letrero de latón y puerta.
+  vidrio.png   34 × 26  Electrónica. Edificio bajo de techo plano, fachada de vidrio y tres puertas.
+  torre.png    21 × 40  Átomo. Torre de pisos con ventanas (algunas encendidas) y dos
+                        antenas con luz roja.
+  gemelas.png  38 × 42  Espacial. Dos torres de vidrio unidas por un puente de cristal.
+  aguja.png    32 × 52  Interestelar. Torre blanca que se abre hacia la base, ventanas en columna,
+                        puerta de cristal; arriba un disco con luces violetas y un cono.
+  cilindro.png 26 × 50  Interestelar. Cilindro blanco con dos franjas de ventanas, muescas y
+                        franja violeta, puerta doble de cristal; arriba una esfera sobre un cuello
+                        con tres antenas.
+  cupula.png   66 × 38  Galáctica. Ciudad bajo una cúpula de cristal translúcido: torres, torre
+                        de la esfera, aguja, parque y árboles. Es el único con semitransparencia.
+
+humanos-detalle/  los mismos once, redibujados al triple (la choza 78 × 78, la cúpula 204 × 120)
+  para el zoom cercano, a escala con art/personajes/humanos-detalle/. No son una ampliación: tienen
+  textura a resolución completa (paja por capas, piedras sueltas, tejas, pizarra, ladrillos, tablas,
+  remaches, cristales con marco y reflejo, persianas, balaustres) y sombra bajo aleros y cornisas.
+  Misma forma y colores que los pequeños; la cúpula también es semitransparente.
+humanos-detalle-vista.png: los once en detalle, con la persona de su etapa al lado, a ×2.
+
+reptilianos/ y reptilianos-detalle/  (raza «reptilian»), de art/manuales/reptilianos/. Bajos,
+  anchos y medio enterrados; adobe ocre, basalto, escamas verdes, ranuras ámbar y lava. Mismo dibujo
+  a dos escalas (el detalle, al triple). Falta Espacial (zigurat con rampa): sin dibujo todavía.
+  madriguera.png  30 × 20  Tribus. Montículo con musgo, entrada redonda y piedra plana para el sol.
+  escalones.png   36 × 24  Metales. Casa en tres escalones con techos de escamas, ranuras, entrada
+                           que sobresale y dos chimeneas de basalto.
+  forja.png       40 × 26  Industrial. Losa de basalto sobre una grieta de lava; un tubo en U baja
+                           a la grieta; dos escotillas con fuego dentro.
+  bunker.png      36 × 20  Electrónica. Búnker ovalado con techo de escamas, ranuras largas y dos
+                           paneles solares.
+  reactor.png     36 × 32  Átomo. Pirámide escalonada de basalto con ranuras; remate triangular con
+                           dos ojos de reptil y una franja de lava.
+  vertebras.png   28 × 50  Interestelar. Torre de vértebras de hueso con discos verdes, púas
+                           laterales alternas y ventanas en ranura.
+  crater.png      72 × 34  Galáctica. Cráter tapado por una cúpula de cristal apoyada en su borde de
+                           basalto; en las paredes de sus terrazas, ventanales enormes con reja; el
+                           fondo en sombra con brillo de lava. La cúpula es semitransparente.
+  reptilianos-vista.png (×3) y reptilianos-detalle-vista.png (×2): los siete por etapa.
+
+insectoides/ e insectoides-detalle/  (raza «mantis»), de la hoja numerada de
+  art/manuales/insectoides/. Colmena, hexágonos y curvas; quitina verde pálido, resina color miel,
+  barro, cristal verde y luz lima. Mismo dibujo a dos escalas (el detalle, al triple).
+  termitero.png   24 × 32  Tribus (1). Cono de barro con agujeros y boca arriba.
+  panal.png       32 × 26  Metales (2). Racimo de celdas hexagonales de resina con su entrada.
+  colmena.png     40 × 32  Industrial (sin dibujo: propuesta). Montículo de celdas con dos
+                           chimeneas en aguja y dos capullos de seda colgados de una rama, con tubos.
+  prismas.png     32 × 42  Electrónica (3). Dos prismas hexagonales con ventanas en cuadrícula.
+  huevo.png       34 × 34  Átomo (4). Reactor en huevo sobre cuatro patas, juntura en zigzag, dos
+                           ranuras que brillan y aro en la base.
+  nave.png        44 × 26  Espacial (5). Nave huevo tumbada sobre gusanos, con dos franjas cian
+                           brillante y un gusano que sale de la escotilla.
+  tallo.png       34 × 50  Interestelar (6). Tallo de dos hebras retorcidas con raíces y ramas;
+                           arriba, una esfera de facetas como un ojo compuesto.
+  geodesica.png   64 × 36  Galáctica (7). Cúpula geodésica de facetas de cristal con marcos de resina
+                           y tres puertas.
+  insectoides-vista.png (×3) e insectoides-detalle-vista.png (×2): los ocho por etapa.
+
+altos-blancos/ y altos-blancos-detalle/  (raza «tall_white»), de la hoja numerada de
+  art/manuales/altos-blancos/. Altos, finos y simétricos; mármol blanco con sombra lila, oro pálido,
+  cristal de hielo lila; la tienda, de pieles claras. Mismo dibujo a dos escalas.
+  tienda.png          18 × 32  Tribus (1). Tienda alta en A de pieles, palos arriba, solapa abierta.
+  torre-almenada.png  20 × 42  Metales (2). Torre alta y fina con tres almenas, franjas de oro,
+                               ventanas y puerta en arco, estrías en el lateral.
+  torre-vapor.png     42 × 46  Industrial (3). Torre fina con chimenea en escalón, puente en arco a un
+                               edificio con ventanas y un tubo de oro que baja a un tanque redondo.
+  obelisco.png        18 × 46  Electrónica (4). Bloque alto con cuatro franjas de luz.
+  aguja-anillos.png   32 × 52  Átomo (5). Aguja de base abierta con dos anillos de oro que flotan a
+                               su alrededor sin tocarla.
+  torre-anillos.png   40 × 52  Espacial (6). Torre que se afina con ranuras; anillos que flotan
+                               sueltos: tres grandes a un lado y tres que se achican al otro.
+  esquirlas.png       44 × 44  Interestelar (7). Racimo de torres de cristal en punta con puertas.
+  ciudad-flotante.png 62 × 48  Galáctica (8). Ciudad de agujas con anillos sobre una placa que
+                               flota, bajo cúpula lila semitransparente, con su sombra en el suelo.
+  En data/buildings.json como `tall_*` (sin skin desde el 12 dic; se borraron sus variantes de color).
+
+grises/ y grises-detalle/  (raza «grey»), de la hoja numerada de art/manuales/grises/. Pequeños,
+  redondos y lisos; piedra y barro gris al principio, luego acero frío, cristal negro violeta y luz
+  cian. Mismo dibujo a dos escalas.
+  cueva.png           28 × 22  Tribus (1). Boca de cueva entre rocas grandes.
+  burbujas.png        39 × 19  Metales (2). Cúpulas lisas de barro, dos pegadas y una suelta, con
+                               ventanas redondas y puertitas en arco.
+  tanques.png         42 × 18  Industrial (3). Tres tanques redondos de acero unidos por tubos.
+  bulbo.png           26 × 36  Electrónica (4). Bulbo con dos cúpulas pequeñas arriba y la estructura
+                               central redonda que brilla, sobre un tallo con raíces.
+  cupula-ojos.png     32 × 15  Átomo (5). Cúpula medio enterrada con dos ventanas negras como ojos.
+  platillo-patas.png  36 × 22  Espacial (6). Platillo posado sobre tres patas con pies redondos.
+  platillo-haz.png    36 × 32  Interestelar (7). Platillo que flota, unido al suelo por un haz de luz
+                               cian semitransparente que deja un charco de luz.
+  escotillas.png      46 × 34  Galáctica (8). Ciudad bajo tierra: dos escotillas con ventanas
+                               encendidas y columnas de luz cian semitransparente que suben.
+  En data/buildings.json como `grey_*` (sin skin desde el 13 dic; se borraron sus variantes de color).
+  Ya ninguna raza usa `skins`: las cinco tienen dibujos propios.
+
+Los sprites salen de scripts/sprites/ (python3 scripts/sprites/generar.py [especie]).
+
+humanos-vista.png: los once, por etapa, sobre pasto a ×3, solo para mirarlos.
+El pie de cada sprite es su última fila con color: ahí se apoya en el suelo.

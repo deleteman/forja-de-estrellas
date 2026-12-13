@@ -5,6 +5,7 @@ import type { Camera } from '../camera';
 import { drawText, type TextAlign } from '../font';
 import type { GasLayer } from '../gasLayer';
 import type { MaskImage, Painter, PixelCtx, StarSpriteSpec } from '../painter';
+import { spriteSource } from '../spriteUrls';
 import { starSprite } from '../starLayer';
 
 type Offscreen = OffscreenCanvas | HTMLCanvasElement;
@@ -120,5 +121,21 @@ export class CanvasPainter implements Painter {
   tile(): boolean {
     // Sin hoja de tiles: quien llama dibuja sus puntos.
     return false;
+  }
+
+  sprite(path: string, cx: number, bottom: number, scale: number, alpha = 1): boolean {
+    const img = spriteSource(path);
+    if (!img) return false;
+    const w = Math.max(1, Math.round(img.w * scale));
+    const h = Math.max(1, Math.round(img.h * scale));
+    const ctx = this.ctx;
+    const prev = ctx.globalAlpha;
+    const smooth = ctx.imageSmoothingEnabled;
+    ctx.globalAlpha = alpha;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img.source, Math.round(cx - w / 2), Math.round(bottom - h), w, h);
+    ctx.imageSmoothingEnabled = smooth;
+    ctx.globalAlpha = prev;
+    return true;
   }
 }

@@ -2,6 +2,7 @@
 // antes), luego lo construido y el terreno. La textura la pone la primera que diga que la casilla
 // es suya; se dibujan todas, cada una en su capa.
 import { birds } from './birds';
+import { buildings } from './buildings';
 import { cities } from './cities';
 import { fields } from './fields';
 import { fish } from './fish';
@@ -28,6 +29,7 @@ export const SURFACE_ENTITIES: readonly SurfaceEntity[] = [
   roads,
   fields,
   forest,
+  buildings,
   cities,
   launches,
 ];

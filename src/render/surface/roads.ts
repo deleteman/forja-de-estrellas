@@ -12,9 +12,11 @@ export const roads: SurfaceEntity = {
     for (const civ of scene.civs.values()) if (civ.look?.roadLights) lit = true;
     if (!lit) return;
     const { roads: road } = scene.decor;
-    // Una farola cada dos casillas de camino.
+    // Una farola cada dos casillas de camino; de cerca (con el plano de los pueblos), una farola
+    // de verdad y no un cuadro que crece con la casilla.
+    const size = env.towns ? Math.max(1, Math.round(env.frame.cw / 16)) : env.unit;
     for (const k of sceneTiles(scene, 'roadLights', (t) => road[t] === 1 && t % 2 === 0)) {
-      if (env.isNight(k % scene.map.cols)) env.at(k, 0, 0, LIFE_LOOK.roadLight);
+      if (env.isNight(k % scene.map.cols)) env.at(k, 0, 0, LIFE_LOOK.roadLight, size);
     }
   },
   describe(scene, x, y, _time, env) {

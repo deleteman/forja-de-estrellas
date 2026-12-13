@@ -118,6 +118,14 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   templada y no helada), en `rules.life.types`. data/moons.json: `habitableGiantOdds` y
   `habitableGiantStars` (`habitableGiantRoll`), `bigMoonLifeBoost` (`lifePace`) y `sky` (eclipse en
   la superficie: `eclipseShade`, `eclipseIndex`, `eclipsePeriod`; `giantShare` del cielo).
+- Plano de los pueblos (fase 11, hito 2): src/rules/settlementLayout.ts, puro (`settlementLayout`;
+  `rules.surface.settlement`). Cada casilla de la ciudad (`cityTilesOf`: las de su civilización cuya
+  ciudad más cercana es ella) se parte en `sub` × `sub`; nada en el mar. Edificios de
+  data/buildings.json (`buildingsFor`: los de la raza en esa etapa; si no tiene, los sin raza, Kenney;
+  `skins` = razas con las variantes de color de otra) y estilo por etapa en `layouts` (ring con
+  fogata, organic desde la plaza, grid con calles cada `block` que hacen de hueco). Primero los
+  `center`, luego por pesos con `max`. Rejilla en arrays y, por pie, desde dónde seguir buscando
+  (una ciudad de 9 × 9 casillas en ~6 ms; prueba en tests/settlementLayout.test.ts).
 - Superficie de luna: `generateSurface` mira `moonSurfaceStyle(type)` (rules/moonSurfaces/, un módulo
   por estilo registrado en MOON_SURFACES; `moons.surface.styles` dice cuál usa cada tipo) y hace un
   mapa seco (`styledMap`: sin mar de la barra, alturas de `raiseHeight` a +`relief`, marcas del estilo

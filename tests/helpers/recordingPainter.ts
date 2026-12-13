@@ -64,6 +64,14 @@ export class RecordingPainter implements Painter {
     this.tiles.push({ name, x, y, size });
     return true;
   }
+  /** Imágenes pedidas; con `withSprites` dice que sí las tiene. */
+  sprites: Array<{ path: string; cx: number; bottom: number; scale: number; alpha: number }> = [];
+  withSprites = false;
+  sprite(path: string, cx: number, bottom: number, scale: number, alpha = 1) {
+    if (!this.withSprites) return false;
+    this.sprites.push({ path, cx, bottom, scale, alpha });
+    return true;
+  }
   get total() {
     return this.rects.length + this.stars.length + this.texts.length + this.annuli.length;
   }

@@ -134,4 +134,20 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   usa la superficie → El arte nuevo de la superficie viva va hacia el estilo WorldBox: color tipo
   16 bits, contorno oscuro, luz arriba a la izquierda; Kenney es provisional y no es la referencia
   (comprobar: un sprite nuevo tiene color propio y no depende del tinte).
+- 2026-12-12 · arte · Hice las variantes de los edificios por especie cambiando solo colores y un
+  remate → Lo que distingue a una especie (o a una etapa) es la forma: silueta, proporciones y
+  detalles propios; el color acompaña. Si no hay dibujo, se proponen ideas de forma al diseñador
+  antes de generar nada (comprobar: en blanco y negro, cada especie se reconoce por su silueta).
+- 2026-12-12 · arte · Leí la ciudad galáctica reptiliana como un caparazón cerrado con una grieta,
+  y era una cúpula sobre un cráter con las ventanas en sus paredes → Si un dibujo tiene más de una
+  lectura (qué es tapa y qué es hueco, qué es sombra y qué es lava), se dice la lectura y se pregunta
+  antes de dibujarlo (comprobar: la tabla de «qué es cada dibujo» va al diseñador antes del sprite).
+  Reforzada el mismo día: dije que el brazo del humano espacial era «pinzas de mantis», no esperé
+  respuesta y era una garra de tres dedos. Decir la lectura no basta: se espera la confirmación
+  antes de dibujar lo dudoso (forma de una mano, de un arma, de una pieza que puede ser dos cosas).
+- 2026-12-12 · arte · Las versiones en detalle (×3) tenían contorno de 1 px y motas al azar por
+  píxel: parecían dibujadas a mano, no WorldBox → El contorno crece con la escala (3 px a ×3, el
+  diseñador lo quiere grueso; el lienzo gana ese margen), el
+  color va en zonas planas de 2-3 tonos y solo hay texturas con forma (ladrillo, teja, celda), nunca
+  ruido por píxel (comprobar: ningún `hsh(x, y, …)` por píxel suelto en scripts/sprites/).
 

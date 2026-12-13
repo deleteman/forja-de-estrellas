@@ -24,6 +24,7 @@ import {
   type FxFrame,
 } from './naturalFx';
 import type { PixelCtx } from './painter';
+import type { Rubble } from './surface/buildings';
 import { VIEW_W } from './screen';
 import type { SurfaceScene } from './surfaceScene';
 import { historyText, isCatastrophe } from './ui/planetHistory';
@@ -31,6 +32,8 @@ import { THEME, fitLabel, type UiFrame } from './ui/widgets';
 
 /** Segundos que arde una ciudad perdida, que dura el destello y la sacudida, y el aviso. */
 export const RUIN_SECONDS = 5;
+/** Segundos reales que los escombros del plano de una ciudad perdida siguen viéndose de cerca. */
+export const RUBBLE_SECONDS = 60;
 export const FLASH_SECONDS = 1.2;
 export const SHAKE_SECONDS = 0.7;
 export const BANNER_SECONDS = 5;
@@ -81,6 +84,8 @@ export class SurfaceFx {
   private scene: SurfaceScene | null = null;
   private last: PlanetHistory | undefined;
   private ruins: Ruin[] = [];
+  /** Ciudades perdidas con la escena de antes: de cerca, sus edificios quedan en escombros. */
+  private rubble: Array<{ scene: SurfaceScene; index: number; at: number }> = [];
   private blasts: Array<{ tile: number; at: number }> = [];
   private flashAt = -Infinity;
   private flashColor = '255, 70, 40';
@@ -99,6 +104,7 @@ export class SurfaceFx {
     this.scene = scene;
     this.last = p.history.at(-1);
     this.ruins = [];
+    this.rubble = [];
     this.blasts = [];
     this.eruptions = [];
     this.ashAt = -Infinity;
@@ -129,6 +135,7 @@ export class SurfaceFx {
           color: prev.civs.get(c.civId)?.color ?? '#c8c8c8',
           at: clock,
         });
+        this.rubble.push({ scene: prev, index: prev.layer.cities.indexOf(c), at: clock });
       }
       big = prev.map === scene.map ? changedShare(prev.colors, scene.colors) >= BIG_CHANGE : true;
       this.scene = scene;
@@ -153,6 +160,7 @@ export class SurfaceFx {
     this.natural(fresh, prev, scene, clock);
     this.bombarding = p.bombardment === 'on' && !scene.map.banded;
     this.ruins = this.ruins.filter((r) => clock - r.at < RUIN_SECONDS);
+    this.rubble = this.rubble.filter((r) => clock - r.at < RUBBLE_SECONDS);
     this.blasts = this.blasts.filter((b) => clock - b.at < BLAST_SECONDS);
     this.eruptions = this.eruptions.filter((e) => clock - e.at < ERUPT_SECONDS);
     this.strikes = this.strikes.filter((s) => clock - s.at < FALL_SECONDS + WAVE_SECONDS);
@@ -227,6 +235,15 @@ export class SurfaceFx {
   }
 
   /** Fuego y humo sobre las ciudades perdidas. */
+  /** Las ciudades perdidas que aún se ven en escombros y cuánto llevan (0..1). */
+  rubbleNow(clock: number): Rubble[] {
+    return this.rubble.map((r) => ({
+      scene: r.scene,
+      index: r.index,
+      t: Math.min(1, Math.max(0, (clock - r.at) / RUBBLE_SECONDS)),
+    }));
+  }
+
   drawRuins(ctx: PixelCtx, f: FxFrame, clock: number): void {
     const u = Math.max(1, Math.round(f.cell / 4));
     for (const r of this.ruins) {

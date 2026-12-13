@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.3.19",
+    "date": "2026-12-12",
+    "changes": [
+      "Superficie: al acercarte a una ciudad se ve su plano, edificio a edificio.",
+      "Las tribus ponen sus chozas en círculo alrededor de la fogata.",
+      "Las ciudades de los metales crecen desde su plaza y las industriales en manzanas con calles.",
+      "Las cinco razas tienen edificios propios para cada etapa, a color, dibujados a partir de bocetos a mano.",
+      "Muy de cerca, los edificios se ven con todo su detalle.",
+      "Una ciudad destruida deja escombros donde estaban sus edificios.",
+      "De cerca, las naves que despegan tienen el tamaño de los edificios."
+    ]
+  },
+  {
     "version": "0.3.18",
     "date": "2026-12-12",
     "changes": [
