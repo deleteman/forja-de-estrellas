@@ -221,7 +221,8 @@
     "bandRows": 3, "bandWobble": 2, "bandSpeed": 0.02,
     "lod": {
       "minCell": 2, "maxCell": 64, "startCell": 2, "fade": 1.5, "bakeCells": [2, 4, 8, 16],
-      "layers": { "edges": 4, "tiles": 8, "towns": 16, "people": 32 }
+      "layers": { "edges": 4, "tiles": 8, "towns": 16, "people": 32 },
+      "detail": { "px": 48, "fadeFrom": 32, "from": 48, "chunk": 8, "maxChunks": 40, "perFrame": 2 }
     },
     "settlement": {
       "sub": 8, "spritePxPerTile": 48, "gap": 1, "ringShare": 0.55, "block": 7, "jitter": 0.35,
@@ -233,6 +234,7 @@
     "daySeconds": 40,
     "weather": {
       "cloudPerWater": 1.5, "cloudMaxCover": 0.4, "cloudSpeed": 4, "cloudAlpha": 0.5, "cloudToolAlpha": 0.18,
+      "cloudFine": { "fromCell": 12, "sub": 8 },
       "cloudShape": {
         "octaves": [{ "cols": 8, "rows": 10, "weight": 1 }, { "cols": 20, "rows": 24, "weight": 0.5 }, { "cols": 48, "rows": 48, "weight": 0.25 }],
         "warp": 16, "bands": 0.15, "coreShare": 0.45

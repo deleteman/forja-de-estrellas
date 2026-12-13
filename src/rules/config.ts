@@ -481,6 +481,19 @@ export interface SurfaceLod {
   fade: number;
   bakeCells: number[];
   layers: Record<SurfaceLayer, number>;
+  /**
+   * Suelo a `px` píxeles por casilla (art/terreno/, fase 11): se hornea solo lo que se ve, en
+   * trozos de chunk × chunk casillas, como mucho perFrame por fotograma y maxChunks guardados (si
+   * se ven más, no se pinta). Aparece fundiéndose de fadeFrom a from píxeles de casilla.
+   */
+  detail: {
+    px: number;
+    fadeFrom: number;
+    from: number;
+    chunk: number;
+    maxChunks: number;
+    perFrame: number;
+  };
 }
 
 /**
@@ -570,6 +583,11 @@ export interface SurfaceRules {
      * `warp` casillas de remolino, `bands` de peso para las franjas por latitud (húmedo en el
      * ecuador y a 60°, seco a 30° y en los polos) y `coreShare` de las nubes que son núcleo espeso.
      */
+    /**
+     * De cerca (casillas de fineFromCell px o más) las nubes se dibujan a `sub` texeles por casilla
+     * (cloudMaskFine), con bordes redondeados en vez de cuadrados.
+     */
+    cloudFine: { fromCell: number; sub: number };
     cloudShape: {
       octaves: { cols: number; rows: number; weight: number }[];
       warp: number;

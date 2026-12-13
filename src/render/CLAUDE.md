@@ -61,7 +61,16 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   sin ninguno, bloques. Con el plano a la vista (alfa ≥ 0,5) no se pintan el icono de la ciudad
   ni su bandera, baliza o humo (cities.ts), ni las luces de town.ts; las farolas encogen. Ciudad
   perdida: SurfaceFx guarda la escena de antes (`rubbleNow`, RUBBLE_SECONDS) y `drawRubble` pone
-  escombros donde estaba cada edificio. `SceneCiv.race` elige los edificios. Las naves que despegan
+  escombros donde estaba cada edificio. `SceneCiv.race` elige los edificios. Suelo (paso 4 del plan del suelo a 48 px): de cerca
+  lo hornea Pixi en el suelo de 48 px (pixi/surface/DetailChunks.ts) con las hojas de
+  art/terreno/pueblo/ compuestas por render/surface/townFloor.ts (puro, `paintTown`: suelos teñidos
+  con los tonos de buildings.json `grounds` y su fila en FLOORS/PATTERN_FLOOR, bordes blandos, calles,
+  plaza, fogata y sombras; la hierba queda transparente: es el bioma de debajo). La vista dibuja el
+  suelo liso (color de cada casilla del pueblo y tramos del tono medio de cada suelo, `floorRuns`)
+  con alfa × (1 − `TownsEnv.baked`), que Pixi pone con lo que se ve del horneado (OverlayDraw
+  `townBaked`); en Canvas, el de canvas/CanvasDetail.ts. La llama de la fogata va siempre encima. `townsIn` da los
+  pueblos que caen en un trozo (con la vuelta del mapa). Objetos con `pixels:<id>` (`registerPixels`, caché aparte que no se
+  olvida: si se olvidaban se pintaban píxel a píxel y bajaba a 9 fps). Las naves que despegan
   (launches.ts) encogen a cell/16. Para probarlo: `?bench=towns` (render/perf/townsScene.ts: una
   estrella y un planeta por etapa con civilización; `&race=` fija la raza, si no van por turnos;
   `&stage=` cuál se abre, Metales por defecto; `&zoom=` entra centrada en la capital).
@@ -87,7 +96,9 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `seasonalIce`/`iceNow`) y render/surfaceWeather.ts (`drawSeasons`; `drawClouds` en un lienzo
   por planeta que solo se desplaza; con un pincel elegido se ven tenues, `cloudToolAlpha`). Las
   nubes tienen su propio ruido (`cloudField`, `weather.cloudShape`: estiradas de este a oeste,
-  con remolino y franjas por latitud), no el del relieve; máscara 0/1/2 (fina/espesa).
+  con remolino y franjas por latitud), no el del relieve; máscara 0/1/2 (fina/espesa). De cerca
+  (casilla ≥ `weather.cloudFine.fromCell`) la imagen es `cloudMaskFine` a `sub` texeles por
+  casilla: el campo interpolado y cortado con los mismos umbrales (bordes redondeados).
 - Vista de globo: render/surfaceGlobe.ts (proyección ortográfica; `globePoint`/`globeTile`
   pantalla → casilla y `globeScreen` al revés; `drawGlobe` con una tabla por radio y un lienzo
   aparte). Botón Globo/Plano en la vista de superficie (`view.globe`): tocar, pintar y el globo de
@@ -130,7 +141,14 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   en Canvas: quien llama dibuja sus puntos). Con `tiled` (Pixi, tiles de `lod` con alfa ≥ 0,5) la
   ciudad no se repinta encima de su tile y barco y humo usan tiles. Gigantes (pixi/surface/Bands.ts,
   `bandScroll`) y globo (pixi/surface/GlobeMesh.ts: shader con la proyección de surfaceGlobe.ts)
-  también en Pixi, desde la textura de colores (colorTexture.ts). Cuentas puras de la vista en
+  también en Pixi, desde la textura de colores (colorTexture.ts). Suelo de cerca a 48 px en el
+  Canvas (paso 5 del plan del suelo): canvas/CanvasDetail.ts, con las mismas cuentas de Pixi
+  (detailPlan.ts, firmas y pueblos de `ChunkSigs` en pixi/surface/detailTowns.ts), compone cada
+  trozo en píxeles (canvas/detailCompose.ts, puro: `stamp` tiñe como un sprite; mismo orden que
+  DetailChunks) en un lienzo que se copia escalado encima del mapa de colores. Hojas en memoria
+  de render/surface/detailPixels.ts (`loadDetailPixels`, las mismas que usa el Atlas de Pixi), que
+  se cargan al primer acercamiento. En el Canvas el agua no se mueve (olas del fotograma 0) y lo
+  que no tiene dibujo (caminos, iconos de ciudad) lo pinta la capa de encima, como siempre. Cuentas puras de la vista en
   src/render/surfaceLayout.ts; el fotograma de escena se elige en render/sceneFrame.ts y las fichas
   son la tabla SHEETS de render/ui/sheets.ts. `?bench=surface&giant=1` abre un gigante y `&globe=1`
   el globo.

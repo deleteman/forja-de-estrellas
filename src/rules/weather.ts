@@ -64,12 +64,66 @@ export function cloudMask(
   const out = new Uint8Array(n);
   if (cover <= 0) return out;
   const field = cloudField(seed, planetId, s);
-  const sorted = Float32Array.from(field).sort();
-  const cut = cutFor(sorted, cover);
-  const core = cutFor(sorted, cover * s.weather.cloudShape.coreShare);
+  const { cut, core } = cloudCuts(field, cover, s);
   for (let k = 0; k < n; k++) {
     if (field[k]! > core) out[k] = 2;
     else if (field[k]! > cut) out[k] = 1;
+  }
+  return out;
+}
+
+/** Densidades a partir de las que hay nube fina (`cut`) y espesa (`core`) para una cobertura. */
+function cloudCuts(field: Float32Array, cover: number, s: SurfaceRules) {
+  const sorted = Float32Array.from(field).sort();
+  return {
+    cut: cutFor(sorted, cover),
+    core: cutFor(sorted, cover * s.weather.cloudShape.coreShare),
+  };
+}
+
+/**
+ * Las mismas nubes que cloudMask, a `sub` texeles por casilla para verlas de cerca: el campo se
+ * interpola entre los centros de las casillas (da la vuelta a lo ancho) y se corta con los mismos
+ * umbrales. Salen bordes redondeados en zonas planas, sin ruido por texel. (cols·sub) × (rows·sub).
+ */
+export function cloudMaskFine(
+  seed: number,
+  planetId: number,
+  s: SurfaceRules,
+  cover: number,
+  sub: number,
+): Uint8Array {
+  const { cols, rows } = s;
+  const W = cols * sub;
+  const H = rows * sub;
+  const out = new Uint8Array(W * H);
+  if (cover <= 0) return out;
+  const field = cloudField(seed, planetId, s);
+  const { cut, core } = cloudCuts(field, cover, s);
+  // Por columna de texeles: las dos casillas de al lado y el peso de la derecha.
+  const xi0 = new Int32Array(W);
+  const xi1 = new Int32Array(W);
+  const xt = new Float32Array(W);
+  for (let x = 0; x < W; x++) {
+    const fx = (x + 0.5) / sub - 0.5;
+    const i = Math.floor(fx);
+    xi0[x] = ((i % cols) + cols) % cols;
+    xi1[x] = (((i + 1) % cols) + cols) % cols;
+    xt[x] = fx - i;
+  }
+  for (let y = 0; y < H; y++) {
+    const fy = Math.min(rows - 1, Math.max(0, (y + 0.5) / sub - 0.5));
+    const j0 = Math.floor(fy);
+    const j1 = Math.min(rows - 1, j0 + 1);
+    const ty = fy - j0;
+    const r0 = j0 * cols;
+    const r1 = j1 * cols;
+    for (let x = 0; x < W; x++) {
+      const a = field[r0 + xi0[x]!]! + (field[r0 + xi1[x]!]! - field[r0 + xi0[x]!]!) * xt[x]!;
+      const b = field[r1 + xi0[x]!]! + (field[r1 + xi1[x]!]! - field[r1 + xi0[x]!]!) * xt[x]!;
+      const v = a + (b - a) * ty;
+      out[y * W + x] = v > core ? 2 : v > cut ? 1 : 0;
+    }
   }
   return out;
 }

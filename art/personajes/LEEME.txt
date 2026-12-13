@@ -21,23 +21,31 @@ humanos/  (raza «human» de data/races.json)
                         de cíclope con luz azul, traje con la V clara y rótulas; brazo izquierdo de
                         metal con cañón en campana (boca azul), brazo derecho de metal con garra de
                         tres dedos; botas con púas de anclaje. Más ancho por el cañón y la garra.
+  galactica.png   16 × 17  Galáctica (dibujo de art/manuales/, 459052). Pelo largo y ondulado hasta
+                        los hombros, ojos que brillan en cian, túnica larga blanco perla con
+                        cuello alto, banda cian en la cintura y pliegues hasta el bajo; guantes de
+                        manopla. La túnica le tapa los pies y flota: las dos últimas filas van
+                        vacías, así que queda 2 px por encima del suelo. Tres orbes de energía
+                        cian flotan a su alrededor (más ancho por ellos; el cuerpo mide lo mismo).
 El bigote y la barba usan los colores del pelo, así cambian con él.
 
 Colores para cambiar por persona (el juego los sustituye por los de cada una):
   piel  #d9a47c (luz, = races.json human skin[1])   #b8835e (sombra)
   pelo  #5a3a1a (= races.json human hairColors[1])  #7a5228 (luz)
 
-humanos-detalle/  los mismos seis con más detalle, para el zoom cercano (unas 2,5 veces más
-  grandes: 28 × 37, la industrial 28 × 42 por la galera, la espacial 34 × 37). Para el zoom de 64 px por casilla; los
+humanos-detalle/  los mismos siete con más detalle, para el zoom cercano (unas 2,5 veces más
+  grandes: 28 × 37, la industrial 28 × 42 por la galera, la espacial 34 × 37, la galáctica
+  42 × 39 por los orbes; flota 3 px). Para el zoom de 64 px por casilla; los
   pequeños, para el de 32. Comparten un cuerpo y cada etapa le pone pelo y ropa. Ojos grandes con
   pestaña, iris y brillo; nariz, boca y orejas.
   Además de piel y pelo, se cambian por persona:
     ojos   #3a6ab0 (= races.json human eyeColors[0])
     barba de pocos días (electrónica)  #8e6a4c, entre la piel y el pelo: al cambiarlos, mezclar.
-  El ojo electrónico del de Átomo no cambia: siempre cian.
+  El ojo electrónico del de Átomo no cambia: siempre cian. Los ojos de la galáctica tampoco
+  (brillan en cian #40e0ff, no usan el color de ojos de la persona).
 humanos-detalle-vista.png: cada pequeño a ×2 junto a su versión en detalle, para comparar.
 
 humanos-vista.png: cada uno junto a un edificio de su etapa (choza, casa de piedra, taller,
-edificio de vidrio, torre de pisos, torres gemelas), a ×6, para ver la escala.
+edificio de vidrio, torre de pisos, torres gemelas, cúpula), a ×6, para ver la escala.
 Los sprites salen de scripts/sprites/ (python3 scripts/sprites/generar.py humanos).
 Una sola pose: el salto, la deformación y el volteo los hace el juego.

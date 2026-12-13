@@ -28,11 +28,21 @@ parecidas.
   una etapa sin sus elementos.
 - **Cada contenido nuevo es una entrada en una tabla** (estrategia registrada) y sus números van en
   `data/`.
+- **Lo que se ve de cerca se redibuja a ese tamaño, con todo lo de debajo.** Al dejar que algo crezca
+  con el zoom se rehace su dibujo (planetas: globo de verdad, tests/planetGlobe.test.ts) y su suelo al
+  mismo detalle (pueblos: textura, bordes fundidos, sombra al pie, tests/townGround.test.ts); un
+  color liso solo es reserva mientras se hornea. Se repasan todos los tipos, no solo el que se ve.
 
 ## Registro de correcciones
 
 Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo comprobarlo).`
 
+- 2026-12-13 · render · En el suelo a 48 px, el agua que entra por la costa llevaba un color propio
+  (el del mar con el sombreado de la tierra, sin microbios ni olas) y el río solo cambiaba de color
+  sobre el dibujo del pasto, recto → Lo que entra por un borde copia a la casilla vecina (su color y
+  su animación), y lo que se pinta «como otra cosa» (río = agua) usa también su dibujo y sus bordes
+  (comprobar: en tests/surfaceDetail.test.ts el color de lo que entra es el `fill` de la vecina y el
+  río lleva el dibujo del agua y orillas).
 - 2026-11-09 · interfaz · La masa de la Estrella del editor solo salía en un aviso al volver a
   tocar el botón → Toda opción de un poder (masa, tipo, personalidad) se ve mientras está elegido:
   fila de botones encima de la barra con la elegida marcada, como la de Tribu (comprobar: con el
@@ -81,16 +91,11 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   superficie usa la misma disposición y seguía con texto, que se solapaba con el icono → Al cambiar
   algo compartido (powerBarLayout, BAR_BUTTON), busca a todos los que lo usan y adáptalos en el
   mismo cambio (prueba en tests/uiLayout.test.ts: «barra de la superficie»).
-- 2026-11-28 · escritorio · Saqué dos paquetes de Mac (arm64 y x64) y la carpeta «mac» era la de
-  Intel: en un M3 se abrió esa, iba por Rosetta y bajaba de 10 fps → Un paquete por sistema, sin
-  elegir arquitectura: en Mac, `universal` (comprobar: `file` del ejecutable dice «universal binary»
-  con arm64 y x86_64, y en desktop/ hay un solo .zip de Mac).
-- 2026-11-28 · escritorio · Di por bueno el paquete de Mac midiendo con el Electron de node_modules
-  y tomé un «no imprime nada» como prueba del fusible, pero el .app tenía la firma rota (los
-  fusibles tocan el binario y `identity: null` no vuelve a firmar) y en Apple Silicon moría al
-  abrir → Lo que se entrega se comprueba abriendo el paquete mismo: `codesign --verify --deep
-  --strict` y la app sigue viva unos segundos después de abrirla; la ausencia de salida no prueba
-  nada (comprobar: los dos pasos sobre desktop/mac-universal/*.app antes de decir que funciona).
+- 2026-11-28 · escritorio · Saqué dos paquetes de Mac (la carpeta «mac» era la de Intel e iba por
+  Rosetta) y lo di por bueno midiendo con el Electron de node_modules, con la firma del .app rota
+  por los fusibles → Un paquete por sistema (`universal` en Mac) y lo que se entrega se comprueba
+  abriendo el paquete mismo; no imprimir nada no prueba nada (comprobar: `file` dice «universal
+  binary», un solo .zip de Mac, `codesign --verify --deep --strict` y la app sigue viva al abrirla).
 - 2026-11-27 · plan · Metí una tarea nueva en la fase 8, ya terminada, porque el índice de
   docs/PLAN.md la seguía llamando «Siguiente» → Una tarea nueva va en la fase en curso, que es la
   del último commit y la de la rama (comprobar: `git log -1` dice «Fase N:» y la tarea va en
@@ -107,25 +112,12 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
 - 2026-11-29 · nombres · Las civilizaciones nacidas por secesión (`civ_seceded`) no salían en
   Nombres, que solo escuchaba `civ_born` → Al añadir otra forma de crear algo con nombre, búscalo en
   NAMING de journal/named.ts (comprobar: toda llamada a `newCiv` acaba en la lista).
-- 2026-11-29 · render · Hice las lunas de la vista de sistema de 1 a 3 px y dejé los planetas
-  creciendo más despacio que el zoom (zoom^0,75): a ×4-×5 casi no se veían → Lo que el zoom acerca
-  para tocarlo crece al menos como el zoom (`bodyScale` lineal; una luna a ×4 mide 5 px o más) y
-  su tamaño se decide mirando el zoom al que se usa, no el de partida (prueba en
-  tests/moonView.test.ts: «a ×4 una luna mide al menos 5 px» y tests/systemZoom.test.ts).
-- 2026-11-29 · render · Hice tocables las lunas pero el cometa y el asteroide lanzados a una luna
-  seguían volando al punto de su planeta (bolideLayer usaba `planetPosition`, que no sabe de lunas)
-  → Al hacer tocable un cuerpo nuevo, todo lo que dibuja algo llegando a él saca su sitio de una sola
-  función (`bodyOnScreen` de render/moonView.ts), nunca de la del planeta (prueba en
-  tests/moonView.test.ts: «el cometa lanzado a una luna acaba en la luna»).
-- 2026-11-29 · render · Hice crecer los planetas ×10 con el zoom sin rehacer su dibujo: de cerca
-  eran discos lisos con un cuadrado de detalle, peor que nunca en los gigantes → Al dejar que algo
-  se vea más grande, su dibujo a ese tamaño se rehace en el mismo cambio (de cerca, la superficie de
-  verdad como globo: render/planetGlobe.ts), y se repasan todos los tipos, no solo el que se ve
-  (prueba en tests/planetGlobe.test.ts: «de cerca, cada tipo enseña su superficie»).
-- 2026-11-29 · fichas · La ficha de una luna enseñaba el año de su planeta y su distancia a la
-  estrella → Un cuerpo que gira alrededor de otro dice lo de su propia órbita (la luna: cuánto tarda
-  en dar la vuelta a su planeta y a qué distancia de él); al reutilizar una ficha para un cuerpo
-  nuevo, se repasa fila a fila qué significa para él (prueba en tests/moonOrbit.test.ts).
+- 2026-11-29 · lunas · Lunas de 1 a 3 px con planetas creciendo más despacio que el zoom; cometas
+  lanzados a una luna que volaban a su planeta (`planetPosition`); ficha de luna con el año y la
+  distancia de su planeta → Al añadir un cuerpo tocable: crece al menos como el zoom (`bodyScale`
+  lineal), todo lo que llega a él saca su sitio de `bodyOnScreen`, y su ficha se repasa fila a fila
+  para que diga lo de su propia órbita (pruebas en tests/moonView.test.ts, tests/systemZoom.test.ts
+  y tests/moonOrbit.test.ts).
 - 2026-12-12 · logros · Añadí Luna verde, Jardineros y Manos a la obra con la lección vacía porque
   el GDD no la traía (y había 15 más así) → Ningún logro sin lección, nunca: si el GDD no la da, se
   escribe una (un hecho real con ejemplo, en una línea) y se avisa al diseñador para que la revise
@@ -133,21 +125,19 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
 - 2026-12-12 · arte · Pasé los dibujos de los edificios al 1-bit de Kenney porque es lo que ya
   usa la superficie → El arte nuevo de la superficie viva va hacia el estilo WorldBox: color tipo
   16 bits, contorno oscuro, luz arriba a la izquierda; Kenney es provisional y no es la referencia
-  (comprobar: un sprite nuevo tiene color propio y no depende del tinte).
-- 2026-12-12 · arte · Hice las variantes de los edificios por especie cambiando solo colores y un
-  remate → Lo que distingue a una especie (o a una etapa) es la forma: silueta, proporciones y
-  detalles propios; el color acompaña. Si no hay dibujo, se proponen ideas de forma al diseñador
-  antes de generar nada (comprobar: en blanco y negro, cada especie se reconoce por su silueta).
-- 2026-12-12 · arte · Leí la ciudad galáctica reptiliana como un caparazón cerrado con una grieta,
-  y era una cúpula sobre un cráter con las ventanas en sus paredes → Si un dibujo tiene más de una
-  lectura (qué es tapa y qué es hueco, qué es sombra y qué es lava), se dice la lectura y se pregunta
-  antes de dibujarlo (comprobar: la tabla de «qué es cada dibujo» va al diseñador antes del sprite).
-  Reforzada el mismo día: dije que el brazo del humano espacial era «pinzas de mantis», no esperé
-  respuesta y era una garra de tres dedos. Decir la lectura no basta: se espera la confirmación
-  antes de dibujar lo dudoso (forma de una mano, de un arma, de una pieza que puede ser dos cosas).
+  (comprobar: un sprite nuevo tiene color propio y no depende del tinte). Reforzada el 13 dic:
+  propuse bajar el suelo de los pueblos a 16 px para que pegara con el mapa; cuando chocan dos
+  estilos se sube lo viejo al nuevo, nunca se baja lo nuevo (todo el suelo pasa a 48 px por casilla).
+- 2026-12-12 · arte · Hice las variantes por especie cambiando solo colores y un remate → Lo que
+  distingue a una especie (o etapa) es la forma: silueta, proporciones, detalles; el color acompaña.
+  Sin dibujo, se proponen formas antes de generar (comprobar: en blanco y negro se reconoce).
+- 2026-12-12 · arte · Leí la ciudad galáctica reptiliana como un caparazón con una grieta y era una
+  cúpula sobre un cráter → Si un dibujo tiene más de una lectura (tapa o hueco, sombra o lava), se
+  dice la lectura y se espera la confirmación antes de dibujarlo; decirla no basta (el brazo del
+  humano espacial era una garra, no «pinzas de mantis») (comprobar: la tabla de «qué es cada
+  dibujo» va al diseñador y vuelve confirmada antes del sprite).
 - 2026-12-12 · arte · Las versiones en detalle (×3) tenían contorno de 1 px y motas al azar por
-  píxel: parecían dibujadas a mano, no WorldBox → El contorno crece con la escala (3 px a ×3, el
-  diseñador lo quiere grueso; el lienzo gana ese margen), el
+  píxel: parecían dibujadas a mano, no WorldBox → El contorno crece con la escala (3 px a ×3), el
   color va en zonas planas de 2-3 tonos y solo hay texturas con forma (ladrillo, teja, celda), nunca
-  ruido por píxel (comprobar: ningún `hsh(x, y, …)` por píxel suelto en scripts/sprites/).
-
+  ruido por píxel, tampoco en lo que se hornea en el juego (comprobar: ningún `hsh(x, y, …)` por
+  píxel suelto en scripts/sprites/ ni `noise(x, y)` de tono por texel en render/surface/townGround.ts).

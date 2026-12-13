@@ -1,0 +1,52 @@
+Terreno a 48 px por casilla (fase 11, plan en docs/fases/fase-11-suelo48.md). Con el visto bueno
+del 13 dic: el juego (Pixi) ya usa biomas.png, bordes.png, bordes-orilla.png y agua.png (paso 2);
+los objetos/*.png desde el paso 3; pueblo/ (salvo pueblo/objetos/) desde el paso 4
+(render/surface/townFloor.ts).
+Todo sale de python3 scripts/sprites/terreno.py [biomas|bordes|agua|objetos|pueblo].
+Estilo de art/edificios/: zonas planas de 2-3 tonos, formas (matas, losas, grietas, cráteres) y
+nunca motas sueltas; luz arriba a la izquierda; contorno #2a1c1e en los objetos.
+
+Hojas que leerá el juego (máscaras en blanco: el juego las tiñe)
+  biomas.png       26 filas (orden de data/surface.json) × 6 columnas de 48 × 48: por cada una de
+                   las 3 variantes, sombra y luz. El juego pinta el color del bioma (con su relieve y
+                   tintes de la vida), encima la sombra con ese color oscurecido y la luz aclarado.
+                   Cualquier variante empalma con cualquier otra (lo que cruza el borde es igual en
+                   las tres; solo cambia el centro).
+  bordes.png       6 filas × 20 columnas de 48 × 48. Filas: agua junto a tierra, hielo junto a
+                   tierra, arena junto a pasto, espuma, suelo de pueblo junto a hierba y bosque
+                   (copas en festón que asoman sobre cualquier tierra vecina; añadida el 13 dic). Columnas
+                   0-15: máscara de lados (N1 E2 S4 O8), como art/terrain/edges.png; 16-19: esquina
+                   de dentro NE, SE, SO, NO, para cuando «lo otro» solo está en la diagonal. El
+                   blanco es lo otro que entra en la casilla; ahí va su textura, no un color liso.
+                   NOVEDADES para el juego: la espuma va ahora en la casilla de TIERRA (sigue la
+                   costa curva, que está 13 texeles dentro), y una casilla puede llevar varias
+                   parejas a la vez (arena y agua, por ejemplo).
+  bordes-orilla.png  igual que bordes.png: la línea de 2 texeles justo fuera del blanco (canto
+                   mojado de la costa, borde de la arena). En la espuma, sus huecos.
+  agua.png         3 fotogramas × (sombra, luz) de 48 × 48: olas que suben y se corren.
+  objetos/*.png    20 objetos a color, con el nombre de data/tileset.json `names` (árboles, pinos,
+                   arbusto, árbol seco, cactus, chumbera, trigo, rocas, montaña, montaña nevada,
+                   cristal, muelle, barco, ruinas, cráter, volcán). Como mucho 48 × 48; la base es
+                   la última fila. Solo colores de data/palette.json y el contorno.
+  pueblo/suelos.png   6 filas × 6 columnas de 48 × 48 (3 variantes × sombra y luz): tierra,
+                   empedrado, adoquín, baldosa oscura, baldosa clara, asfalto. Se tiñen con los
+                   tres tonos de data/buildings.json `grounds` y se muestrean por texel global.
+  pueblo/calles.png   2 filas × 16 piezas de 6 × 6 (una subcelda): bordillo y raya por máscara
+                   de lados con calle.
+  pueblo/bordes.png   4 filas × 20 piezas de 6 × 6: camino sobre suelo (2 variantes) y suelo
+                   sobre hierba (2 variantes); columnas como en bordes.png.
+  pueblo/plaza.png    sombra y luz de 24 × 24 (4 × 4 subceldas): losas del borde y rosa de los
+                   vientos en el centro.
+  pueblo/fogata.png   12 × 12 a color: piedras, ceniza y troncos (la llama la pone el juego).
+  pueblo/sombras.png  una fila por ancho de pie: 1 a 12 subceldas (edificios) y 1 a 3 (objetos,
+                   más finas). Blancas; color y alfa de buildings.json `grounds.shadow`.
+  pueblo/objetos/*.png  los 9 objetos de buildings.json `props`, el mismo dibujo pasado a PNG.
+
+Vistas (solo para mirar)
+  biomas-vista.png    los 26 biomas, 3 × 2 casillas con las variantes mezcladas, a ×2.
+  bordes-vista.png    una isla con arena, un trozo de pueblo, nieve y mar helado, a ×2.
+  bordes-mascaras.png todas las columnas de cada fila sobre pasto.
+  agua-vista.png      los tres fotogramas.
+  objetos-vista.png   cada objeto sobre su bioma con la choza de Tribus al lado (escala), a ×3.
+  pueblo-vista.png    un trozo de pueblo de Tribus, Metales y Electrónica hecho solo con las hojas.
+  pueblo-suelos-vista.png  los seis suelos en gris.

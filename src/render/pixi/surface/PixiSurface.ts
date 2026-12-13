@@ -3,10 +3,11 @@
 // hornea por trozos (BakedChunks.ts) a los tamaños fijos de rules.surface.lod.bakeCells y se escala
 // al zoom continuo; entre dos tamaños, el de más detalle se funde encima (`bakePlan`). Los trozos se
 // repiten a lo ancho para que el mapa dé la vuelta.
+// Encima, desde lod.detail, el suelo de cerca a 48 px (DetailChunks.ts), solo de lo que se ve.
 // Encima, el agua animada: a 2 fotogramas por segundo, solo en las casillas que se ven. Si cambia
 // de golpe una parte grande del mapa (BIG_CHANGE, como en el Canvas), los trozos de antes se copian
 // y se funden encima del nuevo durante FADE_SECONDS.
-import { Container, RenderTexture, Sprite, type Renderer } from 'pixi.js';
+import { Container, RenderTexture, Sprite, type Renderer, type Texture } from 'pixi.js';
 import { rules } from '../../../rules/config';
 import type { SurfaceScene } from '../../surfaceScene';
 import { PALETTE } from '../assets/Palette';
@@ -14,13 +15,16 @@ import type { TileAtlas } from '../assets/Atlas';
 import { TILESET } from '../assets/Tileset';
 import { BIG_CHANGE, FADE_SECONDS } from '../../surfaceFx';
 import { bakePlan, lodAlpha } from '../../surfaceLod';
-import { paintSurfaceOverlay, type OverlayDraw } from '../../surfaceOverlay';
+import { paintSurfaceOverlay, townsEnv, type OverlayDraw } from '../../surfaceOverlay';
 import { PixiPainter } from '../region/PixiPainter';
 import type { Globe } from '../../surfaceGlobe';
 import { PixiBands } from './Bands';
 import { PixiGlobe } from './GlobeMesh';
 import { changedShare, dirtyChunks } from './chunks';
 import { BakedChunks, placeChunks } from './BakedChunks';
+import { DetailChunks } from './DetailChunks';
+import { detailAlpha } from './detailPlan';
+import { pairColumns } from './detailLooks';
 import { shadeColor } from './Shading';
 import { tileLooks, type TileLooks } from './tileLooks';
 
@@ -54,6 +58,8 @@ export class PixiSurface {
   /** Los trozos de antes de un cambio grande, fundiéndose encima. */
   private readonly ghostLayer = new Container();
   private readonly waterLayer = new Container();
+  /** El suelo de cerca a 48 px. */
+  private readonly detail: DetailChunks;
   private ghosts: RenderTexture[] = [];
   private ghostAt = -Infinity;
   private looks: TileLooks | null = null;
@@ -69,6 +75,8 @@ export class PixiSurface {
   rebaked = 0;
   /** Modo ligero: las nubes no se mueven. */
   staticClouds = false;
+  /** Cuánto se ve el suelo de los pueblos horneado a 48 px (lo que el overlay ya no pinta liso). */
+  private townBaked = 0;
 
   /** Los gigantes (bandas) y la vista de globo. */
   private readonly bands = new PixiBands();
@@ -76,9 +84,11 @@ export class PixiSurface {
 
   constructor(private readonly atlas: TileAtlas) {
     this.overlay = new PixiPainter(atlas);
+    this.detail = new DetailChunks(atlas);
     this.root.addChild(
       this.chunksLayer,
       this.ghostLayer,
+      this.detail.layer,
       this.waterLayer,
       this.bands.root,
       this.globe.root,
@@ -93,12 +103,14 @@ export class PixiSurface {
     const flat = !d.globe && !banded;
     this.chunksLayer.visible = flat;
     this.ghostLayer.visible = flat;
+    this.detail.layer.visible = flat;
     this.waterLayer.visible = flat;
     this.bands.root.visible = !d.globe && banded;
     this.globe.root.visible = !!d.globe;
     // En el globo solo se ven los colores, la sombra y la noche (como en el Canvas).
     this.overlay.root.visible = !d.globe;
     this.root.position.set(d.shake[0], d.shake[1]);
+    this.townBaked = 0;
     if (d.globe) {
       this.globe.render({
         scene,
@@ -120,10 +132,11 @@ export class PixiSurface {
       });
     } else this.renderFlat(renderer, d);
     this.overlay.begin();
-    paintSurfaceOverlay(
-      this.overlay,
-      this.staticClouds ? { ...d.overlay, staticClouds: true } : d.overlay,
-    );
+    paintSurfaceOverlay(this.overlay, {
+      ...d.overlay,
+      townBaked: this.townBaked,
+      ...(this.staticClouds ? { staticClouds: true } : {}),
+    });
     this.overlay.end();
   }
 
@@ -180,7 +193,12 @@ export class PixiSurface {
     if (fade >= 1 || fade < 0) this.dropGhosts();
     this.ghostLayer.alpha = Math.max(0, 1 - fade);
     placeChunks(this.ghostLayer, this.ghosts, d, cols, rows);
-    this.drawWater(d, looks, lodAlpha('tiles', d.cell, lod));
+    const near = detailAlpha(d.cell, lod.detail);
+    const towns = townsEnv(d.overlay);
+    this.detail.render(renderer, looks, d, near, lod, towns ? { scene, env: towns } : null);
+    this.townBaked = this.detail.layer.visible ? near : 0;
+    this.rebaked += this.detail.rebaked;
+    this.drawWater(d, looks, lodAlpha('tiles', d.cell, lod), this.detail.layer.visible ? near : 0);
   }
 
   /** Copia los trozos que van a cambiar, para fundirlos encima del nuevo. */
@@ -217,51 +235,99 @@ export class PixiSurface {
     this.dropGhosts();
     for (const set of this.baked.values()) set.destroy();
     this.baked.clear();
+    this.detail.reset();
     this.looks = null;
     this.sceneKey = '';
   }
 
-  /** El agua que se mueve: un tile de agua aclarado encima de cada casilla de mar que se ve. */
-  private drawWater(d: SurfaceDraw, looks: TileLooks, shown: number): void {
+  /**
+   * El agua que se mueve encima de cada casilla de mar que se ve: de lejos un tile de Kenney
+   * aclarado; de cerca (`near`, el fundido del suelo a 48 px) las olas de art/terreno/agua.png, la
+   * sombra con el color del mar oscurecido y la luz de su rol (tileset.json `detail`).
+   */
+  private drawWater(d: SurfaceDraw, looks: TileLooks, shown: number, near: number): void {
     const pool = this.waterLayer.children as Sprite[];
     let used = 0;
+    const put = (tex: Texture, x: number, y: number, tint: number, alpha: number) => {
+      let s = pool[used];
+      if (!s) {
+        s = new Sprite(tex);
+        s.roundPixels = true;
+        this.waterLayer.addChild(s);
+      }
+      used++;
+      s.visible = true;
+      s.texture = tex;
+      s.position.set(x, y);
+      s.setSize(d.cell, d.cell);
+      s.tint = tint;
+      s.alpha = alpha;
+    };
     const frames = TILESET.water.frames;
+    const def = TILESET.detail;
+    const far = shown * (1 - near);
     if (shown > 0 && frames.length > 0) {
-      const frame = Math.floor(d.clock * TILESET.water.framesPerSecond) % frames.length;
-      const tex = this.atlas.tile(frames[frame]!.replace(/^kenney:/, ''), d.cell);
+      const tick = Math.floor(d.clock * TILESET.water.framesPerSecond);
+      const tex = this.atlas.tile(frames[tick % frames.length]!.replace(/^kenney:/, ''), d.cell);
+      const nearFrame = tick % Math.max(1, def.waterFrames);
+      const waveShade = this.atlas.waterDetail(nearFrame, 0);
+      const waveLight = this.atlas.waterDetail(nearFrame, 1);
+      const light = PALETTE.color(def.waterLight);
       const { cols, rows } = looks;
       const first = Math.floor(d.scroll);
       const visibleCols = Math.ceil(d.viewW / d.cell) + 1;
       const j0 = Math.max(0, Math.floor(-d.top / d.cell));
       const j1 = Math.min(rows, Math.ceil((d.viewH - d.top) / d.cell));
       const xOff = -((((d.scroll % 1) + 1) % 1) * d.cell);
-      for (let j = j0; j < j1 && tex; j++) {
+      for (let j = j0; j < j1; j++) {
         const y = d.top + j * d.cell;
         for (let v = 0; v < visibleCols; v++) {
           const i = (((first + v) % cols) + cols) % cols;
           const k = j * cols + i;
-          if (!looks.water[k]) continue;
-          let s = pool[used];
-          if (!s) {
-            s = new Sprite(tex);
-            s.roundPixels = true;
-            this.waterLayer.addChild(s);
+          const x = Math.round(xOff + v * d.cell);
+          if (!looks.water[k]) {
+            if (near > 0) this.coastWaves(looks, k, nearFrame, (tex, tint) => put(tex, x, y, tint, near));
+            continue;
           }
-          used++;
-          s.visible = true;
-          s.texture = tex;
-          s.position.set(Math.round(xOff + v * d.cell), y);
-          s.setSize(d.cell, d.cell);
-          s.tint = shadeColor(looks.fill[k]!, WATER_LIGHT);
-          s.alpha = WATER_ALPHA * shown;
+          const fill = looks.fill[k]!;
+          if (tex && far > 0) put(tex, x, y, shadeColor(fill, WATER_LIGHT), WATER_ALPHA * far);
+          if (near > 0) {
+            put(waveShade, x, y, shadeColor(fill, def.waterShade), near);
+            put(waveLight, x, y, light, near);
+          }
         }
       }
     }
     for (let i = used; i < pool.length; i++) pool[i]!.visible = false;
   }
 
+  /**
+   * Las olas del mar que entra por la costa en una casilla de tierra (parejas con `waves`),
+   * recortadas por su borde y con el color del mar vecino: se mueven igual que el mar de al lado.
+   */
+  private coastWaves(
+    looks: TileLooks,
+    k: number,
+    frame: number,
+    put: (tex: Texture, tint: number) => void,
+  ): void {
+    const def = TILESET.detail;
+    const P = def.pairs.length;
+    const light = PALETTE.color(def.waterLight);
+    def.pairs.forEach((pair, p) => {
+      const value = pair.waves ? looks.detail.pairs[k * P + p]! : 0;
+      if (!value) return;
+      const sea = looks.detail.pairTint[k * P + p]!;
+      for (const col of pairColumns(value)) {
+        put(this.atlas.clippedWaves(p, frame, 0, col), shadeColor(sea, def.waterShade));
+        put(this.atlas.clippedWaves(p, frame, 1, col), light);
+      }
+    });
+  }
+
   destroy(): void {
     this.reset();
+    this.detail.destroy();
     this.overlay.destroy();
     this.bands.destroy();
     this.globe.destroy();

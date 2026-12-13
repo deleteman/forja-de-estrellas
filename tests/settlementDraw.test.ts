@@ -5,8 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { rules } from '../src/rules/config';
 import { SURFACE, type SurfaceMap } from '../src/rules/surface';
 import { surfaceDecor } from '../src/rules/surfaceDecor';
-import { STAGE_LOOKS, type LifeLayer } from '../src/rules/surfaceLife';
-import { depthOrder, planOf } from '../src/render/surface/buildings';
+import { LIFE_LOOK, STAGE_LOOKS, type LifeLayer } from '../src/rules/surfaceLife';
+import { KIND } from '../src/rules/settlementGround';
+import { depthOrder, floorRuns, planOf, townsIn } from '../src/render/surface/buildings';
+import { stageGround } from '../src/render/surface/townFloor';
+import { chunkTowns } from '../src/render/pixi/surface/detailTowns';
 import { SurfaceFx } from '../src/render/surfaceFx';
 import { lodAlpha } from '../src/render/surfaceLod';
 import { paintSurfaceOverlay, townsEnv, type OverlayDraw } from '../src/render/surfaceOverlay';
@@ -21,7 +24,13 @@ const at = (i: number, j: number) => j * COLS + i;
 const TOWNS = rules.surface.lod.layers.towns;
 
 /** Pasto con una ciudad en (20, 10). */
-function scene(stageId: string, rel: number, race = 'human', withCity = true): SurfaceScene {
+function scene(
+  stageId: string,
+  rel: number,
+  race = 'human',
+  withCity = true,
+  tile = at(20, 10),
+): SurfaceScene {
   const n = COLS * ROWS;
   const map: SurfaceMap = {
     cols: COLS,
@@ -37,7 +46,7 @@ function scene(stageId: string, rel: number, race = 'human', withCity = true): S
   const layer: LifeLayer = {
     microbes: new Uint8Array(n),
     growth: new Int16Array(n).fill(-1),
-    cities: withCity ? [{ tile: at(20, 10), civId: 1, capital: true }] : [],
+    cities: withCity ? [{ tile, civId: 1, capital: true }] : [],
     owner: new Int32Array(n),
   };
   const civ: SceneCiv = { color: '#ff0000', look: STAGE_LOOKS[stageId] ?? null, rel, race };
@@ -177,6 +186,90 @@ describe('el plano de los pueblos en pantalla', () => {
     const ruins = p.tiles.filter((t) => t.name.startsWith('ruin'));
     expect(ruins).toHaveLength(plan.buildings.length);
     expect(fx.rubbleNow(1)[0]!.t).toBeLessThan(fx.rubbleNow(30)[0]!.t);
+  });
+});
+
+describe('el suelo de los pueblos: liso de lejos, horneado a 48 px de cerca', () => {
+  const groundRects = (p: RecordingPainter, stage: string) => {
+    const mids = new Set(
+      [
+        stageGround(
+          stage,
+          rules.life.stages.map((x) => x.id),
+        ),
+      ].flatMap((g) => [g.ground.colors[1], g.path.colors[1], g.plaza.colors[1]]),
+    );
+    return p.rects.filter((r) => mids.has(r.color));
+  };
+
+  it('sin el horneado debajo (Canvas, de lejos), el suelo liso con el tono medio de cada suelo', () => {
+    const s = scene('metals', 1);
+    const p = painter();
+    paintSurfaceOverlay(p, draw(s, TOWNS * 2));
+    const rects = groundRects(p, 'metals');
+    expect(rects.length).toBeGreaterThan(0);
+    expect(rects.every((r) => r.alpha === 1)).toBe(true);
+    const plan = planOf(s, 0, townsEnv(draw(s, TOWNS * 2))!)!;
+    // Un tramo por fila de subceldas seguidas del mismo suelo, no uno por subcelda.
+    const g = plan.ground!;
+    const ground = g.kind.filter((k) => k !== KIND.nature && k !== KIND.out).length;
+    expect(
+      floorRuns(
+        plan,
+        rules.life.stages.map((x) => x.id),
+      ).length,
+    ).toBeLessThan(ground / 2);
+  });
+
+  it('con el horneado entero debajo no se pinta el liso; mientras se funde, lo que falta', () => {
+    const s = scene('metals', 1);
+    const full = painter();
+    paintSurfaceOverlay(full, { ...draw(s, TOWNS * 2), townBaked: 1 });
+    expect(groundRects(full, 'metals')).toHaveLength(0);
+    // Los edificios siguen encima, enteros.
+    expect(full.sprites.length).toBeGreaterThan(0);
+    const half = painter();
+    paintSurfaceOverlay(half, { ...draw(s, TOWNS * 2), townBaked: 0.25 });
+    const rects = groundRects(half, 'metals');
+    expect(rects.length).toBeGreaterThan(0);
+    expect(rects.every((r) => Math.abs(r.alpha - 0.75) < 1e-9)).toBe(true);
+  });
+
+  it('la llama de la fogata sigue encima del suelo horneado', () => {
+    const p = painter();
+    paintSurfaceOverlay(p, { ...draw(scene('tribes', 0), TOWNS * 2), townBaked: 1 });
+    const flames = new Set([LIFE_LOOK.volcanoLava, LIFE_LOOK.volcanoGlow, LIFE_LOOK.flag]);
+    expect(p.rects.some((r) => flames.has(r.color))).toBe(true);
+  });
+
+  it('cada trozo del horneado sabe qué pueblos le caen y qué casillas son suyas', () => {
+    const s = scene('metals', 1);
+    const env = townsEnv(draw(s, TOWNS * 2))!;
+    const size = rules.surface.lod.detail.chunk;
+    const across = Math.ceil(COLS / size);
+    const own = Math.floor(10 / size) * across + Math.floor(20 / size);
+    const ct = chunkTowns(s, env, own, size);
+    expect(ct.towns).toHaveLength(1);
+    expect(ct.cells.has(at(20, 10))).toBe(true);
+    expect(ct.sig).not.toBe(0);
+    // Un trozo lejos no tiene ninguno.
+    expect(chunkTowns(s, env, 0, size).towns).toHaveLength(0);
+    // Otra etapa, otra firma (se rehornea).
+    const other = chunkTowns(scene('electronic', 3), env, own, size);
+    expect(other.sig).not.toBe(ct.sig);
+  });
+
+  it('un pueblo junto al borde del mapa cae también en el trozo del otro lado', () => {
+    const s = scene('metals', 1, 'human', true, at(1, 10));
+    const env = townsEnv(draw(s, TOWNS * 2))!;
+    const size = rules.surface.lod.detail.chunk;
+    const last = townsIn(s, env, COLS - size, 8, size, size);
+    expect(last).toHaveLength(1);
+    expect(last[0]!.di).toBe(size + 1);
+    const t = scene('metals', 1, 'human', true, at(COLS - 2, 10));
+    const first = townsIn(t, env, 0, 8, size, size);
+    expect(first).toHaveLength(1);
+    expect(first[0]!.di).toBe(-2);
   });
 });
 

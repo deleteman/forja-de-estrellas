@@ -39,6 +39,15 @@ export function shadeColor(color: number, f: number): number {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
 
+/** Un color 0xrrggbb aclarado hacia el blanco: t = 0 lo deja, t = 1 es blanco. */
+export function lightenColor(color: number, t: number): number {
+  const ch = (shift: number) => {
+    const c = (color >> shift) & 0xff;
+    return Math.round(c + (255 - c) * t);
+  };
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
 /**
  * Transparencia para que una capa que multiplica por `color` oscurezca `dark` (0..1, lo que se
  * pierde de luz, de media entre los tres canales) como la noche del Canvas, que pone negro encima

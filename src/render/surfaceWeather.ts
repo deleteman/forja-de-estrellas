@@ -5,7 +5,7 @@
 import type { Rules } from '../rules/config';
 import { SURFACE } from '../rules/surface';
 import { LIFE_LOOK } from '../rules/surfaceLife';
-import { cloudMask, cloudOffset, iceNow, seasonalIce, type SeasonalIce } from '../rules/weather';
+import { cloudMask, cloudMaskFine, cloudOffset, iceNow, seasonalIce, type SeasonalIce } from '../rules/weather';
 import type { MaskImage, Painter, PixelCtx } from './painter';
 import { columnsOf, type SceneFrame, type SurfaceScene } from './surfaceScene';
 
@@ -44,22 +44,27 @@ export function drawSeasons(
 /** La imagen de nubes de cada planeta (por semilla, planeta y cobertura). */
 const clouds = new Map<string, MaskImage>();
 
-/** Las nubes de un planeta como imagen de una tinta: núcleo opaco y borde a media opacidad. */
+/**
+ * Las nubes de un planeta como imagen de una tinta: núcleo opaco y borde a media opacidad. Con
+ * `sub` > 1, a sub texeles por casilla (cloudMaskFine), para verlas de cerca.
+ */
 export function cloudImage(
   seed: number,
   planetId: number,
   cover: number,
   rules: Rules,
   size: MapSize = rules.surface,
+  sub = 1,
 ): MaskImage {
-  const key = `clouds|${seed}|${planetId}|${cover.toFixed(2)}|${size.cols}x${size.rows}`;
+  const key = `clouds|${seed}|${planetId}|${cover.toFixed(2)}|${size.cols}x${size.rows}|${sub}`;
   let image = clouds.get(key);
   if (!image) {
     const s = { ...rules.surface, cols: size.cols, rows: size.rows };
-    const mask = cloudMask(seed, planetId, s, cover);
+    const mask =
+      sub > 1 ? cloudMaskFine(seed, planetId, s, cover, sub) : cloudMask(seed, planetId, s, cover);
     const alpha = new Uint8Array(mask.length);
     for (let k = 0; k < mask.length; k++) alpha[k] = mask[k] === 2 ? 255 : mask[k] === 1 ? 128 : 0;
-    image = { key, w: s.cols, h: s.rows, alpha };
+    image = { key, w: s.cols * sub, h: s.rows * sub, alpha };
     // Pocos planetas a la vez: si se llena, se olvida todo.
     if (clouds.size > 16) clouds.clear();
     clouds.set(key, image);
@@ -83,7 +88,9 @@ export function drawClouds(
   size: MapSize = rules.surface,
 ): boolean {
   if (cover <= 0) return false;
-  const image = cloudImage(seed, planetId, cover, rules, size);
+  const fine = rules.surface.weather.cloudFine;
+  const sub = f.cw >= fine.fromCell ? fine.sub : 1;
+  const image = cloudImage(seed, planetId, cover, rules, size, sub);
   const s = { ...rules.surface, cols: size.cols, rows: size.rows };
   const mapW = s.cols * f.cw;
   const shift = ((((cloudOffset(time, s) - f.scroll) % s.cols) + s.cols) % s.cols) * f.cw;

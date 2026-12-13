@@ -39,6 +39,8 @@ export interface OverlayDraw {
     Partial<Pick<SurfaceFx, 'rubbleNow'>>;
   /** Modo ligero: las nubes se quedan quietas. */
   staticClouds?: boolean;
+  /** Cuánto se ve el suelo de los pueblos horneado a 48 px debajo (PixiSurface o CanvasDetail). */
+  townBaked?: number;
 }
 
 /** Oscuridad de la noche (lo que se pierde de luz): la penumbra y la noche cerrada. */
@@ -119,6 +121,7 @@ export function townsEnv(o: OverlayDraw): TownsEnv | null {
     seed: o.seed,
     planetId: o.planetId,
     reach: Math.max(...rules.surface.life.cityRadius) + 1,
+    baked: o.townBaked ?? 0,
   };
 }
 

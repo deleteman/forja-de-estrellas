@@ -125,7 +125,11 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `skins` = razas con las variantes de color de otra) y estilo por etapa en `layouts` (ring con
   fogata, organic desde la plaza, grid con calles cada `block` que hacen de hueco). Primero los
   `center`, luego por pesos con `max`. Rejilla en arrays y, por pie, desde dónde seguir buscando
-  (una ciudad de 9 × 9 casillas en ~6 ms; prueba en tests/settlementLayout.test.ts).
+  (una ciudad de 9 × 9 casillas en ~6 ms; prueba en tests/settlementLayout.test.ts). Después,
+  rules/settlementGround.ts: `KIND` de cada subcelda (hierba, suelo, camino, calle, plaza,
+  edificio), caminos de cada puerta (de la más cercana al centro hacia fuera; solo los que llegan),
+  suelo pisado hasta `groundReach` por etapa con el borde movido `groundRough` y objetos (`props`
+  de buildings.json, `on` ground o nature) hasta `propsPerTile` por casilla.
 - Superficie de luna: `generateSurface` mira `moonSurfaceStyle(type)` (rules/moonSurfaces/, un módulo
   por estilo registrado en MOON_SURFACES; `moons.surface.styles` dice cuál usa cada tipo) y hace un
   mapa seco (`styledMap`: sin mar de la barra, alturas de `raiseHeight` a +`relief`, marcas del estilo

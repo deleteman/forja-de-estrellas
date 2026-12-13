@@ -12,12 +12,12 @@ import {
   type PlacedProp,
   type SettlementPlan,
 } from '../../rules/settlementLayout';
-import { SURFACE } from '../../rules/surface';
 import { LIFE_LOOK } from '../../rules/surfaceLife';
 import type { Painter, PixelCtx } from '../painter';
-import { hasImage, registerImage, registerPixels } from '../spriteUrls';
-import { mixColor, type SceneFrame, type SurfaceScene } from '../surfaceScene';
-import { bakeGround, stageGround } from './townGround';
+import { KIND } from '../../rules/settlementGround';
+import { registerPixels } from '../spriteUrls';
+import type { SceneFrame, SurfaceScene } from '../surfaceScene';
+import { stageGround } from './townFloor';
 import type { DrawEnv, SurfaceEntity } from './types';
 
 /** Lo que necesita el plano en un fotograma (lo da surfaceOverlay.ts con las reglas). */
@@ -32,6 +32,8 @@ export interface TownsEnv {
   planetId: number;
   /** Radio máximo de una ciudad en casillas (surface.life.cityRadius). */
   reach: number;
+  /** Cuánto se ve ya el suelo de los pueblos horneado debajo (Pixi, desde lod.detail; 0..1). */
+  baked: number;
 }
 
 const plans = new WeakMap<SurfaceScene, Map<number, SettlementPlan>>();
@@ -203,9 +205,56 @@ function drawProp(
   ctx.globalAlpha = 1;
 }
 
-/** El suelo de lejos, sin imagen (Canvas en Node o mientras se hornea): colores lisos. */
+/** Un tramo de subceldas seguidas de un mismo suelo del pueblo (fila y, desde x, `len`). */
+interface FloorRun {
+  x: number;
+  y: number;
+  len: number;
+  color: string;
+}
+
+const runsOf = new WeakMap<SettlementPlan, FloorRun[]>();
+
+/** Los tramos del suelo de un plano con el tono medio de cada suelo (la hierba no). */
+export function floorRuns(plan: SettlementPlan, stageIds: readonly string[]): FloorRun[] {
+  let runs = runsOf.get(plan);
+  if (runs) return runs;
+  runs = [];
+  const g = plan.ground;
+  if (g) {
+    const look = stageGround(plan.stage, stageIds);
+    const colorOf = (k: number): string | null =>
+      k === KIND.ground || k === KIND.building
+        ? look.ground.colors[1]
+        : k === KIND.path
+          ? look.path.colors[1]
+          : k === KIND.plaza
+            ? look.plaza.colors[1]
+            : k === KIND.street
+              ? (look.street?.colors[1] ?? look.ground.colors[1])
+              : null;
+    for (let cy = 0; cy < g.h; cy++) {
+      let cx = 0;
+      while (cx < g.w) {
+        const color = colorOf(g.kind[cy * g.w + cx]!);
+        let end = cx + 1;
+        while (end < g.w && colorOf(g.kind[cy * g.w + end]!) === color) end++;
+        if (color) runs.push({ x: g.x + cx, y: g.y + cy, len: end - cx, color });
+        cx = end;
+      }
+    }
+  }
+  runsOf.set(plan, runs);
+  return runs;
+}
+
+/**
+ * El suelo de lejos o sin el horneado de 48 px (Canvas, mientras se funde): el color de cada casilla
+ * del pueblo (tapa el icono de la ciudad) y encima el tono medio de cada suelo, subcelda a subcelda.
+ */
 function drawFlatGround(
   env: DrawEnv,
+  t: TownsEnv,
   plan: SettlementPlan,
   ox: number,
   oy: number,
@@ -231,13 +280,15 @@ function drawFlatGround(
       Math.ceil(cell),
     );
   }
-  ctx.fillStyle = LIFE_LOOK.road;
-  for (const s of plan.streets) {
+  for (const r of floorRuns(plan, t.stageIds)) {
+    const x0 = Math.round(ox + r.x * subPx);
+    const y0 = Math.round(oy + r.y * subPx);
+    ctx.fillStyle = r.color;
     ctx.fillRect(
-      Math.round(ox + s.x * subPx),
-      Math.round(oy + s.y * subPx),
-      Math.max(1, Math.round(s.w * subPx)),
-      Math.max(1, Math.round(s.h * subPx)),
+      x0,
+      y0,
+      Math.max(1, Math.round(ox + (r.x + r.len) * subPx) - x0),
+      Math.max(1, Math.round(oy + (r.y + 1) * subPx) - y0),
     );
   }
   for (const feat of plan.features) {
@@ -283,53 +334,42 @@ function drawFlames(
   ctx.globalAlpha = 1;
 }
 
-/** Suelos horneados por fotograma como mucho (los demás, lisos ese fotograma). */
-export const GROUNDS_PER_FRAME = 1;
-let bakeBudget = GROUNDS_PER_FRAME;
-let groundSerial = 0;
-const groundKeys = new WeakMap<SettlementPlan, string>();
-
-/** El color de la hierba de cada casilla del pueblo: su bioma (o lo que creció) con su territorio. */
-function natureOf(scene: SurfaceScene, plan: SettlementPlan, color: string) {
-  const { map, layer } = scene;
-  const ci = plan.tile % map.cols;
-  const cj = Math.floor(plan.tile / map.cols);
-  return (di: number, dj: number) => {
-    const j = Math.min(map.rows - 1, Math.max(0, cj + dj));
-    const k = j * map.cols + ((((ci + di) % map.cols) + map.cols) % map.cols);
-    const g = layer.growth[k]!;
-    const base = SURFACE.biomes[g >= 0 ? g : map.biome[k]!]?.color ?? LIFE_LOOK.urban;
-    return mixColor(base, color, LIFE_LOOK.territoryShare);
-  };
+/** Un pueblo cerca de un trozo del mapa: su plano y su casilla central. */
+export interface NearTown {
+  index: number;
+  plan: SettlementPlan;
+  ci: number;
+  cj: number;
+  /** Columnas de la casilla central desde la primera del trozo (con la vuelta del mapa). */
+  di: number;
 }
 
 /**
- * La imagen del suelo del plano (nombre para Painter.sprite): la hornea si no la tiene y queda
- * presupuesto en este fotograma; null si este render no tiene imágenes o le toca esperar.
+ * Los pueblos cuyo plano puede caer en el trozo de `w` × `h` casillas desde (i0, j0): los que tienen
+ * su casilla central a menos de `t.reach` (con la vuelta del mapa) y suelo.
  */
-export function groundOf(
+export function townsIn(
   scene: SurfaceScene,
-  plan: SettlementPlan,
   t: TownsEnv,
-  color: string,
-): string | null {
-  const known = groundKeys.get(plan);
-  if (known && hasImage(known)) return known;
-  if (bakeBudget <= 0 || typeof document === 'undefined') return null;
-  bakeBudget--;
-  const texels = Math.max(1, Math.round(t.rules.spritePxPerTile / plan.sub));
-  const img = bakeGround(
-    plan,
-    stageGround(plan.stage, t.stageIds),
-    natureOf(scene, plan, color),
-    texels,
-    t.seed,
-  );
-  if (!img) return null;
-  const key = known ?? `gen:ground:${++groundSerial}`;
-  if (!registerImage(key, img.w, img.h, img.rgba)) return null;
-  groundKeys.set(plan, key);
-  return key;
+  i0: number,
+  j0: number,
+  w: number,
+  h: number,
+): NearTown[] {
+  const { cols } = scene.map;
+  const out: NearTown[] = [];
+  scene.layer.cities.forEach((c, index) => {
+    const ci = c.tile % cols;
+    const cj = Math.floor(c.tile / cols);
+    if (cj < j0 - t.reach || cj >= j0 + h + t.reach) return;
+    let di = (((ci - i0) % cols) + cols) % cols;
+    if (di >= cols - t.reach) di -= cols;
+    if (di >= w + t.reach) return;
+    const plan = planOf(scene, index, t);
+    if (!plan?.ground) return;
+    out.push({ index, plan, ci, cj, di });
+  });
+  return out;
 }
 
 /** Dibuja el plano de una ciudad con su esquina en (ox, oy). */
@@ -341,20 +381,15 @@ function drawPlan(
   oy: number,
   color: string,
 ): void {
-  const { ctx, frame: f, scene, painter } = env;
+  const { ctx, frame: f, painter } = env;
   const cell = f.cw;
   const subPx = cell / plan.sub;
   const a = t.alpha;
   const scale = cell / t.rules.spritePxPerTile;
-  // El suelo horneado (hierba, suelo pisado, caminos, calles, sombras); si aún no, liso.
-  const g = plan.ground;
-  const key = g && painter ? groundOf(scene, plan, t, color) : null;
-  const drawn =
-    key !== null &&
-    g !== null &&
-    !!painter?.sprite(key, ox + (g.x + g.w / 2) * subPx, oy + (g.y + g.h) * subPx, scale, a);
-  if (drawn) drawFlames(env, plan, ox, oy, subPx, a);
-  else drawFlatGround(env, plan, ox, oy, subPx, a);
+  // El suelo: horneado a 48 px debajo (Pixi, `t.baked`) y, mientras no se ve entero, el liso.
+  const flat = a * (1 - t.baked);
+  if (flat > 0) drawFlatGround(env, t, plan, ox, oy, subPx, flat);
+  if (t.baked > 0) drawFlames(env, plan, ox, oy, subPx, a * t.baked);
   // De atrás adelante: el que tiene el pie más abajo tapa al de detrás.
   const detail = cell >= t.rules.detailFromCell ? t.rules.detailFactor : 0;
   for (const item of depthOrder(plan)) {
@@ -384,7 +419,6 @@ export const buildings: SurfaceEntity = {
   draw(env) {
     const t = env.towns;
     if (!t || t.alpha <= 0) return;
-    bakeBudget = GROUNDS_PER_FRAME;
     const { scene, frame: f } = env;
     scene.layer.cities.forEach((c, index) => {
       const origins = originsOf(c.tile, scene, f, t.reach);

@@ -9,6 +9,56 @@ import type { TileAtlas } from '../assets/Atlas';
 import { CHUNK, chunkGrid, chunkTiles, dirtyChunks } from './chunks';
 import { EDGE_FOAM, type TileLooks } from './tileLooks';
 
+/** Lo que va encima del suelo de una casilla (árbol, ciudad, camino), en (x, y) a `cell` px. */
+export function addProp(
+  into: Container,
+  atlas: TileAtlas,
+  looks: TileLooks,
+  k: number,
+  x: number,
+  y: number,
+  cell: number,
+): void {
+  const p = looks.prop[k]!;
+  if (p < 0) return;
+  const tex = atlas.tile(looks.props[p]!, cell);
+  if (!tex) return;
+  const s = new Sprite(tex);
+  s.anchor.set(0.5);
+  s.position.set(x + cell / 2, y + cell / 2);
+  s.setSize(cell, cell);
+  s.rotation = (looks.propRot[k]! * Math.PI) / 2;
+  s.tint = looks.propTint[k]!;
+  s.roundPixels = true;
+  into.addChild(s);
+}
+
+/** La frontera de 1 px de una casilla, en los lados donde cambia el dueño. */
+export function addBorder(
+  into: Container,
+  looks: TileLooks,
+  k: number,
+  x: number,
+  y: number,
+  cell: number,
+): void {
+  const b = looks.border[k]!;
+  if (!b) return;
+  const tint = looks.borderTint[k]!;
+  const line = (lx: number, ly: number, w: number, h: number) => {
+    const s = new Sprite(Texture.WHITE);
+    s.position.set(lx, ly);
+    s.setSize(w, h);
+    s.tint = tint;
+    s.roundPixels = true;
+    into.addChild(s);
+  };
+  if (b & 1) line(x, y, cell, 1);
+  if (b & 2) line(x + cell - 1, y, 1, cell);
+  if (b & 4) line(x, y + cell - 1, cell, 1);
+  if (b & 8) line(x, y, 1, cell);
+}
+
 /** Dónde se colocan los trozos en este fotograma. */
 export interface ChunkPlace {
   cell: number;
@@ -69,28 +119,8 @@ export class BakedChunks {
       }
       if (looks.foam[k])
         add(this.atlas.edge(EDGE_FOAM, looks.foam[k]!, cell), x, y, PALETTE.color('water.foam'));
-      const p = looks.prop[k]!;
-      if (p >= 0 && withProps) {
-        const tex = this.atlas.tile(looks.props[p]!, cell);
-        if (tex) {
-          const s = new Sprite(tex);
-          s.anchor.set(0.5);
-          s.position.set(x + cell / 2, y + cell / 2);
-          s.setSize(cell, cell);
-          s.rotation = (looks.propRot[k]! * Math.PI) / 2;
-          s.tint = looks.propTint[k]!;
-          s.roundPixels = true;
-          tiles.addChild(s);
-        }
-      }
-      const b = looks.border[k]!;
-      if (b) {
-        const tint = looks.borderTint[k]!;
-        if (b & 1) add(Texture.WHITE, x, y, tint, cell, 1);
-        if (b & 2) add(Texture.WHITE, x + cell - 1, y, tint, 1, cell);
-        if (b & 4) add(Texture.WHITE, x, y + cell - 1, tint, cell, 1);
-        if (b & 8) add(Texture.WHITE, x, y, tint, 1, cell);
-      }
+      if (withProps) addProp(tiles, this.atlas, looks, k, x, y, cell);
+      addBorder(tiles, looks, k, x, y, cell);
     }
     renderer.render({ container: tiles, target: rt, clear: true });
     tiles.destroy({ children: true });

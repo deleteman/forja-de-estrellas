@@ -31,6 +31,12 @@ sim/catastrophes.ts con `flareEffect`. Va después de cerrar la fase 10; los vis
   `tall_*`) y grises (8, `grey_*`); ninguna raza usa ya `skins`. Etapa de cada uno en art/edificios/LEEME.txt; salen de
   scripts/sprites/generar.py. Kenney teñido solo donde aún no haya; ruinas al destruirse. Pruebas:
   misma semilla, mismo plano; cada etapa tiene sus edificios; nada se construye en el agua.
+- [ ] M · Suelo a 48 px (decisión del 13 dic: se sube lo viejo, no se baja lo nuevo): todo el
+  terreno y los pueblos en hojas pregeneradas estilo WorldBox (scripts/sprites/terreno.py): detalle
+  de los 26 biomas sobre su color de paleta, bordes y agua a 48 px, objetos a color en vez de Kenney,
+  suelos, calles y caminos de pueblo y sombras. Horneado de 48 px solo de lo que se ve. Se borra
+  townGround.ts. Pruebas: hojas completas, colores de paleta, sin ruido por píxel, tope de memoria.
+  Plan completo en docs/fases/fase-11-suelo48.md.
 - [ ] M · Hito 3, reloj cercano: el reloj cambia con el zoom (`rules.surface.closeClock`), sus
   velocidades propias, el mundo avanza los años acumulados y se ve qué reloj manda. Pruebas: a zoom
   cercano un segundo son días; al alejarse vuelven las velocidades cósmicas.
@@ -76,16 +82,17 @@ de la fase 10 carga igual y las pruebas de la superficie pasan.
 
 ## Estado y siguiente paso
 
-13 dic, rama `fase-11`, v0.3.19: hitos 1 y 2 hechos. Plano puro en rules/settlementLayout.ts
-(`rules.surface.settlement`: sub 8, sprite 48 px por casilla, calles cada 7, detalle desde 48 px);
-data/buildings.json: un edificio por entrada, las cinco razas con dibujos propios (sprite y detalle;
-`skins` ya sin uso; Kenney solo donde no hay: reptilianos en Espacial). Dibujo en
-render/surface/buildings.ts con `Painter.sprite` (render/spriteUrls.ts); escombros (`rubbleNow`).
-Arte: bocetos en art/manuales/, sprites con `python3 scripts/sprites/generar.py [especie]`
-(edificios y 6 personas humanas, en pequeño y en detalle ×3 con contorno de 3 px; ver los LEEME).
-Pruebas: settlementLayout, settlementDraw y townsScene. Móvil: `?bench=towns&zoom=40&race=&stage=`.
-Para el diseñador: revisar buildings.json (pies, pesos, etapas), los números de `settlement`, si las
-ruinas duran para siempre; dibujar reptiliano de Espacial y humanos de Interestelar y Galáctica.
-`maxCell` 64 deja el detalle a ×0,44: para verlo entero, subir `maxCell` o `detailFromCell`.
-Pendiente: tocar un edificio no dice qué es (hito 5). Extra: alejarse lleva al globo.
-Siguiente tarea: hito 3, reloj cercano.
+13 dic, rama `fase-11`, v0.3.20 (sin commitear): hitos 1 y 2 hechos. Suelo a 48 px, pasos 1 a 5
+del plan hechos (fase-11-suelo48.md). Paso 5: el Canvas pinta el suelo de cerca con las mismas hojas
+(render/canvas/CanvasDetail.ts, desde SurfaceView.drawMap; el trozo se compone en píxeles con
+canvas/detailCompose.ts, puro, en el mismo orden que DetailChunks) y da `townBaked` al overlay.
+Limpieza: cargador común render/surface/detailPixels.ts (lo usa el Atlas), `ChunkSigs` y
+`cutTownCoast` en pixi/surface/detailTowns.ts (los usan los dos renders). Pruebas en
+tests/canvasDetail.test.ts. Notas en src/render/CLAUDE.md y pixi/CLAUDE.md. Captura en Canvas de
+`?bench=towns&zoom=48` correcta. En el Canvas el agua no se mueve (olas del fotograma 0).
+A revisar: cuadrados grises/blancos sobre el mar en `?bench=towns` (de antes); calles lisas de lejos
+marrón oscuro; el pueblo acaba recto en el borde de sus casillas.
+Abierto (por eso la casilla sigue sin marcar): FPS en el móvil (plan B); niveles de 2-16 px con
+Kenney (plan §3: reducir las hojas nuevas); objetos del pueblo con `pixels:` (sus PNG ya existen);
+roles de palette.json para el suelo de pueblo (pedir permiso).
+Siguiente tarea: medir FPS en el móvil y decidir con el diseñador los niveles de 2-16 px.

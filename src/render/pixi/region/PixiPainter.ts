@@ -9,6 +9,8 @@ import type { Camera } from '../../camera';
 import { measureText, type TextAlign } from '../../font';
 import type { TileAtlas } from '../assets/Atlas';
 import { multiplyAlpha } from '../surface/Shading';
+import { objectOnScreen, objectRect } from '../surface/detailProps';
+import { rules } from '../../../rules/config';
 import {
   annulusSpans,
   type MaskImage,
@@ -18,7 +20,7 @@ import {
   type PixelCtx,
   type StarSpriteSpec,
 } from '../../painter';
-import { onForget, spriteSource } from '../../spriteUrls';
+import { spriteSource } from '../../spriteUrls';
 import { starSprite } from '../../starLayer';
 import { pixelText, setPixelText } from '../assets/Fonts';
 import { NO_TINT, PALETTE } from '../assets/Palette';
@@ -76,11 +78,6 @@ function maskTexture(image: MaskImage): Texture {
 
 /** Imágenes a color de art/ como textura, sin suavizado (null mientras se cargan). */
 const IMAGE_TEXTURES = new Map<string, Texture | null>();
-// Una imagen hecha por código que se olvida (el suelo de un pueblo viejo) suelta su textura.
-onForget((path) => {
-  IMAGE_TEXTURES.get(path)?.destroy(true);
-  IMAGE_TEXTURES.delete(path);
-});
 
 function imageTexture(path: string): Texture | null {
   if (typeof document === 'undefined') return null;
@@ -228,6 +225,19 @@ export class PixiPainter implements Painter {
   }
 
   tile(name: string, x: number, y: number, size: number, color: string, alpha = 1): boolean {
+    // De cerca, el objeto a color de art/terreno/objetos/ (sin teñir), como en el suelo a 48 px.
+    const obj = objectOnScreen(size, rules.surface.lod.detail.fadeFrom)
+      ? this.atlas?.objectDetail(name)
+      : null;
+    if (obj && this.atlas) {
+      const r = objectRect(obj.width, obj.height, this.atlas.detailTile, x, y, size);
+      const s = this.next(obj);
+      s.position.set(r.x, r.y);
+      s.setSize(r.w, r.h);
+      s.tint = NO_TINT;
+      s.alpha = alpha;
+      return true;
+    }
     const tex = this.atlas?.tile(name, size);
     if (!tex) return false;
     const s = this.next(tex);

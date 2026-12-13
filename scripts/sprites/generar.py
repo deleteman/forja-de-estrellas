@@ -86,17 +86,19 @@ def humanos():
     ppl = save_all(os.path.join(PERS, "humanos"), [
         (n, people.sprite(t)) for n, t in (("tribu", people.TRIBU), ("metales", people.METALES),
                                            ("industrial", people.INDUSTRIAL), ("electronica", people.ELECTRONICA),
-                                           ("atomo", people.ATOMO), ("espacial", people.ESPACIAL))
+                                           ("atomo", people.ATOMO), ("espacial", people.ESPACIAL),
+                                           ("galactica", people.GALACTICA))
     ])
     ppl_hd = save_all(os.path.join(PERS, "humanos-detalle"), [
         ("tribu", people_hd.tribu()), ("metales", people_hd.metales()),
         ("industrial", people_hd.industrial()), ("electronica", people_hd.electronica()),
         ("atomo", people_hd.atomo()), ("espacial", people_hd.espacial()),
+        ("galactica", people_hd.galactica()),
     ])
 
     # vistas: edificio en detalle con la persona de su etapa; persona junto a su edificio
     by = dict(big)
-    who = {"choza": "tribu", "casa": "metales", "taller": "industrial", "vidrio": "electronica", "torre": "atomo", "gemelas": "espacial"}
+    who = {"choza": "tribu", "casa": "metales", "taller": "industrial", "vidrio": "electronica", "torre": "atomo", "gemelas": "espacial", "cupula": "galactica"}
     phd = dict(ppl_hd)
     rows = [[], []]
     for i, (n, im) in enumerate(big):

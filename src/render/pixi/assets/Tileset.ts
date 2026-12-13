@@ -28,8 +28,39 @@ export interface ShadingDef {
   max: number;
 }
 
+/** Una pareja de borde a 48 px: qué entra en la casilla y de qué color es su orilla. */
+export interface DetailPair {
+  id: string;
+  /** Fila de edges48 y rims48. */
+  row: number;
+  /** Bioma de surface.json cuya textura entra en la casilla. */
+  other: string;
+  /** La orilla toma el color de la casilla («own») o el de lo que entra («other»), × rimShade. */
+  rim: 'own' | 'other';
+  rimShade: number;
+  /** Lleva espuma (fila foamRow) por encima, con sus mismas columnas. */
+  foam?: boolean;
+  /** Lo que entra es agua que se mueve: lleva las olas de water48, recortadas por el borde. */
+  waves?: boolean;
+}
+
+/** El suelo a 48 px (fase 11): hojas de art/terreno/ y cómo se tiñen. */
+export interface DetailDef {
+  variants: number;
+  dark: number;
+  light: number;
+  pairs: DetailPair[];
+  foamRow: number;
+  waterFrames: number;
+  waterShade: number;
+  waterLight: string;
+  /** Bioma cuyo dibujo lleva una casilla de río. */
+  riverBiome: string;
+}
+
 export interface TilesetData {
   atlas: Record<string, AtlasDef>;
+  detail: DetailDef;
   names: Record<string, NameEntry>;
   biomes: Record<string, BiomeTiles>;
   water: { deep: string; coast: string; frames: string[]; framesPerSecond: number; foam: string };
@@ -136,6 +167,7 @@ export function validateTileset(data: TilesetData, ctx: TilesetContext): string[
   }
   role(data.water.deep, 'agua');
   role(data.water.coast, 'agua');
+  errors.push(...validateDetail(data, ctx));
   for (const stage of ctx.stages) {
     if (!data.cities[stage]) errors.push(`falta el tile de ciudad de la etapa «${stage}»`);
   }
@@ -144,5 +176,28 @@ export function validateTileset(data: TilesetData, ctx: TilesetContext): string[
     if (!(s.levels[level]! > 0)) errors.push(`sombreado: falta el nivel «${level}»`);
   }
   if (!(s.min > 0 && s.max >= s.min)) errors.push('sombreado: min y max no valen');
+  return errors;
+}
+
+/** Problemas del suelo a 48 px: hojas que cuadran con los biomas, parejas y variantes. */
+function validateDetail(data: TilesetData, ctx: TilesetContext): string[] {
+  const errors: string[] = [];
+  const d = data.detail;
+  const { biomes48, edges48, rims48, water48 } = data.atlas;
+  if (!d || !biomes48 || !edges48 || !rims48 || !water48) return ['falta el suelo a 48 px'];
+  if (biomes48.rows !== ctx.biomes.length) errors.push('biomes48: una fila por bioma');
+  if (biomes48.cols !== d.variants * 2) errors.push('biomes48: sombra y luz de cada variante');
+  if (water48.cols !== d.waterFrames * 2) errors.push('water48: sombra y luz de cada fotograma');
+  if (edges48.cols !== 20 || rims48.cols !== 20) errors.push('bordes: 16 máscaras y 4 esquinas');
+  if (rims48.rows !== edges48.rows) errors.push('rims48 y edges48 con las mismas filas');
+  if (!(d.dark > 0 && d.dark < 1 && d.light > 0 && d.light < 1)) errors.push('dark y light en 0..1');
+  for (const p of d.pairs) {
+    if (!(p.row >= 0 && p.row < edges48.rows)) errors.push(`pareja «${p.id}»: fila fuera`);
+    if (!ctx.biomes.includes(p.other)) errors.push(`pareja «${p.id}»: «${p.other}» no es bioma`);
+    if (!(p.rimShade > 0)) errors.push(`pareja «${p.id}»: rimShade`);
+  }
+  if (!(d.foamRow >= 0 && d.foamRow < edges48.rows)) errors.push('foamRow fuera de edges48');
+  if (!ctx.biomes.includes(d.riverBiome)) errors.push(`riverBiome «${d.riverBiome}» no es bioma`);
+  if (!ctx.roles.has(d.waterLight)) errors.push(`el rol «${d.waterLight}» no está en la paleta`);
   return errors;
 }

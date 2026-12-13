@@ -65,6 +65,7 @@ describe('escena de los pueblos (?bench=towns)', () => {
         seed: world.mapSeed,
         planetId: p.id,
         reach: Math.max(...rules.surface.life.cityRadius) + 1,
+        baked: 0,
       };
       const plan = planOf(scene, 0, env)!;
       expect(plan.buildings.length, t.stage).toBeGreaterThan(0);

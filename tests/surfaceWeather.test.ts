@@ -8,6 +8,7 @@ import { SURFACE } from '../src/rules/surface';
 import {
   cloudCover,
   cloudMask,
+  cloudMaskFine,
   cloudOffset,
   iceNow,
   seasonShiftK,
@@ -126,6 +127,75 @@ describe('nubes', () => {
     const tool = new RecordingPainter();
     drawClouds(tool, frame, 1, 1, 0.3, 0, rules, true);
     expect(tool.masks[0]!.alpha).toBe(w.cloudToolAlpha);
+  });
+});
+
+describe('nubes de cerca', () => {
+  const s = rules.surface;
+  const fine = s.weather.cloudFine;
+  const sub = fine.sub;
+
+  it('a un texel por casilla son las mismas que cloudMask', () => {
+    expect(cloudMaskFine(5, 3, s, 0.3, 1)).toEqual(cloudMask(5, 3, s, 0.3));
+  });
+
+  it('a sub texeles por casilla cubren lo mismo (±3 %) y con los mismos tonos', () => {
+    const coarse = cloudMask(5, 3, s, 0.3);
+    const m = cloudMaskFine(5, 3, s, 0.3, sub);
+    expect(m.length).toBe(s.cols * sub * s.rows * sub);
+    const share = (a: Uint8Array, v: number) => a.filter((x) => x >= v).length / a.length;
+    expect(Math.abs(share(m, 1) - share(coarse, 1))).toBeLessThan(0.03);
+    expect(Math.abs(share(m, 2) - share(coarse, 2))).toBeLessThan(0.03);
+    expect(new Set(m)).toEqual(new Set([0, 1, 2]));
+  });
+
+  it('el borde es redondeado: no hay escalones de casilla entera ni texeles sueltos', () => {
+    const m = cloudMaskFine(5, 3, s, 0.3, sub);
+    const W = s.cols * sub;
+    const H = s.rows * sub;
+    // Los cambios de tono no caen solo en las líneas entre casillas (eso sería el dibujo cuadrado).
+    let onGrid = 0;
+    let changes = 0;
+    for (let y = 0; y < H; y++) {
+      for (let x = 1; x < W; x++) {
+        if (m[y * W + x] === m[y * W + x - 1]) continue;
+        changes++;
+        if (x % sub === 0) onGrid++;
+      }
+    }
+    expect(onGrid / changes).toBeLessThan(0.4);
+    // Sin texeles sueltos: todo texel de nube tiene al menos un vecino de lado igual.
+    let lone = 0;
+    let on = 0;
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 0; x < W; x++) {
+        const v = m[y * W + x]!;
+        if (!v) continue;
+        on++;
+        const l = m[y * W + ((x + W - 1) % W)];
+        const r = m[y * W + ((x + 1) % W)];
+        if (l !== v && r !== v && m[(y - 1) * W + x] !== v && m[(y + 1) * W + x] !== v) lone++;
+      }
+    }
+    expect(lone / on).toBeLessThan(0.002);
+  });
+
+  it('dan la vuelta: la última columna empalma con la primera', () => {
+    const m = cloudMaskFine(5, 3, s, 0.3, sub);
+    const W = s.cols * sub;
+    let same = 0;
+    for (let y = 0; y < s.rows * sub; y++) if (m[y * W] === m[y * W + W - 1]) same++;
+    expect(same / (s.rows * sub)).toBeGreaterThan(0.9);
+  });
+
+  it('desde fromCell se dibuja la imagen fina, por debajo la de siempre', () => {
+    const near = new RecordingPainter();
+    drawClouds(near, { x: 0, y: 0, cw: fine.fromCell, ch: fine.fromCell, scroll: 0, width: 384 }, 1, 1, 0.3, 0, rules);
+    expect(near.masks[0]!.image.w).toBe(s.cols * sub);
+    const far = new RecordingPainter();
+    const c = fine.fromCell - 1;
+    drawClouds(far, { x: 0, y: 0, cw: c, ch: c, scroll: 0, width: 384 }, 1, 1, 0.3, 0, rules);
+    expect(far.masks[0]!.image.w).toBe(s.cols);
   });
 });
 

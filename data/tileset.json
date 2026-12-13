@@ -2,7 +2,11 @@
   "_nota": "Cómo se dibuja la superficie con tiles (render Pixi). 'names' da la casilla [columna, fila] de cada tile en la hoja de Kenney (art/kenney-1bit/tilesheet.png, 49 × 22 tiles de 16 px). Las entradas con \"todo\": true son una suposición: el diseñador debe revisarlas (cambiar 'at' por la casilla buena y quitar el todo). Los colores ('fill', 'deep', 'coast') son roles de data/palette.json, nunca hex. Las referencias 'kenney:x' son nombres de 'names'; 'terrain:x' son tiles de art/terrain/edges.png (ver art/terrain/edges-guia.png).",
   "atlas": {
     "kenney": { "file": "art/kenney-1bit/tilesheet.png", "tile": 16, "margin": 0, "spacing": 1, "cols": 49, "rows": 22 },
-    "terrain": { "file": "art/terrain/edges.png", "tile": 16, "margin": 0, "spacing": 0, "cols": 16, "rows": 4 }
+    "terrain": { "file": "art/terrain/edges.png", "tile": 16, "margin": 0, "spacing": 0, "cols": 16, "rows": 4 },
+    "biomes48": { "file": "art/terreno/biomas.png", "tile": 48, "margin": 0, "spacing": 0, "cols": 6, "rows": 26 },
+    "edges48": { "file": "art/terreno/bordes.png", "tile": 48, "margin": 0, "spacing": 0, "cols": 20, "rows": 6 },
+    "rims48": { "file": "art/terreno/bordes-orilla.png", "tile": 48, "margin": 0, "spacing": 0, "cols": 20, "rows": 6 },
+    "water48": { "file": "art/terreno/agua.png", "tile": 48, "margin": 0, "spacing": 0, "cols": 6, "rows": 1 }
   },
   "names": {
     "tree_1": [0, 1],
@@ -93,6 +97,24 @@
     "set": "terrain",
     "mode": "4bit",
     "pairs": [["water", "land"], ["ice", "land"], ["desert", "grass"]]
+  },
+  "detail": {
+    "_nota": "Suelo a 48 px (fase 11, art/terreno/LEEME.txt). Cada bioma tiene 'variants' dibujos en biomes48 (fila = orden de surface.json; columnas sombra y luz de cada variante) que se tiñen con su color × 'dark' y aclarado 'light'. 'pairs', en el orden en que se pintan: fila de edges48/rims48, en qué bioma de la casilla vecina entra (su textura) y de qué color es la orilla (el de la casilla 'own' o el de lo que entra 'other', × shade). Lo que entra lleva el color de la casilla vecina. La espuma (foamRow) va en la casilla de tierra con las columnas de la pareja que lleva 'foam'; la que lleva 'waves', las olas de water48 recortadas. El río se dibuja con el bioma 'riverBiome' y la pareja 'river' (sin espuma). El agua que se mueve: water48, la sombra × waterShade del color del mar y la luz del rol waterLight.",
+    "variants": 3,
+    "dark": 0.72,
+    "light": 0.3,
+    "pairs": [
+      { "id": "sand", "row": 2, "other": "desert", "rim": "other", "rimShade": 0.85 },
+      { "id": "forest", "row": 5, "other": "forest", "rim": "other", "rimShade": 0.75 },
+      { "id": "ice", "row": 1, "other": "sea_ice", "rim": "own", "rimShade": 0.75 },
+      { "id": "water", "row": 0, "other": "sea", "rim": "own", "rimShade": 0.75, "foam": true, "waves": true },
+      { "id": "river", "row": 0, "other": "sea", "rim": "own", "rimShade": 0.75 }
+    ],
+    "foamRow": 3,
+    "waterFrames": 3,
+    "waterShade": 0.8,
+    "waterLight": "water.foam",
+    "riverBiome": "sea"
   },
   "shading": {
     "_nota": "Luz por nivel de relieve y sombra de ladera (luz desde el noroeste): más clara si sube hacia la luz, más oscura si baja. 'slope' es cuánto cambia por nivel de diferencia con la vecina del noroeste.",

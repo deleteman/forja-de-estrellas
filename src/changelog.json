@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.3.20",
+    "date": "2026-12-13",
+    "changes": [
+      "Los pueblos tienen suelo propio: tierra, empedrado o baldosas según la etapa.",
+      "Caminos de cada casa a la fogata o la plaza y calles con bordillo y raya.",
+      "Árboles, huertos, pozos, barriles, farolas y jardineras llenan los huecos.",
+      "Cada edificio da sombra en el suelo.",
+      "El suelo de los pueblos va por manchas y formas, sin motas sueltas, y sus bordes ondulan.",
+      "De cerca, cada bioma tiene su dibujo: matas, copas, ondas de arena, losas, grietas y cráteres.",
+      "Las costas, el hielo y la arena tienen bordes curvos con orilla, y el mar espuma y olas.",
+      "Los ríos se ven como agua, del color del mar, con orillas curvas.",
+      "De cerca, las nubes tienen bordes redondeados en vez de cuadrados.",
+      "El bosque asoma sus copas sobre el pasto y la arena de al lado.",
+      "De cerca, árboles, cactus, rocas, montañas, cristales, trigo, muelles y barcos tienen dibujo a color.",
+      "El suelo de los pueblos sigue la costa curva y se funde con la hierba de al lado.",
+      "Plazas con rosa de los vientos y fogata de piedras dibujadas a mano.",
+      "Con el render Canvas, el suelo de cerca también se ve dibujado: biomas, costas, pueblos y objetos."
+    ]
+  },
+  {
     "version": "0.3.19",
     "date": "2026-12-12",
     "changes": [

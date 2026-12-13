@@ -39,17 +39,6 @@ export function loadedImage(path: string): HTMLImageElement | null {
 const PIXEL_DEFS = new Map<string, { rows: readonly string[]; colors: Record<string, string> }>();
 /** Los dibujos píxel a píxel ya hechos lienzo (no se olvidan). */
 const PIXELS = new Map<string, SpriteSource>();
-/** Imágenes hechas por código (el suelo de cada pueblo), las más recientes al final. */
-const MADE = new Map<string, SpriteSource>();
-/** Las hechas por código que se guardan a la vez (si se pasa, se olvidan las más viejas). */
-export const MADE_MAX = 48;
-const forgetters: Array<(path: string) => void> = [];
-
-/** Quien guarde algo de una imagen (Pixi, su textura) se entera de cuándo se olvida. */
-export function onForget(fn: (path: string) => void): void {
-  forgetters.push(fn);
-}
-
 function canvasOf(w: number, h: number): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
@@ -67,37 +56,9 @@ export function registerPixels(
   if (!PIXEL_DEFS.has(path)) PIXEL_DEFS.set(path, { rows, colors });
 }
 
-/** Guarda una imagen RGBA hecha por código con su nombre; false si no hay lienzos (Node). */
-export function registerImage(
-  path: string,
-  w: number,
-  h: number,
-  rgba: Uint8ClampedArray,
-): boolean {
-  const canvas = canvasOf(w, h);
-  const g = canvas?.getContext('2d');
-  if (!canvas || !g) return false;
-  const data = g.createImageData(w, h);
-  data.data.set(rgba);
-  g.putImageData(data, 0, 0);
-  MADE.delete(path);
-  MADE.set(path, { source: canvas, w, h });
-  while (MADE.size > MADE_MAX) {
-    const old = MADE.keys().next().value as string;
-    MADE.delete(old);
-    for (const fn of forgetters) fn(old);
-  }
-  return true;
-}
-
-/** ¿Sigue guardada esa imagen hecha por código? */
-export function hasImage(path: string): boolean {
-  return MADE.has(path);
-}
-
-/** Lo que se dibuja de una ruta: de art/, un dibujo píxel a píxel o una hecha por código. */
+/** Lo que se dibuja de una ruta: de art/ o un dibujo píxel a píxel. */
 export function spriteSource(path: string): SpriteSource | null {
-  const made = MADE.get(path) ?? PIXELS.get(path);
+  const made = PIXELS.get(path);
   if (made) return made;
   const pix = PIXEL_DEFS.get(path);
   if (pix) {

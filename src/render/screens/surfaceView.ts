@@ -26,7 +26,8 @@ import { findBody, type World } from '../../sim/state';
 import { drawText, measureText } from '../font';
 import { sceneOf, type SurfaceScene } from '../surfaceScene';
 import { TEXTURE_PX, paintScene } from '../surfaceTexture';
-import { paintSurfaceOverlay, type OverlayDraw } from '../surfaceOverlay';
+import { paintSurfaceOverlay, townsEnv, type OverlayDraw } from '../surfaceOverlay';
+import { CanvasDetail } from '../canvas/CanvasDetail';
 import { CanvasPainter } from '../canvas/CanvasPainter';
 import { drawGlobe, globeFrame, globePoint, globeTile, type Globe } from '../surfaceGlobe';
 import {
@@ -172,6 +173,8 @@ export class SurfaceView implements Zoomable {
   /** Pestaña Vida abierta (estadísticas y población del planeta). */
   lifeOpen = false;
   private lifeView: LifeView = { page: 0 };
+  /** El suelo de cerca a 48 px cuando el mapa lo pinta el Canvas (con Pixi lo hace PixiSurface). */
+  private detail = new CanvasDetail();
 
   get open(): boolean {
     return this.planetId !== null;
@@ -193,6 +196,7 @@ export class SurfaceView implements Zoomable {
       this.historyView = { page: 0 };
       this.lifeOpen = false;
       this.lifeView = { page: 0 };
+      this.detail.reset();
     }
     this.planetId = p.id;
     this.dragLast = null;
@@ -573,10 +577,23 @@ export class SurfaceView implements Zoomable {
       ctx.globalAlpha = 1;
     } else this.fading = null;
     ctx.imageSmoothingEnabled = prevSmoothing;
-    paintSurfaceOverlay(
-      new CanvasPainter(ctx),
-      this.overlayDraw(painted.scene, layout, rules, clock, dayClock, seed, false),
-    );
+    const overlay = this.overlayDraw(painted.scene, layout, rules, clock, dayClock, seed, false);
+    // De cerca, el suelo a 48 px con las hojas de art/terreno/ (y el de los pueblos dentro).
+    const townBaked = this.detail.draw(ctx, {
+      scene: painted.scene,
+      seed,
+      planetId: this.planetId ?? 0,
+      view: {
+        cell: layout.cell,
+        top: layout.top,
+        scroll: this.scroll,
+        viewW: VIEW_W,
+        viewH: VIEW_H,
+      },
+      surface: rules.surface,
+      towns: townsEnv(overlay),
+    });
+    paintSurfaceOverlay(new CanvasPainter(ctx), { ...overlay, townBaked });
   }
 
   /** Lo que necesita paintSurfaceOverlay en este fotograma. */

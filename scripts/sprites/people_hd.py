@@ -300,3 +300,61 @@ def espacial():
         P.r(fx + (d if d < 0 else 0), 30, fx + (1 + d if d > 0 else 1), 30, A3)
         P.p(fx + (0 if d <= 0 else 1) + d, 31, A4)
     return P.done()
+
+
+# ---------------------------------------------------------------- Galáctica
+def galactica():
+    """Túnica larga que tapa los pies, flotando (sin tocar el suelo), ojos que brillan en cian,
+    guantes de manopla y orbes de energía a su alrededor (dibujo de art/manuales/, 459052)."""
+    P = Person(oy=2, w=26)
+    TU, TU_M, TU_D = "#eef2f6", "#c8d4e0", "#a0b0c2"          # túnica: luz, pliegue, sombra
+    BAND, GLOVE, GLOVE_D = "#40c8e8", "#8ad8e8", "#5aa8c0"
+    GLOW, GLOW_L, CORE = "#40e0ff", "#a8f4ff", "#e6fdff"
+    o = P.oy
+    cx = 12.5
+    # túnica: se abre de los hombros al bajo y acaba redondeada; la sombra a la derecha
+    def tunic(x, y):
+        y -= o
+        if y < 14.5 or y > 29.5:
+            return False
+        half = 4.6 + (y - 15) * 0.13
+        if y > 27:                                              # bajo redondeado
+            half *= (1 - ((y - 27) / 2.6) ** 2) ** 0.5
+        return abs(x - cx) <= half
+    P.s.fill(tunic, lambda x, y: TU_D if x >= 15 + (y - o - 15) * 0.12 else TU)
+    for fx in (10, 13):                                         # pliegues verticales hasta el bajo
+        P.r(fx, 24, fx, 28, TU_M)
+    P.r(12, 16, 12, 21, TU_M)                                   # raya del centro del pecho
+    P.r(9, 22, 16, 22, BAND); P.r(15, 22, 16, 22, "#2a9ab8")   # banda de la cintura
+    P.r(10, 13, 14, 15, TU_M); P.r(10, 13, 14, 13, TU)          # cuello alto
+    # mangas y guantes de manopla, algo separados del cuerpo
+    P.r(6, 16, 7, 22, TU); P.r(7, 16, 7, 22, TU_M)
+    P.r(17, 16, 18, 22, TU_D); P.r(17, 16, 17, 22, TU_M)
+    P.r(5, 15, 8, 16, TU); P.r(16, 15, 19, 16, TU_D)            # hombros
+    for gx in (5, 17):
+        P.r(gx, 23, gx + 2, 26, GLOVE)
+        P.r(gx + 2, 23, gx + 2, 26, GLOVE_D)
+        P.r(gx, 23, gx + 2, 23, GLOVE_D)                        # borde del guante
+        P.p(gx, 26, GLOVE_D); P.p(gx + 2, 26, GLOVE_D)          # punta redonda
+    # cabeza: los ojos brillan en cian
+    P.head()
+    for ex in (8, 14):
+        P.r(ex, 7, ex + 2, 7, EYE_D)
+        P.r(ex, 8, ex + 2, 9, GLOW)
+        P.p(ex + 1, 8, GLOW_L); P.p(ex, 8, WHITE)
+    # pelo largo y ondulado hasta los hombros, con flequillo de lado
+    ellipse(P.s, 12.5, 4.4 + o, 7, 4.2, lambda x, y: HAIR_L if x < 11 and y < 4 + o else HAIR)
+    P.r(6, 5, 9, 6, HAIR); P.r(14, 5, 18, 5, HAIR); P.p(10, 5, HAIR)   # flequillo hacia un lado
+    for x0, lit in ((4, HAIR_L), (19, HAIR)):
+        P.r(x0, 6, x0 + 1, 15, HAIR)
+        P.r(x0, 6, x0, 13, lit)
+        P.p(x0, 16, HAIR); P.p(x0 + 1, 17, HAIR)                # punta ondulada
+    # se aparta la figura para que los orbes no se peguen a su contorno
+    DX = 6
+    P.s.p = {(x + DX, y): c for (x, y), c in P.s.p.items()}
+    P.s.w += 2 * DX
+    # orbes de energía flotando alrededor: dos a la izquierda, uno grande a la derecha
+    for ox, oy_, r in ((2.5, 3.5, 1.8), (1.5, 14.5, 1.4), (35.0, 4.0, 2.4)):
+        ellipse(P.s, ox, oy_ + o, r, r, GLOW)
+        ellipse(P.s, ox - r * 0.3, oy_ + o - r * 0.3, max(0.8, r * 0.45), max(0.8, r * 0.45), CORE)
+    return P.done()

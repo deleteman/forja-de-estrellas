@@ -12,6 +12,7 @@ import { SURFACE_ENTITIES } from '../../surface/registry';
 import type { Palette } from '../assets/Palette';
 import { resolveRef, type TilesetData } from '../assets/Tileset';
 import { E, N, S, W, mask4 } from './Autotile';
+import { detailLooks, type DetailLooks } from './detailLooks';
 import { shadeColor, shadeMap } from './Shading';
 
 /** Filas de art/terrain/edges.png: una por pareja de edges.pairs y la espuma la última. */
@@ -44,6 +45,10 @@ export interface TileLooks {
   borderTint: Uint32Array;
   /** 1 en el agua que se mueve (mar y mar profundo). */
   water: Uint8Array;
+  /** Bioma de cada casilla (índice de surface.json, fila de biomes48). */
+  biome: Uint8Array;
+  /** El suelo a 48 px: variante del bioma y parejas de borde (detailLooks.ts). */
+  detail: DetailLooks;
   /** Nombres de la hoja de Kenney de cada índice de `prop`. */
   props: string[];
   /** Firma de cada casilla: si cambia, hay que rehornear su trozo. */
@@ -106,6 +111,8 @@ export function tileLooks(input: TileLookInput): TileLooks {
     border: new Uint8Array(n),
     borderTint: new Uint32Array(n),
     water: new Uint8Array(n),
+    biome: new Uint8Array(n),
+    detail: { variant: new Uint8Array(0), pairs: new Uint8Array(0), pairTint: new Uint32Array(0) },
     props: [],
     sig: new Uint32Array(n),
   };
@@ -125,10 +132,12 @@ export function tileLooks(input: TileLookInput): TileLooks {
   const role = (r: string) => palette.color(r);
   const snap = (hex: string) => palette.snap(hex);
   const biomeIds = SURFACE.biomes.map((b) => b.id);
-  const biomeAt = (k: number): string => {
+  const biomeIndex = (k: number): number => {
     const g = layer.growth[k]!;
-    return biomeIds[g >= 0 ? g : map.biome[k]!] ?? 'rock';
+    const b = g >= 0 ? g : map.biome[k]!;
+    return biomeIds[b] ? b : Math.max(0, biomeIds.indexOf('rock'));
   };
+  const biomeAt = (k: number): string => biomeIds[biomeIndex(k)]!;
   const levels: SurfaceLevel[] = [];
   for (let k = 0; k < n; k++) levels.push(tileLevel(map.rel[k]!, surface));
   const shade = shadeMap(levels, cols, rows, tileset.shading);
@@ -148,8 +157,10 @@ export function tileLooks(input: TileLookInput): TileLooks {
     let color = def ? role(def.fill) : role('relief.rock');
     const river = !!layer.rivers?.[k];
     if (river) color = waterColor;
-    // Lo que trae su propio sombreado (la ladera del volcán) no lleva además el del relieve.
-    color = own && !river ? snap(own.fill) : shadeColor(color, shade[k]!);
+    // Lo que trae su propio sombreado (la ladera del volcán) no lleva además el del relieve. El río
+    // lleva la luz del agua de costa, no la de su tierra: así empalma sin junta con el mar.
+    if (river) color = shadeColor(color, tileset.shading.levels.coast ?? 1);
+    else color = own ? snap(own.fill) : shadeColor(color, shade[k]!);
     if (layer.microbes[k]) color = mix(color, microbe, LIFE_LOOK.tintShare);
     const owner = layer.owner[k]!;
     const civ = owner ? scene.civs.get(owner) : undefined;
@@ -221,6 +232,20 @@ export function tileLooks(input: TileLookInput): TileLooks {
       out.foam[k] = out.water[k] ? mask4(k, cols, rows, (j) => !isSea(j)) : 0;
     }
   }
+  // El suelo a 48 px: variante con semilla y parejas de borde, cada una con el color de la casilla
+  // vecina que entra. El río lleva el dibujo del agua (`detail.riverBiome`), no el de su bioma.
+  const river = (k: number) => !isSea(k) && !!layer.rivers?.[k];
+  const riverBiome = biomeIds.indexOf(tileset.detail.riverBiome);
+  for (let k = 0; k < n; k++) out.biome[k] = river(k) ? riverBiome : biomeIndex(k);
+  out.detail = detailLooks({
+    cols,
+    rows,
+    detail: tileset.detail,
+    cell: (k) => ({ sea: isSea(k), river: river(k), biome: biomeAt(k) }),
+    fill: (k) => out.fill[k]!,
+    variant: (k) => tileHash(seed, planetId, k, 9),
+  });
+  const P = tileset.detail.pairs.length;
   for (const port of decor.ports) {
     const ref = tileset.cities.port?.[0];
     if (ref) {
@@ -237,6 +262,8 @@ export function tileLooks(input: TileLookInput): TileLooks {
       out.edgeTint[k]!,
       out.borderTint[k]!,
       out.water[k]!,
+      out.biome[k]! | (out.detail.variant[k]! << 8),
+      ...out.detail.pairs.subarray(k * P, k * P + P),
     ]);
   }
   return out;
