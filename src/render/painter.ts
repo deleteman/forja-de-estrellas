@@ -125,5 +125,29 @@ export interface Painter {
    * `scale`, centrada en `cx` y con su última fila sobre `bottom`. false si aún no está cargada o
    * este render no tiene imágenes (Node): quien llama dibuja entonces otra cosa.
    */
-  sprite(path: string, cx: number, bottom: number, scale: number, alpha?: number): boolean;
+  sprite(
+    path: string,
+    cx: number,
+    bottom: number,
+    scale: number,
+    alpha?: number,
+    opts?: SpriteOpts,
+  ): boolean;
+}
+
+/** Colores de una imagen cambiados por otros (`key` los distingue en la caché). */
+export interface ColorSwap {
+  key: string;
+  pairs: ReadonlyArray<readonly [string, string]>;
+}
+
+/**
+ * Cómo dibujar un sprite que se mueve (personas, fase 11): estirado sx × sy desde el pie (el
+ * salto), volteado en horizontal y con colores cambiados (piel, pelo y ojos de cada persona).
+ */
+export interface SpriteOpts {
+  sx?: number;
+  sy?: number;
+  flip?: boolean;
+  swap?: ColorSwap;
 }

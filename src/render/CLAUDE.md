@@ -306,3 +306,19 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `underIce.glowStage`), dibujadas por render/moonGlow.ts (`drawIceGlow`, tras la noche: brillan de
   noche). Las nubes siguen el tamaño del mapa (`drawClouds(..., size)`). Se entra en una luna con
   `startCell` (surfaceLod.ts). En Pixi, un bioma `still` bajo el mar no lleva agua animada.
+- Habitantes (fase 11, hito 4): render/surface/people.ts. surfaceOverlay pone `TownsEnv.actors`
+  (`peopleActors`) desde la capa `people` de `lod`; buildings.ts `drawPlan` los dibuja entre
+  edificios y objetos por la fila del pie (`TownActor.foot`). Sprite de art/personajes/ por raza y
+  etapa (people.json `sprites`, detalle desde `people.detailFromCell` escalado a la altura de la
+  pequeña) con `Painter.sprite(..., opts)`: `sx`/`sy` (salto), `flip` y `swap` (personLook.ts
+  `personSwap`: piel, pelo y ojos; sombra y luz con la misma relación que en el dibujo; la copia
+  recoloreada la hace spriteUrls.ts `spriteSource(path, swap)`). En Pixi, `next()` vuelve la
+  escala a positiva (setSize conserva el signo). Sin dibujo, dos bloques. Sombra en el suelo. La
+  entidad `people` (primera del registro) solo describe el toque: nombre, oficio y estado.
+- Hielo de las estaciones en el suelo dibujado (13 dic): surfaceWeather.ts `frozenTiles(scene,
+  dayClock, rules)` da la máscara (rules/weather.ts `frozenMask`, FROZEN: nieve o mar helado) a
+  saltos de `weather.seasonSteps` y una clave que solo cambia si cambia alguna casilla; tileLooks la
+  recibe en `frozen` y esas casillas son un bioma más (dibujo, orillas, lo que entra). PixiSurface y
+  CanvasDetail rehacen los looks al cambiar la clave. `drawSeasons` solo pinta cuadrados donde el
+  suelo no lo lleva (`OverlayDraw.seasonsInGround`: 1 en Pixi, el suelo de cerca en el Canvas).
+  El brillo del mar (shimmer.ts) es un `creatureDot`, como peces y manadas.

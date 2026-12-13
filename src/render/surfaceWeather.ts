@@ -5,7 +5,16 @@
 import type { Rules } from '../rules/config';
 import { SURFACE } from '../rules/surface';
 import { LIFE_LOOK } from '../rules/surfaceLife';
-import { cloudMask, cloudMaskFine, cloudOffset, iceNow, seasonalIce, type SeasonalIce } from '../rules/weather';
+import {
+  cloudMask,
+  cloudMaskFine,
+  cloudOffset,
+  frozenMask,
+  iceNow,
+  seasonalIce,
+  seasonStepTime,
+  type SeasonalIce,
+} from '../rules/weather';
 import type { MaskImage, Painter, PixelCtx } from './painter';
 import { columnsOf, type SceneFrame, type SurfaceScene } from './surfaceScene';
 
@@ -16,21 +25,67 @@ const iceCache = new WeakMap<SurfaceScene, SeasonalIce[]>();
 
 const colorOf = (id: string) => SURFACE.biomes.find((b) => b.id === id)?.color ?? '#ffffff';
 
-/** El hielo de más del invierno de cada hemisferio, encima del mapa. */
+/** Las casillas que se pueden helar en invierno (una vez por escena). */
+function seasonalOf(scene: SurfaceScene, rules: Rules): SeasonalIce[] {
+  let list = iceCache.get(scene);
+  if (!list) iceCache.set(scene, (list = seasonalIce(scene.map, rules.surface)));
+  return list;
+}
+
+/** El hielo del invierno ahora: máscara (rules/weather.ts FROZEN) y una clave de lo que tiene. */
+export interface Frozen {
+  mask: Uint8Array;
+  key: string;
+}
+
+const frozenCache = new WeakMap<SurfaceScene, { step: number; frozen: Frozen }>();
+const NO_ICE: Frozen = { mask: new Uint8Array(0), key: '' };
+
+/**
+ * Las casillas heladas por el invierno en el momento `time` (a saltos de weather.seasonSteps), para
+ * que el suelo dibujado (tileLooks) las pinte como nieve o mar helado con todo su detalle. La clave
+ * solo cambia si cambia alguna casilla: con ella se sabe si hay que rehacer el suelo.
+ */
+export function frozenTiles(scene: SurfaceScene, time: number, rules: Rules): Frozen {
+  if (scene.map.banded) return NO_ICE;
+  const step = seasonStepTime(time, rules.surface);
+  const cached = frozenCache.get(scene);
+  if (cached && cached.step === step) return cached.frozen;
+  const list = seasonalOf(scene, rules);
+  const mask = frozenMask(list, scene.map.biome.length, time, rules.surface);
+  let h = 0x811c9dc5;
+  let count = 0;
+  for (let k = 0; k < mask.length; k++) {
+    if (!mask[k]) continue;
+    count++;
+    h ^= k * 3 + mask[k]!;
+    h = Math.imul(h, 0x01000193);
+  }
+  const key = count ? `${count}:${(h >>> 0).toString(36)}` : '';
+  const frozen = cached && cached.frozen.key === key ? cached.frozen : { mask, key };
+  frozenCache.set(scene, { step, frozen });
+  return frozen;
+}
+
+/**
+ * El hielo de más del invierno de cada hemisferio, en cuadrados del color de la nieve: solo donde el
+ * suelo aún no lo lleva dibujado (`covered`: cuánto se ve ya el suelo de cerca que lo pinta, 0..1).
+ */
 export function drawSeasons(
   ctx: PixelCtx,
   scene: SurfaceScene,
   f: SceneFrame,
   time: number,
   rules: Rules,
+  covered = 0,
 ): number {
   const { map } = scene;
-  if (map.banded) return 0;
-  let list = iceCache.get(scene);
-  if (!list) iceCache.set(scene, (list = seasonalIce(map, rules.surface)));
-  const now = iceNow(list, time, rules.surface);
+  if (map.banded || covered >= 1) return 0;
+  const now = iceNow(seasonalOf(scene, rules), seasonStepTime(time, rules.surface), rules.surface);
   const snow = colorOf('snow');
   const ice = colorOf('sea_ice');
+  const prev = ctx.globalAlpha;
+  ctx.globalAlpha = prev * (1 - covered);
   for (const t of now) {
     ctx.fillStyle = t.sea ? ice : snow;
     const y = Math.round(f.y + Math.floor(t.k / map.cols) * f.ch);
@@ -38,6 +93,7 @@ export function drawSeasons(
       ctx.fillRect(Math.round(x), y, Math.ceil(f.cw), Math.ceil(f.ch));
     }
   }
+  ctx.globalAlpha = prev;
   return now.length;
 }
 

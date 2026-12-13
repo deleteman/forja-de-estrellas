@@ -13,11 +13,13 @@ import { objectOnScreen, objectRect } from '../surface/detailProps';
 import { rules } from '../../../rules/config';
 import {
   annulusSpans,
+  type ColorSwap,
   type MaskImage,
   parseCssColor,
   type PaintLayer,
   type Painter,
   type PixelCtx,
+  type SpriteOpts,
   type StarSpriteSpec,
 } from '../../painter';
 import { spriteSource } from '../../spriteUrls';
@@ -79,15 +81,16 @@ function maskTexture(image: MaskImage): Texture {
 /** Imágenes a color de art/ como textura, sin suavizado (null mientras se cargan). */
 const IMAGE_TEXTURES = new Map<string, Texture | null>();
 
-function imageTexture(path: string): Texture | null {
+function imageTexture(path: string, swap?: ColorSwap): Texture | null {
   if (typeof document === 'undefined') return null;
-  const cached = IMAGE_TEXTURES.get(path);
+  const key = swap ? `${path}|${swap.key}` : path;
+  const cached = IMAGE_TEXTURES.get(key);
   if (cached !== undefined) return cached;
-  const img = spriteSource(path);
+  const img = spriteSource(path, swap);
   if (!img) return null;
   const tex = Texture.from(img.source);
   tex.source.scaleMode = 'nearest';
-  IMAGE_TEXTURES.set(path, tex);
+  IMAGE_TEXTURES.set(key, tex);
   return tex;
 }
 
@@ -181,6 +184,8 @@ export class PixiPainter implements Painter {
     }
     this.used++;
     s.visible = true;
+    // setSize conserva el signo de la escala: un sprite volteado antes no debe salir volteado.
+    if (s.scale.x < 0) s.scale.x = -s.scale.x;
     const blend = LAYER_BLEND[this.current];
     if (s.blendMode !== blend) s.blendMode = blend;
     return s;
@@ -250,14 +255,28 @@ export class PixiPainter implements Painter {
     return true;
   }
 
-  sprite(path: string, cx: number, bottom: number, scale: number, alpha = 1): boolean {
-    const tex = imageTexture(path);
+  sprite(
+    path: string,
+    cx: number,
+    bottom: number,
+    scale: number,
+    alpha = 1,
+    opts?: SpriteOpts,
+  ): boolean {
+    const tex = imageTexture(path, opts?.swap);
     if (!tex) return false;
-    const w = Math.max(1, Math.round(tex.width * scale));
-    const h = Math.max(1, Math.round(tex.height * scale));
+    const w = Math.max(1, Math.round(tex.width * scale * (opts?.sx ?? 1)));
+    const h = Math.max(1, Math.round(tex.height * scale * (opts?.sy ?? 1)));
     const s = this.next(tex);
-    s.position.set(Math.round(cx - w / 2), Math.round(bottom - h));
+    const x = Math.round(cx - w / 2);
     s.setSize(w, h);
+    if (opts?.flip) {
+      // Volteado: escala negativa desde el borde derecho (next() la deja en positivo al reusar).
+      s.scale.x = -s.scale.x;
+      s.position.set(x + w, Math.round(bottom - h));
+    } else {
+      s.position.set(x, Math.round(bottom - h));
+    }
     s.tint = NO_TINT;
     s.alpha = alpha;
     return true;

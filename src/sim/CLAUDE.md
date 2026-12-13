@@ -380,3 +380,13 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   cancela (causa `curse`). Finales por el diario (endings.ts, `GOD_ENDINGS`, leídos en readJournal
   de terraform.ts): `planet_destroyed` black_hole → `swallowed`, `planet_ejected` push → `pushed`,
   `planet_impact` con el planeta → `impact`; `loseColony` quita su vida, su pueblo o su base.
+- Habitantes (fase 11, hito 4): src/sim/people/. Una muestra viva, con semilla y sin guardar:
+  `Crowd` por plano (`crowdOf`, WeakMap: plano nuevo = gente nueva) con `setActive` (las que sobran
+  del tope esperan en casa sin ocupar sitio) y `advance(now, night)` a `people.tickHz` (reloj de la
+  vista, se para en pausa). Máquina de estados explícita: `choose` puntúa los `states` de
+  data/people.json (necesidad + `nightRest`/`dayWork` + ruido propio con hashSeed), fase `go` a
+  saltos de hasta `hop.stride` cuesta abajo por el campo y `stay` dentro (edificio) o paseando fuera
+  (`wander`); lo de `night` no acaba mientras es de noche. Separación: `occupied` (cada subcelda,
+  quién está o la ha pedido al saltar); atascado > 6 pasos se aparta. Destinos como tabla `PLACES`
+  (townPaths.ts: home, food, work, cult, shelter, plaza, nature; `job` = el `at` del oficio;
+  `fallback` de people.json). `peopleQuotas` reparte `maxAgents` desde el centro de la pantalla.

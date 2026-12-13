@@ -1,0 +1,57 @@
+// Los datos de los habitantes (data/people.json): estados, oficios por etapa y sprites. Un estado o
+// un oficio nuevo es una entrada en esa tabla; los números del sim, en rules.surface.people.
+import peopleJson from '../../../data/people.json';
+
+/** A dónde va una persona: su casa, un uso de edificio, lo de su oficio, la plaza o la hierba. */
+export type PlaceKind = 'home' | 'food' | 'work' | 'cult' | 'shelter' | 'job' | 'plaza' | 'nature';
+
+export interface StateDef {
+  id: string;
+  label: string;
+  /** La necesidad que lo empuja y que baja `satisfy` por segundo mientras se está en él. */
+  need?: string;
+  at: PlaceKind;
+  seconds: number;
+  satisfy?: number;
+  /** Suma `nightRest` de noche / `dayWork` de día (rules.surface.people). */
+  night?: boolean;
+  day?: boolean;
+}
+
+export interface JobDef {
+  id: string;
+  label: string;
+  at: PlaceKind;
+  weight: number;
+}
+
+/** Colores de la imagen que se cambian por los de cada persona. */
+export interface SpriteSwap {
+  skin: { light: string; shadow: string };
+  hair: { base: string; light: string };
+  eyes: string;
+  stubble: string;
+}
+
+export interface PeopleData {
+  states: StateDef[];
+  fallback: Partial<Record<PlaceKind, PlaceKind>>;
+  jobs: Record<string, JobDef[]>;
+  sprites: Record<string, Record<string, string>>;
+  /** Carpeta de las pequeñas → carpeta de las de detalle. */
+  detailDir: Record<string, string>;
+  swap: Record<string, SpriteSwap>;
+}
+
+export const PEOPLE = peopleJson as unknown as PeopleData;
+
+const NO_JOB: JobDef = { id: 'none', label: 'sin oficio', at: 'plaza', weight: 1 };
+
+/** Un oficio de la etapa por pesos (`r` en [0, 1)). */
+export function pickJob(stage: string, r: number, data: PeopleData = PEOPLE): JobDef {
+  const list = data.jobs[stage] ?? [];
+  const total = list.reduce((a, j) => a + j.weight, 0);
+  let left = r * total;
+  for (const j of list) if ((left -= j.weight) < 0) return j;
+  return list[list.length - 1] ?? NO_JOB;
+}

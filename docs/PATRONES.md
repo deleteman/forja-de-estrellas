@@ -32,6 +32,8 @@ parecidas.
   con el zoom se rehace su dibujo (planetas: globo de verdad, tests/planetGlobe.test.ts) y su suelo al
   mismo detalle (pueblos: textura, bordes fundidos, sombra al pie, tests/townGround.test.ts); un
   color liso solo es reserva mientras se hornea. Se repasan todos los tipos, no solo el que se ve.
+  Reforzado 13 dic: la nieve de las estaciones iba en cuadrados lisos sobre el suelo de 48 px → lo
+  que cambia el bioma un rato entra en tileLooks como un bioma más (tests/seasonGround.test.ts).
 
 ## Registro de correcciones
 

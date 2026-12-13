@@ -17,6 +17,7 @@ import type { Painter, PixelCtx } from '../painter';
 import { KIND } from '../../rules/settlementGround';
 import type { SceneFrame, SurfaceScene } from '../surfaceScene';
 import { stageGround } from './townFloor';
+import type { TownActor } from './people';
 import type { DrawEnv, SurfaceEntity } from './types';
 
 /** Lo que necesita el plano en un fotograma (lo da surfaceOverlay.ts con las reglas). */
@@ -33,6 +34,11 @@ export interface TownsEnv {
   reach: number;
   /** Cuánto se ve ya el suelo de los pueblos horneado debajo (Pixi, desde lod.detail; 0..1). */
   baked: number;
+  /**
+   * Lo que se mueve dentro del plano de la ciudad `index` (los habitantes, people.ts), que se
+   * dibuja entre los edificios ordenado por su pie.
+   */
+  actors?: (index: number, plan: SettlementPlan) => TownActor[];
 }
 
 const plans = new WeakMap<SurfaceScene, Map<number, SettlementPlan>>();
@@ -390,6 +396,7 @@ function drawPlan(
   ox: number,
   oy: number,
   color: string,
+  actors: readonly TownActor[],
 ): void {
   const { ctx, frame: f, painter } = env;
   const cell = f.cw;
@@ -402,10 +409,20 @@ function drawPlan(
   if (t.baked > 0) drawFlames(env, plan, ox, oy, subPx, a * t.baked);
   // De atrás adelante: el que tiene el pie más abajo tapa al de detrás.
   const detail = cell >= t.rules.detailFromCell ? t.rules.detailFactor : 0;
+  // Los que se mueven van entre los edificios: delante de los que tienen el pie más arriba.
+  let n = 0;
   for (const item of depthOrder(plan)) {
+    const foot = item.y + item.h;
+    while (n < actors.length && actors[n]!.foot < foot) actors[n++]!.draw(ox, oy, subPx);
     if ('prop' in item) drawProp(painter, ctx, item, ox, oy, subPx, scale, a);
     else drawBuilding(painter, ctx, item, ox, oy, subPx, scale, color, a, detail);
   }
+  while (n < actors.length) actors[n++]!.draw(ox, oy, subPx);
+}
+
+/** Los actores de atrás adelante (por su pie y, en la misma fila, de izquierda a derecha). */
+function byFoot(list: TownActor[]): TownActor[] {
+  return list.sort((a, b) => a.foot - b.foot || a.x - b.x);
 }
 
 const ordered = new WeakMap<SettlementPlan, Array<PlacedBuilding | PlacedProp>>();
@@ -433,7 +450,8 @@ export const buildings: SurfaceEntity = {
       const plan = planOf(scene, index, t);
       if (!plan) return;
       const color = scene.civs.get(c.civId)?.color ?? LIFE_LOOK.building;
-      for (const [ox, oy] of origins) drawPlan(env, t, plan, ox!, oy!, color);
+      const actors = t.actors ? byFoot(t.actors(index, plan)) : [];
+      for (const [ox, oy] of origins) drawPlan(env, t, plan, ox!, oy!, color, actors);
     });
   },
 };

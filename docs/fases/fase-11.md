@@ -40,7 +40,7 @@ sim/catastrophes.ts con `flareEffect`. Va después de cerrar la fase 10; los vis
 - [x] M · Hito 3, reloj cercano: el reloj cambia con el zoom (`rules.surface.closeClock`), sus
   velocidades propias, el mundo avanza los años acumulados y se ve qué reloj manda. Pruebas: a zoom
   cercano un segundo son días; al alejarse vuelven las velocidades cósmicas.
-- [ ] M · Hito 4, habitantes: agentes con semilla y tope (`people.maxAgents`), máquina de estados
+- [x] M · Hito 4, habitantes: agentes con semilla y tope (`people.maxAgents`), máquina de estados
   con necesidades y oficios por etapa, campos de flujo, separación local, salto con gravedad y
   deformación (`rules.surface.hop`). Sprites de art/personajes/ (humanos: tribu, metales, industrial, electrónica, átomo y espacial, en pequeño para 32 px por casilla y en
   detalle, humanos-detalle/, para el zoom cercano; piel y
@@ -85,16 +85,15 @@ de la fase 10 carga igual y las pruebas de la superficie pasan.
 
 ## Estado y siguiente paso
 
-13 dic, rama `fase-11`, v0.3.22 (sin commitear): hito 3 hecho. Desde la capa `people` de `lod`
-(32 px, `closeClockOn` en render/surfaceLod.ts; no en el globo) manda el reloj cercano:
-`rules.surface.closeClock` (Día, Mes, Año = 1, 30, 365 días por segundo) en `TimeControl`
-(sim/time.ts, velocidad propia que se recuerda), años acumulados que dan un paso de stepYears al
-llegar y no se pierden al pausar. La barra de tiempo enseña Día/Mes/Año, «Año N · día D» y
-«Reloj cercano · 1 s = …»; aviso al cambiar de reloj (render/ui/clockText.ts, hud.ts `timeButtons`).
-Las teclas 1-9 eligen la velocidad del reloj que manda. Textos de la barra sobre placa oscura
-(`drawPlatedText`, widgets.ts). Pruebas: tests/closeClock.test.ts.
-Abierto (diseñador): el ciclo de día y noche, nubes y estaciones siguen en segundos reales
-(`daySeconds`), no en días del reloj cercano (a 1 día/s parpadearía); números de closeClock.
-Siguen abiertos de antes: caminos e iconos de ciudad con Kenney; roles de palette.json del pueblo;
-medir en el móvil el primer horneado al entrar en un planeta.
-Siguiente tarea: hito 4, habitantes.
+14 dic, rama `fase-11`, v0.3.23 (sin commitear): hito 4 hecho. Gente en src/sim/people/ (`Crowd`
+por plano, tope `people.maxAgents`, estados y oficios de data/people.json, destinos en `PLACES`),
+campos de flujo (rules/flowField.ts), salto (rules/hop.ts, `surface.hop`), separación por subcelda
+reservada; dibujo en render/surface/people.ts entre los edificios, sprites humanos con piel, pelo y
+ojos de cada uno (`Painter.sprite` con `opts`). Tocar a alguien dice nombre, oficio y qué hace.
+Arreglo: la nieve del invierno va en el suelo dibujado (tileLooks con `frozenTiles`, a saltos de
+`weather.seasonSteps`; BakedChunks rehornea lo que no se ve de `lod.rebakePerFrame` en
+`lod.rebakePerFrame`) y el brillo del mar es un puntito.
+Abierto (diseñador): números de `hop`, `people` y `seasonSteps`; la gente quieta en pausa; otras
+razas en bloques; sin edificios `food`; el trabajo de Tribus/Metales es la hierba del pueblo.
+Medir en el móvil: fps con el tope de agentes y rehacer tileLooks en cada salto (~13 ms en el PC).
+Siguiente tarea: hito 5, perfil (ficha, rasgos de data/traits.json, comandos, notables guardados).

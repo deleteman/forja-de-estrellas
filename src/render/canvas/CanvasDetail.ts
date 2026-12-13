@@ -16,6 +16,7 @@ import {
 import { ChunkSigs, type DetailTowns } from '../pixi/surface/detailTowns';
 import { tileLooks, type TileLooks } from '../pixi/surface/tileLooks';
 import type { SurfaceScene } from '../surfaceScene';
+import type { Frozen } from '../surfaceWeather';
 import { loadDetailPixels, type DetailPixels } from '../surface/detailPixels';
 import { composeDetailChunk } from './detailCompose';
 
@@ -41,6 +42,8 @@ export interface CanvasDetailFrame {
   view: DetailView;
   surface: SurfaceRules;
   towns: DetailTowns['env'] | null;
+  /** El hielo del invierno ahora (surfaceWeather.ts `frozenTiles`): va en el suelo dibujado. */
+  frozen?: Frozen;
 }
 
 export class CanvasDetail {
@@ -50,6 +53,7 @@ export class CanvasDetail {
   private readonly sigs = new ChunkSigs();
   private looks: TileLooks | null = null;
   private looksOf: SurfaceScene | null = null;
+  private looksIce = '';
   private frame = 0;
 
   /**
@@ -65,7 +69,8 @@ export class CanvasDetail {
       this.load();
       return 0;
     }
-    if (this.looksOf !== f.scene) {
+    const ice = f.frozen?.key ?? '';
+    if (this.looksOf !== f.scene || this.looksIce !== ice) {
       this.looks = tileLooks({
         scene: f.scene,
         seed: f.seed,
@@ -73,8 +78,10 @@ export class CanvasDetail {
         tileset: TILESET,
         palette: PALETTE,
         surface: f.surface,
+        ...(f.frozen?.key ? { frozen: f.frozen.mask } : {}),
       });
       this.looksOf = f.scene;
+      this.looksIce = ice;
     }
     const looks = this.looks!;
     const { cols, rows } = looks;
@@ -134,5 +141,6 @@ export class CanvasDetail {
     this.sigs.reset();
     this.looks = null;
     this.looksOf = null;
+    this.looksIce = '';
   }
 }

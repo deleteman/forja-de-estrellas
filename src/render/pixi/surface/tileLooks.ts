@@ -7,6 +7,7 @@
 import { SURFACE, tileLevel, type SurfaceLevel } from '../../../rules/surface';
 import { LIFE_LOOK, STAGE_LOOKS } from '../../../rules/surfaceLife';
 import type { SurfaceRules } from '../../../rules/config';
+import { FROZEN } from '../../../rules/weather';
 import type { SurfaceScene } from '../../surfaceScene';
 import { SURFACE_ENTITIES } from '../../surface/registry';
 import type { Palette } from '../assets/Palette';
@@ -50,6 +51,11 @@ export interface TileLookInput {
   tileset: TilesetData;
   palette: Palette;
   surface: SurfaceRules;
+  /**
+   * El hielo del invierno (rules/weather.ts FROZEN por casilla): esas casillas se dibujan como nieve
+   * o mar helado, con su dibujo, sus orillas y lo que entra de sus vecinas, igual que un bioma más.
+   */
+  frozen?: Uint8Array;
 }
 
 /** Entero pseudoaleatorio fijo para (semilla, planeta, casilla, sal). */
@@ -116,7 +122,13 @@ export function tileLooks(input: TileLookInput): TileLooks {
   const role = (r: string) => palette.color(r);
   const snap = (hex: string) => palette.snap(hex);
   const biomeIds = SURFACE.biomes.map((b) => b.id);
+  const frozen = input.frozen;
+  const snowIndex = biomeIds.indexOf('snow');
+  const seaIceIndex = biomeIds.indexOf('sea_ice');
   const biomeIndex = (k: number): number => {
+    const f = frozen?.[k];
+    if (f === FROZEN.snow && snowIndex >= 0) return snowIndex;
+    if (f === FROZEN.seaIce && seaIceIndex >= 0) return seaIceIndex;
     const g = layer.growth[k]!;
     const b = g >= 0 ? g : map.biome[k]!;
     return biomeIds[b] ? b : Math.max(0, biomeIds.indexOf('rock'));

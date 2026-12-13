@@ -74,3 +74,6 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `?palette=on|off` (apagado por defecto). Medición en docs/render-rendimiento.md.
   data/render.json fija los dos por encima de la dirección y el navegador (`quality`:
   auto/normal/light, `palette`: on/off; null = sin fijar). En ligero nunca hay filtro de paleta.
+- Rehorneado por trozos (13 dic): BakedChunks guarda la firma de cada trozo (`chunkSigs`, chunks.ts);
+  lo que falta y lo que se ve (`visibleChunks`) se rehornea enseguida, lo que no se ve como mucho
+  `lod.rebakePerFrame` por fotograma (un salto de las estaciones cambia franjas enteras del mapa).

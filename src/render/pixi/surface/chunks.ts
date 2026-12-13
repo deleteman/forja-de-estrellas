@@ -54,3 +54,42 @@ export function changedShare(prev: Uint32Array | null, next: Uint32Array): numbe
   for (let k = 0; k < next.length; k++) if (prev[k] !== next[k]) changed++;
   return changed / next.length;
 }
+
+/** Firma de cada trozo a partir de la de sus casillas (cambia si cambia alguna). */
+export function chunkSigs(sig: Uint32Array, cols: number, rows: number): Uint32Array {
+  const { across, down } = chunkGrid(cols, rows);
+  const out = new Uint32Array(across * down);
+  const h = new Uint32Array(across * down).fill(0x811c9dc5);
+  for (let k = 0; k < sig.length; k++) {
+    const c = chunkOf(k, cols, rows);
+    h[c] = Math.imul(h[c]! ^ sig[k]!, 0x01000193) >>> 0;
+  }
+  out.set(h);
+  return out;
+}
+
+/** Lo que se ve: tamaño de la casilla, borde de arriba, columna del borde izquierdo y la pantalla. */
+export interface ChunkView {
+  cell: number;
+  top: number;
+  scroll: number;
+  viewW: number;
+  viewH: number;
+}
+
+/** Los trozos que caen en la pantalla (con la vuelta del mapa a lo ancho). */
+export function visibleChunks(v: ChunkView, cols: number, rows: number): Set<number> {
+  const { across } = chunkGrid(cols, rows);
+  const out = new Set<number>();
+  const j0 = Math.max(0, Math.floor(-v.top / v.cell));
+  const j1 = Math.min(rows - 1, Math.floor((v.viewH - v.top) / v.cell));
+  const span = Math.min(cols, Math.ceil(v.viewW / v.cell) + 1);
+  const first = Math.floor(v.scroll);
+  for (let cj = Math.floor(j0 / CHUNK); cj <= Math.floor(j1 / CHUNK); cj++) {
+    for (let n = 0; n <= span; n += 1) {
+      const i = (((first + n) % cols) + cols) % cols;
+      out.add(cj * across + Math.floor(i / CHUNK));
+    }
+  }
+  return out;
+}

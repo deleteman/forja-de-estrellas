@@ -8,6 +8,7 @@ import { LIFE_LOOK } from '../rules/surfaceLife';
 import { cloudCover } from '../rules/weather';
 import type { Painter } from './painter';
 import { drawRubble, type TownsEnv } from './surface/buildings';
+import { peopleActors } from './surface/people';
 import { sceneTiles } from './surface/types';
 import { lodAlpha } from './surfaceLod';
 import { drawIceGlow } from './moonGlow';
@@ -41,6 +42,11 @@ export interface OverlayDraw {
   staticClouds?: boolean;
   /** Cuánto se ve el suelo de los pueblos horneado a 48 px debajo (PixiSurface o CanvasDetail). */
   townBaked?: number;
+  /**
+   * Cuánto lleva ya el suelo dibujado el hielo del invierno (tileLooks con `frozenTiles`): 1 en Pixi,
+   * lo que se ve del suelo de cerca en el Canvas. Lo que falta se pinta en cuadrados de su color.
+   */
+  seasonsInGround?: number;
 }
 
 /** Oscuridad de la noche (lo que se pierde de luz): la penumbra y la noche cerrada. */
@@ -66,6 +72,24 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
   const night = nightStart(o.dayClock, rules, map.cols);
   const isNight = (col: number) => isNightAt(col, night, map.cols);
   const towns = townsEnv(o);
+  // Los habitantes (fase 11, hito 4), dentro del plano de cada pueblo.
+  const peopleAlpha = lodAlpha('people', o.cell, rules.surface.lod);
+  if (towns && peopleAlpha > 0) {
+    towns.actors = peopleActors(
+      {
+        alpha: peopleAlpha,
+        people: rules.surface.people,
+        hop: rules.surface.hop,
+        time: o.dayClock,
+        isNight,
+        painter: p,
+        ctx: px,
+        scene,
+        frame,
+      },
+      towns,
+    );
+  }
   const details = (layer: 'under' | 'over', dark: (col: number) => boolean) =>
     drawLifeDetails(px, scene, frame, o.dayClock, dark, {
       layer,
@@ -76,7 +100,7 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
       ...(towns ? { towns } : {}),
     });
   // Las estaciones: el invierno de cada hemisferio agranda sus casquetes.
-  if (!map.banded) drawSeasons(px, scene, frame, o.dayClock, rules);
+  if (!map.banded) drawSeasons(px, scene, frame, o.dayClock, rules, o.seasonsInGround ?? 0);
   // Lo que vive y se mueve, bajo la noche; las luces y las ciudades, encima.
   details('under', () => false);
   // Las nubes pasan por encima de todo menos de las luces; con un pincel se ven tenues. Una luna

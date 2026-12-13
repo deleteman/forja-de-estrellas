@@ -29,6 +29,7 @@ import { TEXTURE_PX, paintScene } from '../surfaceTexture';
 import { paintSurfaceOverlay, townsEnv, type OverlayDraw } from '../surfaceOverlay';
 import { CanvasDetail } from '../canvas/CanvasDetail';
 import { CanvasPainter } from '../canvas/CanvasPainter';
+import { frozenTiles } from '../surfaceWeather';
 import { drawGlobe, globeFrame, globePoint, globeTile, type Globe } from '../surfaceGlobe';
 import {
   bandScroll,
@@ -598,8 +599,13 @@ export class SurfaceView implements Zoomable {
       },
       surface: rules.surface,
       towns: townsEnv(overlay),
+      frozen: frozenTiles(painted.scene, dayClock, rules),
     });
-    paintSurfaceOverlay(new CanvasPainter(ctx), { ...overlay, townBaked });
+    paintSurfaceOverlay(new CanvasPainter(ctx), {
+      ...overlay,
+      townBaked,
+      seasonsInGround: townBaked,
+    });
   }
 
   /** Lo que necesita paintSurfaceOverlay en este fotograma. */

@@ -157,9 +157,10 @@ describe('ciudades con forma según la etapa', () => {
   });
 });
 
-describe('peces y manadas de cerca', () => {
+describe('peces, manadas y el brillo del mar de cerca', () => {
   it('siguen siendo puntitos: no crecen con el zoom (de cerca eran cuadrados sobre el mar)', () => {
-    const s = scene();
+    // Con microbios en el mar, que brilla a ratos.
+    const s = { ...scene(), microbeTiles: [at(2, 2), at(4, 6), at(7, 3)] };
     const sizes = new Map<string, Set<number>>();
     const state: Record<string | symbol, unknown> = { fillStyle: '', globalAlpha: 1 };
     const ctx = new Proxy(state, {
@@ -180,9 +181,9 @@ describe('peces y manadas de cerca', () => {
     drawLifeDetails(ctx, s, frame, 1, () => false, {
       layer: 'under',
       creatures: true,
-      shimmerShare: 0,
+      shimmerShare: 1,
     });
-    for (const color of [LIFE_LOOK.fish, LIFE_LOOK.herd]) {
+    for (const color of [LIFE_LOOK.fish, LIFE_LOOK.herd, LIFE_LOOK.shimmer]) {
       const w = [...(sizes.get(color) ?? [])];
       expect(w.length, color).toBeGreaterThan(0);
       for (const x of w) expect(x, color).toBeLessThanOrEqual(CREATURE_DOT_MAX);

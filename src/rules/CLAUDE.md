@@ -136,3 +136,8 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   donde nadie pintó). El tamaño va en `SurfaceInput.cols/rows` (`surfaceSize`); sin ellos, el de
   `rules.surface`. Lo hundido cae en `open_water` (helada con océano), `sea_ice` o `pit` (`still`: sin
   agua animada). rules/moonGlow.ts: `liveCracks`, `nearOpenWater`, `hasAir` (`airGases`).
+- Salto y caminos de los habitantes (fase 11, hito 4): rules/hop.ts (`rules.surface.hop`:
+  parábola con gravedad `hopGravity` = 8·height/air², `hopPose` agachado → aire estirado → caída
+  aplastada, siempre sx·sy = 1) y rules/flowField.ts (`walkGrid` del GroundGrid con los objetos
+  cerrados y `people.costs` por KIND; `flowField` = Dijkstra multi-origen en Float64Array: en
+  Float32 el redondeo saltaba nodos; 8 vecinas sin colarse por esquinas; `downhill`).

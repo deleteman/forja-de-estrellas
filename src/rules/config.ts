@@ -477,6 +477,46 @@ export interface CloseClockRules {
   daysPerYear: number;
 }
 
+/**
+ * Habitantes (fase 11, hito 4): como mucho maxAgents a la vista entre todos los pueblos, perHouse
+ * por casa; el sim va a tickHz pasos por segundo real (maxTicksPerFrame de golpe como mucho). Las
+ * necesidades suben `needs` por segundo; dormir suma nightRest de noche y trabajar dayWork de día;
+ * noise es el azar de la elección. Una estancia dura lo de su estado × stay [mín, máx]; en la plaza
+ * se pasea a wander subceldas. costs: lo que cuesta pisar cada suelo (campos de flujo).
+ * Desde detailFromCell px se usa el sprite de detalle.
+ */
+export interface PeopleRules {
+  maxAgents: number;
+  perHouse: number;
+  tickHz: number;
+  maxTicksPerFrame: number;
+  detailFromCell: number;
+  needs: Record<string, number>;
+  nightRest: number;
+  dayWork: number;
+  noise: number;
+  stay: number[];
+  wander: number;
+  costs: Record<'nature' | 'ground' | 'path' | 'street' | 'plaza', number>;
+  shadowAlpha: number;
+}
+
+/**
+ * Un salto (anexo 2 §5): agacharse `crouch` s, `air` s en el aire subiendo hasta `height`
+ * subceldas (parábola con gravedad) y `pause` s en el suelo, de ellas `land` aplastado al caer.
+ * Avanza hasta `stride` subceldas. squash/stretch: cuánto se aplasta y se estira (sin cambiar área).
+ */
+export interface HopRules {
+  height: number;
+  air: number;
+  pause: number;
+  crouch: number;
+  land: number;
+  stride: number;
+  squash: number;
+  stretch: number;
+}
+
 /** Capas de la superficie según el tamaño de la casilla en pantalla (fase 11). */
 export type SurfaceLayer = 'edges' | 'tiles' | 'towns' | 'people';
 
@@ -486,6 +526,11 @@ export interface SurfaceLod {
   startCell: number;
   fade: number;
   bakeCells: number[];
+  /**
+   * Trozos horneados que no se ven y han cambiado (el hielo de una estación, la vida que crece): se
+   * rehornean como mucho estos por fotograma; los que se ven, enseguida.
+   */
+  rebakePerFrame: number;
   layers: Record<SurfaceLayer, number>;
   /**
    * Suelo a `px` píxeles por casilla (art/terreno/, fase 11): se hornea solo lo que se ve, en
@@ -575,6 +620,10 @@ export interface SurfaceRules {
    * botón `label`); el mundo da un paso cuando los años acumulados llegan a `sim.stepYears`.
    */
   closeClock: CloseClockRules;
+  /** Habitantes de los pueblos (fase 11, hito 4, sim/people/). */
+  people: PeopleRules;
+  /** Salto de personas y animales (fase 11, hito 4, rules/hop.ts). */
+  hop: HopRules;
   /** Segundos reales de un día entero en la vista (con el tiempo corriendo). */
   daySeconds: number;
   /**
@@ -608,6 +657,11 @@ export interface SurfaceRules {
     };
     seasonK: number;
     seasonSeconds: number;
+    /**
+     * El hielo de las estaciones cambia a saltos: seasonSteps veces por estación entera (así el
+     * suelo dibujado solo se rehornea en esos momentos, no en cada fotograma).
+     */
+    seasonSteps: number;
   };
   /** Radios de los tres tamaños de pincel, en casillas. */
   brushRadii: number[];

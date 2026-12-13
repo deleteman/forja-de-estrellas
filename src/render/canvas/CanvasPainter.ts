@@ -4,7 +4,7 @@ import type { GasGrid } from '../../sim/gas';
 import type { Camera } from '../camera';
 import { drawText, type TextAlign } from '../font';
 import type { GasLayer } from '../gasLayer';
-import type { MaskImage, Painter, PixelCtx, StarSpriteSpec } from '../painter';
+import type { MaskImage, Painter, PixelCtx, SpriteOpts, StarSpriteSpec } from '../painter';
 import { spriteSource } from '../spriteUrls';
 import { starSprite } from '../starLayer';
 
@@ -123,17 +123,34 @@ export class CanvasPainter implements Painter {
     return false;
   }
 
-  sprite(path: string, cx: number, bottom: number, scale: number, alpha = 1): boolean {
-    const img = spriteSource(path);
+  sprite(
+    path: string,
+    cx: number,
+    bottom: number,
+    scale: number,
+    alpha = 1,
+    opts?: SpriteOpts,
+  ): boolean {
+    const img = spriteSource(path, opts?.swap);
     if (!img) return false;
-    const w = Math.max(1, Math.round(img.w * scale));
-    const h = Math.max(1, Math.round(img.h * scale));
+    const w = Math.max(1, Math.round(img.w * scale * (opts?.sx ?? 1)));
+    const h = Math.max(1, Math.round(img.h * scale * (opts?.sy ?? 1)));
     const ctx = this.ctx;
     const prev = ctx.globalAlpha;
     const smooth = ctx.imageSmoothingEnabled;
     ctx.globalAlpha = alpha;
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img.source, Math.round(cx - w / 2), Math.round(bottom - h), w, h);
+    const x = Math.round(cx - w / 2);
+    const y = Math.round(bottom - h);
+    if (opts?.flip) {
+      ctx.save();
+      ctx.translate(x + w, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img.source, 0, 0, w, h);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img.source, x, y, w, h);
+    }
     ctx.imageSmoothingEnabled = smooth;
     ctx.globalAlpha = prev;
     return true;

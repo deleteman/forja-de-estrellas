@@ -7,9 +7,18 @@
 import { Container, RenderTexture, Sprite, type Renderer } from 'pixi.js';
 import type { SurfaceLod } from '../../../rules/config';
 import type { TileAtlas } from '../assets/Atlas';
-import { CHUNK, chunkGrid, chunkTiles, dirtyChunks } from './chunks';
+import { CHUNK, chunkGrid, chunkSigs, chunkTiles } from './chunks';
 import { addBorder, addGround, addObject } from './groundSprites';
 import type { TileLooks } from './tileLooks';
+
+const sigCache = new WeakMap<TileLooks, Uint32Array>();
+
+/** Firma de cada trozo de unos looks (una vez por looks). */
+function sigsOf(looks: TileLooks): Uint32Array {
+  let s = sigCache.get(looks);
+  if (!s) sigCache.set(looks, (s = chunkSigs(looks.sig, looks.cols, looks.rows)));
+  return s;
+}
 
 /** Dónde se colocan los trozos en este fotograma. */
 export interface ChunkPlace {
@@ -23,18 +32,42 @@ export class BakedChunks {
   readonly layer = new Container();
   textures: RenderTexture[] = [];
   sig: Uint32Array | null = null;
+  /** Firma con la que se horneó cada trozo. */
+  private baked: Uint32Array | null = null;
 
   constructor(
     readonly px: number,
     private readonly atlas: TileAtlas,
   ) {}
 
-  /** Rehornea lo que cambió desde la última vez; devuelve los trozos que tocó. */
-  update(renderer: Renderer, looks: TileLooks, lod: SurfaceLod): ReadonlySet<number> {
-    const dirty = dirtyChunks(this.sig, looks.sig, looks.cols, looks.rows);
-    for (const c of dirty) this.bake(renderer, c, looks, lod);
+  /**
+   * Rehornea lo que cambió: lo que falta y lo que se ve, enseguida; lo que no se ve, como mucho
+   * `lod.rebakePerFrame` trozos por fotograma (un salto de las estaciones cambia medio mapa).
+   * Devuelve los trozos que tocó.
+   */
+  update(
+    renderer: Renderer,
+    looks: TileLooks,
+    lod: SurfaceLod,
+    visible?: ReadonlySet<number>,
+  ): ReadonlySet<number> {
+    const sigs = sigsOf(looks);
+    if (!this.baked || this.baked.length !== sigs.length) this.baked = new Uint32Array(sigs.length);
+    const done = new Set<number>();
+    let later = Math.max(0, lod.rebakePerFrame);
+    for (let c = 0; c < sigs.length; c++) {
+      const has = !!this.textures[c];
+      if (has && this.baked[c] === sigs[c]) continue;
+      if (has && visible && !visible.has(c)) {
+        if (later <= 0) continue;
+        later--;
+      }
+      this.bake(renderer, c, looks, lod);
+      this.baked[c] = sigs[c]!;
+      done.add(c);
+    }
     this.sig = looks.sig;
-    return dirty;
+    return done;
   }
 
   private bake(renderer: Renderer, chunk: number, looks: TileLooks, lod: SurfaceLod): void {
@@ -74,6 +107,7 @@ export class BakedChunks {
     for (const t of this.textures) t?.destroy(true);
     this.textures = [];
     this.sig = null;
+    this.baked = null;
     this.layer.removeFromParent();
     this.layer.destroy({ children: true });
   }

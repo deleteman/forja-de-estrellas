@@ -186,6 +186,30 @@ export function seasonalIce(
   return out;
 }
 
+/** El momento del último salto de las estaciones (weather.seasonSteps por estación). */
+export function seasonStepTime(time: number, s: SurfaceRules): number {
+  const w = s.weather;
+  const step = w.seasonSeconds / Math.max(1, w.seasonSteps);
+  return Math.floor(time / step) * step;
+}
+
+/** Qué casillas están heladas por el invierno: 0 nada, 1 nieve (tierra), 2 mar helado. */
+export const FROZEN = { none: 0, snow: 1, seaIce: 2 } as const;
+
+/** Las casillas heladas ahora como máscara del tamaño del mapa (con el salto de las estaciones). */
+export function frozenMask(
+  list: readonly SeasonalIce[],
+  n: number,
+  time: number,
+  s: SurfaceRules,
+): Uint8Array {
+  const mask = new Uint8Array(n);
+  for (const t of iceNow(list, seasonStepTime(time, s), s)) {
+    mask[t.k] = t.sea ? FROZEN.seaIce : FROZEN.snow;
+  }
+  return mask;
+}
+
 /** Las que están heladas ahora: el frío de su hemisferio llega a lo que necesitan. */
 export function iceNow(list: readonly SeasonalIce[], time: number, s: SurfaceRules): SeasonalIce[] {
   const north = -seasonShiftK(time, true, s);

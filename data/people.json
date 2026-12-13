@@ -1,0 +1,70 @@
+{
+  "_nota": "Habitantes de los pueblos (fase 11, hito 4). Plantilla para el diseñador. 'states': lo que puede hacer una persona; elige el que más puntúa (su necesidad 'need', 0 a 1) y va a 'at'. 'at' puede ser home (su casa), food, work, cult, shelter (el edificio más cercano de ese uso en buildings.json), job (lo de su oficio), plaza (la fogata o la plaza; si no hay, el centro) o nature (un sitio de hierba). Si es un edificio, entra y no se ve; si no, se queda fuera paseando. 'seconds': cuánto se queda (segundos reales). 'satisfy': cuánto baja su necesidad por segundo allí. 'night'/'day': suma el número de rules.json (nightRest, dayWork). 'jobs': oficios por etapa con su 'at' y su peso. 'sprites': imagen por raza y etapa (pequeña y de detalle); 'swap': los colores de la imagen que se cambian por los de cada persona (races.json look).",
+  "states": [
+    { "id": "sleep", "label": "duerme", "need": "rest", "at": "home", "seconds": 8, "satisfy": 0.12, "night": true },
+    { "id": "eat", "label": "come", "need": "hunger", "at": "food", "seconds": 3, "satisfy": 0.3 },
+    { "id": "work", "label": "trabaja", "at": "job", "seconds": 10, "day": true },
+    { "id": "socialize", "label": "charla", "need": "social", "at": "plaza", "seconds": 6, "satisfy": 0.15 },
+    { "id": "pray", "label": "reza", "need": "faith", "at": "cult", "seconds": 4, "satisfy": 0.25 }
+  ],
+  "fallback": { "food": "home", "work": "plaza", "cult": "plaza", "shelter": "home", "job": "plaza" },
+  "jobs": {
+    "tribes": [
+      { "id": "hunter", "label": "cazador", "at": "nature", "weight": 2 },
+      { "id": "gatherer", "label": "recolectora", "at": "nature", "weight": 2 },
+      { "id": "shaman", "label": "chamán", "at": "plaza", "weight": 0.5 }
+    ],
+    "metals": [
+      { "id": "farmer", "label": "campesina", "at": "nature", "weight": 3 },
+      { "id": "smith", "label": "herrero", "at": "work", "weight": 1 },
+      { "id": "priest", "label": "sacerdote", "at": "cult", "weight": 0.5 }
+    ],
+    "industrial": [
+      { "id": "worker", "label": "obrero", "at": "work", "weight": 3 },
+      { "id": "farmer", "label": "campesina", "at": "nature", "weight": 1 },
+      { "id": "seller", "label": "tendera", "at": "plaza", "weight": 1 }
+    ],
+    "electronic": [
+      { "id": "clerk", "label": "oficinista", "at": "work", "weight": 2 },
+      { "id": "tech", "label": "técnica", "at": "work", "weight": 1 },
+      { "id": "seller", "label": "comerciante", "at": "plaza", "weight": 1 }
+    ],
+    "atom": [
+      { "id": "scientist", "label": "científica", "at": "work", "weight": 2 },
+      { "id": "tech", "label": "técnico", "at": "work", "weight": 2 }
+    ],
+    "space": [
+      { "id": "engineer", "label": "ingeniera", "at": "work", "weight": 2 },
+      { "id": "pilot", "label": "piloto", "at": "work", "weight": 1 }
+    ],
+    "interstellar": [
+      { "id": "engineer", "label": "ingeniero", "at": "work", "weight": 2 },
+      { "id": "pilot", "label": "piloto", "at": "work", "weight": 1 }
+    ],
+    "galactic": [
+      { "id": "keeper", "label": "guardiana", "at": "shelter", "weight": 2 },
+      { "id": "sage", "label": "sabio", "at": "plaza", "weight": 1 }
+    ]
+  },
+  "sprites": {
+    "human": {
+      "tribes": "art/personajes/humanos/tribu.png",
+      "metals": "art/personajes/humanos/metales.png",
+      "industrial": "art/personajes/humanos/industrial.png",
+      "electronic": "art/personajes/humanos/electronica.png",
+      "atom": "art/personajes/humanos/atomo.png",
+      "space": "art/personajes/humanos/espacial.png",
+      "interstellar": "art/personajes/humanos/espacial.png",
+      "galactic": "art/personajes/humanos/galactica.png"
+    }
+  },
+  "detailDir": { "art/personajes/humanos/": "art/personajes/humanos-detalle/" },
+  "swap": {
+    "human": {
+      "skin": { "light": "#d9a47c", "shadow": "#b8835e" },
+      "hair": { "base": "#5a3a1a", "light": "#7a5228" },
+      "eyes": "#3a6ab0",
+      "stubble": "#8e6a4c"
+    }
+  }
+}

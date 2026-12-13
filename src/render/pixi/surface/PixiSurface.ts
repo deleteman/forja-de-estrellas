@@ -21,13 +21,14 @@ import { PixiPainter } from '../region/PixiPainter';
 import type { Globe } from '../../surfaceGlobe';
 import { PixiBands } from './Bands';
 import { PixiGlobe } from './GlobeMesh';
-import { changedShare, dirtyChunks } from './chunks';
+import { changedShare, dirtyChunks, visibleChunks } from './chunks';
 import { BakedChunks, placeChunks } from './BakedChunks';
 import { DetailChunks } from './DetailChunks';
 import { detailAlpha } from './detailPlan';
 import { pairColumns } from './detailLooks';
 import { shadeColor } from './Shading';
 import { tileLooks, type TileLooks } from './tileLooks';
+import { frozenTiles } from '../../surfaceWeather';
 
 /** Lo que hace falta para dibujar la superficie en un fotograma. */
 export interface SurfaceDraw {
@@ -61,6 +62,8 @@ export class PixiSurface {
   private ghostAt = -Infinity;
   private looks: TileLooks | null = null;
   private sceneKey = '';
+  /** El hielo del invierno con el que se hicieron los `looks` (clave de surfaceWeather.ts). */
+  private iceKey = '';
   private planetId = -1;
   /** El suelo horneado a cada tamaño de rules.surface.lod.bakeCells que se ha usado. */
   private readonly baked = new Map<number, BakedChunks>();
@@ -132,6 +135,8 @@ export class PixiSurface {
     paintSurfaceOverlay(this.overlay, {
       ...d.overlay,
       townBaked: this.townBaked,
+      // El hielo del invierno ya va en el suelo horneado (tileLooks con frozenTiles).
+      seasonsInGround: 1,
       ...(this.staticClouds ? { staticClouds: true } : {}),
     });
     this.overlay.end();
@@ -146,7 +151,9 @@ export class PixiSurface {
       this.reset();
       this.planetId = d.planetId;
     }
-    if (scene.key !== this.sceneKey || !this.looks) {
+    // El hielo del invierno va en el suelo dibujado, como un bioma más (cambia a saltos).
+    const frozen = frozenTiles(scene, d.overlay.dayClock, rules);
+    if (scene.key !== this.sceneKey || frozen.key !== this.iceKey || !this.looks) {
       this.looks = tileLooks({
         scene,
         seed: d.mapSeed,
@@ -154,8 +161,10 @@ export class PixiSurface {
         tileset: TILESET,
         palette: PALETTE,
         surface: rules.surface,
+        ...(frozen.key ? { frozen: frozen.mask } : {}),
       });
       this.sceneKey = scene.key;
+      this.iceKey = frozen.key;
     }
     const looks = this.looks;
     const plan = bakePlan(d.cell, lod);
@@ -163,6 +172,7 @@ export class PixiSurface {
     if (top.px !== this.ghostPx) this.dropGhosts();
     this.rebaked = 0;
     for (const set of this.baked.values()) set.layer.visible = false;
+    const visible = visibleChunks(d, cols, rows);
     plan.forEach((step, order) => {
       let set = this.baked.get(step.px);
       if (!set) {
@@ -176,7 +186,7 @@ export class PixiSurface {
           this.keepGhosts(renderer, set, dirty, d.clock);
         }
       }
-      this.rebaked += set.update(renderer, looks, lod).size;
+      this.rebaked += set.update(renderer, looks, lod, visible).size;
       // El de menos detalle debajo; solo se reordena cuando hace falta.
       if (set.layer.parent !== this.chunksLayer) this.chunksLayer.addChild(set.layer);
       if (this.chunksLayer.children[order] !== set.layer) {
@@ -235,6 +245,7 @@ export class PixiSurface {
     this.detail.reset();
     this.looks = null;
     this.sceneKey = '';
+    this.iceKey = '';
   }
 
   /**

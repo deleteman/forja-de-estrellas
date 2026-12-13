@@ -9,6 +9,7 @@ import { fish } from './fish';
 import { forest } from './forest';
 import { herds } from './herds';
 import { launches } from './launches';
+import { people } from './people';
 import { ports } from './ports';
 import { roads } from './roads';
 import { shimmer } from './shimmer';
@@ -18,6 +19,7 @@ import { volcano } from './volcano';
 import { whales } from './whales';
 
 export const SURFACE_ENTITIES: readonly SurfaceEntity[] = [
+  people,
   ports,
   fish,
   whales,
