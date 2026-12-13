@@ -16,7 +16,6 @@ import {
   dirtyChunks,
 } from '../src/render/pixi/surface/chunks';
 import {
-  EDGE_WATER,
   roadTile,
   tileHash,
   tileLooks,
@@ -95,18 +94,18 @@ describe('aspecto de cada casilla', () => {
     expect(checked).toBeGreaterThan(0);
   });
 
-  it('la tierra junto al mar lleva borde de agua y el mar junto a la tierra, espuma', () => {
+  it('la tierra junto al mar lleva la pareja del agua (con su espuma) y el mar ninguna', () => {
+    const P = TILESET.detail.pairs.length;
+    const w = TILESET.detail.pairs.findIndex((x) => x.id === 'water');
+    expect(TILESET.detail.pairs[w]!.foam).toBe(true);
     let coast = 0;
-    let foam = 0;
     for (let k = 0; k < map.rel.length; k++) {
-      if (map.rel[k]! >= 0 && looks.edgeRow[k] === EDGE_WATER) coast++;
-      if (map.rel[k]! < 0 && looks.foam[k]) foam++;
-      // Nunca espuma en tierra ni borde de agua en el mar.
-      if (map.rel[k]! >= 0) expect(looks.foam[k]).toBe(0);
-      if (map.rel[k]! < 0) expect(looks.edgeRow[k]).toBe(-1);
+      const value = looks.detail.pairs[k * P + w]!;
+      if (map.rel[k]! >= 0 && value) coast++;
+      // Lo que entra del mar (y su espuma) va siempre en la casilla de tierra.
+      if (map.rel[k]! < 0) expect(value).toBe(0);
     }
     expect(coast).toBeGreaterThan(0);
-    expect(foam).toBeGreaterThan(0);
   });
 
   it('los objetos son de la hoja de Kenney y salen igual cada vez (con semilla)', () => {

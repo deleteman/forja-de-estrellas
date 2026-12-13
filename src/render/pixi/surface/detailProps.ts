@@ -21,11 +21,11 @@ export function objectName(path: string): string | null {
 }
 
 /**
- * El objeto a color en pantalla (lo que se mueve, como el barco): desde que se empieza a ver el suelo
- * a 48 px (`lod.detail.fadeFrom`), con la casilla de `size` px. Por debajo, el tile de Kenney.
+ * El objeto a color en pantalla (lo que se mueve, como el barco): con la casilla de `size` px, desde
+ * que el suelo horneado lleva objetos (`lod.layers.tiles`). Por debajo, el tile de Kenney.
  */
-export function objectOnScreen(size: number, fadeFrom: number): boolean {
-  return size > fadeFrom;
+export function objectOnScreen(size: number, from: number): boolean {
+  return size >= from;
 }
 
 /**

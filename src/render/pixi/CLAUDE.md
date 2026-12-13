@@ -5,10 +5,9 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Superficie en Pixi (sesión 4a): hoja de Kenney 1-Bit (CC0) en art/kenney-1bit/ (16 px, 1 de
   separación, 49 × 22); data/tileset.json dice qué tile dibuja cada bioma, ciudad, vida y efecto
   (`names` con [col, fila]; `"todo": true` = suposición a revisar) y el sombreado; se lee y valida en
-  pixi/assets/Tileset.ts. Plantillas de bordes en art/terrain/ (edges.png: fila = pareja de
-  edges.pairs o espuma, columna = máscara N1 E2 S4 O8; las hace `node scripts/terrainTemplates.mjs`
-  sin pisar las que existan). Puras: pixi/surface/Autotile.ts (mask4, mask8) y Shading.ts. El
-  horneado más fino es de 16 px (tile de Kenney 1:1); más cerca se escala.
+  pixi/assets/Tileset.ts. Desde el 13 dic Kenney solo queda para lo que no tiene dibujo en
+  art/terreno/ (caminos, iconos de ciudad; `addProp`, reducido con reduceTiles.ts); art/terrain/
+  edges.png ya no lo carga el juego. Puras: pixi/surface/Autotile.ts (mask4, mask8) y Shading.ts.
 - Superficie en Pixi (sesión 4b): con `?renderer=pixi` el suelo lo dibuja pixi/surface/PixiSurface.ts
   (frame `view: 'surface'` desde `SurfaceView.baseFrame`) y la vista pone `baseElsewhere`: no pinta
   fondo ni mapa de colores, sí todo lo de encima (lo que se mueve, nubes, noche, luces, efectos,
@@ -19,7 +18,17 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   hornea a cada tamaño fijo de `lod.bakeCells` (uno por tamaño, guardados hasta cambiar de
   planeta) y `placeChunks` los escala a la casilla redondeando cada borde una vez (sin rendijas);
   `bakePlan` (surfaceLod.ts) pone el horneado anterior debajo mientras se funden los bordes o los
-  tiles. Por debajo de `lod.layers.edges` solo color (minimapa); `&zoom=N` del bench son px. Hojas
+  tiles. Cada horneado lleva lo mismo que el suelo de cerca con las hojas de 48 px reducidas a su
+  tamaño (pixi/surface/groundSprites.ts, común con DetailChunks: `addGround`, `addObject`,
+  `addProp`, `addBorder`): desde `lod.layers.edges` orillas, lo que entra, espuma y frontera; desde
+  `layers.tiles` el dibujo de los biomas y los objetos a color. Reducción al cargar en
+  assets/reduceDetail.ts (Atlas `detailSizes`: los `bakeCells` con bordes; cada `*Detail(…, px)`
+  da la hoja del tamaño más pequeño que no se quede corto): máscaras por parte del bloque
+  (`DETAIL_SHARE`: lo que entra y las olas la mitad; lo fino, biomas, orilla y espuma, `lineShare`
+  = una línea que cruza el bloque); objetos sin mezclar colores, contorno (el más oscuro,
+  `outlineOf`) solo en el borde de la silueta. El agua que se mueve (PixiSurface `drawWater`) es
+  agua.png reducida a la casilla, con las olas de la costa, desde la capa `tiles`. Por debajo de
+  `lod.layers.edges` solo color (minimapa); `&zoom=N` del bench son px. Hojas
   cargadas con <img> (Atlas.ts), no con Assets.load. `?bench=surface` abre un planeta oceánico con
   civilización industrial; `&zoom=N&col=X&row=Y` centra la vista.
 - Suelo de cerca a 48 px (fase 11, paso 2 de docs/fases/fase-11-suelo48.md): hojas de art/terreno/
@@ -37,7 +46,7 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   PNG a color de art/terreno/objetos/<nombre de `names`>.png (glob en Atlas.ts, `objectDetail`),
   sin teñir ni girar, centrado y con la base BASE_LIFT sobre el borde (`propSpot`, detailProps.ts,
   igual que objetos-vista.png); lo que no tiene dibujo (caminos, iconos de ciudad) sigue con
-  `addProp` de Kenney. Pueblos (paso 4): detailTowns.ts (puro) da los de cada trozo (`chunkTowns`,
+  `addProp` de Kenney (los dos en groundSprites.ts). Pueblos (paso 4): detailTowns.ts (puro) da los de cada trozo (`chunkTowns`,
   con su firma mezclada en la del trozo) y compone su suelo en una imagen del trozo
   (`bakeTownChunk`, render/surface/townFloor.ts) que va encima del bioma y debajo de objetos y
   frontera; en sus casillas no va objeto ni icono de ciudad, y lo que entra del agua por la costa
@@ -45,8 +54,8 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   bordes/orilla se guardan en memoria en el Atlas (`townSheets`, `edgePixels`), que las carga con
   render/surface/detailPixels.ts (el mismo cargador que el Canvas). Recorte por la costa:
   `cutTownCoast`; firmas y pueblos por trozo: `ChunkSigs` (los dos en detailTowns.ts, compartidos
-  con canvas/CanvasDetail.ts). `PixiPainter.tile` (el barco) usa el mismo dibujo desde `lod.detail.fadeFrom`
-  (`objectOnScreen`, `objectRect`). Frontera: `addBorder` de BakedChunks.ts. Ojo: el
+  con canvas/CanvasDetail.ts). `PixiPainter.tile` (el barco) usa el mismo dibujo, reducido, desde `lod.layers.tiles`
+  (`objectOnScreen`, `objectRect`). Frontera: `addBorder` de groundSprites.ts. Ojo: el
   disco no distingue mayúsculas (DetailChunks.ts y detailChunks.ts serían el mismo archivo).
 - Región en Pixi, sesión 5 (el Canvas no cambia): brillo (bloom) en PixiPainter, una copia
   desenfocada y sumada de lo que va en la capa `glow` y de cada estrella (`bloomStrength`: las

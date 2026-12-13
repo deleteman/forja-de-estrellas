@@ -225,12 +225,14 @@ export class PixiPainter implements Painter {
   }
 
   tile(name: string, x: number, y: number, size: number, color: string, alpha = 1): boolean {
-    // De cerca, el objeto a color de art/terreno/objetos/ (sin teñir), como en el suelo a 48 px.
-    const obj = objectOnScreen(size, rules.surface.lod.detail.fadeFrom)
+    // Desde que el suelo lleva objetos, el objeto a color de art/terreno/objetos/ (sin teñir),
+    // reducido a la casilla y en el mismo sitio que en el horneado.
+    const full = objectOnScreen(size, rules.surface.lod.layers.tiles)
       ? this.atlas?.objectDetail(name)
       : null;
-    if (obj && this.atlas) {
-      const r = objectRect(obj.width, obj.height, this.atlas.detailTile, x, y, size);
+    const obj = full && this.atlas?.objectDetail(name, Math.ceil(size));
+    if (full && obj && this.atlas) {
+      const r = objectRect(full.width, full.height, this.atlas.detailTile, x, y, size);
       const s = this.next(obj);
       s.position.set(r.x, r.y);
       s.setSize(r.w, r.h);

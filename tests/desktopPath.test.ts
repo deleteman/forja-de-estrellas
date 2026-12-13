@@ -54,4 +54,20 @@ describe('paquetes de escritorio', () => {
     expect(mac).toMatch(/^\s+identity:\s*'-'\s*$/m);
     expect(mac).toMatch(/^\s+hardenedRuntime:\s*false\s*$/m);
   });
+
+  it('Windows sale como instalador (NSIS), no como .zip: cada versión se instala encima', () => {
+    const yml = readFileSync('electron-builder.yml', 'utf8');
+    const win = yml.slice(yml.indexOf('\nwin:'), yml.indexOf('\nnsis:'));
+    expect(win).toMatch(/target:\s*nsis/);
+    expect(win).not.toMatch(/target:\s*zip/);
+  });
+
+  it('el instalador va por usuario, de un clic, y desinstalar no borra la partida', () => {
+    const yml = readFileSync('electron-builder.yml', 'utf8');
+    const nsis = yml.slice(yml.indexOf('\nnsis:'));
+    expect(yml).toMatch(/^appId:\s*\S+/m);
+    expect(nsis).toMatch(/^\s+oneClick:\s*true\s*$/m);
+    expect(nsis).toMatch(/^\s+perMachine:\s*false\s*$/m);
+    expect(nsis).toMatch(/^\s+deleteAppDataOnUninstall:\s*false\s*$/m);
+  });
 });

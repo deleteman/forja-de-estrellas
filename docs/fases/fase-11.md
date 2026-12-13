@@ -31,7 +31,7 @@ sim/catastrophes.ts con `flareEffect`. Va después de cerrar la fase 10; los vis
   `tall_*`) y grises (8, `grey_*`); ninguna raza usa ya `skins`. Etapa de cada uno en art/edificios/LEEME.txt; salen de
   scripts/sprites/generar.py. Kenney teñido solo donde aún no haya; ruinas al destruirse. Pruebas:
   misma semilla, mismo plano; cada etapa tiene sus edificios; nada se construye en el agua.
-- [ ] M · Suelo a 48 px (decisión del 13 dic: se sube lo viejo, no se baja lo nuevo): todo el
+- [x] M · Suelo a 48 px (decisión del 13 dic: se sube lo viejo, no se baja lo nuevo): todo el
   terreno y los pueblos en hojas pregeneradas estilo WorldBox (scripts/sprites/terreno.py): detalle
   de los 26 biomas sobre su color de paleta, bordes y agua a 48 px, objetos a color en vez de Kenney,
   suelos, calles y caminos de pueblo y sombras. Horneado de 48 px solo de lo que se ve. Se borra
@@ -71,6 +71,9 @@ sim/catastrophes.ts con `flareEffect`. Va después de cerrar la fase 10; los vis
 - [ ] Números de `hop` (altura, tiempo en el aire, pausa, deformación) jugando en el móvil.
 - [ ] Decidir si la gravedad del salto depende del cuerpo.
 - [ ] Sprites propios para reemplazar los de Kenney cuando quiera; medallas de los logros.
+- [ ] Dibujo de los caminos entre pueblos (16 máscaras) y de los iconos de ciudad de lejos: son lo
+  único del suelo que sigue con Kenney. Y si los suelos y calles de pueblo pasan a roles de
+  palette.json.
 
 **Peticiones de ejemplo para Claude Code**
 
@@ -82,17 +85,15 @@ de la fase 10 carga igual y las pruebas de la superficie pasan.
 
 ## Estado y siguiente paso
 
-13 dic, rama `fase-11`, v0.3.20 (sin commitear): hitos 1 y 2 hechos. Suelo a 48 px, pasos 1 a 5
-del plan hechos (fase-11-suelo48.md). Paso 5: el Canvas pinta el suelo de cerca con las mismas hojas
-(render/canvas/CanvasDetail.ts, desde SurfaceView.drawMap; el trozo se compone en píxeles con
-canvas/detailCompose.ts, puro, en el mismo orden que DetailChunks) y da `townBaked` al overlay.
-Limpieza: cargador común render/surface/detailPixels.ts (lo usa el Atlas), `ChunkSigs` y
-`cutTownCoast` en pixi/surface/detailTowns.ts (los usan los dos renders). Pruebas en
-tests/canvasDetail.test.ts. Notas en src/render/CLAUDE.md y pixi/CLAUDE.md. Captura en Canvas de
-`?bench=towns&zoom=48` correcta. En el Canvas el agua no se mueve (olas del fotograma 0).
-A revisar: cuadrados grises/blancos sobre el mar en `?bench=towns` (de antes); calles lisas de lejos
-marrón oscuro; el pueblo acaba recto en el borde de sus casillas.
-Abierto (por eso la casilla sigue sin marcar): FPS en el móvil (plan B); niveles de 2-16 px con
-Kenney (plan §3: reducir las hojas nuevas); objetos del pueblo con `pixels:` (sus PNG ya existen);
-roles de palette.json para el suelo de pueblo (pedir permiso).
-Siguiente tarea: medir FPS en el móvil y decidir con el diseñador los niveles de 2-16 px.
+13 dic, rama `fase-11`, v0.3.21 (sin commitear, junto al instalador de Windows): suelo a 48 px
+cerrado. FPS en el móvil ≥ 30 (diseñador): sin plan B. Los horneados de lejos (16, 8, 4 px) llevan
+las hojas de 48 px reducidas al cargar (pixi/assets/reduceDetail.ts; contorno solo en el borde de la
+silueta, lo fino con `lineShare`), con el mismo código por casilla que el de cerca
+(pixi/surface/groundSprites.ts); agua y barco reducidos; edges.png y los bordes de 16 px de
+tileLooks fuera. Objetos del pueblo desde sus PNG (`townPropPath`); peces y manadas con tope
+`creatureDot` (eran los cuadrados grises sobre el mar). Pruebas: tests/reduceDetail.test.ts,
+settlementDraw (PNG = `pixels`), surfaceEntities, surfaceTiles. Capturas a 4/8/16/32 px correctas.
+Abierto (diseñador): dibujo de caminos e iconos de ciudad (siguen con Kenney: barras marrones de
+lejos); roles de palette.json para el pueblo; el pueblo acaba recto en el borde de sus casillas.
+Medir en el móvil el primer horneado al entrar en un planeta (más sprites por casilla que antes).
+Siguiente tarea: hito 3, reloj cercano.

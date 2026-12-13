@@ -11,9 +11,7 @@ import type { SurfaceLod } from '../../../rules/config';
 import type { Rgba } from '../../surface/townFloor';
 import { PALETTE } from '../assets/Palette';
 import type { TileAtlas } from '../assets/Atlas';
-import { TILESET } from '../assets/Tileset';
-import { addBorder, addProp } from './BakedChunks';
-import { pairColumns } from './detailLooks';
+import { addBorder, addGround, addObject } from './groundSprites';
 import {
   detailCells,
   detailGrid,
@@ -22,7 +20,6 @@ import {
   type BakedDetail,
   type DetailView,
 } from './detailPlan';
-import { propSpot } from './detailProps';
 import {
   bakeTownChunk,
   chunkArea,
@@ -31,7 +28,6 @@ import {
   type ChunkTowns,
   type DetailTowns,
 } from './detailTowns';
-import { lightenColor, shadeColor } from './Shading';
 import type { TileLooks } from './tileLooks';
 
 interface Baked extends BakedDetail {
@@ -127,39 +123,11 @@ export class DetailChunks {
     }
     b.sig = sig;
     const tiles = new Container();
-    const add = (tex: Texture, x: number, y: number, tint: number) => {
-      const s = new Sprite(tex);
-      s.position.set(x, y);
-      s.setSize(cell, cell);
-      s.tint = tint;
-      tiles.addChild(s);
-    };
-    const def = TILESET.detail;
-    const P = def.pairs.length;
-    const foam = PALETTE.color('water.foam');
-    const { variant, pairs, pairTint } = looks.detail;
     const cells = detailCells(chunk, cols, rows, size);
     for (const k of cells) {
       const x = ((k % cols) - ci * size) * cell;
       const y = (Math.floor(k / cols) - cj * size) * cell;
-      const fill = looks.fill[k]!;
-      const v = variant[k]!;
-      add(Texture.WHITE, x, y, fill);
-      add(this.atlas.biomeDetail(looks.biome[k]!, v, 0), x, y, shadeColor(fill, def.dark));
-      add(this.atlas.biomeDetail(looks.biome[k]!, v, 1), x, y, lightenColor(fill, def.light));
-      def.pairs.forEach((pair, p) => {
-        const value = pairs[k * P + p]!;
-        if (!value) return;
-        const tint = pairTint[k * P + p]!;
-        const rim = shadeColor(pair.rim === 'own' ? fill : tint, pair.rimShade);
-        for (const col of pairColumns(value)) {
-          add(this.atlas.edgeDetail(pair.row, col, true), x, y, rim);
-          add(this.atlas.edgeDetail(pair.row, col), x, y, tint);
-          add(this.atlas.clippedDetail(p, v, col, 0), x, y, shadeColor(tint, def.dark));
-          add(this.atlas.clippedDetail(p, v, col, 1), x, y, lightenColor(tint, def.light));
-          if (pair.foam) add(this.atlas.edgeDetail(def.foamRow, col), x, y, foam);
-        }
-      });
+      addGround(tiles, this.atlas, looks, k, x, y, cell, { biome: true, edges: true });
     }
     // El suelo de los pueblos, encima del bioma y debajo de los objetos y la frontera.
     const town =
@@ -182,37 +150,12 @@ export class DetailChunks {
     for (const k of cells) {
       const x = ((k % cols) - ci * size) * cell;
       const y = (Math.floor(k / cols) - cj * size) * cell;
-      if (!ct.cells.has(k) && !this.addObject(tiles, looks, k, x, y, cell)) {
-        addProp(tiles, this.atlas, looks, k, x, y, cell);
-      }
+      if (!ct.cells.has(k)) addObject(tiles, this.atlas, looks, k, x, y, cell);
       addBorder(tiles, looks, k, x, y, cell);
     }
     renderer.render({ container: tiles, target: b.rt, clear: true });
     tiles.destroy({ children: true });
     townTex?.destroy(true);
-  }
-
-  /**
-   * El objeto de la casilla con su dibujo a color (detailProps.ts): a su tamaño, sin teñir ni girar,
-   * con la base abajo. False si la casilla no lleva objeto o este aún no tiene dibujo.
-   */
-  private addObject(
-    into: Container,
-    looks: TileLooks,
-    k: number,
-    x: number,
-    y: number,
-    cell: number,
-  ) {
-    const p = looks.prop[k]!;
-    if (p < 0) return false;
-    const tex = this.atlas.objectDetail(looks.props[p]!);
-    if (!tex) return false;
-    const at = propSpot(tex.width, tex.height, cell);
-    const s = new Sprite(tex);
-    s.position.set(x + at.x, y + at.y);
-    into.addChild(s);
-    return true;
   }
 
   /** Olvida lo horneado (otro planeta). */

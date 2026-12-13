@@ -1,9 +1,9 @@
 // Cómo se ve cada casilla de la superficie con tiles (render Pixi), a partir de la escena de siempre
 // (surfaceScene.ts): el color de su bioma en la paleta con el sombreado de su relieve y los tintes
 // de la vida (microbios, territorio, radiación, quemado); lo que va encima (árbol, roca, ciudad de
-// su etapa, campo, camino, puerto) elegido con semilla; el borde con la vecina de otro terreno, la
-// espuma de la costa y la línea de frontera donde cambia el dueño. Y una firma por casilla para
-// saber qué trozos hay que volver a hornear. Puro: no importa pixi.js.
+// su etapa, campo, camino, puerto) elegido con semilla; el dibujo de su bioma y las parejas de borde
+// que entran (detailLooks.ts) y la línea de frontera donde cambia el dueño. Y una firma por casilla
+// para saber qué trozos hay que volver a hornear. Puro: no importa pixi.js.
 import { SURFACE, tileLevel, type SurfaceLevel } from '../../../rules/surface';
 import { LIFE_LOOK, STAGE_LOOKS } from '../../../rules/surfaceLife';
 import type { SurfaceRules } from '../../../rules/config';
@@ -14,12 +14,6 @@ import { resolveRef, type TilesetData } from '../assets/Tileset';
 import { E, N, S, W, mask4 } from './Autotile';
 import { detailLooks, type DetailLooks } from './detailLooks';
 import { shadeColor, shadeMap } from './Shading';
-
-/** Filas de art/terrain/edges.png: una por pareja de edges.pairs y la espuma la última. */
-export const EDGE_WATER = 0;
-export const EDGE_ICE = 1;
-export const EDGE_SAND = 2;
-export const EDGE_FOAM = 3;
 
 /** Etapas de la vida en el orden de surface.json (la 0 es Tribus). */
 const STAGE_IDS = Object.keys(STAGE_LOOKS);
@@ -34,12 +28,6 @@ export interface TileLooks {
   /** Cuartos de vuelta (0..3, en el sentido del reloj) con que se gira lo de encima. */
   propRot: Uint8Array;
   propTint: Uint32Array;
-  /** Borde con la vecina de otro terreno: máscara 0..15 y fila de edges.png (-1: ninguno). */
-  edge: Uint8Array;
-  edgeRow: Int8Array;
-  edgeTint: Uint32Array;
-  /** Espuma de costa (máscara 0..15; solo en el agua). */
-  foam: Uint8Array;
   /** Frontera: lados donde cambia el dueño (máscara 0..15) y su color. */
   border: Uint8Array;
   borderTint: Uint32Array;
@@ -104,10 +92,6 @@ export function tileLooks(input: TileLookInput): TileLooks {
     prop: new Int16Array(n).fill(-1),
     propRot: new Uint8Array(n),
     propTint: new Uint32Array(n),
-    edge: new Uint8Array(n),
-    edgeRow: new Int8Array(n).fill(-1),
-    edgeTint: new Uint32Array(n),
-    foam: new Uint8Array(n),
     border: new Uint8Array(n),
     borderTint: new Uint32Array(n),
     water: new Uint8Array(n),
@@ -203,33 +187,10 @@ export function tileLooks(input: TileLookInput): TileLooks {
       }
     }
 
-    // Bordes: la tierra junto al agua, la tierra junto al hielo y el pasto junto a la arena.
-    if (!isSea(k)) {
-      const toWater = mask4(k, cols, rows, isSea);
-      if (toWater) {
-        out.edge[k] = toWater;
-        out.edgeRow[k] = EDGE_WATER;
-        out.edgeTint[k] = shadeColor(waterColor, shade[k]!);
-      } else {
-        const toIce = mask4(k, cols, rows, (j) => biomeIs(j, 'sea_ice') || biomeIs(j, 'snow'));
-        const toSand = biomeIs(k, 'grass') ? mask4(k, cols, rows, (j) => biomeIs(j, 'desert')) : 0;
-        if (toIce && !biomeIs(k, 'snow')) {
-          out.edge[k] = toIce;
-          out.edgeRow[k] = EDGE_ICE;
-          out.edgeTint[k] = role('biome.ice');
-        } else if (toSand) {
-          out.edge[k] = toSand;
-          out.edgeRow[k] = EDGE_SAND;
-          out.edgeTint[k] = role('biome.desert');
-        }
-      }
-      // Frontera: una línea del color de la bandera donde cambia el dueño (solo en tierra).
-      if (civ) {
-        out.border[k] = mask4(k, cols, rows, (j) => !isSea(j) && layer.owner[j] !== owner);
-        out.borderTint[k] = snap(civ.color);
-      }
-    } else {
-      out.foam[k] = out.water[k] ? mask4(k, cols, rows, (j) => !isSea(j)) : 0;
+    // Frontera: una línea del color de la bandera donde cambia el dueño (solo en tierra).
+    if (civ && !isSea(k)) {
+      out.border[k] = mask4(k, cols, rows, (j) => !isSea(j) && layer.owner[j] !== owner);
+      out.borderTint[k] = snap(civ.color);
     }
   }
   // El suelo a 48 px: variante con semilla y parejas de borde, cada una con el color de la casilla
@@ -258,8 +219,7 @@ export function tileLooks(input: TileLookInput): TileLooks {
       out.fill[k]!,
       out.prop[k]! | (out.propRot[k]! << 12),
       out.propTint[k]!,
-      out.edge[k]! | (out.edgeRow[k]! << 4) | (out.foam[k]! << 8) | (out.border[k]! << 12),
-      out.edgeTint[k]!,
+      out.border[k]!,
       out.borderTint[k]!,
       out.water[k]!,
       out.biome[k]! | (out.detail.variant[k]! << 8),

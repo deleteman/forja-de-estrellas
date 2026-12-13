@@ -1,18 +1,16 @@
-// Tiles de 16 px reducidos para las zooms con casillas más pequeñas (8 y 4 px), mientras el
-// diseñador no dibuje los suyos. Las hojas son de una tinta (transparente o blanco): cada bloque de
+// Tiles de Kenney de 16 px reducidos para las casillas más pequeñas (8 y 4 px): solo quedan para lo
+// que aún no tiene dibujo en art/terreno/ (caminos, iconos de ciudad); el suelo se reduce desde las
+// hojas de 48 px (reduceDetail.ts). Las hojas son de una tinta (transparente o blanco): cada bloque de
 // f × f píxeles pasa a ser uno, encendido si lo están al menos `minOn` de sus f² píxeles. Así no se
 // pierden las líneas finas, como pasa al dejar que la GPU coja un píxel de cada f. Puro.
 import type { AtlasDef } from './Tileset';
 
 /**
- * Cuántos píxeles de cada bloque tienen que estar encendidos, por hoja y por factor. A la mitad
- * (de 4): 3 en los objetos (se leen casas y árboles; con menos son manchas) y 2 en los bordes y la
- * espuma (con 3 la costa casi desaparece). A un cuarto (de 16): la mitad o algo menos, para que la
- * línea tramada de la costa siga viéndose.
+ * Cuántos píxeles de cada bloque tienen que estar encendidos, por factor. A la mitad (de 4): 3 (se
+ * leen casas y caminos; con menos son manchas). A un cuarto (de 16): la mitad.
  */
 export const REDUCE_MIN_ON = {
   kenney: { 2: 3, 4: 8 },
-  terrain: { 2: 2, 4: 6 },
 } as const;
 
 /** Factores de reducción que se preparan al cargar (16 → 8 y 16 → 4). */

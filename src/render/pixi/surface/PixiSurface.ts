@@ -4,7 +4,8 @@
 // al zoom continuo; entre dos tamaños, el de más detalle se funde encima (`bakePlan`). Los trozos se
 // repiten a lo ancho para que el mapa dé la vuelta.
 // Encima, desde lod.detail, el suelo de cerca a 48 px (DetailChunks.ts), solo de lo que se ve.
-// Encima, el agua animada: a 2 fotogramas por segundo, solo en las casillas que se ven. Si cambia
+// Encima, el agua animada (las olas de art/terreno/agua.png, reducidas de lejos): a 2 fotogramas por
+// segundo, solo en las casillas que se ven. Si cambia
 // de golpe una parte grande del mapa (BIG_CHANGE, como en el Canvas), los trozos de antes se copian
 // y se funden encima del nuevo durante FADE_SECONDS.
 import { Container, RenderTexture, Sprite, type Renderer, type Texture } from 'pixi.js';
@@ -47,10 +48,6 @@ export interface SurfaceDraw {
   /** Lo de encima del suelo (vida, nubes, noche, luces, efectos), igual que en el Canvas. */
   overlay: OverlayDraw;
 }
-
-/** Brillo y transparencia del agua que se mueve encima del mar. */
-const WATER_LIGHT = 1.35;
-const WATER_ALPHA = 0.45;
 
 export class PixiSurface {
   readonly root = new Container();
@@ -198,7 +195,7 @@ export class PixiSurface {
     this.detail.render(renderer, looks, d, near, lod, towns ? { scene, env: towns } : null);
     this.townBaked = this.detail.layer.visible ? near : 0;
     this.rebaked += this.detail.rebaked;
-    this.drawWater(d, looks, lodAlpha('tiles', d.cell, lod), this.detail.layer.visible ? near : 0);
+    this.drawWater(d, looks, lodAlpha('tiles', d.cell, lod));
   }
 
   /** Copia los trozos que van a cambiar, para fundirlos encima del nuevo. */
@@ -241,14 +238,14 @@ export class PixiSurface {
   }
 
   /**
-   * El agua que se mueve encima de cada casilla de mar que se ve: de lejos un tile de Kenney
-   * aclarado; de cerca (`near`, el fundido del suelo a 48 px) las olas de art/terreno/agua.png, la
-   * sombra con el color del mar oscurecido y la luz de su rol (tileset.json `detail`).
+   * El agua que se mueve encima de cada casilla de mar que se ve: las olas de art/terreno/agua.png
+   * (a 48 px o reducidas a la casilla), la sombra con el color del mar oscurecido y la luz de su rol
+   * (tileset.json `detail`), y las que entran por la costa. Se funde con la capa `tiles` (`shown`).
    */
-  private drawWater(d: SurfaceDraw, looks: TileLooks, shown: number, near: number): void {
+  private drawWater(d: SurfaceDraw, looks: TileLooks, shown: number): void {
     const pool = this.waterLayer.children as Sprite[];
     let used = 0;
-    const put = (tex: Texture, x: number, y: number, tint: number, alpha: number) => {
+    const put = (tex: Texture, x: number, y: number, tint: number) => {
       let s = pool[used];
       if (!s) {
         s = new Sprite(tex);
@@ -261,17 +258,15 @@ export class PixiSurface {
       s.position.set(x, y);
       s.setSize(d.cell, d.cell);
       s.tint = tint;
-      s.alpha = alpha;
+      s.alpha = shown;
     };
-    const frames = TILESET.water.frames;
     const def = TILESET.detail;
-    const far = shown * (1 - near);
-    if (shown > 0 && frames.length > 0) {
+    if (shown > 0 && def.waterFrames > 0) {
       const tick = Math.floor(d.clock * TILESET.water.framesPerSecond);
-      const tex = this.atlas.tile(frames[tick % frames.length]!.replace(/^kenney:/, ''), d.cell);
-      const nearFrame = tick % Math.max(1, def.waterFrames);
-      const waveShade = this.atlas.waterDetail(nearFrame, 0);
-      const waveLight = this.atlas.waterDetail(nearFrame, 1);
+      const frame = tick % def.waterFrames;
+      const px = Math.ceil(d.cell);
+      const waveShade = this.atlas.waterDetail(frame, 0, px);
+      const waveLight = this.atlas.waterDetail(frame, 1, px);
       const light = PALETTE.color(def.waterLight);
       const { cols, rows } = looks;
       const first = Math.floor(d.scroll);
@@ -286,15 +281,11 @@ export class PixiSurface {
           const k = j * cols + i;
           const x = Math.round(xOff + v * d.cell);
           if (!looks.water[k]) {
-            if (near > 0) this.coastWaves(looks, k, nearFrame, (tex, tint) => put(tex, x, y, tint, near));
+            this.coastWaves(looks, k, frame, px, (tex, tint) => put(tex, x, y, tint));
             continue;
           }
-          const fill = looks.fill[k]!;
-          if (tex && far > 0) put(tex, x, y, shadeColor(fill, WATER_LIGHT), WATER_ALPHA * far);
-          if (near > 0) {
-            put(waveShade, x, y, shadeColor(fill, def.waterShade), near);
-            put(waveLight, x, y, light, near);
-          }
+          put(waveShade, x, y, shadeColor(looks.fill[k]!, def.waterShade));
+          put(waveLight, x, y, light);
         }
       }
     }
@@ -309,6 +300,7 @@ export class PixiSurface {
     looks: TileLooks,
     k: number,
     frame: number,
+    px: number,
     put: (tex: Texture, tint: number) => void,
   ): void {
     const def = TILESET.detail;
@@ -319,8 +311,8 @@ export class PixiSurface {
       if (!value) return;
       const sea = looks.detail.pairTint[k * P + p]!;
       for (const col of pairColumns(value)) {
-        put(this.atlas.clippedWaves(p, frame, 0, col), shadeColor(sea, def.waterShade));
-        put(this.atlas.clippedWaves(p, frame, 1, col), light);
+        put(this.atlas.clippedWaves(p, frame, 0, col, px), shadeColor(sea, def.waterShade));
+        put(this.atlas.clippedWaves(p, frame, 1, col, px), light);
       }
     });
   }

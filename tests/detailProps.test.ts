@@ -10,11 +10,9 @@ import {
   BASE_LIFT,
   OBJECTS_DIR,
   objectName,
-  objectOnScreen,
   objectRect,
   propSpot,
 } from '../src/render/pixi/surface/detailProps';
-import { rules } from '../src/rules/config';
 
 const { PNG } = createRequire(import.meta.url)('pngjs') as {
   PNG: { sync: { read(b: Buffer): { width: number; height: number; data: Buffer } } };
@@ -97,10 +95,4 @@ describe('objetos a color a 48 px', () => {
     expect(objectRect(28, 30, 48, 0, 0, 96)).toEqual({ x: 20, y: 32, w: 56, h: 60 });
   });
 
-  it('el objeto a color sale en pantalla cuando empieza a verse el suelo a 48 px', () => {
-    const { fadeFrom } = rules.surface.lod.detail;
-    expect(objectOnScreen(fadeFrom, fadeFrom)).toBe(false);
-    expect(objectOnScreen(fadeFrom + 1, fadeFrom)).toBe(true);
-    expect(objectOnScreen(16, fadeFrom)).toBe(false);
-  });
 });

@@ -69,8 +69,11 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   suelo liso (color de cada casilla del pueblo y tramos del tono medio de cada suelo, `floorRuns`)
   con alfa × (1 − `TownsEnv.baked`), que Pixi pone con lo que se ve del horneado (OverlayDraw
   `townBaked`); en Canvas, el de canvas/CanvasDetail.ts. La llama de la fogata va siempre encima. `townsIn` da los
-  pueblos que caen en un trozo (con la vuelta del mapa). Objetos con `pixels:<id>` (`registerPixels`, caché aparte que no se
-  olvida: si se olvidaban se pintaban píxel a píxel y bajaba a 9 fps). Las naves que despegan
+  pueblos que caen en un trozo (con la vuelta del mapa). Objetos del pueblo con su PNG de art/terreno/pueblo/objetos/
+  (`townPropPath`, glob de spriteUrls.ts; el mismo dibujo que su `pixels` de buildings.json, que
+  queda de reserva mientras carga y en Node). Las imágenes cargadas no se olvidan (si se olvidaban
+  se pintaban píxel a píxel y bajaba a 9 fps). Peces y manadas son puntos de `creatureDot`
+  (tope CREATURE_DOT_MAX, surface/types.ts): sin tope eran cuadrados de casilla/4 sobre el mar. Las naves que despegan
   (launches.ts) encogen a cell/16. Para probarlo: `?bench=towns` (render/perf/townsScene.ts: una
   estrella y un planeta por etapa con civilización; `&race=` fija la raza, si no van por turnos;
   `&stage=` cuál se abre, Metales por defecto; `&zoom=` entra centrada en la capital).

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.3.21",
+    "date": "2026-12-13",
+    "changes": [
+      "En Windows, el juego se instala con un instalador y cada versión nueva se pone encima de la anterior, sin perder la partida.",
+      "De lejos, la superficie usa los mismos dibujos que de cerca: costas con espuma, matas y vetas de cada bioma, árboles y trigo a color y olas en el mar.",
+      "Los objetos de los pueblos (árboles, pozos, carros...) se cargan como imágenes.",
+      "Los bancos de peces y las manadas ya no se ven como cuadrados grises al acercarse."
+    ]
+  },
+  {
     "version": "0.3.20",
     "date": "2026-12-13",
     "changes": [

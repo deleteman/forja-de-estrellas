@@ -1,63 +1,15 @@
 // El suelo de la superficie horneado a un tamaño fijo de casilla (uno de rules.surface.lod.bakeCells)
 // por trozos de CHUNK × CHUNK, cada uno en su textura; se coloca escalado al tamaño de la casilla en
 // pantalla (zoom continuo, fase 11). Solo se rehornean los trozos con alguna casilla cambiada (firma
-// de tileLooks). Qué lleva cada tamaño (bordes, tiles) sale de las capas de rules.surface.lod.
-import { Container, RenderTexture, Sprite, Texture, type Renderer } from 'pixi.js';
+// de tileLooks). Cada casilla lleva lo mismo que el suelo de cerca a 48 px, con sus hojas reducidas
+// a este tamaño (groundSprites.ts); qué lleva cada tamaño sale de las capas de rules.surface.lod:
+// desde `edges` las orillas y la frontera, desde `tiles` el dibujo de los biomas y los objetos.
+import { Container, RenderTexture, Sprite, type Renderer } from 'pixi.js';
 import type { SurfaceLod } from '../../../rules/config';
-import { PALETTE } from '../assets/Palette';
 import type { TileAtlas } from '../assets/Atlas';
 import { CHUNK, chunkGrid, chunkTiles, dirtyChunks } from './chunks';
-import { EDGE_FOAM, type TileLooks } from './tileLooks';
-
-/** Lo que va encima del suelo de una casilla (árbol, ciudad, camino), en (x, y) a `cell` px. */
-export function addProp(
-  into: Container,
-  atlas: TileAtlas,
-  looks: TileLooks,
-  k: number,
-  x: number,
-  y: number,
-  cell: number,
-): void {
-  const p = looks.prop[k]!;
-  if (p < 0) return;
-  const tex = atlas.tile(looks.props[p]!, cell);
-  if (!tex) return;
-  const s = new Sprite(tex);
-  s.anchor.set(0.5);
-  s.position.set(x + cell / 2, y + cell / 2);
-  s.setSize(cell, cell);
-  s.rotation = (looks.propRot[k]! * Math.PI) / 2;
-  s.tint = looks.propTint[k]!;
-  s.roundPixels = true;
-  into.addChild(s);
-}
-
-/** La frontera de 1 px de una casilla, en los lados donde cambia el dueño. */
-export function addBorder(
-  into: Container,
-  looks: TileLooks,
-  k: number,
-  x: number,
-  y: number,
-  cell: number,
-): void {
-  const b = looks.border[k]!;
-  if (!b) return;
-  const tint = looks.borderTint[k]!;
-  const line = (lx: number, ly: number, w: number, h: number) => {
-    const s = new Sprite(Texture.WHITE);
-    s.position.set(lx, ly);
-    s.setSize(w, h);
-    s.tint = tint;
-    s.roundPixels = true;
-    into.addChild(s);
-  };
-  if (b & 1) line(x, y, cell, 1);
-  if (b & 2) line(x + cell - 1, y, 1, cell);
-  if (b & 4) line(x, y + cell - 1, cell, 1);
-  if (b & 8) line(x, y, 1, cell);
-}
+import { addBorder, addGround, addObject } from './groundSprites';
+import type { TileLooks } from './tileLooks';
 
 /** Dónde se colocan los trozos en este fotograma. */
 export interface ChunkPlace {
@@ -99,27 +51,14 @@ export class BakedChunks {
       this.textures[chunk] = rt;
     }
     const tiles = new Container();
-    const withEdges = cell >= lod.layers.edges;
-    const withProps = cell >= lod.layers.tiles;
-    const add = (tex: Texture, x: number, y: number, tint: number, sw = cell, sh = cell) => {
-      const s = new Sprite(tex);
-      s.position.set(x, y);
-      s.setSize(sw, sh);
-      s.tint = tint;
-      s.roundPixels = true;
-      tiles.addChild(s);
-    };
+    const edges = cell >= lod.layers.edges;
+    const biome = cell >= lod.layers.tiles;
     for (const k of chunkTiles(chunk, cols, rows)) {
       const x = ((k % cols) - ci * CHUNK) * cell;
       const y = (Math.floor(k / cols) - cj * CHUNK) * cell;
-      add(Texture.WHITE, x, y, looks.fill[k]!);
-      if (!withEdges) continue;
-      if (looks.edgeRow[k]! >= 0 && looks.edge[k]) {
-        add(this.atlas.edge(looks.edgeRow[k]!, looks.edge[k]!, cell), x, y, looks.edgeTint[k]!);
-      }
-      if (looks.foam[k])
-        add(this.atlas.edge(EDGE_FOAM, looks.foam[k]!, cell), x, y, PALETTE.color('water.foam'));
-      if (withProps) addProp(tiles, this.atlas, looks, k, x, y, cell);
+      addGround(tiles, this.atlas, looks, k, x, y, cell, { biome, edges });
+      if (!edges) continue;
+      if (biome) addObject(tiles, this.atlas, looks, k, x, y, cell);
       addBorder(tiles, looks, k, x, y, cell);
     }
     renderer.render({ container: tiles, target: rt, clear: true });

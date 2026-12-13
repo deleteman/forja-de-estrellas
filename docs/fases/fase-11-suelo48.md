@@ -86,10 +86,14 @@ mountain, desert, dry, beach, forest, grass, rock.
    canvas/CanvasDetail.ts + detailCompose.ts (trozo compuesto en píxeles, mismo orden que Pixi);
    cargador común render/surface/detailPixels.ts; `ChunkSigs` y `cutTownCoast` compartidos.
 
+6. Niveles de 2-16 px con las hojas reducidas (decisión del 13 dic, en vez de Kenney). **Hecho el
+   13 dic**: assets/reduceDetail.ts y surface/groundSprites.ts (ver pixi/CLAUDE.md).
+
 ## Riesgo y plan B
 
 Rendimiento en el móvil: medir el paso 2 con el panel de FPS (tecla `f` o `?perf=1`). Si no llega a
-30 fps, hornear a 48 px solo desde casillas de 32 px y usar el de 16 px por debajo.
+30 fps, hornear a 48 px solo desde casillas de 32 px y usar el de 16 px por debajo. Medido el 13 dic
+por el diseñador: 30 fps o más, sin plan B.
 
 ## Para probar
 

@@ -8,6 +8,18 @@ import type { TownsEnv } from './buildings';
 /** Un píxel dentro de la casilla que se está pintando (x, y en píxeles de la imagen). */
 export type Dot = (x: number, y: number, color: string) => void;
 
+/**
+ * Lado máximo (px) del punto de un animal que se mueve en grupo (peces, manadas). Sin tope crecía
+ * con el zoom (`unit` = casilla / 4) y de cerca eran cuadrados de 8 px sobre el mar; hasta que
+ * sean individuos (fase 11, hito 7) se quedan en puntitos.
+ */
+export const CREATURE_DOT_MAX = 2;
+
+/** El lado del punto de un animal con el `unit` del zoom. */
+export function creatureDot(unit: number): number {
+  return Math.max(1, Math.min(unit, CREATURE_DOT_MAX));
+}
+
 /** Lo que tiene a mano quien dibuja en un fotograma. */
 export interface DrawEnv {
   ctx: PixelCtx;

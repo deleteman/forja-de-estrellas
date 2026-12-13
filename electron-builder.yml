@@ -1,5 +1,5 @@
 # Paquetes de escritorio (npm run desktop). Sin firmar: en macOS se abre con clic derecho →
-# Abrir la primera vez; en Windows, SmartScreen pide «Más información → Ejecutar de todos modos».
+# Abrir la primera vez; en Windows, al abrir el instalador SmartScreen pide «Más información → Ejecutar de todos modos».
 appId: com.forjadeestrellas.app
 productName: Forja de Estrellas
 directories:
@@ -31,5 +31,17 @@ mac:
       arch: [universal]
 win:
   target:
-    - target: zip
+    # Instalador (NSIS) y no un .zip: cada versión nueva se instala encima de la anterior en la
+    # misma carpeta (la reconoce por el appId) y la partida guardada sigue en AppData.
+    - target: nsis
       arch: [x64]
+nsis:
+  # Un clic, sin preguntas ni permisos de administrador: va a %LOCALAPPDATA%\Programs.
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  runAfterFinish: true
+  # Desinstalar no borra la partida guardada.
+  deleteAppDataOnUninstall: false
+  artifactName: forja-de-estrellas-${version}-win-${arch}-setup.${ext}

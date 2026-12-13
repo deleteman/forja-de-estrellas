@@ -15,7 +15,6 @@ import {
 import { LIFE_LOOK } from '../../rules/surfaceLife';
 import type { Painter, PixelCtx } from '../painter';
 import { KIND } from '../../rules/settlementGround';
-import { registerPixels } from '../spriteUrls';
 import type { SceneFrame, SurfaceScene } from '../surfaceScene';
 import { stageGround } from './townFloor';
 import type { DrawEnv, SurfaceEntity } from './types';
@@ -175,7 +174,18 @@ function drawBuilding(
   ctx.globalAlpha = 1;
 }
 
-/** Un objeto (árbol, pozo...): su dibujo píxel a píxel o, sin imágenes (Node), sus puntos. */
+/** Carpeta de los dibujos de los objetos del pueblo: `<id>.png` de buildings.json `props`. */
+export const TOWN_PROPS_DIR = 'art/terreno/pueblo/objetos/';
+
+/** La ruta del dibujo de un objeto del pueblo. */
+export function townPropPath(id: string): string {
+  return `${TOWN_PROPS_DIR}${id}.png`;
+}
+
+/**
+ * Un objeto (árbol, pozo...): su PNG de art/terreno/pueblo/objetos/ o, mientras carga o sin
+ * imágenes (Node), los puntos de su `pixels` de buildings.json (el mismo dibujo).
+ */
 function drawProp(
   painter: Painter | undefined,
   ctx: PixelCtx,
@@ -188,7 +198,7 @@ function drawProp(
 ): void {
   const cx = ox + (p.x + p.w / 2) * subPx;
   const bottom = oy + (p.y + p.h) * subPx;
-  if (painter?.sprite(`pixels:${p.prop.id}`, cx, bottom, scale, alpha)) return;
+  if (painter?.sprite(townPropPath(p.prop.id), cx, bottom, scale, alpha)) return;
   const rows = p.prop.pixels;
   const px = Math.max(1, Math.round(scale));
   const x0 = Math.round(cx - ((rows[0]?.length ?? 0) * px) / 2);
@@ -409,9 +419,6 @@ export function depthOrder(plan: SettlementPlan): Array<PlacedBuilding | PlacedP
   }
   return list;
 }
-
-// Los objetos se dibujan con su nombre «pixels:<id>» (spriteUrls.ts los hace lienzo al pedirlos).
-for (const p of BUILDINGS.props ?? []) registerPixels(`pixels:${p.id}`, p.pixels, p.colors);
 
 export const buildings: SurfaceEntity = {
   id: 'buildings',

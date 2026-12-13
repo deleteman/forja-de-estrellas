@@ -1,7 +1,7 @@
 // Tiles de 16 px reducidos a 8 para la zoom de 8 px por casilla (pixi/assets/reduceTiles.ts): cada
 // bloque de 2 × 2 queda encendido si lo están al menos `minOn` de sus cuatro píxeles.
 import { describe, expect, it } from 'vitest';
-import { REDUCE_MIN_ON, reduceSheet } from '../src/render/pixi/assets/reduceTiles';
+import { reduceSheet } from '../src/render/pixi/assets/reduceTiles';
 import type { AtlasDef } from '../src/render/pixi/assets/Tileset';
 
 /** Una hoja de dos tiles de 4 px con 1 de separación (como la de Kenney, en pequeño). */
@@ -46,11 +46,6 @@ describe('reducir los tiles a la mitad', () => {
       [8, 3],
     ]);
     expect(lit(reduceSheet(block, W, ATLAS, 3))).toEqual(['....', '...#']);
-  });
-
-  it('objetos más finos que los bordes, para que no se pierda la costa', () => {
-    expect(REDUCE_MIN_ON.kenney[2]).toBeGreaterThan(REDUCE_MIN_ON.terrain[2]);
-    expect(REDUCE_MIN_ON.kenney[4]).toBeGreaterThan(REDUCE_MIN_ON.terrain[4]);
   });
 
   it('a un cuarto, cada bloque de 4 × 4 es un píxel', () => {

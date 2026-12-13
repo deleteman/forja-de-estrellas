@@ -1,13 +1,24 @@
 // El plano de los pueblos en pantalla (fase 11, hito 2; render/surface/buildings.ts): solo desde la
 // capa `towns` de rules.surface.lod; los humanos con sus sprites a color sin teñir, las demás razas
 // con Kenney teñido; sin sprites ni tiles (Canvas en Node), bloques; y lo destruido deja escombros.
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { rules } from '../src/rules/config';
 import { SURFACE, type SurfaceMap } from '../src/rules/surface';
 import { surfaceDecor } from '../src/rules/surfaceDecor';
 import { LIFE_LOOK, STAGE_LOOKS, type LifeLayer } from '../src/rules/surfaceLife';
 import { KIND } from '../src/rules/settlementGround';
-import { depthOrder, floorRuns, planOf, townsIn } from '../src/render/surface/buildings';
+import {
+  TOWN_PROPS_DIR,
+  depthOrder,
+  floorRuns,
+  planOf,
+  townPropPath,
+  townsIn,
+} from '../src/render/surface/buildings';
+import { BUILDINGS } from '../src/rules/settlementLayout';
+import { spriteUrl } from '../src/render/spriteUrls';
 import { stageGround } from '../src/render/surface/townFloor';
 import { chunkTowns } from '../src/render/pixi/surface/detailTowns';
 import { SurfaceFx } from '../src/render/surfaceFx';
@@ -91,6 +102,33 @@ const painter = (sprites = true, tiles = true) => {
   return p;
 };
 
+describe('los objetos del pueblo con su PNG', () => {
+  const { PNG } = createRequire(import.meta.url)('pngjs') as {
+    PNG: { sync: { read(b: Buffer): { width: number; height: number; data: Buffer } } };
+  };
+
+  it('cada objeto de buildings.json `props` tiene su PNG, y es el mismo dibujo que su `pixels`', () => {
+    for (const prop of BUILDINGS.props ?? []) {
+      const path = townPropPath(prop.id);
+      expect(spriteUrl(path), path).not.toBeNull();
+      const im = PNG.sync.read(readFileSync(new URL(`../${path}`, import.meta.url)));
+      expect([im.width, im.height], prop.id).toEqual([prop.pixels[0]!.length, prop.pixels.length]);
+      prop.pixels.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const i = (y * im.width + x) * 4;
+          const hex = prop.colors[row[x]!];
+          if (!hex) {
+            expect(im.data[i + 3], `${prop.id} (${x}, ${y})`).toBe(0);
+            continue;
+          }
+          const got = [0, 1, 2].map((c) => im.data[i + c]!.toString(16).padStart(2, '0')).join('');
+          expect(`#${got}`, `${prop.id} (${x}, ${y})`).toBe(hex.toLowerCase());
+        }
+      });
+    }
+  });
+});
+
 describe('el plano de los pueblos en pantalla', () => {
   it('por debajo de la capa towns no se dibuja ningún edificio', () => {
     const cell = TOWNS / rules.surface.lod.fade - 0.5;
@@ -106,10 +144,13 @@ describe('el plano de los pueblos en pantalla', () => {
     const p = painter();
     paintSurfaceOverlay(p, draw(s, TOWNS * 2));
     const plan = planOf(s, 0, townsEnv(draw(s, TOWNS * 2))!)!;
-    const art = p.sprites.filter((x) => x.path.startsWith('art/'));
+    const art = p.sprites.filter((x) => x.path.startsWith('art/edificios/'));
     expect(art.length).toBe(plan.buildings.length);
     expect(art.every((x) => x.path.startsWith('art/edificios/humanos/'))).toBe(true);
-    expect(p.sprites.filter((x) => x.path.startsWith('pixels:'))).toHaveLength(plan.props.length);
+    const props = p.sprites.filter((x) => x.path.startsWith(TOWN_PROPS_DIR));
+    expect(props.map((x) => x.path).sort()).toEqual(
+      plan.props.map((x) => townPropPath(x.prop.id)).sort(),
+    );
     expect(p.sprites.every((x) => x.alpha === 1)).toBe(true);
     const scale = (TOWNS * 2) / rules.surface.settlement.spritePxPerTile;
     expect(p.sprites.every((x) => x.scale === scale)).toBe(true);
@@ -137,7 +178,7 @@ describe('el plano de los pueblos en pantalla', () => {
   it('una etapa sin edificios propios de su raza usa Kenney teñido', () => {
     const p = painter();
     paintSurfaceOverlay(p, draw(scene('space', 5, 'reptilian'), TOWNS * 2));
-    expect(p.sprites.filter((x) => x.path.startsWith('art/'))).toHaveLength(0);
+    expect(p.sprites.filter((x) => x.path.startsWith('art/edificios/'))).toHaveLength(0);
     expect(p.tiles.length).toBeGreaterThan(0);
   });
 
@@ -146,7 +187,7 @@ describe('el plano de los pueblos en pantalla', () => {
     const near = painter();
     const cell = Math.max(detailFromCell, TOWNS);
     paintSurfaceOverlay(near, draw(scene('metals', 1), cell));
-    const nearArt = near.sprites.filter((x) => x.path.startsWith('art/'));
+    const nearArt = near.sprites.filter((x) => x.path.startsWith('art/edificios/'));
     expect(nearArt.length).toBeGreaterThan(0);
     expect(nearArt.every((x) => x.path.includes('-detalle/'))).toBe(true);
     expect(nearArt[0]!.scale).toBeCloseTo(cell / spritePxPerTile / detailFactor);

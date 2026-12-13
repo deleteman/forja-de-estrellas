@@ -5,12 +5,12 @@ import { describe, expect, it } from 'vitest';
 import { rules } from '../src/rules/config';
 import { SURFACE, type SurfaceMap } from '../src/rules/surface';
 import { fishDots, herdDots, surfaceDecor } from '../src/rules/surfaceDecor';
-import { STAGE_LOOKS, type LifeLayer } from '../src/rules/surfaceLife';
+import { LIFE_LOOK, STAGE_LOOKS, type LifeLayer } from '../src/rules/surfaceLife';
 import { CITY_SHAPES, cityShape } from '../src/render/surface/cities';
 import { boatAt } from '../src/render/surface/ports';
 import { SURFACE_ENTITIES } from '../src/render/surface/registry';
 import { volcano } from '../src/render/surface/volcano';
-import type { DescribeEnv } from '../src/render/surface/types';
+import { CREATURE_DOT_MAX, creatureDot, type DescribeEnv } from '../src/render/surface/types';
 import { describeAt, drawLifeDetails } from '../src/render/surfaceCreatures';
 import { sceneColors, type SceneCiv, type SurfaceScene } from '../src/render/surfaceScene';
 import { paintScene } from '../src/render/surfaceTexture';
@@ -154,6 +154,41 @@ describe('ciudades con forma según la etapa', () => {
     const fills: string[] = [];
     paintScene(fakeCtx(fills), scene('industrial', 2));
     expect(fills).toContain('#d8d0c0');
+  });
+});
+
+describe('peces y manadas de cerca', () => {
+  it('siguen siendo puntitos: no crecen con el zoom (de cerca eran cuadrados sobre el mar)', () => {
+    const s = scene();
+    const sizes = new Map<string, Set<number>>();
+    const state: Record<string | symbol, unknown> = { fillStyle: '', globalAlpha: 1 };
+    const ctx = new Proxy(state, {
+      get(t, k) {
+        if (k in t) return t[k];
+        if (k === 'fillRect')
+          return (_x: number, _y: number, w: number) => {
+            const c = String(t.fillStyle);
+            if (!sizes.has(c)) sizes.set(c, new Set());
+            sizes.get(c)!.add(w);
+          };
+        return () => undefined;
+      },
+      set: (t, k, v) => ((t[k] = v), true),
+    }) as unknown as CanvasRenderingContext2D;
+    const cell = 48;
+    const frame = { x: 0, y: 0, cw: cell, ch: cell, scroll: 0, width: COLS * cell };
+    drawLifeDetails(ctx, s, frame, 1, () => false, {
+      layer: 'under',
+      creatures: true,
+      shimmerShare: 0,
+    });
+    for (const color of [LIFE_LOOK.fish, LIFE_LOOK.herd]) {
+      const w = [...(sizes.get(color) ?? [])];
+      expect(w.length, color).toBeGreaterThan(0);
+      for (const x of w) expect(x, color).toBeLessThanOrEqual(CREATURE_DOT_MAX);
+    }
+    expect(creatureDot(cell / 4)).toBe(CREATURE_DOT_MAX);
+    expect(creatureDot(1)).toBe(1);
   });
 });
 
