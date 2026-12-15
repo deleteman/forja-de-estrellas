@@ -22,6 +22,7 @@
     { "event": "system_formed",          "category": "stars",    "text": "Nace un sistema: {label}" },
     { "event": "system_grew",            "category": "stars",    "text": "{name} se une a un sistema: {label}" },
     { "event": "mass_transfer",          "category": "stars",    "text": "{names} se pasan gas" },
+    { "event": "flare", "where": { "god": true }, "category": "stars", "text": "{name} lanza un fogonazo sobre {planet}" },
     { "event": "nova", "where": { "alone": false }, "category": "stars", "text": "Nova de {name}" },
     { "event": "nova", "where": { "alone": true, "count": 1 }, "category": "stars", "text": "Primera nova de {name}: quema de golpe el gas que traga" },
     { "event": "nova", "where": { "alone": true, "count": 10 }, "category": "stars", "text": "{name} lleva diez novas: cada vez está más cerca del límite" },

@@ -155,7 +155,7 @@ export function drawPersonCard(
       : (p.state?.label ?? '');
   drawText(ctx, fitLabel([doing], tw), tx, (y += LINE), dead ? THEME.warn : THEME.dim);
   const close = { x: r.x + r.w - MIN_BUTTON - 1, y: r.y + 1, w: MIN_BUTTON, h: MIN_BUTTON };
-  drawButton(ctx, close, { icon: 'close', label: 'x' });
+  drawButton(ctx, close, { icon: 'close' });
   ui.button({ ...close, id: 'person:close', onPress: onClose });
 
   y = r.y + PAD + 36;

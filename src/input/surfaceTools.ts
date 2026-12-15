@@ -62,6 +62,14 @@ export const SURFACE_BUTTONS: readonly SurfaceButton[] = [
   },
   { id: 'plague', label: 'Plaga', icon: 'skull', disaster: true, requires: 'power:surface_plague' },
   { id: 'drought', label: 'Sequía', icon: 'sun', disaster: true, requires: 'power:drought' },
+  {
+    id: 'flare',
+    label: 'Fogonazo',
+    short: 'Fogon',
+    icon: 'flare',
+    disaster: true,
+    requires: 'power:flare',
+  },
 ];
 
 /** ¿Es un pincel de vida? */

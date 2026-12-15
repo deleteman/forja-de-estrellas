@@ -347,6 +347,13 @@ describe('fogonazo', () => {
     expect(reach.planets).toEqual([PLANET]);
   });
 
+  it('el del pincel Fogonazo llega hasta el planeta donde se suelta, aunque esté lejos', () => {
+    const w = world();
+    w.planets.push({ id: 8, hostId: STAR, distance: 5 } as Planet);
+    const reach = reachOf(reaction('flare'), { type: 'flare', year: 0, id: STAR, radiusAU: 5 }, w);
+    expect(reach.planets).toContain(8);
+  });
+
   it('la valiente sigue fuera mientras los demás se refugian, y su historia lo cuenta', () => {
     const c = crowd('metals');
     const brave = c.people[0]!;

@@ -600,6 +600,16 @@
     "when": {"event": "civ_stage", "where": {"stage": "industrial"}}
   },
   {
+    "id": "bajo_el_fogonazo", "category": "E", "name": "Bajo el fogonazo",
+    "how": "Que un fogonazo de su estrella alcance a un planeta con civilización",
+    "hint": "Las enanas rojas los lanzan a los planetas que tienen cerca",
+    "lesson": "Próxima Centauri lanza fogonazos que pueden arrancar la atmósfera de sus planetas",
+    "points": 2,
+    "hidden": false,
+    "unlocks": ["power:flare"],
+    "when": {"event": "civ_struck", "where": {"cause": "flare"}}
+  },
+  {
     "id": "atomo", "category": "E", "name": "Átomo",
     "how": "Etapa Átomo",
     "hint": "Le hace falta uranio",

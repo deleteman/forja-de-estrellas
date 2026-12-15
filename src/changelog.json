@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.3.27",
+    "date": "2026-12-16",
+    "changes": [
+      "Pincel nuevo en la superficie: Fogonazo. La estrella del planeta le lanza un fogonazo y la gente reacciona.",
+      "El fogonazo se compra en la tienda o se gana con el logro Bajo el fogonazo.",
+      "El logro Bajo el fogonazo llega la primera vez que un fogonazo alcanza a un planeta con civilización.",
+      "El botón de cerrar la ficha de una persona ya no repite la x en texto."
+    ]
+  },
+  {
     "version": "0.3.26",
     "date": "2026-12-15",
     "changes": [

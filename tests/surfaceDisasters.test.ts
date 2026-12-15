@@ -23,6 +23,7 @@ import { planetSurface, scorched, surfaceLifeInput } from '../src/sim/surface';
 import { SURFACE_DISASTERS, strikeSurface } from '../src/sim/surfaceDisasters';
 import { addStar, createWorld, drainEvents, emit, type World } from '../src/sim/world';
 import type { SimEvent } from '../src/sim/events';
+import { matchesEvent, type EventCondition } from '../src/achievements/conditions';
 
 const ALL = [1, 6, 7, 8, 13, 14, 15, 16, 22, 26, 29, 47, 50, 57, 78, 79, 92];
 
@@ -230,13 +231,71 @@ describe('supernova o rayo gamma: el mapa queda marrón y sin plantas', () => {
 });
 
 describe('cada desastre tiene radio, evento y texto', () => {
-  it('los tres', () => {
+  it('todos', () => {
     for (const [id, d] of Object.entries(SURFACE_DISASTERS)) {
-      expect(d.radius(rules), id).toBeGreaterThan(0);
-      expect(
-        journalText({ type: d.event, year: 0, planet: 'Teo', extinction: false }, rules),
-      ).not.toBe('');
+      // Los que alcanzan al planeta entero no tienen radio; los demás, sí.
+      if (d.wholePlanet) expect(d.radius(rules), id).toBe(0);
+      else expect(d.radius(rules), id).toBeGreaterThan(0);
+      // El texto del diario sale del evento que suelta de verdad.
+      const { world, p } = planetWorld();
+      strikeSurface(world, rules, p, id, 10);
+      const e = drainEvents(world).find((x) => x.type === d.event);
+      expect(e, id).toBeDefined();
+      expect(journalText(e!, rules), id).not.toBe('');
+      expect(strikeText(id, { tiles: 0, citiesLost: 0, regressed: [] }), id).not.toBe('');
     }
+  });
+});
+
+describe('Fogonazo', () => {
+  it('la estrella del planeta lanza su fogonazo hasta él, aunque esté lejos', () => {
+    const { world, star, p } = planetWorld();
+    expect(p.distance).toBeGreaterThan(rules.stars.flare.radiusAU);
+    strikeSurface(world, rules, p, 'flare', 10);
+    const e = drainEvents(world).find((x) => x.type === 'flare')!;
+    expect(e.id).toBe(star.id);
+    expect(e.planetId).toBe(p.id);
+    expect(e.radiusAU).toBe(p.distance);
+    expect(e.god).toBe(true);
+    expect(p.history?.at(-1)?.kind).toBe('flare');
+    expect(historyText(p.history!.at(-1)!)).toBe('su estrella le lanza un fogonazo');
+    expect(journalText(e, rules)).toContain('fogonazo');
+  });
+
+  it('no toca el mapa', () => {
+    const { world, p } = planetWorld();
+    const r = strikeSurface(world, rules, p, 'flare', 10);
+    expect(r.tiles).toBe(0);
+    expect(p.surface ?? {}).toEqual({});
+  });
+
+  it('es el fogonazo de verdad: la vida temprana lo sufre', () => {
+    const { world, star, p } = planetWorld();
+    startLife(world, p, star);
+    drainEvents(world);
+    strikeSurface(world, rules, p, 'flare', 10);
+    updateLife(world, rules, 1);
+    expect(p.lastCatastrophe).not.toBeNull();
+  });
+
+  it('un fogonazo natural sigue llegando solo hasta stars.flare.radiusAU', () => {
+    const { world, star, p } = planetWorld();
+    startLife(world, p, star);
+    drainEvents(world);
+    emit(world, { type: 'flare', id: star.id, x: star.x, y: star.y });
+    updateLife(world, rules, 1);
+    expect(p.lastCatastrophe).toBeNull();
+  });
+
+  it('a una civilización le llega: civ_struck, que da el logro Bajo el fogonazo', () => {
+    const { world, p, civ } = civWorld();
+    strikeSurface(world, rules, p, 'flare', 10);
+    updateLife(world, rules, 1);
+    const hit = drainEvents(world).find((x) => x.type === 'civ_struck')!;
+    expect(hit).toMatchObject({ id: p.id, civId: civ.id, cause: 'flare' });
+    const defs = achievementsJson as unknown as Array<{ id: string; when: EventCondition }>;
+    const def = defs.find((d) => d.id === 'bajo_el_fogonazo')!;
+    expect(matchesEvent(def.when, hit)).toBe(true);
   });
 });
 
@@ -253,5 +312,6 @@ describe('los desastres se ganan con logros', () => {
     expect(by('power:meteor')).toBe('cinturon');
     expect(by('power:surface_plague')).toBe('chimeneas');
     expect(by('power:drought')).toBe('jardin');
+    expect(by('power:flare')).toBe('bajo_el_fogonazo');
   });
 });

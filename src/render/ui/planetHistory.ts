@@ -234,6 +234,8 @@ export function historyText(h: PlanetHistory): string {
         : 'una plaga vacía una región';
     case 'drought':
       return 'una sequía seca bosques y pastos';
+    case 'flare':
+      return 'su estrella le lanza un fogonazo';
     case 'climate':
       return climateHistoryText(Number(h.value), h.from === 'up');
     case 'sea_level':

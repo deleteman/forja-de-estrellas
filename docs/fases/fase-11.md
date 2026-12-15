@@ -87,14 +87,16 @@ de la fase 10 carga igual y las pruebas de la superficie pasan.
 
 ## Estado y siguiente paso
 
-15 dic, rama `fase-11`, v0.3.26 (sin commitear): hito 6 hecho. data/reactions.json (plantilla:
-volcán, meteorito, frío, calor, plaga, guerra, noche, eclipse, fogonazo), sim/people/reactions.ts
-(puro) y reactionFeed.ts (suscriptor en SurfaceView, `surface.onEvent` en game.ts). Fogonazo: desde
-`shelterFlare` (metales) corren a `cover`; a los 4 s, a quien sigue fuera `flareEffect` le da
-muerte (notable con `died`, heredera `heir`), enfermedad o starlit/starscar; aurora (render/auroraFx.ts).
-Solo quien hace algo lleva dibujo (`bubbles`) y línea «<history>: <did>» (sin repetir); marca de quien cayó. life.abilities: `shelterFlare`, `quarantine`.
-Zoom máximo `lod.maxCell` 144 (48 × 3: detalle a su tamaño, tests/personLook.test.ts). Pruebas: tests/reactions.test.ts. Sin hacer: migrar con el calor, ruinas y muertos del volcán (ya
-los hace la ciudad perdida), luces de noche (quitado el dibujo «enciende la luz» hasta que se vean), huida «contraria» al evento.
-Abierto (diseñador): revisar reactions.json; ¿cómo se lanza un fogonazo de cerca? (a días por
-segundo no llega ninguno; para probar: `game.bus.publish({type:'flare', id: <estrella>, radiusAU: 0.3, year: 0})`).
+16 dic, rama `fase-11`, v0.3.27 (sin commitear; v0.3.26 = hito 6 en 567fda7). Pincel Fogonazo en la
+barra de la superficie (desastre `flare` de sim/surfaceDisasters.ts, `wholePlanet` y `eventFields`):
+la estrella lanza su evento `flare` de verdad con `radiusAU` hasta el planeta y `god: true` (diario);
+la catástrofe `flare` respeta ese `radiusAU`. Candado `power:flare`: tienda (8) y logro
+`bajo_el_fogonazo` (evento nuevo `civ_struck` de sim/life.ts `strike`, con `cause`). Icono `flare`
+en icons.ts. Cerrar de la ficha de persona sin texto (tests/closeButton.test.ts). Pruebas en
+tests/surfaceDisasters.test.ts («Fogonazo») y tests/reactions.test.ts.
+Hito 6 (v0.3.26): reacciones en data/reactions.json, sim/people/reactions.ts y reactionFeed.ts;
+aurora en render/auroraFx.ts; zoom máximo `lod.maxCell` 144.
+Sin hacer: migrar con el calor, luces de noche de verdad, huida «contraria» al evento.
+Abierto (diseñador): revisar reactions.json, el logro nuevo (lección escrita por mí) y el precio;
+¿más zoom para los grises?
 Siguiente tarea: hito 7, animales (data/fauna.json).

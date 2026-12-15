@@ -152,6 +152,7 @@ export function strikeText(kind: string, r: StrikeResult): string {
     parts.push(
       r.tiles > 0 ? 'La sequía seca bosques y pastos' : 'Aquí no hay nada verde que secar',
     );
+  else if (kind === 'flare') parts.push('¡Fogonazo! La estrella escupe luz sobre el planeta');
   if (r.extinction) parts.push('la vida compleja no sobrevive');
   if (r.regressed.length > 0) parts.push(`${r.regressed.join(', ')} retrocede una etapa`);
   return parts.join(': ');

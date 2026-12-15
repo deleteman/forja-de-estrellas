@@ -82,6 +82,7 @@ export interface PlanetHistory {
     | 'meteor'
     | 'blight'
     | 'drought'
+    | 'flare'
     | 'climate'
     | 'sea_level'
     | 'flooded'

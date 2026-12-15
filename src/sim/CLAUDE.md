@@ -151,7 +151,10 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
 - Desastres de superficie: src/sim/surfaceDisasters.ts (`SURFACE_DISASTERS`: meteor, plague,
   drought; `strikeSurface`, `rules.surface.disasters`). Botones con `disaster: true` en
   input/surfaceTools.ts (un toque, radio propio; `requires` con candado como los poderes: Cinturón,
-  Chimeneas y Jardín dan `power:meteor`, `power:surface_plague`, `power:drought`). Meteorito = cráteres (ediciones) y, sin
+  Chimeneas y Jardín dan `power:meteor`, `power:surface_plague`, `power:drought`; Bajo el fogonazo,
+  `power:flare`). Fogonazo (16 dic): `wholePlanet` (sin radio) y `eventFields` (el evento es el
+  `flare` de su estrella con `radiusAU` hasta el planeta y `god: true`); el daño lo hace la catástrofe
+  `flare`, que respeta ese `radiusAU`. `strike` de life.ts emite `civ_struck` (`cause`) si hay civilización. Meteorito = cráteres (ediciones) y, sin
   civilización, `extinctionChance` de devolver la vida compleja a microbios; Plaga =
   `planet.blights` (zonas sin ciudades hasta `until`, `blocked` del LifeLayerInput); Sequía = lo
   verde pasa a desierto. Perder `cityLossForStageDown` de las ciudades baja una etapa

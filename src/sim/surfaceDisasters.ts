@@ -3,7 +3,9 @@
 // de una zona por un tiempo) y Sequía (el bosque y el pasto se vuelven desierto). Si una
 // civilización pierde al menos `cityLossForStageDown` de sus ciudades del planeta, baja una etapa.
 // Las ciudades no se guardan (salen del tiempo): lo que deja el desastre son ediciones del mapa
-// (planet.surface) o zonas vacías (planet.blights). Cada desastre es una entrada de
+// (planet.surface) o zonas vacías (planet.blights). Fogonazo (fase 11, hito 6): la estrella del
+// planeta lanza su fogonazo de verdad (el evento `flare` de sim/life.ts) y lo que pasa a la vida, a
+// la gente y al cielo sale de quien escucha ese evento. Cada desastre es una entrada de
 // SURFACE_DISASTERS: añadir uno no toca nada más. Nada aquí dibuja.
 import type { Rules } from '../rules/config';
 import { SURFACE, brushTiles, tileLevel, type SurfaceMap } from '../rules/surface';
@@ -13,6 +15,7 @@ import { nextRandom } from './rng';
 import { CRATER } from './nuclear';
 import { planetName, rememberPlanet, type Planet, type PlanetHistory } from './planets';
 import { emit, findBody, type World } from './state';
+import { displayName, type Body } from './bodies';
 import { planetSurface, surfaceLifeInput } from './surface';
 
 /** Lo que tiene a mano un desastre al caer. */
@@ -20,6 +23,8 @@ export interface DisasterContext {
   world: World;
   rules: Rules;
   planet: Planet;
+  /** Su estrella. */
+  host: Body;
   map: SurfaceMap;
   /** Casilla tocada y las que alcanza (dentro de su radio). */
   center: number;
@@ -46,6 +51,10 @@ export interface SurfaceDisaster {
   history(o: DisasterOutcome): Pick<PlanetHistory, 'kind' | 'value' | 'cause'>;
   /** Tipo de evento del diario. */
   event: string;
+  /** Alcanza al planeta entero (sin radio): la zona es solo la casilla tocada. */
+  wholePlanet?: boolean;
+  /** Campos del evento que cambian o se añaden a los de siempre. */
+  eventFields?(ctx: DisasterContext): Record<string, unknown>;
 }
 
 /** Ciudades dentro de la zona. */
@@ -136,6 +145,22 @@ export const SURFACE_DISASTERS: Record<string, SurfaceDisaster> = {
     },
     history: (o) => ({ kind: 'drought', value: o.tiles }),
   },
+  flare: {
+    radius: () => 0,
+    wholePlanet: true,
+    event: 'flare',
+    // No toca el mapa: el daño lo hace la catástrofe `flare` al leer el evento.
+    strike: () => ({ tiles: 0, citiesLost: 0 }),
+    history: () => ({ kind: 'flare' }),
+    // El evento es el de la estrella (id = la estrella), con alcance hasta este planeta.
+    eventFields: (ctx) => ({
+      id: ctx.host.id,
+      planetId: ctx.planet.id,
+      radiusAU: Math.max(ctx.rules.stars.flare.radiusAU, ctx.planet.distance),
+      name: displayName(ctx.host),
+      god: true,
+    }),
+  },
 };
 
 /** Lo que pasó al soltar un desastre. */
@@ -171,10 +196,12 @@ export function strikeSurface(
   if (!disaster || !host || planet.cls === 'giant') return NOTHING;
   const map = planetSurface(world, rules, planet, host);
   if (map.banded || !(center >= 0 && center < map.rel.length)) return NOTHING;
-  const area = brushTiles(center, disaster.radius(rules), map.cols, map.rows);
+  const area = disaster.wholePlanet
+    ? [center]
+    : brushTiles(center, disaster.radius(rules), map.cols, map.rows);
   const cities = lifeLayer(map, surfaceLifeInput(world, rules, planet), rules.surface).cities;
   const random = opts.random ?? (() => nextRandom(world.rng));
-  const ctx: DisasterContext = { world, rules, planet, map, center, area, cities, random };
+  const ctx: DisasterContext = { world, rules, planet, host, map, center, area, cities, random };
   const lostByCiv = new Map<number, number>();
   for (const c of citiesIn(ctx)) lostByCiv.set(c.civId, (lostByCiv.get(c.civId) ?? 0) + 1);
   const outcome = disaster.strike(ctx);
@@ -197,6 +224,7 @@ export function strikeSurface(
     planet: planetName(planet),
     x: host.x,
     y: host.y,
+    ...disaster.eventFields?.(ctx),
   });
   return { ...outcome, regressed: regressLosers(world, rules, cities, lostByCiv, id) };
 }

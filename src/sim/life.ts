@@ -199,6 +199,9 @@ function strike(world: World, rules: Rules, e: SimEvent, p: Planet, cause: strin
     nextRandom(world.rng),
   );
   const host = findBody(world, p.hostId);
+  // A una civilización le ha llegado (logros: «Bajo el fogonazo»).
+  if (civ)
+    emit(world, { type: 'civ_struck', id: p.id, civId: civ.id, cause, outcome, name: civ.name });
   if (outcome === 'kill') {
     endLife(world, rules, p, cause);
     return;

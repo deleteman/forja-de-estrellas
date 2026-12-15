@@ -41,12 +41,17 @@ const nearbySupernova: Catastrophe = {
     civStage !== null && hasAbility(civStage, 'surviveSupernova', rules) ? 'survive' : 'kill',
 };
 
-/** Fogonazo de una enana roja: alcanza a sus planetas a stars.flare.radiusAU o menos. */
+/**
+ * Fogonazo de una enana roja: alcanza a sus planetas a stars.flare.radiusAU o menos (o al
+ * `radiusAU` del evento: el del pincel Fogonazo llega hasta el planeta donde se suelta).
+ */
 const flare: Catastrophe = {
   id: 'flare',
   matches: (e) => e.type === 'flare',
   reaches: (e, planet, host, rules) =>
-    host.id === e.id && planet.distance <= rules.stars.flare.radiusAU,
+    host.id === e.id &&
+    planet.distance <=
+      (Number.isFinite(num(e.radiusAU)) ? num(e.radiusAU) : rules.stars.flare.radiusAU),
   // A los microbios y la vida compleja los mata, les provoca mutaciones (avanzan o retroceden) o
   // los deja como estaban; una civilización ya sabe protegerse.
   outcome: (stage, _civStage, rules, roll) =>

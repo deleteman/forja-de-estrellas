@@ -58,6 +58,9 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   poder elegido se sabe qué se va a poner sin tocar nada). Reforzada 15 dic: en la ficha de una
   persona, Rasgo y Oficio abrían opciones y los demás botones aplicaban sin avisar → en una fila,
   lo que abre opciones se distingue de lo que aplica, y lo que aplica responde a la vista.
+- 2026-12-16 · interfaz · El cerrar de la ficha de una persona llevaba el dibujo de la X y además
+  el texto «x» → Un botón con icono que ya dice lo que hace no repite su texto; se copia el aspecto
+  de los cerrar que ya hay (`{ icon: 'close' }`) (tests/closeButton.test.ts).
 - 2026-11-09 · compartir · Enseñé y pedí los códigos con `window.prompt`, que recorta los textos
   largos (el código llegó con «...» en medio) → Los textos largos van en un diálogo HTML propio con
   `<textarea>`, nunca en prompt/alert; un código con caracteres que no son base64url se rechaza
