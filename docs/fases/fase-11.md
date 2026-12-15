@@ -50,7 +50,7 @@ sim/catastrophes.ts con `flareEffect`. Va después de cerrar la fase 10; los vis
   e historia; acciones como comandos con apply/undo; notables guardados (versión de guardado nueva
   y su migración). Pruebas: un rasgo cambia las puntuaciones; deshacer deja todo igual; una partida
   de la fase 10 carga.
-- [ ] M · Hito 6, reacciones: suscriptor del diario y `data/reactions.json` (volcán, meteorito,
+- [x] M · Hito 6, reacciones: suscriptor del diario y `data/reactions.json` (volcán, meteorito,
   clima, plaga, guerra, noche, eclipse y **fogonazo**: muerte, enfermedad o rasgo nuevo por
   `flareEffect`, refugio según `life.abilities`). Cada reacción se ve y queda en la historia.
   Pruebas: una por reacción.
@@ -87,14 +87,14 @@ de la fase 10 carga igual y las pruebas de la superficie pasan.
 
 ## Estado y siguiente paso
 
-15 dic, rama `fase-11`, v0.3.25 (sin commitear): hito 5 hecho y corregido tras probarlo. Rasgos
-(data/traits.json, rules/traits.ts), ficha al tocar con Mover (render/ui/personCard.ts, a la
-izquierda de la columna lateral; sin barra de pinceles mientras está abierta), acciones con
-apply/undo (sim/people/actions.ts; las que abren opciones llevan «...», la aplicada brilla),
-marca sobre líder y notables (people.json `marks`), notables en `world.notables` (SAVE_VERSION 17).
-Vida y muerte por generaciones derivadas (rules/lifespan.ts: `lifespan` por etapa en rules.json ×
-`lifespan` por raza en races.json, plantilla para el diseñador): la edad sale del año del mundo y
-al morir la sustituye otra persona en su sitio. Pruebas: tests/personProfile.test.ts.
-Abierto (diseñador): revisar traits.json, `lifespan` y los números de `actions`; ¿evento en el
-diario al cambiar a alguien o al morir un notable (logro Vecino)? Probar la ficha en el móvil.
-Siguiente tarea: hito 6, reacciones (data/reactions.json, fogonazo con `react`: la valiente sigue fuera).
+15 dic, rama `fase-11`, v0.3.26 (sin commitear): hito 6 hecho. data/reactions.json (plantilla:
+volcán, meteorito, frío, calor, plaga, guerra, noche, eclipse, fogonazo), sim/people/reactions.ts
+(puro) y reactionFeed.ts (suscriptor en SurfaceView, `surface.onEvent` en game.ts). Fogonazo: desde
+`shelterFlare` (metales) corren a `cover`; a los 4 s, a quien sigue fuera `flareEffect` le da
+muerte (notable con `died`, heredera `heir`), enfermedad o starlit/starscar; aurora (render/auroraFx.ts).
+Solo quien hace algo lleva dibujo (`bubbles`) y línea «<history>: <did>» (sin repetir); marca de quien cayó. life.abilities: `shelterFlare`, `quarantine`.
+Zoom máximo `lod.maxCell` 144 (48 × 3: detalle a su tamaño, tests/personLook.test.ts). Pruebas: tests/reactions.test.ts. Sin hacer: migrar con el calor, ruinas y muertos del volcán (ya
+los hace la ciudad perdida), luces de noche (quitado el dibujo «enciende la luz» hasta que se vean), huida «contraria» al evento.
+Abierto (diseñador): revisar reactions.json; ¿cómo se lanza un fogonazo de cerca? (a días por
+segundo no llega ninguno; para probar: `game.bus.publish({type:'flare', id: <estrella>, radiusAU: 0.3, year: 0})`).
+Siguiente tarea: hito 7, animales (data/fauna.json).

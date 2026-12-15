@@ -335,6 +335,10 @@ export interface LifeRules {
     deflectHome: string;
     /** Desvía los asteroides del cinturón que van a cualquiera de sus planetas. */
     deflectAll: string;
+    /** La gente de sus pueblos corre a refugiarse cuando llega un fogonazo (data/reactions.json). */
+    shelterFlare: string;
+    /** Con una plaga, la gente de sus pueblos se queda en casa (cuarentena). */
+    quarantine: string;
   };
   /** Ritmos y umbrales de las habilidades galácticas. */
   galactic: GalacticRules;

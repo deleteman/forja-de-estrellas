@@ -1,0 +1,85 @@
+{
+  "_nota": "Reacciones de la gente de los pueblos a lo que pasa en su planeta (fase 11, hito 6; anexo 2 §6). Plantilla para el diseñador. 'responses': lo que puede hacer alguien al reaccionar: 'label' (lo que dice su ficha mientras lo hace), 'did' (lo que dirá su historia), 'at' (a dónde va: cover = el refugio más cercano o, sin él, el edificio más cercano, home, cult, plaza, nature o away = lo más lejos del centro del pueblo; sin 'at' se queda haciendo lo que hacía), 'bubble' (el dibujo que lleva encima mientras dura) y 'needs' (lo que suma a cada necesidad, 0 a 1). 'bubbles': esos dibujos en píxeles ('x' = color, contorno alrededor). 'reactions': una por cosa que pasa. 'events': los eventos del diario que la provocan; 'when': condiciones sobre el evento (un valor o { min, max }); 'scope': a quién llega (planet = el planeta del evento, star = los planetas de la estrella del evento a su 'radiusAU' o menos, civ = los pueblos de las civilizaciones de 'civFields', night = al caer la noche en el pueblo); 'reachTiles': solo los pueblos a esas casillas o menos del sitio del evento (si lo trae). 'seconds': cuánto dura (segundos de la vista). 'do': lo que hace cada persona, en orden: la primera opción que sale con su 'chance' (multiplicada por el 'react' de sus rasgos en traits.json; 0 = nunca) es la suya; 'ability' = solo si la etapa del pueblo ya sabe hacerlo (life.abilities en rules.json). 'history': lo que pasó, para la historia de quien hizo algo: «<history>: <did>» (quien no hizo nada no lleva dibujo ni línea; si la línea es igual a la última que tiene, no se repite: se cambia su año). 'hit': lo que pasa a los 'seconds' segundos a quien sigue al aire libre: con 'flare', lo que diga flareEffect (stars.flare en rules.json) pasado por 'outcomes' (die, sick, trait:<id> o none). 'sky': lo que se ve en el cielo del planeta (aurora) desde que llega el golpe, con lo que tarda en entrar y en irse. 'sick': cuánto dura una enfermedad. 'fallenSeconds': cuánto se ve la marca de quien murió.",
+  "sick": { "seconds": 30, "label": "enferma", "did": "enfermó", "bubble": "sick" },
+  "fallenSeconds": 20,
+  "responses": {
+    "shelter": { "label": "se refugia", "did": "se refugió", "at": "cover", "bubble": "alarm" },
+    "home": { "label": "se mete en casa", "did": "se metió en casa", "at": "home", "bubble": "cold" },
+    "flee": { "label": "huye", "did": "huyó", "at": "away", "bubble": "alarm" },
+    "pray": { "label": "reza", "did": "fue a rezar", "at": "cult", "bubble": "pray" },
+    "fight": { "label": "se arma", "did": "se armó", "at": "plaza", "bubble": "fight" },
+    "watch": { "label": "mira el cielo", "did": "miró al cielo", "at": "plaza", "bubble": "watch" },
+    "hungry": { "label": "pasa hambre", "did": "pasó hambre", "bubble": "hungry", "needs": { "hunger": 0.5 } },
+    "quarantine": { "label": "en cuarentena", "did": "pasó la cuarentena en casa", "at": "home", "bubble": "sick" }
+  },
+  "bubbles": {
+    "alarm": { "color": "#ff5a4a", "outline": "#3a0c08", "pixels": ["x", "x", "x", ".", "x"] },
+    "cold": { "color": "#a8dcff", "outline": "#123048", "pixels": ["x.x", ".x.", "x.x"] },
+    "pray": { "color": "#ffe9a0", "outline": "#3a2a08", "pixels": [".x.", "xxx", ".x."] },
+    "fight": { "color": "#d0d4dc", "outline": "#20242c", "pixels": ["x...x", ".x.x.", "..x..", ".x.x.", "x...x"] },
+    "watch": { "color": "#ffffff", "outline": "#202838", "pixels": [".xxx.", "x.x.x", ".xxx."] },
+    "hungry": { "color": "#ffa040", "outline": "#3a1c08", "pixels": ["x.x", "xxx", ".x."] },
+    "sick": { "color": "#8ee05a", "outline": "#183a10", "pixels": [".xx.", "xxxx", ".xx."] },
+    "dead": { "color": "#b8b8c0", "outline": "#202028", "pixels": [".x.", "xxx", ".x.", ".x."] }
+  },
+  "reactions": [
+    {
+      "id": "volcano", "label": "Volcán", "events": ["supervolcano"], "scope": "planet", "reachTiles": 40, "seconds": 20,
+      "do": [{ "response": "flee", "chance": 0.7 }, { "response": "shelter", "chance": 1 }],
+      "history": "La erupción del volcán"
+    },
+    {
+      "id": "meteor", "label": "Meteorito", "events": ["meteor_impact", "belt_impact"], "scope": "planet", "reachTiles": 40, "seconds": 16,
+      "do": [{ "response": "flee", "chance": 0.6 }, { "response": "shelter", "chance": 1 }],
+      "history": "La caída de un meteorito"
+    },
+    {
+      "id": "cold", "label": "Frío", "events": ["climate_changed"], "when": { "at": { "max": -1 } }, "scope": "planet", "seconds": 20,
+      "do": [{ "response": "home", "chance": 0.8 }],
+      "history": "El frío"
+    },
+    {
+      "id": "heat", "label": "Calor", "events": ["climate_changed"], "when": { "at": { "min": 1 } }, "scope": "planet", "seconds": 20,
+      "do": [{ "response": "hungry", "chance": 0.7 }],
+      "history": "El calor y las malas cosechas"
+    },
+    {
+      "id": "plague", "label": "Plaga", "events": ["surface_plague"], "scope": "planet", "reachTiles": 30, "seconds": 20,
+      "do": [{ "response": "quarantine", "chance": 1, "ability": "quarantine" }, { "response": "pray", "chance": 0.3 }],
+      "sickChance": 0.35,
+      "history": "La plaga"
+    },
+    {
+      "id": "war", "label": "Guerra", "events": ["war"], "scope": "civ", "civFields": ["attackerId", "defenderId"], "seconds": 15,
+      "do": [{ "response": "fight", "chance": 0.25 }, { "response": "shelter", "chance": 0.5 }],
+      "history": "La guerra"
+    },
+    {
+      "id": "night", "label": "Noche", "events": [], "scope": "night", "seconds": 10,
+      "do": [{ "response": "pray", "chance": 0.1 }],
+      "history": "De noche"
+    },
+    {
+      "id": "eclipse", "label": "Eclipse", "events": ["eclipse_seen"], "scope": "planet", "seconds": 10,
+      "do": [{ "response": "pray", "chance": 0.4 }, { "response": "watch", "chance": 0.3 }, { "response": "home", "chance": 0.5 }],
+      "history": "El eclipse del gigante"
+    },
+    {
+      "id": "flare", "label": "Fogonazo", "events": ["flare"], "scope": "star", "seconds": 12,
+      "do": [{ "response": "shelter", "chance": 1, "ability": "shelterFlare" }, { "response": "watch", "chance": 0.5 }],
+      "history": "El fogonazo de su estrella",
+      "hit": {
+        "seconds": 4,
+        "by": "flare",
+        "outcomes": { "kill": "die", "mutate_up": "trait:starlit", "mutate_down": "trait:starscar", "survive": "sick" },
+        "texts": {
+          "die": "Murió por el fogonazo de su estrella",
+          "sick": "Enfermó por el fogonazo",
+          "trait": "El fogonazo le dejó el rasgo {trait}",
+          "none": "Aguantó el fogonazo al aire libre"
+        }
+      },
+      "sky": { "kind": "aurora", "seconds": 14, "fadeIn": 1.5, "fadeOut": 3, "colors": ["#5cff9a", "#7a6cff", "#ff5ac8"], "alpha": 0.35 }
+    }
+  ]
+}

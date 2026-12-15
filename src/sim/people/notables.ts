@@ -18,6 +18,13 @@ export interface Notable {
   index: number;
   /** Su generación en ese sitio (rules/lifespan.ts): cuando pasa, ha muerto. */
   gen: number;
+  /**
+   * Cuántas murieron antes de tiempo en ese sitio y generación (fogonazo, hito 6): la que vive
+   * ahora es la heredera número `heir` (sin él, 0).
+   */
+  heir?: number;
+  /** Año en que murió antes de tiempo (sin él, vive o murió de vieja). */
+  died?: number;
   name: string;
   traits: string[];
   /** Id de su oficio (people.json `jobs`). */
@@ -32,7 +39,10 @@ export interface Notable {
 }
 
 /** Lo que se le puede cambiar a una persona (y lo que se guarda de un notable). */
-export type NotableFields = Omit<Notable, 'planetId' | 'tile' | 'index' | 'gen' | 'name'>;
+export type NotableFields = Omit<
+  Notable,
+  'planetId' | 'tile' | 'index' | 'gen' | 'name' | 'heir' | 'died'
+>;
 
 export function findNotable(
   list: readonly Notable[],
@@ -40,10 +50,32 @@ export function findNotable(
   tile: number,
   index: number,
   gen: number,
+  heir = 0,
 ): Notable | undefined {
   return list.find(
-    (n) => n.planetId === planetId && n.tile === tile && n.index === index && n.gen === gen,
+    (n) =>
+      n.planetId === planetId &&
+      n.tile === tile &&
+      n.index === index &&
+      n.gen === gen &&
+      (n.heir ?? 0) === heir,
   );
+}
+
+/** Cuántas murieron antes de tiempo en ese sitio y generación (la que vive es su heredera). */
+export function heirOf(
+  list: readonly Notable[],
+  planetId: number,
+  tile: number,
+  index: number,
+  gen: number,
+): number {
+  let n = 0;
+  for (const o of list) {
+    if (o.planetId === planetId && o.tile === tile && o.index === index && o.gen === gen)
+      if (o.died !== undefined) n++;
+  }
+  return n;
 }
 
 /** Los notables de un pueblo. */

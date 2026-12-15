@@ -262,6 +262,7 @@ export class Game {
     this.bus.subscribe((e) => this.effects.onEvent(e));
     this.bus.subscribe((e) => this.geo.onEvent(e));
     this.bus.subscribe((e) => this.system.onEvent(e, this.clock));
+    this.bus.subscribe((e) => this.surface.onEvent(e));
     this.bus.subscribe((e) =>
       reactToEvent(
         {

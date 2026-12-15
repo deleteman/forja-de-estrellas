@@ -158,7 +158,7 @@
     "dangerEvents": ["supernova", "supernova_ia", "kilonova"],
     "lab": { "everyMyMin": 10, "everyMyMax": 50 },
     "civFrom": "tribes",
-    "abilities": { "detect": "electronic", "colonize": "space", "claim": "interstellar", "surviveSupernova": "space", "surviveClimate": "space", "evacuate": "space", "steerPlanet": "interstellar", "fleet": "galactic", "shieldStar": "galactic", "igniteStar": "galactic", "formPlanet": "galactic", "recyclePlanet": "galactic", "predictEruption": "electronic", "deflectHome": "space", "deflectAll": "interstellar" },
+    "abilities": { "detect": "electronic", "colonize": "space", "claim": "interstellar", "surviveSupernova": "space", "surviveClimate": "space", "evacuate": "space", "steerPlanet": "interstellar", "fleet": "galactic", "shieldStar": "galactic", "igniteStar": "galactic", "formPlanet": "galactic", "recyclePlanet": "galactic", "predictEruption": "electronic", "deflectHome": "space", "deflectAll": "interstellar", "shelterFlare": "metals", "quarantine": "industrial" },
     "galactic": {
       "everyMy": 20,
       "shield": { "dangerCells": 12, "pushCells": 8 },
@@ -220,7 +220,7 @@
     "levels": { "deepBelow": -0.08, "mountainFrom": 0.22, "deepDepth": 0.12, "mountainHeight": 0.28 },
     "bandRows": 3, "bandWobble": 2, "bandSpeed": 0.02,
     "lod": {
-      "minCell": 2, "maxCell": 64, "startCell": 2, "fade": 1.5, "rebakePerFrame": 2,
+      "minCell": 2, "maxCell": 144, "startCell": 2, "fade": 1.5, "rebakePerFrame": 2,
       "bakeCells": [2, 4, 8, 16],
       "layers": { "edges": 4, "tiles": 8, "towns": 16, "people": 32 },
       "detail": { "px": 48, "fadeFrom": 32, "from": 48, "chunk": 8, "maxChunks": 40, "perFrame": 2 }

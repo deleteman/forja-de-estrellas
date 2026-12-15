@@ -12,8 +12,15 @@ import { lifeAt, lifeSlot, type LifeSlot } from '../../rules/lifespan';
 import { raceHeight, raceOf } from '../../rules/races';
 import type { SettlementPlan } from '../../rules/settlementLayout';
 import { needRate, rollTraits, stateBias, TRAITS, type TraitsData } from '../../rules/traits';
-import { findNotable, type HistoryEntry, type Notable } from './notables';
-import { PEOPLE, pickJob, type JobDef, type PeopleData, type StateDef } from './peopleData';
+import { findNotable, heirOf, type HistoryEntry, type Notable } from './notables';
+import {
+  PEOPLE,
+  pickJob,
+  type JobDef,
+  type PeopleData,
+  type PlaceKind,
+  type StateDef,
+} from './peopleData';
 import { resolvePlace, TownPaths, type Target } from './townPaths';
 
 /** Un salto en curso: de qué subcelda a cuál y cuándo empezó (segundos del reloj de la vista). */
@@ -24,6 +31,27 @@ export interface Hop {
 }
 
 export type Phase = 'go' | 'stay';
+
+/**
+ * Lo que alguien hace por una reacción (hito 6, data/reactions.json): a dónde va (sin `at`, sigue
+ * con lo suyo), el dibujo que lleva encima y hasta cuándo (segundos del reloj de la vista).
+ */
+export interface Reacting {
+  /** La reacción (volcán, fogonazo...) y lo que hace (refugiarse, huir...). */
+  id: string;
+  response: string;
+  label: string;
+  at?: PlaceKind;
+  bubble: string;
+  until: number;
+}
+
+/** Donde cayó alguien: su marca se ve un rato (segundos del reloj de la vista). */
+export interface Fallen {
+  cell: number;
+  until: number;
+  name: string;
+}
 
 export interface Person {
   index: number;
@@ -49,8 +77,14 @@ export interface Person {
   leader: boolean;
   /** Fue líder y perdió el mando. */
   exLeader: boolean;
-  /** Su historia (solo los notables tienen algo). */
+  /** Su historia (lo que el jugador le hizo y lo que vivió). */
   history: HistoryEntry[];
+  /** Está guardada en world.notables (el jugador la cambió o se hizo famosa): lleva su marca. */
+  notable: boolean;
+  /** La heredera número `heir` de su sitio y generación (las de antes murieron antes de tiempo). */
+  heir: number;
+  /** Lo que está haciendo por una reacción (hito 6). */
+  reaction: Reacting | null;
   needs: Record<string, number>;
   state: StateDef | null;
   phase: Phase;
@@ -82,6 +116,8 @@ export interface CrowdInput {
   year?: number;
   /** Notables guardados (world.notables): la persona de su número vuelve con lo suyo. */
   notables?: readonly Notable[];
+  /** La civilización del pueblo (las reacciones de una guerra van a sus pueblos). */
+  civId?: number;
   data?: PeopleData;
   traits?: TraitsData;
 }
@@ -135,11 +171,21 @@ export class Crowd {
   private readonly houses: number[];
   private year_: number;
   private readonly slots: LifeSlot[] = [];
+  private notables_: readonly Notable[];
+  /** Lo que pasará a su hora (el golpe de un fogonazo), en segundos del reloj de la vista. */
+  private timers: Array<{ at: number; run: (t: number) => void }> = [];
+  /** Las marcas de quien murió hace poco. */
+  readonly fallen: Fallen[] = [];
+  /** Último número de reacción repartido a este pueblo (reactionFeed.ts). */
+  reactionSeq = -1;
+  /** Era de noche en el último paso (la reacción `night` llega al caer). */
+  wasNight: boolean | null = null;
 
   constructor(private readonly input: CrowdInput) {
     this.data = input.data ?? PEOPLE;
     this.traitData = input.traits ?? TRAITS;
     this.year_ = input.year ?? 0;
+    this.notables_ = input.notables ?? [];
     this.paths = pathsOf(input.plan, input.people.costs);
     this.occupied = new Int32Array(this.paths.walk.cost.length);
     this.houses = input.plan.buildings.flatMap((b, n) => (b.def.use === 'house' ? [n] : []));
@@ -160,6 +206,15 @@ export class Crowd {
   /** Casilla del pueblo. */
   get tile(): number {
     return this.input.plan.tile;
+  }
+
+  get civId(): number | undefined {
+    return this.input.civId;
+  }
+
+  /** Los notables de ahora (world.notables cambia de lista al deshacer). */
+  setNotables(list: readonly Notable[]): void {
+    this.notables_ = list;
   }
 
   get stage(): string {
@@ -253,14 +308,78 @@ export class Crowd {
 
   /** Un paso del sim en el momento t. */
   step(t: number, dt: number, night: boolean): void {
+    if (this.timers.length > 0) {
+      const due = this.timers.filter((x) => x.at <= t);
+      this.timers = this.timers.filter((x) => x.at > t);
+      for (const x of due) x.run(t);
+    }
+    for (let k = this.fallen.length - 1; k >= 0; k--)
+      if (this.fallen[k]!.until <= t) this.fallen.splice(k, 1);
     for (let i = 0; i < this.active; i++) this.think(this.people[i]!, t, dt, night);
+  }
+
+  /** Hace `run` cuando el reloj de la vista llegue a `at` (en un paso del sim). */
+  schedule(at: number, run: (t: number) => void): void {
+    this.timers.push({ at, run });
+  }
+
+  /**
+   * Que deje lo que hace y reaccione: va a donde diga su reacción (si ya está dentro de un edificio
+   * y la reacción es meterse en uno, se queda) o, si no va a ningún sitio, sigue con lo suyo.
+   */
+  force(p: Person): void {
+    const r = p.reaction;
+    if (!r?.at) return;
+    const target = resolvePlace(
+      this.paths,
+      r.at,
+      { home: p.home, jobAt: p.job.at, pick: this.rand(p, 0xf1ee) },
+      this.data,
+    );
+    const state: StateDef = { id: `react:${r.response}`, label: r.label, at: r.at, seconds: 0 };
+    p.state = state;
+    p.choices++;
+    if (target && p.inside && target.inside) {
+      p.target = target;
+      p.phase = 'stay';
+      p.until = r.until;
+      return;
+    }
+    if (!target || p.cell < 0 || !Number.isFinite(target.field[p.cell]!)) {
+      p.target = null;
+      p.phase = 'stay';
+      p.until = r.until;
+      return;
+    }
+    p.target = target;
+    p.phase = 'go';
+    p.stuck = 0;
+  }
+
+  /**
+   * Muere antes de tiempo (la historia y el notable los apunta quien la mata): deja su marca donde
+   * estaba y en su sitio entra su heredera, en casa. Devuelve la heredera.
+   */
+  kill(p: Person, t: number, fallenSeconds: number): Person {
+    if (p.cell >= 0 && !p.inside)
+      this.fallen.push({ cell: p.cell, until: t + fallenSeconds, name: p.name });
+    this.release(p);
+    const q = this.spawn(p.index);
+    if (q.cell >= 0 && !q.inside) this.release(q);
+    q.inside = true;
+    q.cell = this.paths.doors[q.home]?.[0] ?? p.cell;
+    this.people[p.index] = q;
+    return q;
   }
 
   private spawn(index: number): Person {
     const { plan, seed, planetId, race, stage } = this.input;
     const life = lifeAt(this.slot(index), this.year_, this.input.people.adultAge);
     const gen = life.gen;
-    const rnd = seededRandom(hashSeed(seed, planetId, plan.tile, index, gen, 0x9e09));
+    // La heredera de quien murió antes de tiempo es otra persona: otra semilla (sin muertes, la de siempre).
+    const heir = heirOf(this.notables_, planetId, plan.tile, index, gen);
+    const salt = heir > 0 ? [heir] : [];
+    const rnd = seededRandom(hashSeed(seed, planetId, plan.tile, index, gen, ...salt, 0x9e09));
     const raceDef = raceOf(race);
     const look = raceDef.look;
     const pick = <T>(list: readonly T[], fallback: T): T =>
@@ -268,7 +387,7 @@ export class Crowd {
     const needs: Record<string, number> = {};
     for (const k of Object.keys(this.input.people.needs)) needs[k] = rnd() * 0.6;
     const home = this.houses.length > 0 ? this.houses[index % this.houses.length]! : -1;
-    const personSeed = hashSeed(seed, planetId, plan.tile, index, gen, 0x5eed);
+    const personSeed = hashSeed(seed, planetId, plan.tile, index, gen, ...salt, 0x5eed);
     // Rasgos con su propio azar: añadirlos no cambia lo que ya salía (nombre, oficio, colores).
     const own = seededRandom(hashSeed(personSeed, 0x7a17));
     const p: Person = {
@@ -289,6 +408,9 @@ export class Crowd {
       leader: false,
       exLeader: false,
       history: [],
+      notable: false,
+      heir,
+      reaction: null,
       needs,
       state: null,
       phase: 'stay',
@@ -312,7 +434,7 @@ export class Crowd {
       }
     }
     if (p.inside) p.cell = this.paths.doors[home]?.[0] ?? stand[0] ?? -1;
-    const kept = findNotable(this.input.notables ?? [], planetId, plan.tile, index, gen);
+    const kept = findNotable(this.notables_, planetId, plan.tile, index, gen, heir);
     if (kept) this.restore(p, kept);
     return p;
   }
@@ -326,6 +448,7 @@ export class Crowd {
     p.mood = n.mood;
     p.inspired = n.inspired;
     p.history = n.history.map((h) => ({ ...h }));
+    p.notable = true;
   }
 
   /** Lo que sobra del tope espera en casa (deja libre su sitio). */
@@ -364,6 +487,7 @@ export class Crowd {
       const k = p.state.need;
       p.needs[k] = Math.max(0, (p.needs[k] ?? 0) - p.state.satisfy * dt);
     }
+    if (p.reaction && t >= p.reaction.until) p.reaction = null;
     if (p.hop) {
       if (t < p.hop.start + hopCycle(this.input.hop)) return;
       p.hop = null;
@@ -420,6 +544,8 @@ export class Crowd {
     const [a = 1, b = a] = this.input.people.stay;
     p.phase = 'stay';
     p.until = t + s.seconds * (a + (b - a) * this.rand(p, 0x57a));
+    // Lo de una reacción dura lo que ella.
+    if (p.reaction && s.id === `react:${p.reaction.response}`) p.until = p.reaction.until;
     if (p.target?.inside) {
       this.release(p);
       p.inside = true;

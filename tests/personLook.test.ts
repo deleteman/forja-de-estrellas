@@ -18,7 +18,13 @@ const civStages = stages.slice(stages.indexOf(rules.life.civFrom));
 
 describe('aspecto de las personas', () => {
   it('las cinco razas tienen sprite pequeño y de detalle en cada etapa con pueblos, y existen', () => {
-    const races = [['human', 'humanos-detalle/'], ['grey', 'grises-detalle/'], ['mantis', 'insectoides-detalle/'], ['reptilian', 'reptilianos-detalle/'], ['tall_white', 'altos-blancos-detalle/']] as const;
+    const races = [
+      ['human', 'humanos-detalle/'],
+      ['grey', 'grises-detalle/'],
+      ['mantis', 'insectoides-detalle/'],
+      ['reptilian', 'reptilianos-detalle/'],
+      ['tall_white', 'altos-blancos-detalle/'],
+    ] as const;
     for (const [race, dir] of races) {
       for (const stage of civStages) {
         const small = personSprite(race, stage, false);
@@ -31,7 +37,8 @@ describe('aspecto de las personas', () => {
     }
     expect(personSprite('nadie', 'metals', false)).toBeNull();
     // Toda raza de races.json tiene sprite: ninguna se queda en dos bloques.
-    for (const r of racesJson.races) expect(personSprite(r.id, 'metals', false), r.id).not.toBeNull();
+    for (const r of racesJson.races)
+      expect(personSprite(r.id, 'metals', false), r.id).not.toBeNull();
   });
 
   it('la plantilla de colores es la de races.json (piel, pelo y ojos)', () => {
@@ -57,7 +64,12 @@ describe('aspecto de las personas', () => {
     const same = personSwap('mantis', { skin: m.skin.light, hair: '', eyes: m.eyes })!;
     for (const [from, to] of same.pairs) expect(to.toLowerCase()).toBe(from.toLowerCase());
     const violet = personSwap('mantis', { skin: '#8a5ab0', hair: '', eyes: '#a02020' })!;
-    expect(violet.pairs.map(([f]) => f)).toEqual([m.skin.light, m.skin.shadow, ...m.skin.more!, m.eyes]);
+    expect(violet.pairs.map(([f]) => f)).toEqual([
+      m.skin.light,
+      m.skin.shadow,
+      ...m.skin.more!,
+      m.eyes,
+    ]);
     // Una mantis violeta tiene la luz violeta: más azul que verde, como su piel.
     const light = violet.pairs.find(([f]) => f === m.skin.more![0])![1];
     expect(parseInt(light.slice(5, 7), 16)).toBeGreaterThan(parseInt(light.slice(3, 5), 16));
@@ -111,19 +123,27 @@ describe('aspecto de las personas', () => {
     expect(tw.skin).toContain(t.skin.light);
     expect(tw.hairColors).toContain(t.hair!.base);
     expect(tw.eyeColors).toContain(t.eyes);
-    const same = personSwap('tall_white', { skin: t.skin.light, hair: t.hair!.base, eyes: t.eyes })!;
+    const same = personSwap('tall_white', {
+      skin: t.skin.light,
+      hair: t.hair!.base,
+      eyes: t.eyes,
+    })!;
     for (const [from, to] of same.pairs) expect(to.toLowerCase()).toBe(from.toLowerCase());
     // Pelo crema (races.json): los mechones siguen más oscuros que el pelo y tiran a crema, no a lila.
     const cream = personSwap('tall_white', { skin: '#f4ece4', hair: '#e0e0d0', eyes: '#8a7ae0' })!;
     const strand = cream.pairs.find(([f]) => f === t.hair!.light)![1];
     expect(parseInt(strand.slice(1, 3), 16)).toBeLessThan(0xe0);
-    expect(parseInt(strand.slice(1, 3), 16)).toBeGreaterThanOrEqual(parseInt(strand.slice(5, 7), 16));
+    expect(parseInt(strand.slice(1, 3), 16)).toBeGreaterThanOrEqual(
+      parseInt(strand.slice(5, 7), 16),
+    );
   });
 
   it('los altos blancos son más altos que los humanos de su etapa', () => {
     const h = (f: string) => PNG.sync.read(readFileSync(f)) as unknown as { height: number };
     for (const stage of ['electronic', 'atom']) {
-      expect(h(personSprite('tall_white', stage, false)!).height).toBeGreaterThan(h(personSprite('human', stage, false)!).height);
+      expect(h(personSprite('tall_white', stage, false)!).height).toBeGreaterThan(
+        h(personSprite('human', stage, false)!).height,
+      );
     }
   });
 
@@ -136,7 +156,9 @@ describe('aspecto de las personas', () => {
     // Si la ropa usara un tono de la piel, se teñiría con ella: cada tono de la plantilla tiene
     // que estar en el dibujo (si no, ese cambio no hace nada) y nunca en lo que no es piel ni ojos.
     const g = PEOPLE.swap[race]!;
-    const tones = new Set([g.skin.light, g.skin.shadow, ...g.skin.more!, g.eyes].map((c) => c.toLowerCase()));
+    const tones = new Set(
+      [g.skin.light, g.skin.shadow, ...g.skin.more!, g.eyes].map((c) => c.toLowerCase()),
+    );
     const seen = new Set<string>();
     for (const d of [`art/personajes/${dir}/`, `art/personajes/${dir}-detalle/`]) {
       for (const f of readdirSync(d)) {
@@ -164,5 +186,26 @@ describe('aspecto de las personas', () => {
     expect([...px.slice(0, 4)]).toEqual([0x11, 0x22, 0x33, 255]);
     expect([...px.slice(4, 8)]).toEqual([0xd9, 0xa4, 0x7c, 0]);
     expect([...px.slice(8)]).toEqual([1, 2, 3, 255]);
+  });
+});
+
+describe('zoom máximo de la superficie', () => {
+  /** Alto de un PNG (cabecera IHDR). */
+  const pngHeight = (path: string) => readFileSync(path).readUInt32BE(20);
+
+  it('con el zoom máximo, el dibujo de detalle se ve entero: una persona de altura 1 se pinta a su tamaño o más', () => {
+    const { maxCell } = rules.surface.lod;
+    const { spritePxPerTile } = rules.surface.settlement;
+    expect(maxCell).toBeGreaterThanOrEqual(rules.surface.people.detailFromCell);
+    for (const race of Object.keys(PEOPLE.sprites)) {
+      for (const stage of Object.keys(PEOPLE.sprites[race]!)) {
+        const small = personSprite(race, stage, false)!;
+        const big = personSprite(race, stage, true);
+        if (!big || !existsSync(big)) continue;
+        // Lo que mide en pantalla (people.ts: la pequeña escalada) frente a lo que mide el dibujo.
+        const drawn = (maxCell / spritePxPerTile) * pngHeight(small);
+        expect(drawn, `${race} ${stage}`).toBeGreaterThanOrEqual(pngHeight(big));
+      }
+    }
   });
 });

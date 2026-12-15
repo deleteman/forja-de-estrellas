@@ -24,6 +24,9 @@ export interface Seeker {
   pick: number;
 }
 
+/** Entre cuántos sitios de los más lejanos elige quien huye (para no ir todos al mismo). */
+const AWAY_PICKS = 6;
+
 /** Campos guardados por pueblo como mucho (cada uno es una rejilla de números). */
 const MAX_FIELDS = 48;
 
@@ -161,6 +164,32 @@ export const PLACES: Record<Exclude<PlaceKind, 'job'>, PlaceResolver> = {
   nature(paths, who) {
     if (paths.nature.length === 0) return null;
     const cell = paths.nature[Math.floor(who.pick * paths.nature.length) % paths.nature.length]!;
+    const key = `c:${cell}`;
+    return { key, field: paths.field(key, () => [cell]), inside: false };
+  },
+  // A cubierto: la puerta más cercana de un refugio o, si el pueblo no tiene, de cualquier edificio.
+  cover(paths) {
+    const shelter = byUse('shelter')(paths, { home: -1, jobAt: 'plaza', pick: 0 });
+    if (shelter) return shelter;
+    const sources = paths.doors.flat();
+    if (sources.length === 0) return null;
+    return { key: 'cover', field: paths.field('cover', () => sources), inside: true };
+  },
+  // Huir: la hierba (o, sin ella, el suelo) más lejos del centro del pueblo, una de las más lejanas.
+  away(paths, who) {
+    const list = paths.nature.length > 0 ? paths.nature : paths.stand;
+    if (list.length === 0) return null;
+    const { walk } = paths;
+    const cx = walk.x + walk.w / 2;
+    const cy = walk.y + walk.h / 2;
+    const far = list
+      .map((i) => {
+        const [x, y] = paths.center(i);
+        return { i, d: Math.hypot(x - cx, y - cy) };
+      })
+      .sort((a, b) => b.d - a.d || a.i - b.i)
+      .slice(0, AWAY_PICKS);
+    const cell = far[Math.floor(who.pick * far.length) % far.length]!.i;
     const key = `c:${cell}`;
     return { key, field: paths.field(key, () => [cell]), inside: false };
   },

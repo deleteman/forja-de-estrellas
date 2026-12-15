@@ -74,8 +74,16 @@ export const PERSON_ACTIONS: ActionDef[] = [
       // Un pueblo tiene una líder: la de antes (viva, a la vista o no) pierde el mando y lo que le
       // daba, queda como exlíder y su historia lo cuenta. Las que murieron siendo líderes no se tocan.
       const { mood } = crowd.rules.actions.leader;
-      const lost = { year: crowd.year, text: `Perdió el mando: un dios se lo dio a ${person.name}` };
-      const depose = (o: { leader: boolean; exLeader: boolean; mood: number; history: Person['history'] }) => {
+      const lost = {
+        year: crowd.year,
+        text: `Perdió el mando: un dios se lo dio a ${person.name}`,
+      };
+      const depose = (o: {
+        leader: boolean;
+        exLeader: boolean;
+        mood: number;
+        history: Person['history'];
+      }) => {
         o.leader = false;
         o.exLeader = true;
         o.mood -= mood;
@@ -84,8 +92,9 @@ export const PERSON_ACTIONS: ActionDef[] = [
       for (const o of crowd.people) if (o !== person && o.leader) depose(o);
       for (const n of world.notables) {
         if (n.planetId !== crowd.planetId || n.tile !== crowd.tile || !n.leader) continue;
-        if (n.gen !== crowd.genOf(n.index)) continue;
-        if (crowd.people[n.index]?.gen === n.gen) continue; // a la vista: ya está hecho
+        if (n.died !== undefined || n.gen !== crowd.genOf(n.index)) continue;
+        const shown = crowd.people[n.index];
+        if (shown?.gen === n.gen && shown.heir === (n.heir ?? 0)) continue; // a la vista: ya está hecho
         depose(n);
       }
       person.leader = true;
@@ -131,18 +140,20 @@ function snapshotPerson(p: Person) {
     inspired: p.inspired,
     needs: { ...p.needs },
     history: p.history.map((h) => ({ ...h })),
+    notable: p.notable,
   };
 }
 
 /** Lo de una persona en su notable (lo crea si no lo era). */
 export function keepNotable(world: World, crowd: Crowd, p: Person): Notable {
-  let n = findNotable(world.notables, crowd.planetId, crowd.tile, p.index, p.gen);
+  let n = findNotable(world.notables, crowd.planetId, crowd.tile, p.index, p.gen, p.heir);
   if (!n) {
     n = {
       planetId: crowd.planetId,
       tile: crowd.tile,
       index: p.index,
       gen: p.gen,
+      ...(p.heir > 0 ? { heir: p.heir } : {}),
       name: p.name,
       traits: [],
       job: '',
@@ -161,6 +172,7 @@ export function keepNotable(world: World, crowd: Crowd, p: Person): Notable {
   n.mood = p.mood;
   n.inspired = p.inspired;
   n.history = p.history.map((h) => ({ ...h }));
+  p.notable = true;
   return n;
 }
 
@@ -183,7 +195,10 @@ export function personCommand(action: ActionDef, t: PersonTarget, arg?: string):
       addHistory(person.history, { year: crowd.year, text }, crowd.rules.historyMax);
       // Las demás que eran notables (la líder de antes) guardan su cambio.
       for (const o of crowd.people)
-        if (o !== person && findNotable(world.notables, crowd.planetId, crowd.tile, o.index, o.gen))
+        if (
+          o !== person &&
+          findNotable(world.notables, crowd.planetId, crowd.tile, o.index, o.gen, o.heir)
+        )
           keepNotable(world, crowd, o);
       keepNotable(world, crowd, person);
     },
@@ -198,6 +213,7 @@ export function personCommand(action: ActionDef, t: PersonTarget, arg?: string):
         s.p.inspired = s.inspired;
         s.p.needs = s.needs;
         s.p.history = s.history;
+        s.p.notable = s.notable;
       }
       t.world.notables = before.notables;
       before = null;

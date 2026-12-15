@@ -2,8 +2,12 @@
 // un oficio nuevo es una entrada en esa tabla; los números del sim, en rules.surface.people.
 import peopleJson from '../../../data/people.json';
 
-/** A dónde va una persona: su casa, un uso de edificio, lo de su oficio, la plaza o la hierba. */
-export type PlaceKind = 'home' | 'food' | 'work' | 'cult' | 'shelter' | 'job' | 'plaza' | 'nature';
+/**
+ * A dónde va una persona: su casa, un uso de edificio, lo de su oficio, la plaza, la hierba, lejos
+ * del centro (`away`: huir) o el edificio más cercano (`cover`: refugiarse), estos dos del hito 6.
+ */
+export type PlaceKind =
+  'home' | 'food' | 'work' | 'cult' | 'shelter' | 'job' | 'plaza' | 'nature' | 'away' | 'cover';
 
 export interface StateDef {
   id: string;

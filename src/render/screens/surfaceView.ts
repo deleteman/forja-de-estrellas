@@ -54,6 +54,9 @@ import { MIN_BUTTON, THEME, contains, drawButton, type UiFrame } from '../ui/wid
 import { BELOW_PAD, belowTimeBar } from '../ui/hud';
 import type { Notable } from '../../sim/people/notables';
 import { personNear } from '../surface/people';
+import { ReactionFeed } from '../../sim/people/reactionFeed';
+import type { SimEvent } from '../../sim/events';
+import { drawAurora } from '../auroraFx';
 import { drawPersonCard, PersonCard, personCardRect } from '../ui/personCard';
 
 /** Lo que la vista necesita del juego. */
@@ -174,6 +177,8 @@ export class SurfaceView implements Zoomable {
   /** Efectos de los cambios bruscos, el mapa de antes mientras se funde y la historia abierta. */
   private fx = new SurfaceFx();
   private eclipses = new EclipseWatch();
+  /** Lo que pasa en el planeta y le llega a la gente de los pueblos (fase 11, hito 6). */
+  private reactions = new ReactionFeed();
   private previous: Painted | null = null;
   private fading: { painted: Painted; at: number } | null = null;
   /** El planeta ya no está (destruido, expulsado): se ve unos segundos antes de salir. */
@@ -193,6 +198,11 @@ export class SurfaceView implements Zoomable {
 
   get open(): boolean {
     return this.planetId !== null;
+  }
+
+  /** Cada evento del diario (lo suscribe game.ts): los que son reacciones llegan a la gente. */
+  onEvent(e: SimEvent): void {
+    if (this.open) this.reactions.onEvent(e);
   }
 
   enter(p: Planet): void {
@@ -289,6 +299,9 @@ export class SurfaceView implements Zoomable {
     if (!planet) return null;
     this.notables = world.notables;
     this.year = world.year + this.pendingYears;
+    this.reactions.world = world;
+    this.reactions.rules = rules;
+    this.reactions.now = dayClock;
     const painted = this.mapFor(world, rules, planet);
     if (!painted) return null;
     const { cols, rows } = painted.map;
@@ -349,6 +362,9 @@ export class SurfaceView implements Zoomable {
   ): void {
     this.notables = world.notables;
     this.year = world.year + this.pendingYears;
+    this.reactions.world = world;
+    this.reactions.rules = rules;
+    this.reactions.now = dayClock;
     const planet = this.planetId === null ? undefined : findPlanet(world, this.planetId);
     const host = planet ? findBody(world, planet.hostId) : undefined;
     const painted = planet ? this.mapFor(world, rules, planet) : null;
@@ -397,6 +413,9 @@ export class SurfaceView implements Zoomable {
         actions.eclipseSeen?.(planet);
       }
     }
+    // La aurora de un fogonazo que llega a este planeta.
+    const sky = this.reactions.skyAt(planet.id, dayClock);
+    if (sky) drawAurora(ctx, sky, { x: 0, y: 0, w: VIEW_W, h: VIEW_H }, dayClock);
     this.fx.drawFlash(ctx, VIEW_W, VIEW_H, clock);
     // Casilla y punto bajo el dedo, en el globo o en el mapa plano.
     const under = (sx: number, sy: number) =>
@@ -671,6 +690,7 @@ export class SurfaceView implements Zoomable {
       fx: this.fx,
       notables: this.notables,
       year: this.year,
+      reactions: this.reactions,
     };
   }
 

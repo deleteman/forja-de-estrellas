@@ -326,7 +326,11 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   con la ficha abierta no hay barra de pinceles y el mapa no recibe lo que cae en ella. Los botones
   que abren opciones llevan «...»; el que aplicó algo brilla (`glowing`). Si la persona muere con la
   ficha abierta, lo dice y no deja hacer nada. Marca sobre la cabeza (people.ts `personMark`, dibujo
-  en people.json `marks`): líder o notable (quien tiene historia).
+  en people.json `marks`): líder o notable (`Person.notable`: guardada en world.notables).
+- Reacciones (fase 11, hito 6): encima de la marca, el dibujo de lo que hace (`personBubble`,
+  reactions.json `bubbles`); donde cayó alguien, `bubbles.dead` mientras dure `Crowd.fallen`. Aurora
+  de un fogonazo: render/auroraFx.ts (`drawAurora`, desde `ReactionFeed.skyAt` en SurfaceView.draw,
+  antes del destello; vale para los dos renders). `OverlayDraw.reactions` lleva el suscriptor.
 - Hielo de las estaciones en el suelo dibujado (13 dic): surfaceWeather.ts `frozenTiles(scene,
   dayClock, rules)` da la máscara (rules/weather.ts `frozenMask`, FROZEN: nieve o mar helado) a
   saltos de `weather.seasonSteps` y una clave que solo cambia si cambia alguna casilla; tileLooks la

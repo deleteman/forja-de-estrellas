@@ -410,3 +410,17 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   Cambio de líder: la anterior viva (a la vista o solo en world.notables, `genOf`) pierde
   `actions.leader.mood`, pasa a `exLeader` y su historia lo cuenta (`addHistory`); las que
   murieron siendo líderes no se tocan.
+- Reacciones (fase 11, hito 6): data/reactions.json (una entrada por reacción: `events`, `when`,
+  `scope` planet/star/civ/night, `reachTiles`, `do` en orden con `chance` × traits.json `react` y
+  `ability` de life.abilities: `shelterFlare`, `quarantine`). Puro en sim/people/reactions.ts
+  (`reactionFor`, `reachOf`, `reachesCrowd`, `applyReaction`; el golpe `hit` a su hora con
+  `Crowd.schedule`: a quien sigue fuera, `flareEffect` → `outcomes` die/sick/trait:<id>/none).
+  Suscriptor: sim/people/reactionFeed.ts (`ReactionFeed`, en SurfaceView; game.ts suscribe
+  `surface.onEvent`; reloj = dayClock de la vista). Reparte a cada pueblo en people.ts antes de
+  `advance` (`Crowd.reactionSeq`: un pueblo nuevo no revive lo de antes; la noche, al caer:
+  `wasNight`). `Person.reaction` fuerza el estado (`Crowd.force`, estado `react:<respuesta>`);
+  destinos nuevos en PLACES: `away` (huir: hierba más lejos del centro) y `cover` (el refugio o,
+  sin él, la puerta de edificio más cercana). Muerte antes de tiempo: el notable guarda `died` y
+  la que entra es la heredera (`heir`, `heirOf`: otra semilla; `findNotable` la lleva). Quien
+  sobrevive al golpe al aire libre se guarda (`Person.notable`, la marca ya no sale de la
+  historia). `meteor_impact`, `surface_plague` y `drought` llevan ahora `tile`.

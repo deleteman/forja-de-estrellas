@@ -7,6 +7,7 @@ import { biomeIndex } from '../rules/surface';
 import { LIFE_LOOK } from '../rules/surfaceLife';
 import { cloudCover } from '../rules/weather';
 import type { Notable } from '../sim/people/notables';
+import type { ReactionFeed } from '../sim/people/reactionFeed';
 import type { Painter } from './painter';
 import { drawRubble, type TownsEnv } from './surface/buildings';
 import { peopleActors } from './surface/people';
@@ -52,6 +53,8 @@ export interface OverlayDraw {
   notables?: readonly Notable[];
   /** Año del mundo (edad y generaciones de la gente). */
   year?: number;
+  /** Lo que pasa en el planeta y le llega a la gente (fase 11, hito 6). */
+  reactions?: ReactionFeed;
 }
 
 /** Oscuridad de la noche (lo que se pierde de luz): la penumbra y la noche cerrada. */
@@ -87,6 +90,7 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
         hop: rules.surface.hop,
         notables: o.notables ?? [],
         year: o.year ?? 0,
+        ...(o.reactions ? { reactions: o.reactions } : {}),
         time: o.dayClock,
         isNight,
         painter: p,

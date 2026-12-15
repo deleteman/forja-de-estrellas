@@ -190,6 +190,7 @@ export function strikeSurface(
     type: opts.event ?? disaster.event,
     id: planet.id,
     hostId: planet.hostId,
+    tile: center,
     tiles: outcome.tiles,
     cities: outcome.citiesLost,
     extinction: outcome.extinction ?? false,

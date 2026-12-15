@@ -9,6 +9,8 @@ import { hopPose } from '../../rules/hop';
 import type { SettlementPlan } from '../../rules/settlementLayout';
 import { crowdOf, peopleQuotas, townWants, type Crowd, type Person } from '../../sim/people/crowd';
 import type { Notable } from '../../sim/people/notables';
+import type { ReactionFeed } from '../../sim/people/reactionFeed';
+import { REACTIONS } from '../../sim/people/reactions';
 import type { Painter, PixelCtx } from '../painter';
 import { VIEW_H } from '../screen';
 import { spriteSource } from '../spriteUrls';
@@ -37,6 +39,8 @@ export interface PeopleEnv {
   notables?: readonly Notable[];
   /** Año del mundo: la edad y la generación de cada uno (rules/lifespan.ts). */
   year?: number;
+  /** Lo que pasa en el planeta y les llega (hito 6): se reparte a cada pueblo antes de moverse. */
+  reactions?: ReactionFeed;
   /** Reloj de la vista (segundos; se para en pausa). */
   time: number;
   isNight(col: number): boolean;
@@ -97,10 +101,14 @@ export function peopleActors(
       hop: pe.hop,
       notables: pe.notables ?? [],
       year: pe.year ?? 0,
+      civId: city.civId,
     });
+    const night = pe.isNight(city.tile % cols);
+    crowd.setNotables(pe.notables ?? []);
     crowd.setYear(pe.year ?? 0);
     crowd.setActive(quotas[n]!);
-    crowd.advance(pe.time, pe.isNight(city.tile % cols));
+    pe.reactions?.deliver(crowd, cols, pe.time, night);
+    crowd.advance(pe.time, night);
     byIndex.set(t.index, crowd);
     list.push({ tile: city.tile, crowd });
   });
@@ -120,6 +128,23 @@ export function peopleActors(
         foot: pos.y,
         x: pos.x,
         draw: (ox, oy, subPx) => drawPerson(pe, towns, look, p, pos, ox, oy, subPx),
+      });
+    }
+    // Donde cayó alguien, su marca un rato.
+    for (const f of crowd.fallen) {
+      const [x, y] = crowd.paths.center(f.cell);
+      out.push({
+        foot: y,
+        x,
+        draw: (ox, oy, subPx) =>
+          drawMark(
+            pe.ctx,
+            REACTIONS.bubbles.dead!,
+            ox + x * subPx,
+            oy + y * subPx,
+            unit(subPx),
+            pe.alpha * towns.alpha,
+          ),
       });
     }
     return out;
@@ -169,17 +194,41 @@ function drawPerson(
   const sw = Math.max(1, Math.round(subPx * 1.4 * (1 - high * 0.4)));
   ctx.globalAlpha = alpha * pe.people.shadowAlpha;
   ctx.fillStyle = '#000000';
-  ctx.fillRect(Math.round(cx - sw / 2), Math.round(foot - 1), sw, Math.max(1, Math.round(subPx / 3)));
+  ctx.fillRect(
+    Math.round(cx - sw / 2),
+    Math.round(foot - 1),
+    sw,
+    Math.max(1, Math.round(subPx / 3)),
+  );
   ctx.globalAlpha = 1;
   const top = drawBody(pe, look, p, pos, cx, bottom, scale, alpha);
+  const u = unit(subPx);
   const mark = personMark(p);
-  if (mark) drawMark(ctx, PEOPLE.marks[mark], cx, top - 1, Math.max(1, Math.round(subPx / 6)), alpha);
+  let head = top - 1;
+  if (mark) {
+    const m = PEOPLE.marks[mark];
+    drawMark(ctx, m, cx, head, u, alpha);
+    head -= m.pixels.length * u + 2;
+  }
+  // Lo que hace por una reacción (refugiarse, rezar, enfermar...), encima de todo.
+  const bubble = personBubble(p);
+  if (bubble) drawMark(ctx, bubble, cx, head, u, alpha);
 }
 
-/** La marca de alguien: líder, notable (el jugador le cambió algo) o nada. */
-export function personMark(p: Pick<Person, 'leader' | 'history'>): 'leader' | 'notable' | null {
+/** Lo que mide un píxel de las marcas. */
+const unit = (subPx: number) => Math.max(1, Math.round(subPx / 6));
+
+/** La marca de alguien: líder, notable (guardada: el jugador la cambió o se hizo famosa) o nada. */
+export function personMark(p: Pick<Person, 'leader' | 'notable'>): 'leader' | 'notable' | null {
   if (p.leader) return 'leader';
-  return p.history.length > 0 ? 'notable' : null;
+  return p.notable ? 'notable' : null;
+}
+
+/** El dibujo de lo que hace por una reacción (data/reactions.json `bubbles`), si reacciona. */
+export function personBubble(
+  p: Pick<Person, 'reaction'>,
+): { color: string; outline: string; pixels: string[] } | null {
+  return p.reaction ? (REACTIONS.bubbles[p.reaction.bubble] ?? null) : null;
 }
 
 /** Una marca de píxeles con su contorno, centrada en cx y con el pie en `bottom`. */

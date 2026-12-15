@@ -13,6 +13,9 @@ parecidas.
   o en el diario. Un número que solo cambia en una ficha no basta. Reforzado 15 dic: líder y
   notables solo se notaban en su ficha → marca en el mapa; y la líder destituida no perdía su ánimo
   ni lo contaba → una acción que quita algo a otra persona se lo quita y lo apunta en su historia.
+  Reforzado 15 dic (reacciones): de noche la gente llevaba un dibujo («enciende la luz») sin luz de
+  verdad ni nada en su historia → un dibujo sobre alguien es algo que hace de verdad y su historia
+  lo dice; lo de cada día se apunta sin repetir la línea (tests/reactions.test.ts «noche»).
 - **Si algo no avanza, la ficha dice por qué.** Ejemplos: «atascada: falta X», «Bombardeo: quedan
   X M años». El jugador nunca tiene que adivinar por qué no aparece la vida o no sube la etapa.
 - **Los efectos del dios corren en segundos reales, también en pausa** (choques, cometas,

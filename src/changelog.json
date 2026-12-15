@@ -1,5 +1,21 @@
 [
   {
+    "version": "0.3.26",
+    "date": "2026-12-15",
+    "changes": [
+      "La gente de los pueblos reacciona a lo que pasa en su planeta y lleva un dibujo encima mientras dura.",
+      "Con un volcán o un meteorito cerca huyen al campo o corren a cubierto.",
+      "Con frío se meten en casa y con calor pasan hambre.",
+      "Con una plaga enferman algunos y, desde la etapa Industrial, se quedan en casa en cuarentena.",
+      "En una guerra unos se arman en la plaza y otros se esconden.",
+      "Al caer la noche hay quien va al templo a rezar, y un eclipse hace rezar o mirar al cielo.",
+      "Cuando llega un fogonazo de su estrella, desde la Edad de los metales corren a cubierto. Quien sigue fuera puede morir, enfermar o quedar marcado con un rasgo nuevo, y se ven auroras.",
+      "Quien sobrevive a un fogonazo al aire libre se hace famoso y se guarda con la partida. Quien muere deja su marca un rato y otra persona ocupa su sitio.",
+      "Quien reacciona lo cuenta en su historia (lo que pasó y lo que hizo), sin repetir lo de cada noche.",
+      "La superficie deja acercarse más (hasta 144 px por casilla): la gente y los edificios se ven con todo su detalle."
+    ]
+  },
+  {
     "version": "0.3.25",
     "date": "2026-12-15",
     "changes": [
