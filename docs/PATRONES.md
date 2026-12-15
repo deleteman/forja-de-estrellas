@@ -10,14 +10,18 @@ parecidas.
 
 - **Lo que cambia se ve.** Todo cambio de la simulación que afecte al jugador tiene un efecto
   visible (surfaceFx, planetAlarms, flareLayer o un aviso) y una entrada en la historia del planeta
-  o en el diario. Un número que solo cambia en una ficha no basta.
+  o en el diario. Un número que solo cambia en una ficha no basta. Reforzado 15 dic: líder y
+  notables solo se notaban en su ficha → marca en el mapa; y la líder destituida no perdía su ánimo
+  ni lo contaba → una acción que quita algo a otra persona se lo quita y lo apunta en su historia.
 - **Si algo no avanza, la ficha dice por qué.** Ejemplos: «atascada: falta X», «Bombardeo: quedan
   X M años». El jugador nunca tiene que adivinar por qué no aparece la vida o no sube la etapa.
 - **Los efectos del dios corren en segundos reales, también en pausa** (choques, cometas,
   asteroides). Su resultado llega al terminar la animación, no al tocar.
 - **Derivar antes que guardar.** Lo que sale del tiempo y la semilla (vida en la superficie,
   decoración, nubes) no se guarda. Solo se guardan las ediciones del jugador y lo que no se puede
-  recalcular.
+  recalcular. Reforzado 15 dic (dos veces): la edad se fijaba al nacer, y luego salía de
+  `world.year`, que va a saltos de stepYears (1000) → lo que depende del tiempo se calcula cada vez
+  con `world.year + pendingYears`, el año que enseña el reloj (tests/surfaceView.test.ts).
 - **El azar nuevo usa su propia semilla** (hashSeed) para no mover el del mundo: añadir algo no
   cambia lo que pasaba en una partida con la misma semilla.
 - **Los poderes y los pinceles reutilizan las funciones de la simulación**, nunca un camino
@@ -48,34 +52,27 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
 - 2026-11-09 · interfaz · La masa de la Estrella del editor solo salía en un aviso al volver a
   tocar el botón → Toda opción de un poder (masa, tipo, personalidad) se ve mientras está elegido:
   fila de botones encima de la barra con la elegida marcada, como la de Tribu (comprobar: con el
-  poder elegido se sabe qué se va a poner sin tocar nada).
+  poder elegido se sabe qué se va a poner sin tocar nada). Reforzada 15 dic: en la ficha de una
+  persona, Rasgo y Oficio abrían opciones y los demás botones aplicaban sin avisar → en una fila,
+  lo que abre opciones se distingue de lo que aplica, y lo que aplica responde a la vista.
 - 2026-11-09 · compartir · Enseñé y pedí los códigos con `window.prompt`, que recorta los textos
   largos (el código llegó con «...» en medio) → Los textos largos van en un diálogo HTML propio con
   `<textarea>`, nunca en prompt/alert; un código con caracteres que no son base64url se rechaza
   diciendo que llegó cortado (prueba en tests/share.test.ts).
-- 2026-11-10 · interfaz · Iba a poner el botón de la Tienda en la barra de arriba del mapa → La
-  tienda se abre desde la pantalla de logros (el polvo se gana y se gasta en el mismo sitio); antes
-  de añadir un botón nuevo al mapa, pregunta dónde va (comprobar: el mapa no gana botones sin que
-  el diseñador lo pida).
-- 2026-11-10 · tienda · Puse en venta dos artículos con el mismo nombre (Plaga del mapa y Plaga de
-  la superficie) → En la tienda, un nombre es un solo artículo; si dos poderes se llaman igual, se
-  juntan o se renombran antes de venderlos (prueba en tests/shop.test.ts: nombres sin repetir).
+- 2026-11-10 · tienda · Iba a poner su botón en la barra del mapa y vendí dos artículos con el
+  mismo nombre → La tienda se abre desde Logros y el mapa no gana botones sin preguntar dónde van;
+  un nombre es un solo artículo (prueba en tests/shop.test.ts: nombres sin repetir).
 - 2026-11-11 · editor · El editor editaba la partida de verdad (lo puesto se quedaba en ella y se
   guardaba solo; «Continuar» volvía al editor) → Lo que se diseña va en su taller, aparte de la
   partida: Probar arranca el diseño sin cambiarlo y Salir vuelve a la partida intacta (prueba en
   tests/workshop.test.ts: entrar, editar, probar y salir no tocan la partida guardada).
-- 2026-11-13 · textos · Escribí una lección que no se entendía («los planetas en resonancia se
-  tiran a la vez y se ordenan») → Una lección cuenta un hecho concreto con un ejemplo real que se
-  entienda sin saber física, en una línea (comprobar: se lee en voz alta y se entiende a la primera).
+- 2026-11-13 · textos · Escribí una lección que no se entendía → Una lección cuenta un hecho
+  concreto con un ejemplo real, en una línea (comprobar: se lee en voz alta y se entiende).
 - 2026-11-14 · render · El gas fino se veía más oscuro que el espacio (la opacidad se aplicaba dos
   veces: color × brillo y además alfa), así que al pintar alejado parecía que no había gas → Una
   imagen RGBA se guarda sin premultiplicar y quien la dibuja aplica el alfa una sola vez; todo lo
   que brilla compuesto sobre el fondo da algo igual o más claro que el fondo (prueba en
   tests/regionRender.test.ts: «el gas fino nunca se ve más oscuro que el espacio»).
-- 2026-11-14 · render · El modo grilla seguía recortado a `rules.map` (la zona del principio) y en
-  el infinito no se veía al moverse → Lo que se dibuja en el mapa se recorre por lo que ve la
-  cámara, nunca por el tamaño del mapa, y de lejos tiene un dibujo barato (anillos, color medio)
-  (prueba en tests/gridRanges.test.ts: «la grilla sigue a la cámara»).
 - 2026-11-14 · interfaz · El minimapa llevaba la cámara a la celda exacta del dedo, pero cada
   píxel abarcaba cientos de celdas: tocando el punto de una galaxia se caía al lado y no se veía
   nada; y la cámara dejaba ir más allá del tope del gas, donde no se puede pintar (primero topé el
@@ -102,10 +99,10 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   docs/PLAN.md la seguía llamando «Siguiente» → Una tarea nueva va en la fase en curso, que es la
   del último commit y la de la rama (comprobar: `git log -1` dice «Fase N:» y la tarea va en
   docs/fases/fase-N.md).
-- 2026-11-29 · render · Recorté las rutas de las civilizaciones a la pantalla pero no el camino de
-  las naves: una flota galáctica con zoom pintaba decenas de miles de puntos fuera y bajaba a 1 fps
-  → Todo lo que se dibuja a lo largo de un segmento del mapa pasa por `visibleSpan` (comprobar: con
-  zoom, el número de rects no depende del largo del camino; prueba en tests/ships.test.ts).
+- 2026-11-14/29 · render · La grilla seguía recortada a `rules.map` y el camino de las naves se
+  pintaba entero fuera de pantalla (1 fps) → Lo que se dibuja en el mapa se recorre por lo que ve la
+  cámara (de lejos, un dibujo barato) y lo que va a lo largo de un segmento pasa por `visibleSpan`
+  (tests/gridRanges.test.ts «la grilla sigue a la cámara», tests/ships.test.ts «con zoom»).
 - 2026-11-29 · interfaz · La gráfica de clima solo salía en planetas con vida (las muestras de
   `planet.stats` solo se tomaban con vida), y el clima se mueve también sin ella → Lo que dibuja
   un número que tiene todo planeta se muestrea y se enseña donde ese número se mueve, no donde
@@ -148,3 +145,6 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   una placa oscura (`drawPlatedText`), nunca suelto (prueba en tests/closeClock.test.ts: «placa»).
   Reforzada: la segunda línea pisaba los datos del planeta, colocados con `y = 50` fijo → lo que va
   bajo algo que crece se coloca desde donde acaba eso (`belowTimeBar()`), nunca con un número.
+  Reforzada 15 dic: la columna lateral (game.ts, se dibuja después) tapaba la ficha de la persona →
+  un panel nuevo se coloca desde lo fijo que tiene al lado (`sideButtonsX()`) y una prueba lo
+  comprueba (tests/personProfile.test.ts).

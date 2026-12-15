@@ -146,3 +146,49 @@ export function drawPortrait(
     paintGrid(ctx, grid(), x, y, small ? 2 : 1);
   }
 }
+
+/** Lo que hace falta para el retrato de una persona de la superficie (fase 11, hito 5). */
+export interface PersonFace {
+  seed: number;
+  skin: string;
+  hair: string;
+  eyes: string;
+  /** Lo que mide (1 = un humano alto): lo que asoma la cabeza. */
+  height: number;
+}
+
+/**
+ * El retrato de una persona: la cabeza y los rasgos de su raza con su semilla, y su piel, su pelo
+ * y sus ojos (los del sprite); la ropa, de la bandera de su civilización.
+ */
+export function drawPersonPortrait(
+  ctx: CanvasRenderingContext2D,
+  face: PersonFace,
+  civ: Pick<Civ, 'race' | 'flag'>,
+  x: number,
+  y: number,
+): void {
+  const key = `p|${civ.race}|${face.seed}|${face.skin}|${face.hair}|${face.eyes}|${civ.flag.colors[0]}`;
+  const grid = () => {
+    const t = makeTraits(raceOf(civ.race), face.seed);
+    const traits: Traits = {
+      ...t,
+      skin: face.skin || t.skin,
+      eyeColor: face.eyes || t.eyeColor,
+      hair: face.hair ? t.hair : null,
+      hairColor: face.hair || t.hairColor,
+      height: Math.max(0, Math.min(1, face.height)),
+    };
+    return portraitPixels(traits, {
+      main: paletteColor(civ.flag.colors[0]),
+      trim: paletteColor(civ.flag.colors[1]),
+    });
+  };
+  const img = imageOf(key, grid);
+  if (img) {
+    const smooth = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, x, y, PORTRAIT_PX, PORTRAIT_PX);
+    ctx.imageSmoothingEnabled = smooth;
+  } else paintGrid(ctx, grid(), x, y, 1);
+}

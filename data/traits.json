@@ -1,0 +1,96 @@
+{
+  "_nota": "Rasgos de las personas (fase 11, hito 5). Plantilla para el diseñador. 'perPerson': cuántos rasgos sale con cada persona (mínimo y máximo). Cada rasgo: 'label' (lo que dice la ficha, sin género cuando se puede), 'about' (una línea: qué hace), 'weight' (lo que sale al azar; 0 = solo lo da algo del juego, como un fogonazo), 'opposite' (no se pueden tener los dos: poner uno quita el otro). 'needs': multiplica lo que crece cada necesidad (hunger, rest, social, faith; 2 = el doble de rápido). 'states': se suma a la puntuación de ese estado de people.json (0.2 lo elige mucho más). 'react' (hito 6): multiplica las ganas de cada reacción de reactions.json (shelter 0 = nunca se refugia). 'relations': amigos o rivales de más que tiene. 'personality' (hito 8): cuánto empuja cada personalidad de life.personalities a su civilización si es de un linaje.",
+  "perPerson": [2, 3],
+  "traits": [
+    {
+      "id": "brave", "label": "valiente", "about": "No se esconde: sigue fuera cuando los demás se refugian.",
+      "weight": 1, "opposite": "coward",
+      "needs": {}, "states": { "work": 0.05 },
+      "react": { "shelter": 0, "flee": 0.3 }, "personality": { "expansive": 1 }
+    },
+    {
+      "id": "coward", "label": "cobarde", "about": "Al primer susto corre a casa.",
+      "weight": 1, "opposite": "brave",
+      "needs": {}, "states": { "sleep": 0.05 },
+      "react": { "shelter": 2, "flee": 2 }, "personality": { "peaceful": 1 }
+    },
+    {
+      "id": "tireless", "label": "incansable", "about": "Trabaja más horas y se cansa antes.",
+      "weight": 1, "opposite": "idle",
+      "needs": { "rest": 1.2 }, "states": { "work": 0.2 },
+      "react": {}, "personality": { "expansive": 0.5, "scientific": 0.5 }
+    },
+    {
+      "id": "idle", "label": "indolente", "about": "Si puede elegir, no trabaja.",
+      "weight": 1, "opposite": "tireless",
+      "needs": { "rest": 0.8 }, "states": { "work": -0.2, "socialize": 0.1 },
+      "react": {}, "personality": { "peaceful": 0.5 }
+    },
+    {
+      "id": "sociable", "label": "sociable", "about": "Necesita la plaza y la charla.",
+      "weight": 1, "opposite": "loner",
+      "needs": { "social": 1.6 }, "states": { "socialize": 0.1 },
+      "react": {}, "personality": { "peaceful": 1 }
+    },
+    {
+      "id": "loner", "label": "independiente", "about": "Pasa días sin hablar con nadie.",
+      "weight": 1, "opposite": "sociable",
+      "needs": { "social": 0.4 }, "states": {},
+      "react": {}, "personality": { "scientific": 0.5 }
+    },
+    {
+      "id": "devout", "label": "creyente", "about": "Reza a menudo, y más cuando el cielo da miedo.",
+      "weight": 1, "opposite": "rational",
+      "needs": { "faith": 2 }, "states": { "pray": 0.1 },
+      "react": { "pray": 2 }, "personality": { "peaceful": 0.5 }
+    },
+    {
+      "id": "rational", "label": "racional", "about": "Casi nunca va al templo.",
+      "weight": 1, "opposite": "devout",
+      "needs": { "faith": 0.3 }, "states": {},
+      "react": { "pray": 0 }, "personality": { "scientific": 1 }
+    },
+    {
+      "id": "hungry", "label": "voraz", "about": "Siempre tiene hambre.",
+      "weight": 1, "opposite": "frugal",
+      "needs": { "hunger": 1.5 }, "states": { "eat": 0.05 },
+      "react": {}, "personality": { "expansive": 0.5 }
+    },
+    {
+      "id": "frugal", "label": "frugal", "about": "Come poco y aguanta mejor el hambre.",
+      "weight": 1, "opposite": "hungry",
+      "needs": { "hunger": 0.6 }, "states": {},
+      "react": {}, "personality": { "peaceful": 0.5 }
+    },
+    {
+      "id": "kind", "label": "amable", "about": "Ayuda a sus vecinos y hace amigos.",
+      "weight": 1, "opposite": "cruel",
+      "needs": {}, "states": { "socialize": 0.05 },
+      "react": {}, "personality": { "peaceful": 1 }, "relations": { "friends": 1 }
+    },
+    {
+      "id": "cruel", "label": "cruel", "about": "Se gana rivales donde va.",
+      "weight": 0.5, "opposite": "kind",
+      "needs": {}, "states": {},
+      "react": { "fight": 2 }, "personality": { "expansive": 1 }, "relations": { "rivals": 1 }
+    },
+    {
+      "id": "clever", "label": "inteligente", "about": "Aprende rápido lo de su oficio.",
+      "weight": 1,
+      "needs": {}, "states": { "work": 0.05 },
+      "react": {}, "personality": { "scientific": 1 }
+    },
+    {
+      "id": "starlit", "label": "luz de estrella", "about": "Un fogonazo de su estrella le dejó algo bueno.",
+      "weight": 0, "opposite": "starscar",
+      "needs": { "rest": 0.8 }, "states": {},
+      "react": {}, "personality": { "scientific": 1 }
+    },
+    {
+      "id": "starscar", "label": "cicatriz de estrella", "about": "Un fogonazo de su estrella le dejó una marca.",
+      "weight": 0, "opposite": "starlit",
+      "needs": { "rest": 1.3 }, "states": { "sleep": 0.05 },
+      "react": { "shelter": 1.5 }, "personality": { "peaceful": 0.5 }
+    }
+  ]
+}

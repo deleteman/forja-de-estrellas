@@ -50,8 +50,11 @@ import { planetLook } from '../planetLook';
 import { EclipseWatch, drawEclipse, drawGiantSky, skyGiant } from '../moonSky';
 import { eclipseShade } from '../../rules/moons';
 import { VIEW_H, VIEW_W } from '../screen';
-import { MIN_BUTTON, THEME, drawButton, type UiFrame } from '../ui/widgets';
+import { MIN_BUTTON, THEME, contains, drawButton, type UiFrame } from '../ui/widgets';
 import { BELOW_PAD, belowTimeBar } from '../ui/hud';
+import type { Notable } from '../../sim/people/notables';
+import { personNear } from '../surface/people';
+import { drawPersonCard, PersonCard, personCardRect } from '../ui/personCard';
 
 /** Lo que la vista necesita del juego. */
 export interface SurfaceActions {
@@ -138,6 +141,17 @@ export class SurfaceView implements Zoomable {
   panY = 0;
   private dragLast: [number, number] | null = null;
   private painted: Painted | null = null;
+  /** La gente que el jugador cambió (world.notables), para poblar los pueblos con ella. */
+  private notables: readonly Notable[] = [];
+  /** Año del mundo en este fotograma (edad de la gente): world.year + pendingYears. */
+  private year = 0;
+  /**
+   * Años acumulados que aún no han dado un paso del mundo (TimeControl.pendingYears, lo pone
+   * game.ts): world.year va a saltos de stepYears y sin ellos la edad no se movería de cerca.
+   */
+  pendingYears = 0;
+  /** La ficha de la persona tocada con Mover (fase 11, hito 5). */
+  private person: PersonCard | null = null;
   /** Lo que se tocó con Mover y qué es (se calcula al tocar: lo que se mueve sigue su camino). */
   private tip: { at: number; text: string; civId?: number } | null = null;
   /** El último botón de la barra tocado (su nombre sale en un globo). */
@@ -197,6 +211,7 @@ export class SurfaceView implements Zoomable {
       this.historyView = { page: 0 };
       this.lifeOpen = false;
       this.lifeView = { page: 0 };
+      this.person = null;
       this.detail.reset();
     }
     this.planetId = p.id;
@@ -248,6 +263,7 @@ export class SurfaceView implements Zoomable {
     this.fading = null;
     this.historyOpen = false;
     this.lifeOpen = false;
+    this.person = null;
   }
 
   /**
@@ -271,6 +287,8 @@ export class SurfaceView implements Zoomable {
   } | null {
     const planet = this.planetId === null ? undefined : findPlanet(world, this.planetId);
     if (!planet) return null;
+    this.notables = world.notables;
+    this.year = world.year + this.pendingYears;
     const painted = this.mapFor(world, rules, planet);
     if (!painted) return null;
     const { cols, rows } = painted.map;
@@ -329,6 +347,8 @@ export class SurfaceView implements Zoomable {
     dayClock: number,
     actions: SurfaceActions,
   ): void {
+    this.notables = world.notables;
+    this.year = world.year + this.pendingYears;
     const planet = this.planetId === null ? undefined : findPlanet(world, this.planetId);
     const host = planet ? findBody(world, planet.hostId) : undefined;
     const painted = planet ? this.mapFor(world, rules, planet) : null;
@@ -413,6 +433,8 @@ export class SurfaceView implements Zoomable {
         h: VIEW_H,
         id: 'surface:map',
         onTap: (sx = 0, sy = 0) => {
+          // Lo que cae sobre la ficha de una persona es de la ficha, no del mapa de detrás.
+          if (this.person && contains(personCardRect(), sx, sy)) return;
           const k = under(sx, sy);
           // Si la pulsación larga ya hizo estallar la montaña, soltar no pinta además un volcán.
           const fired = this.charge?.fired === true;
@@ -441,6 +463,17 @@ export class SurfaceView implements Zoomable {
             const pt = pointUnder(sx, sy);
             // Una ciudad tocada enseña además el retrato de su gente.
             const town = k !== null ? painted.scene.decor.urban[k] : 0;
+            // Una persona tocada abre su ficha.
+            const near =
+              pt && !this.globe
+                ? personNear(painted.scene, pt[0], pt[1], Math.max(0.8, 8 / layout.cell))
+                : null;
+            if (near) {
+              const civId = painted.scene.decor.urban[near.crowd.tile] ?? 0;
+              this.person = new PersonCard(near.crowd, near.person, civId);
+              this.historyOpen = false;
+              this.lifeOpen = false;
+            }
             this.tip = pt && {
               ...(town ? { civId: town } : {}),
               at: clock,
@@ -523,7 +556,8 @@ export class SurfaceView implements Zoomable {
       },
     });
     this.fx.drawBanner(ctx, ui, clock, 46, openHistory);
-    if (!map.banded && actions.paint) {
+    // Con la ficha de una persona abierta no hay barra: quedaría debajo de la ficha.
+    if (!map.banded && actions.paint && !this.person) {
       drawSurfaceToolbar(ctx, ui, {
         tool: this.tool,
         brush: this.brush,
@@ -559,6 +593,9 @@ export class SurfaceView implements Zoomable {
       drawLifeSheet(ctx, ui, world, rules, planet, painted.scene, this.lifeView, clock, () => {
         this.lifeOpen = false;
       });
+    }
+    if (this.person && !this.historyOpen && !this.lifeOpen) {
+      drawPersonCard(ctx, ui, world, this.person, clock, () => (this.person = null));
     }
   }
 
@@ -632,6 +669,8 @@ export class SurfaceView implements Zoomable {
       painting: this.tool !== PAN_TOOL,
       tiled,
       fx: this.fx,
+      notables: this.notables,
+      year: this.year,
     };
   }
 

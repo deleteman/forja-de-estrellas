@@ -11,3 +11,5 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `world.moons` con la semilla de la partida (las grandes, por la historia `impact`/`moon`) y
   `settleLoadedMoons` les pone el tipo al cargar.
   Terraformación (fase 10) tampoco la subió: `terraforms` y `terraformSeq` son opcionales.
+  17: notables (fase 11, hito 5): `world.notables`, la gente de la superficie que el jugador cambió;
+  la migración 16 → 17 los pone vacíos.

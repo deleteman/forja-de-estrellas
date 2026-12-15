@@ -8,12 +8,14 @@ import type { HopRules, PeopleRules } from '../../rules/config';
 import { hopPose } from '../../rules/hop';
 import type { SettlementPlan } from '../../rules/settlementLayout';
 import { crowdOf, peopleQuotas, townWants, type Crowd, type Person } from '../../sim/people/crowd';
+import type { Notable } from '../../sim/people/notables';
 import type { Painter, PixelCtx } from '../painter';
 import { VIEW_H } from '../screen';
 import { spriteSource } from '../spriteUrls';
 import type { SceneFrame, SurfaceScene } from '../surfaceScene';
 import { planOf, type TownsEnv } from './buildings';
 import { personSprite, personSwap } from './personLook';
+import { PEOPLE } from '../../sim/people/peopleData';
 import type { SurfaceEntity } from './types';
 import { wrapDistance } from './types';
 
@@ -31,6 +33,10 @@ export interface PeopleEnv {
   alpha: number;
   people: PeopleRules;
   hop: HopRules;
+  /** La gente que el jugador cambió (vuelve con lo suyo al poblar su pueblo). */
+  notables?: readonly Notable[];
+  /** Año del mundo: la edad y la generación de cada uno (rules/lifespan.ts). */
+  year?: number;
   /** Reloj de la vista (segundos; se para en pausa). */
   time: number;
   isNight(col: number): boolean;
@@ -89,7 +95,10 @@ export function peopleActors(
       stage: t.plan.stage,
       people: pe.people,
       hop: pe.hop,
+      notables: pe.notables ?? [],
+      year: pe.year ?? 0,
     });
+    crowd.setYear(pe.year ?? 0);
     crowd.setActive(quotas[n]!);
     crowd.advance(pe.time, pe.isNight(city.tile % cols));
     byIndex.set(t.index, crowd);
@@ -147,7 +156,7 @@ function drawPerson(
   oy: number,
   subPx: number,
 ): void {
-  const { ctx, painter } = pe;
+  const { ctx } = pe;
   const alpha = pe.alpha * towns.alpha;
   if (alpha <= 0) return;
   const cx = ox + pos.x * subPx;
@@ -162,17 +171,66 @@ function drawPerson(
   ctx.fillStyle = '#000000';
   ctx.fillRect(Math.round(cx - sw / 2), Math.round(foot - 1), sw, Math.max(1, Math.round(subPx / 3)));
   ctx.globalAlpha = 1;
+  const top = drawBody(pe, look, p, pos, cx, bottom, scale, alpha);
+  const mark = personMark(p);
+  if (mark) drawMark(ctx, PEOPLE.marks[mark], cx, top - 1, Math.max(1, Math.round(subPx / 6)), alpha);
+}
+
+/** La marca de alguien: líder, notable (el jugador le cambió algo) o nada. */
+export function personMark(p: Pick<Person, 'leader' | 'history'>): 'leader' | 'notable' | null {
+  if (p.leader) return 'leader';
+  return p.history.length > 0 ? 'notable' : null;
+}
+
+/** Una marca de píxeles con su contorno, centrada en cx y con el pie en `bottom`. */
+function drawMark(
+  ctx: PixelCtx,
+  m: { color: string; outline: string; pixels: string[] },
+  cx: number,
+  bottom: number,
+  u: number,
+  alpha: number,
+): void {
+  const h = m.pixels.length;
+  const w = Math.max(...m.pixels.map((r) => r.length));
+  const x0 = Math.round(cx - (w * u) / 2);
+  const y0 = Math.round(bottom - h * u);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = m.outline;
+  ctx.fillRect(x0 - 1, y0 - 1, w * u + 2, h * u + 2);
+  ctx.fillStyle = m.color;
+  m.pixels.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++)
+      if (row[i] === 'x') ctx.fillRect(x0 + i * u, y0 + j * u, u, u);
+  });
+  ctx.globalAlpha = 1;
+}
+
+/** El cuerpo de una persona (su sprite o, sin dibujo, dos bloques); devuelve dónde acaba su cabeza. */
+function drawBody(
+  pe: PeopleEnv,
+  look: { race: string; stage: string; color: string },
+  p: Person,
+  pos: { sx: number; sy: number },
+  cx: number,
+  bottom: number,
+  scale: number,
+  alpha: number,
+): number {
+  const { ctx, painter } = pe;
   const small = personSprite(look.race, look.stage, false);
   if (small && painter) {
     const swap = personSwap(look.race, p) ?? undefined;
     const opts = { sx: pos.sx, sy: pos.sy, flip: p.facing < 0, ...(swap ? { swap } : {}) };
+    const a = spriteSource(small);
+    const top = a ? bottom - a.h * scale * pos.sy : bottom;
     if (pe.frame.cw >= pe.people.detailFromCell) {
       const big = personSprite(look.race, look.stage, true);
-      const a = spriteSource(small);
       const b = big ? spriteSource(big) : null;
-      if (big && a && b && painter.sprite(big, cx, bottom, (scale * a.h) / b.h, alpha, opts)) return;
+      if (big && a && b && painter.sprite(big, cx, bottom, (scale * a.h) / b.h, alpha, opts))
+        return top;
     }
-    if (painter.sprite(small, cx, bottom, scale, alpha, opts)) return;
+    if (painter.sprite(small, cx, bottom, scale, alpha, opts)) return top;
   }
   // Sin dibujo: cuerpo del color de su civilización y cabeza de su piel.
   const u = Math.max(1, scale);
@@ -185,31 +243,42 @@ function drawPerson(
   ctx.fillStyle = p.skin;
   ctx.fillRect(Math.round(cx - hs / 2), Math.round(bottom - bh - hs), hs, hs);
   ctx.globalAlpha = 1;
+  return bottom - bh - hs;
 }
 
-/** Tocar a alguien: quién es, su oficio y qué hace (la ficha entera llega con el hito 5). */
+/** La persona a la vista más cercana a (x, y) (casillas con decimales), a menos de `reach`. */
+export function personNear(
+  scene: SurfaceScene,
+  x: number,
+  y: number,
+  reach: number,
+): { crowd: Crowd; person: Person } | null {
+  const list = shown.get(scene);
+  if (!list) return null;
+  const { cols } = scene.map;
+  let best: { crowd: Crowd; person: Person; d: number } | null = null;
+  for (const { tile, crowd } of list) {
+    const ci = tile % cols;
+    const cj = Math.floor(tile / cols);
+    const sub = crowd.paths.plan.sub;
+    for (let i = 0; i < crowd.active; i++) {
+      const p = crowd.people[i]!;
+      if (p.inside || p.cell < 0) continue;
+      const [px, py] = crowd.paths.center(p.cell);
+      const d = wrapDistance(ci + px / sub, cj + py / sub, x, y, cols);
+      if (d <= Math.min(reach, 0.5) && (!best || d < best.d)) best = { crowd, person: p, d };
+    }
+  }
+  return best && { crowd: best.crowd, person: best.person };
+}
+
+/** Tocar a alguien: quién es, su oficio y qué hace (con Mover se abre además su ficha). */
 export const people: SurfaceEntity = {
   id: 'people',
-  describe(scene, x, y, time, env) {
-    const list = shown.get(scene);
-    if (!list) return null;
-    const { cols } = scene.map;
-    let best: { p: Person; d: number } | null = null;
-    for (const { tile, crowd } of list) {
-      const ci = tile % cols;
-      const cj = Math.floor(tile / cols);
-      const sub = crowd.paths.plan.sub;
-      for (let i = 0; i < crowd.active; i++) {
-        const p = crowd.people[i]!;
-        if (p.inside || p.cell < 0) continue;
-        const [px, py] = crowd.paths.center(p.cell);
-        const d = wrapDistance(ci + px / sub, cj + py / sub, x, y, cols);
-        if (d <= Math.min(env.reach, 0.5) && (!best || d < best.d)) best = { p, d };
-      }
-    }
-    if (!best) return null;
-    const { p } = best;
-    void time;
+  describe(scene, x, y, _time, env) {
+    const found = personNear(scene, x, y, env.reach);
+    if (!found) return null;
+    const p = found.person;
     return `${p.name} · ${p.job.label}${p.state ? ` · ${p.state.label}` : ''}`;
   },
 };

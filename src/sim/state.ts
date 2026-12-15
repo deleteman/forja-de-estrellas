@@ -15,6 +15,7 @@ import type { RngState } from './rng';
 import type { StarSystem } from './starSystems';
 import type { Watch } from './chunkSleep';
 import type { TerraformProject } from './terraform';
+import type { Notable } from './people/notables';
 
 /** Cuándo y cómo se forjó por primera vez un elemento. */
 export interface Discovery {
@@ -89,6 +90,8 @@ export interface World {
   /** Obras de terraformación en curso (sim/terraform.ts) y último evento que han mirado. */
   terraforms: TerraformProject[];
   terraformSeq: number;
+  /** Gente de la superficie que el jugador cambió (sim/people/notables.ts). */
+  notables: Notable[];
   /** Semilla fija de la partida: con el id de cada planeta da el mapa de su superficie. */
   mapSeed: number;
   /**
@@ -172,6 +175,7 @@ export function createWorld(rules: Rules, seed = 1, size: MapSize = mapSizeFor(r
     climateClock: 0,
     terraforms: [],
     terraformSeq: 0,
+    notables: [],
     mapSeed: seed,
     laws: copyLaws(rules.laws),
     chaosYears: 0,

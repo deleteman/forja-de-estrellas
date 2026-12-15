@@ -46,7 +46,7 @@ sim/catastrophes.ts con `flareEffect`. Va después de cerrar la fase 10; los vis
   detalle, humanos-detalle/, para el zoom cercano; piel y
   pelo con los colores de races.json para cambiarlos por los de cada persona). Pruebas: el campo de flujo llega por los caminos; dos agentes
   no se pisan; la altura del salto sigue la parábola; el tope se respeta; regresión de rendimiento.
-- [ ] M · Hito 5, perfil: ficha con retrato, rasgos (`data/traits.json`), necesidades, relaciones
+- [x] M · Hito 5, perfil: ficha con retrato, rasgos (`data/traits.json`), necesidades, relaciones
   e historia; acciones como comandos con apply/undo; notables guardados (versión de guardado nueva
   y su migración). Pruebas: un rasgo cambia las puntuaciones; deshacer deja todo igual; una partida
   de la fase 10 carga.
@@ -59,7 +59,9 @@ sim/catastrophes.ts con `flareEffect`. Va después de cerrar la fase 10; los vis
   depredador persigue y la presa huye; cada bioma tiene su fauna.
 - [ ] M · Hito 8, linajes: un notable muerto deja descendientes que heredan rasgos; los rasgos de
   los linajes empujan `life.personalities` de su civilización. Pruebas: el empujón tiene su número
-  en rules.json y su tope.
+  en rules.json y su tope. Propuesta anotada (15 dic): la esperanza de vida de la raza como sesgo
+  más de `civBias` (longevas: laboratorio más rápido, expansión más lenta); no la mueve directo
+  porque una etapa son cientos de miles de generaciones.
 - [ ] E · La gravedad del salto sale de la del cuerpo (lunas con saltos altos y lentos).
 - [ ] E · Alejarse del todo pasa al globo.
 - [ ] E · Logros (propuesta): Vecino (abrir un perfil), Bajo la estrella (alguien sobrevive a un
@@ -85,19 +87,14 @@ de la fase 10 carga igual y las pruebas de la superficie pasan.
 
 ## Estado y siguiente paso
 
-14 dic, rama `fase-11`, v0.3.23 (sin commitear): hito 4 hecho. Gente en src/sim/people/ (`Crowd`
-por plano, tope `people.maxAgents`, estados y oficios de data/people.json, destinos en `PLACES`),
-campos de flujo (rules/flowField.ts), salto (rules/hop.ts, `surface.hop`), separación por subcelda
-reservada; dibujo en render/surface/people.ts entre los edificios, sprites humanos con piel, pelo y
-ojos de cada uno (`Painter.sprite` con `opts`). Tocar a alguien dice nombre, oficio y qué hace.
-Arreglo: la nieve del invierno va en el suelo dibujado (tileLooks con `frozenTiles`, a saltos de
-`weather.seasonSteps`; BakedChunks rehornea lo que no se ve de `lod.rebakePerFrame` en
-`lod.rebakePerFrame`) y el brillo del mar es un puntito.
-15 dic (sin commitear): personas con sprite propio de grises, insectoides, reptilianos y altos
-blancos (de frente, scripts/sprites/*_personas.py, people.json `sprites`/`swap`, tests/personLook.test.ts)
-y cada persona mide lo de su raza (`raceHeight` de races.json `look.height`, `Person.height` escala el
-sprite; tests/people.test.ts). v0.3.24.
-Abierto (diseñador): números de `hop`, `people` y `seasonSteps`; la gente quieta en pausa; sin
-edificios `food`; el trabajo de Tribus/Metales es la hierba del pueblo.
-Medir en el móvil: fps con el tope de agentes y rehacer tileLooks en cada salto (~13 ms en el PC).
-Siguiente tarea: hito 5, perfil (ficha, rasgos de data/traits.json, comandos, notables guardados).
+15 dic, rama `fase-11`, v0.3.25 (sin commitear): hito 5 hecho y corregido tras probarlo. Rasgos
+(data/traits.json, rules/traits.ts), ficha al tocar con Mover (render/ui/personCard.ts, a la
+izquierda de la columna lateral; sin barra de pinceles mientras está abierta), acciones con
+apply/undo (sim/people/actions.ts; las que abren opciones llevan «...», la aplicada brilla),
+marca sobre líder y notables (people.json `marks`), notables en `world.notables` (SAVE_VERSION 17).
+Vida y muerte por generaciones derivadas (rules/lifespan.ts: `lifespan` por etapa en rules.json ×
+`lifespan` por raza en races.json, plantilla para el diseñador): la edad sale del año del mundo y
+al morir la sustituye otra persona en su sitio. Pruebas: tests/personProfile.test.ts.
+Abierto (diseñador): revisar traits.json, `lifespan` y los números de `actions`; ¿evento en el
+diario al cambiar a alguien o al morir un notable (logro Vecino)? Probar la ficha en el móvil.
+Siguiente tarea: hito 6, reacciones (data/reactions.json, fogonazo con `react`: la valiente sigue fuera).

@@ -390,3 +390,23 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   quién está o la ha pedido al saltar); atascado > 6 pasos se aparta. Destinos como tabla `PLACES`
   (townPaths.ts: home, food, work, cult, shelter, plaza, nature; `job` = el `at` del oficio;
   `fallback` de people.json). `peopleQuotas` reparte `maxAgents` desde el centro de la pantalla.
+- Perfil (fase 11, hito 5): rasgos puros en rules/traits.ts con data/traits.json (`rollTraits` con
+  el azar propio de la persona, `withTrait` quita el contrario y no pasa de `perPerson[1]`,
+  `needRate`/`stateBias` los usa crowd.ts, `reactWeight` es para el hito 6, `relations` da amigos o
+  rivales de más). `Person` lleva `age`, `traits`, `mood`, `inspired`, `leader` e `history`.
+  profile.ts: `moodOf`, `relationsOf` (familia = su casa). actions.ts: PERSON_ACTIONS (una entrada
+  por acción, `arg` trait/job) y `personCommand` (apply guarda la gente del pueblo y
+  world.notables; undo lo restaura). Notables (notables.ts, `world.notables`): planeta + casilla del
+  pueblo + número en la multitud; `CrowdInput.notables` los devuelve al poblar (`restore`).
+  Números en `rules.surface.people` (`actions`, `relations`, `historyMax`).
+  Vida y muerte (15 dic, generaciones derivadas): rules/lifespan.ts. Cada número de la multitud es
+  un sitio con su reloj (`lifeSlot`: esperanza = `lifespan[etapa]` × races.json `lifespan` ±
+  `lifeSpread`, vida adulta desde `adultAge`); `lifeAt(slot, año)` da generación y edad. La
+  semilla de cada persona lleva su `gen`. El año es `world.year + TimeControl.pendingYears`
+  (game.ts → `SurfaceView.pendingYears`): world.year va a saltos de stepYears y con él sola la edad
+  no se movía. `Crowd.setYear` (cada fotograma, desde people.ts) sube
+  edades y sustituye a quien murió por la siguiente generación en su mismo sitio; `alive(p)`.
+  Un notable es de una generación (`Notable.gen`): muerto, su sitio no hereda nada (hito 8).
+  Cambio de líder: la anterior viva (a la vista o solo en world.notables, `genOf`) pierde
+  `actions.leader.mood`, pasa a `exLeader` y su historia lo cuenta (`addHistory`); las que
+  murieron siendo líderes no se tocan.

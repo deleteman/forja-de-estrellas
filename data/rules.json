@@ -241,7 +241,18 @@
       "needs": { "hunger": 0.02, "rest": 0.012, "social": 0.015, "faith": 0.006 },
       "nightRest": 0.6, "dayWork": 0.35, "noise": 0.15, "stay": [0.7, 1.3], "wander": 2,
       "costs": { "nature": 3, "ground": 1.5, "path": 1, "street": 1, "plaza": 1 },
-      "shadowAlpha": 0.3
+      "shadowAlpha": 0.3,
+      "adultAge": 14,
+      "lifespan": { "tribes": 35, "metals": 40, "industrial": 65, "electronic": 75, "atom": 80, "space": 90, "interstellar": 120, "galactic": 200 },
+      "lifeSpread": 0.2,
+      "actions": {
+        "inspire": { "mood": 0.25, "states": { "work": 0.2 } },
+        "bless": { "mood": 0.4, "needs": 0.5 },
+        "curse": { "mood": -0.4, "needs": 1.5 },
+        "leader": { "mood": 0.15 }
+      },
+      "relations": { "family": 3, "friends": 1, "rivals": 1 },
+      "historyMax": 12
     },
     "hop": { "height": 1.2, "air": 0.32, "pause": 0.28, "crouch": 0.06, "land": 0.08, "stride": 2, "squash": 0.18, "stretch": 0.12 },
     "daySeconds": 40,

@@ -33,6 +33,8 @@ export interface Race {
   id: string;
   label: string;
   weight: number;
+  /** Multiplica la esperanza de vida de la gente (rules.surface.people.lifespan); sin él, 1. */
+  lifespan?: number;
   /** Multiplica el peso en los planetas de ese tipo (los que no salen, ×1). */
   planetTypes: Record<string, number>;
   /** Temperatura (K) en la que vive a gusto: [mínima, máxima]. */

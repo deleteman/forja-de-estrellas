@@ -6,6 +6,7 @@ import type { Rules } from '../rules/config';
 import { biomeIndex } from '../rules/surface';
 import { LIFE_LOOK } from '../rules/surfaceLife';
 import { cloudCover } from '../rules/weather';
+import type { Notable } from '../sim/people/notables';
 import type { Painter } from './painter';
 import { drawRubble, type TownsEnv } from './surface/buildings';
 import { peopleActors } from './surface/people';
@@ -47,6 +48,10 @@ export interface OverlayDraw {
    * lo que se ve del suelo de cerca en el Canvas. Lo que falta se pinta en cuadrados de su color.
    */
   seasonsInGround?: number;
+  /** La gente que el jugador cambió (world.notables). */
+  notables?: readonly Notable[];
+  /** Año del mundo (edad y generaciones de la gente). */
+  year?: number;
 }
 
 /** Oscuridad de la noche (lo que se pierde de luz): la penumbra y la noche cerrada. */
@@ -80,6 +85,8 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
         alpha: peopleAlpha,
         people: rules.surface.people,
         hop: rules.surface.hop,
+        notables: o.notables ?? [],
+        year: o.year ?? 0,
         time: o.dayClock,
         isNight,
         painter: p,

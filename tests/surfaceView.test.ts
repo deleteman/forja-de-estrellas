@@ -195,6 +195,18 @@ describe('vista de superficie', () => {
     expect(base.globe).toBeNull();
   });
 
+  it('la gente cuenta su edad con los años que aún no han dado un paso (world.year va a saltos)', () => {
+    const { world, p } = withPlanet();
+    const view = new SurfaceView();
+    view.enter(p);
+    world.year = 7000;
+    view.pendingYears = 0;
+    expect(view.baseFrame(world, rules, 0, 0)!.overlay.year).toBe(7000);
+    // De cerca pasan días: el año del mundo no se mueve hasta stepYears, pero la gente sí envejece.
+    view.pendingYears = 12.5;
+    expect(view.baseFrame(world, rules, 0, 0)!.overlay.year).toBe(7012.5);
+  });
+
   it('el fotograma del suelo dice si lleva tiles, y en globo dónde va y qué columna mira', () => {
     const { world, p } = withPlanet();
     const view = new SurfaceView();

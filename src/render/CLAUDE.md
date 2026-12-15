@@ -317,6 +317,16 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   (luz y nariz). Una raza nueva = sus PNG y sus entradas en people.json. En Pixi, `next()` vuelve la
   escala a positiva (setSize conserva el signo). Sin dibujo, dos bloques. Sombra en el suelo. La
   entidad `people` (primera del registro) solo describe el toque: nombre, oficio y estado.
+- Ficha de una persona (fase 11, hito 5): render/ui/personCard.ts (`PersonCard`: lo elegido y la
+  pila para deshacer; `drawPersonCard`, a la derecha desde `belowTimeBar()`). Se abre tocando a
+  alguien con Mover (`personNear` de surface/people.ts, la misma búsqueda que el toque). Retrato
+  propio con `drawPersonPortrait` (portrait.ts: rasgos de la raza con la semilla de la persona y sus
+  colores). Nombres de las necesidades en people.json `needLabels`. Cabe en 384 × 256 a la
+  izquierda de la columna lateral (`sideButtonsX()` de hud.ts, que game.ts dibuja después);
+  con la ficha abierta no hay barra de pinceles y el mapa no recibe lo que cae en ella. Los botones
+  que abren opciones llevan «...»; el que aplicó algo brilla (`glowing`). Si la persona muere con la
+  ficha abierta, lo dice y no deja hacer nada. Marca sobre la cabeza (people.ts `personMark`, dibujo
+  en people.json `marks`): líder o notable (quien tiene historia).
 - Hielo de las estaciones en el suelo dibujado (13 dic): surfaceWeather.ts `frozenTiles(scene,
   dayClock, rules)` da la máscara (rules/weather.ts `frozenMask`, FROZEN: nieve o mar helado) a
   saltos de `weather.seasonSteps` y una clave que solo cambia si cambia alguna casilla; tileLooks la

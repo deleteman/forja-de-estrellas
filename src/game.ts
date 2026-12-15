@@ -692,6 +692,9 @@ export class Game {
     // La estrella del sistema ya no existe: se vuelve al mapa.
     if (inSystem && !this.systemScene) this.closeSystem();
     const onMap = !this.isModal() && !this.surface.open && !this.system.open;
+    // La gente de la superficie cuenta su edad con los años que aún no han dado un paso (como la
+    // fecha del reloj cercano): world.year avanza a saltos de stepYears.
+    this.surface.pendingYears = this.time.pendingYears;
     // En la superficie, con Pixi el suelo va con tiles debajo y el Canvas pinta solo lo de encima.
     const base =
       !this.isModal() && this.surface.open && this.scene.kind === 'pixi'

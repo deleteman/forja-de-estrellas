@@ -20,9 +20,10 @@ import type { LateEvent, World } from '../sim/state';
 import { bornIcy, buildMoons, MOON_ID_BASE, settleLoadedMoons } from '../sim/moons';
 import type { Ship } from '../sim/ships';
 import type { StarSystem } from '../sim/starSystems';
+import type { Notable } from '../sim/people/notables';
 import type { TerraformProject } from '../sim/terraform';
 
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 export interface SaveData {
   version: number;
@@ -91,6 +92,8 @@ interface SavedWorld {
   /** Terraformación (fase 10, campos opcionales: las partidas de antes no tienen obras). */
   terraforms?: TerraformProject[];
   terraformSeq?: number;
+  /** Gente de la superficie que el jugador cambió (versión 17, fase 11). */
+  notables: Notable[];
   mapSeed: number;
   /** Leyes del universo (desde la versión 14; las que falten son las normales). */
   laws?: Partial<World['laws']>;
@@ -311,6 +314,8 @@ export const MIGRATIONS: Record<number, (old: RawSave) => RawSave> = {
     world.nextMoonId = nextId;
     return { ...old, version: 16, world };
   },
+  // 16 → 17 (fase 11, hito 5): la gente tocada se guarda (notables); antes no había ninguno.
+  16: (old) => ({ ...old, version: 17, world: { ...(old.world as RawSave), notables: [] } }),
 };
 
 /** Las cuatro casillas de 192 × 96 que ocupa una de 96 × 48. */
@@ -381,6 +386,7 @@ export function serialize(
       climateClock: world.climateClock,
       terraforms: world.terraforms,
       terraformSeq: world.terraformSeq,
+      notables: world.notables,
       mapSeed: world.mapSeed,
       laws: world.laws,
       chaosYears: world.chaosYears,
@@ -469,6 +475,7 @@ export function deserialize(text: string, rules: Rules): Loaded | null {
       climateClock: w.climateClock ?? 0,
       terraforms: w.terraforms ?? [],
       terraformSeq: w.terraformSeq ?? (w.nextSeq ?? 1) - 1,
+      notables: w.notables ?? [],
       mapSeed: w.mapSeed ?? w.seed,
       // Leyes que falten (partidas viejas o leyes nuevas): las normales de rules.json.
       laws: { ...copyLaws(rules.laws), ...(w.laws ?? {}) },

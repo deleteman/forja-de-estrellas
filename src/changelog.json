@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.3.25",
+    "date": "2026-12-15",
+    "changes": [
+      "Toca a un habitante con Mover y se abre su ficha: retrato, edad, oficio, rasgos, ánimo, necesidades, familia, amigos, rivales e historia.",
+      "Cada habitante nace con dos o tres rasgos (valiente, cobarde, sociable, creyente...) que cambian lo que hace.",
+      "Desde la ficha puedes darle un rasgo, cambiarle el oficio, hacerle líder, inspirarle, bendecirle o maldecirle, y deshacerlo.",
+      "La gente que cambias se guarda con la partida y su historia lo cuenta.",
+      "Líderes y gente que cambiaste llevan una marca dorada sobre la cabeza.",
+      "Si nombras otra líder, la anterior pierde el mando, queda como exlíder y su historia lo cuenta.",
+      "La gente envejece con el tiempo y muere al llegar a su esperanza de vida, que depende de su raza y su etapa. Otra generación ocupa su casa."
+    ]
+  },
+  {
     "version": "0.3.24",
     "date": "2026-12-15",
     "changes": [

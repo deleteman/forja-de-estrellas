@@ -39,6 +39,10 @@ export interface SpriteSwap {
 
 export interface PeopleData {
   states: StateDef[];
+  /** Marca sobre la cabeza de la líder y de los notables ('x' = color; contorno alrededor). */
+  marks: Record<'leader' | 'notable', { color: string; outline: string; pixels: string[] }>;
+  /** El nombre de cada necesidad en la ficha. */
+  needLabels: Record<string, string>;
   fallback: Partial<Record<PlaceKind, PlaceKind>>;
   jobs: Record<string, JobDef[]>;
   sprites: Record<string, Record<string, string>>;

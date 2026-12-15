@@ -499,6 +499,24 @@ export interface PeopleRules {
   wander: number;
   costs: Record<'nature' | 'ground' | 'path' | 'street' | 'plaza', number>;
   shadowAlpha: number;
+  /** Edad desde la que se ve a alguien por el pueblo (años). */
+  adultAge: number;
+  /** Esperanza de vida por etapa (años; × `lifespan` de la raza en races.json). rules/lifespan.ts. */
+  lifespan: Record<string, number>;
+  /** Cuánto se aparta cada vida de la esperanza (0,2 = ±20 %). */
+  lifeSpread: number;
+  /**
+   * Lo que hace cada acción del perfil (hito 5): `mood` se suma al ánimo; `needs` multiplica las
+   * necesidades (0,5 = las alivia a la mitad); `states` se suma a esos estados mientras le dure.
+   */
+  actions: Record<
+    'inspire' | 'bless' | 'curse' | 'leader',
+    { mood: number; needs?: number; states?: Record<string, number> }
+  >;
+  /** Cuántos familiares, amigos y rivales enseña la ficha. */
+  relations: { family: number; friends: number; rivals: number };
+  /** Entradas que guarda la historia de un notable (las más viejas se van). */
+  historyMax: number;
 }
 
 /**

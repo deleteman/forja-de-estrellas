@@ -8,8 +8,11 @@ import type { HopRules, PeopleRules } from '../../rules/config';
 import { downhill, neighbors } from '../../rules/flowField';
 import { hopCycle } from '../../rules/hop';
 import { hashSeed, makeName, NAMES, seededRandom } from '../../rules/names';
+import { lifeAt, lifeSlot, type LifeSlot } from '../../rules/lifespan';
 import { raceHeight, raceOf } from '../../rules/races';
 import type { SettlementPlan } from '../../rules/settlementLayout';
+import { needRate, rollTraits, stateBias, TRAITS, type TraitsData } from '../../rules/traits';
+import { findNotable, type HistoryEntry, type Notable } from './notables';
 import { PEOPLE, pickJob, type JobDef, type PeopleData, type StateDef } from './peopleData';
 import { resolvePlace, TownPaths, type Target } from './townPaths';
 
@@ -24,6 +27,8 @@ export type Phase = 'go' | 'stay';
 
 export interface Person {
   index: number;
+  /** Su generación en el sitio `index` (rules/lifespan.ts): al cambiar, ha muerto y la sustituye otra. */
+  gen: number;
   seed: number;
   name: string;
   job: JobDef;
@@ -34,6 +39,18 @@ export interface Person {
   eyes: string;
   /** Lo que mide (1 = un humano alto), de la altura de su raza en races.json. */
   height: number;
+  /** Años (salen del año del mundo: `setYear`). */
+  age: number;
+  /** Rasgos de data/traits.json (ids). */
+  traits: string[];
+  /** Lo que se suma a su ánimo (bendiciones, maldiciones, ser líder...). */
+  mood: number;
+  inspired: boolean;
+  leader: boolean;
+  /** Fue líder y perdió el mando. */
+  exLeader: boolean;
+  /** Su historia (solo los notables tienen algo). */
+  history: HistoryEntry[];
   needs: Record<string, number>;
   state: StateDef | null;
   phase: Phase;
@@ -61,7 +78,12 @@ export interface CrowdInput {
   stage: string;
   people: PeopleRules;
   hop: HopRules;
+  /** Año del mundo al poblarse (luego, `setYear`): da la generación y la edad de cada uno. */
+  year?: number;
+  /** Notables guardados (world.notables): la persona de su número vuelve con lo suyo. */
+  notables?: readonly Notable[];
   data?: PeopleData;
+  traits?: TraitsData;
 }
 
 const plansPaths = new WeakMap<SettlementPlan, TownPaths>();
@@ -109,10 +131,15 @@ export class Crowd {
   /** Último paso del sim (segundos del reloj de la vista). */
   private last: number | null = null;
   private readonly data: PeopleData;
+  private readonly traitData: TraitsData;
   private readonly houses: number[];
+  private year_: number;
+  private readonly slots: LifeSlot[] = [];
 
   constructor(private readonly input: CrowdInput) {
     this.data = input.data ?? PEOPLE;
+    this.traitData = input.traits ?? TRAITS;
+    this.year_ = input.year ?? 0;
     this.paths = pathsOf(input.plan, input.people.costs);
     this.occupied = new Int32Array(this.paths.walk.cost.length);
     this.houses = input.plan.buildings.flatMap((b, n) => (b.def.use === 'house' ? [n] : []));
@@ -124,6 +151,89 @@ export class Crowd {
     for (let i = n; i < this.active; i++) this.sendHome(this.people[i]!);
     for (let i = this.active; i < n; i++) this.wake(this.people[i]!);
     this.active = n;
+  }
+
+  get planetId(): number {
+    return this.input.planetId;
+  }
+
+  /** Casilla del pueblo. */
+  get tile(): number {
+    return this.input.plan.tile;
+  }
+
+  get stage(): string {
+    return this.input.stage;
+  }
+
+  get race(): string {
+    return this.input.race;
+  }
+
+  get rules(): PeopleRules {
+    return this.input.people;
+  }
+
+  /** Los oficios de su etapa (para cambiarlo desde la ficha). */
+  get jobs(): readonly JobDef[] {
+    return this.data.jobs[this.input.stage] ?? [];
+  }
+
+  /** El reloj de la vida del sitio `index` (uno por sitio, con su semilla). */
+  private slot(index: number): LifeSlot {
+    let s = this.slots[index];
+    if (!s) {
+      const { seed, planetId, plan, stage, race, people } = this.input;
+      const factor = raceOf(race).lifespan ?? 1;
+      s = lifeSlot(people, stage, factor, hashSeed(seed, planetId, plan.tile, index, 0x11fe));
+      this.slots[index] = s;
+    }
+    return s;
+  }
+
+  /**
+   * El año del mundo: sube la edad de cada uno y, a quien le pasó su vida, lo sustituye la
+   * generación siguiente de su sitio (otra persona, en el mismo sitio y haciendo lo mismo).
+   * Devuelve las que murieron.
+   */
+  setYear(year: number): Person[] {
+    this.year_ = year;
+    const dead: Person[] = [];
+    this.people.forEach((p, i) => {
+      const life = lifeAt(this.slot(i), year, this.input.people.adultAge);
+      if (life.gen === p.gen) {
+        p.age = Math.floor(life.age);
+        return;
+      }
+      const q = this.spawn(i);
+      // La nueva sigue donde estaba la anterior (su sitio en la rejilla es el del número).
+      q.cell = p.cell;
+      q.inside = p.inside;
+      q.hop = p.hop;
+      q.phase = p.phase;
+      q.state = p.state;
+      q.target = p.target;
+      q.until = p.until;
+      q.facing = p.facing;
+      this.people[i] = q;
+      dead.push(p);
+    });
+    return dead;
+  }
+
+  /** El año del mundo de la multitud (con los años que aún no han dado un paso). */
+  get year(): number {
+    return this.year_;
+  }
+
+  /** La generación que vive ahora en el sitio `index` (esté o no a la vista). */
+  genOf(index: number): number {
+    return lifeAt(this.slot(index), this.year_, this.input.people.adultAge).gen;
+  }
+
+  /** ¿Sigue viva (no la ha sustituido la generación siguiente)? */
+  alive(p: Person): boolean {
+    return this.people[p.index] === p;
   }
 
   /** Avanza el sim hasta `now` a pasos de 1 / tickHz (sin pasar de maxTicksPerFrame de golpe). */
@@ -148,7 +258,9 @@ export class Crowd {
 
   private spawn(index: number): Person {
     const { plan, seed, planetId, race, stage } = this.input;
-    const rnd = seededRandom(hashSeed(seed, planetId, plan.tile, index, 0x9e09));
+    const life = lifeAt(this.slot(index), this.year_, this.input.people.adultAge);
+    const gen = life.gen;
+    const rnd = seededRandom(hashSeed(seed, planetId, plan.tile, index, gen, 0x9e09));
     const raceDef = raceOf(race);
     const look = raceDef.look;
     const pick = <T>(list: readonly T[], fallback: T): T =>
@@ -156,9 +268,12 @@ export class Crowd {
     const needs: Record<string, number> = {};
     for (const k of Object.keys(this.input.people.needs)) needs[k] = rnd() * 0.6;
     const home = this.houses.length > 0 ? this.houses[index % this.houses.length]! : -1;
-    const personSeed = hashSeed(seed, planetId, plan.tile, index, 0x5eed);
+    const personSeed = hashSeed(seed, planetId, plan.tile, index, gen, 0x5eed);
+    // Rasgos con su propio azar: añadirlos no cambia lo que ya salía (nombre, oficio, colores).
+    const own = seededRandom(hashSeed(personSeed, 0x7a17));
     const p: Person = {
       index,
+      gen,
       seed: personSeed,
       name: makeName(NAMES.civ, rnd),
       job: pickJob(stage, rnd(), this.data),
@@ -167,6 +282,13 @@ export class Crowd {
       hair: pick(look.hairColors, ''),
       eyes: pick(look.eyeColors, '#3a6ab0'),
       height: raceHeight(raceDef, personSeed),
+      age: Math.floor(life.age),
+      traits: rollTraits(own, this.traitData),
+      mood: 0,
+      inspired: false,
+      leader: false,
+      exLeader: false,
+      history: [],
       needs,
       state: null,
       phase: 'stay',
@@ -190,7 +312,20 @@ export class Crowd {
       }
     }
     if (p.inside) p.cell = this.paths.doors[home]?.[0] ?? stand[0] ?? -1;
+    const kept = findNotable(this.input.notables ?? [], planetId, plan.tile, index, gen);
+    if (kept) this.restore(p, kept);
     return p;
+  }
+
+  /** Lo guardado de un notable, sobre la persona de su número. */
+  private restore(p: Person, n: Notable): void {
+    p.traits = [...n.traits];
+    p.job = this.jobs.find((j) => j.id === n.job) ?? p.job;
+    p.leader = n.leader;
+    p.exLeader = n.exLeader;
+    p.mood = n.mood;
+    p.inspired = n.inspired;
+    p.history = n.history.map((h) => ({ ...h }));
   }
 
   /** Lo que sobra del tope espera en casa (deja libre su sitio). */
@@ -221,7 +356,10 @@ export class Crowd {
 
   private think(p: Person, t: number, dt: number, night: boolean): void {
     const rules = this.input.people;
-    for (const k in p.needs) p.needs[k] = Math.min(1, p.needs[k]! + (rules.needs[k] ?? 0) * dt);
+    for (const k in p.needs) {
+      const grow = (rules.needs[k] ?? 0) * needRate(p.traits, k, this.traitData);
+      p.needs[k] = Math.min(1, p.needs[k]! + grow * dt);
+    }
     if (p.phase === 'stay' && p.state?.need && p.state.satisfy) {
       const k = p.state.need;
       p.needs[k] = Math.max(0, (p.needs[k] ?? 0) - p.state.satisfy * dt);
@@ -247,6 +385,8 @@ export class Crowd {
         let v = s.need ? (p.needs[s.need] ?? 0) : 0;
         if (s.night && night) v += rules.nightRest;
         if (s.day && !night) v += rules.dayWork;
+        v += stateBias(p.traits, s.id, this.traitData);
+        if (p.inspired) v += rules.actions.inspire.states?.[s.id] ?? 0;
         if (s === done) v -= rules.noise;
         v += this.rand(p, 0x5c0 + n) * rules.noise;
         return { s, v };

@@ -281,6 +281,11 @@ export const SIDE_BUTTONS = 4;
  * Botones del lateral derecho: tabla periódica, logros, diario y leyes (Universo nuevo está en la
  * pantalla de leyes).
  */
+/** Borde izquierdo de la columna de botones de la derecha (tabla, logros, diario, leyes). */
+export function sideButtonsX(): number {
+  return VIEW_W - MIN_BUTTON - 2;
+}
+
 export function drawSideButtons(
   ctx: CanvasRenderingContext2D,
   ui: UiFrame,
@@ -293,7 +298,7 @@ export function drawSideButtons(
     menu?: () => void;
   },
 ): void {
-  const x = VIEW_W - MIN_BUTTON - 2;
+  const x = sideButtonsX();
   if (actions.menu) {
     const r = { x, y: 2, w: MIN_BUTTON, h: MIN_BUTTON };
     drawButton(ctx, r, { icon: 'menu' });
