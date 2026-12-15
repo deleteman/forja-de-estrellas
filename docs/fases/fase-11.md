@@ -93,7 +93,11 @@ ojos de cada uno (`Painter.sprite` con `opts`). Tocar a alguien dice nombre, ofi
 Arreglo: la nieve del invierno va en el suelo dibujado (tileLooks con `frozenTiles`, a saltos de
 `weather.seasonSteps`; BakedChunks rehornea lo que no se ve de `lod.rebakePerFrame` en
 `lod.rebakePerFrame`) y el brillo del mar es un puntito.
-Abierto (diseñador): números de `hop`, `people` y `seasonSteps`; la gente quieta en pausa; otras
-razas en bloques; sin edificios `food`; el trabajo de Tribus/Metales es la hierba del pueblo.
+15 dic (sin commitear): personas con sprite propio de grises, insectoides, reptilianos y altos
+blancos (de frente, scripts/sprites/*_personas.py, people.json `sprites`/`swap`, tests/personLook.test.ts)
+y cada persona mide lo de su raza (`raceHeight` de races.json `look.height`, `Person.height` escala el
+sprite; tests/people.test.ts). v0.3.24.
+Abierto (diseñador): números de `hop`, `people` y `seasonSteps`; la gente quieta en pausa; sin
+edificios `food`; el trabajo de Tribus/Metales es la hierba del pueblo.
 Medir en el móvil: fps con el tope de agentes y rehacer tileLooks en cada salto (~13 ms en el PC).
 Siguiente tarea: hito 5, perfil (ficha, rasgos de data/traits.json, comandos, notables guardados).

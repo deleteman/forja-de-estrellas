@@ -153,7 +153,8 @@ function drawPerson(
   const cx = ox + pos.x * subPx;
   const foot = oy + pos.y * subPx;
   const bottom = foot - pos.lift * subPx;
-  const scale = pe.frame.cw / towns.rules.spritePxPerTile;
+  // Cada uno a su altura (races.json): un gris mide 0,55-0,75 de un humano alto.
+  const scale = (pe.frame.cw / towns.rules.spritePxPerTile) * p.height;
   // La sombra se queda en el suelo y se achica al subir.
   const high = pe.hop.height > 0 ? pos.lift / pe.hop.height : 0;
   const sw = Math.max(1, Math.round(subPx * 1.4 * (1 - high * 0.4)));

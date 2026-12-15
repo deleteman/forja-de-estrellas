@@ -25,12 +25,16 @@ export interface JobDef {
   weight: number;
 }
 
-/** Colores de la imagen que se cambian por los de cada persona. */
+/**
+ * Colores de la imagen que se cambian por los de cada persona. `skin.more`: otros tonos de piel del
+ * dibujo (luz, hondos), que guardan con la piel de la persona la relación que tienen con `light`.
+ * Sin `hair` (razas sin pelo) no se cambian pelo ni barba.
+ */
 export interface SpriteSwap {
-  skin: { light: string; shadow: string };
-  hair: { base: string; light: string };
+  skin: { light: string; shadow: string; more?: string[] };
+  hair?: { base: string; light: string };
   eyes: string;
-  stubble: string;
+  stubble?: string;
 }
 
 export interface PeopleData {

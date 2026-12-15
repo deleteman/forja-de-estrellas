@@ -10,6 +10,7 @@ import { settlementLayout, type SettlementInput } from '../src/rules/settlementL
 import { Crowd, peopleQuotas, townWants, type CrowdInput } from '../src/sim/people/crowd';
 import { PEOPLE, pickJob } from '../src/sim/people/peopleData';
 import { resolvePlace } from '../src/sim/people/townPaths';
+import { RACES, raceOf } from '../src/rules/races';
 
 const stages = rules.life.stages.map((st) => st.id);
 const civStages = stages.slice(stages.indexOf(rules.life.civFrom));
@@ -90,6 +91,25 @@ describe('habitantes', () => {
     const c = crowd('metals', { seed: 99 });
     c.setActive(10);
     expect(view(c)).not.toEqual(view(a));
+  });
+
+  it('cada persona mide lo de su raza en races.json (un gris, menos que un alto blanco)', () => {
+    const tall = (race: string) => {
+      const c = crowd('metals', { plan: plan('metals', 2, race), race });
+      c.setActive(20);
+      return c.people.map((p) => p.height);
+    };
+    for (const r of RACES.races) {
+      const hs = tall(r.id);
+      expect(hs.length).toBeGreaterThan(0);
+      const [lo, hi] = raceOf(r.id).look.height;
+      for (const h of hs) {
+        expect(h).toBeGreaterThanOrEqual(lo);
+        expect(h).toBeLessThanOrEqual(hi);
+      }
+      expect(tall(r.id)).toEqual(hs);
+    }
+    expect(Math.max(...tall('grey'))).toBeLessThan(Math.min(...tall('tall_white')));
   });
 
   it('cuánta gente quiere un pueblo: perHouse por casa', () => {

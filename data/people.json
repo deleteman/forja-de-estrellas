@@ -56,15 +56,78 @@
       "space": "art/personajes/humanos/espacial.png",
       "interstellar": "art/personajes/humanos/espacial.png",
       "galactic": "art/personajes/humanos/galactica.png"
+    },
+    "grey": {
+      "tribes": "art/personajes/grises/tribu.png",
+      "metals": "art/personajes/grises/metales.png",
+      "industrial": "art/personajes/grises/industrial.png",
+      "electronic": "art/personajes/grises/electronica.png",
+      "atom": "art/personajes/grises/atomo.png",
+      "space": "art/personajes/grises/espacial.png",
+      "interstellar": "art/personajes/grises/espacial.png",
+      "galactic": "art/personajes/grises/galactica.png"
+    },
+    "mantis": {
+      "tribes": "art/personajes/insectoides/tribu.png",
+      "metals": "art/personajes/insectoides/metales.png",
+      "industrial": "art/personajes/insectoides/industrial.png",
+      "electronic": "art/personajes/insectoides/electronica.png",
+      "atom": "art/personajes/insectoides/atomo.png",
+      "space": "art/personajes/insectoides/espacial.png",
+      "interstellar": "art/personajes/insectoides/espacial.png",
+      "galactic": "art/personajes/insectoides/galactica.png"
+    },
+    "reptilian": {
+      "tribes": "art/personajes/reptilianos/tribu.png",
+      "metals": "art/personajes/reptilianos/metales.png",
+      "industrial": "art/personajes/reptilianos/industrial.png",
+      "electronic": "art/personajes/reptilianos/electronica.png",
+      "atom": "art/personajes/reptilianos/atomo.png",
+      "space": "art/personajes/reptilianos/espacial.png",
+      "interstellar": "art/personajes/reptilianos/espacial.png",
+      "galactic": "art/personajes/reptilianos/galactica.png"
+    },
+    "tall_white": {
+      "tribes": "art/personajes/altos-blancos/tribu.png",
+      "metals": "art/personajes/altos-blancos/metales.png",
+      "industrial": "art/personajes/altos-blancos/industrial.png",
+      "electronic": "art/personajes/altos-blancos/electronica.png",
+      "atom": "art/personajes/altos-blancos/atomo.png",
+      "space": "art/personajes/altos-blancos/espacial.png",
+      "interstellar": "art/personajes/altos-blancos/espacial.png",
+      "galactic": "art/personajes/altos-blancos/galactica.png"
     }
   },
-  "detailDir": { "art/personajes/humanos/": "art/personajes/humanos-detalle/" },
+  "detailDir": {
+    "art/personajes/humanos/": "art/personajes/humanos-detalle/",
+    "art/personajes/grises/": "art/personajes/grises-detalle/",
+    "art/personajes/insectoides/": "art/personajes/insectoides-detalle/",
+    "art/personajes/reptilianos/": "art/personajes/reptilianos-detalle/",
+    "art/personajes/altos-blancos/": "art/personajes/altos-blancos-detalle/"
+  },
   "swap": {
     "human": {
       "skin": { "light": "#d9a47c", "shadow": "#b8835e" },
       "hair": { "base": "#5a3a1a", "light": "#7a5228" },
       "eyes": "#3a6ab0",
       "stubble": "#8e6a4c"
+    },
+    "grey": {
+      "skin": { "light": "#a0a4a8", "shadow": "#868a92", "more": ["#b8bcc0", "#686c76"] },
+      "eyes": "#0a0a12"
+    },
+    "mantis": {
+      "skin": { "light": "#6ab04a", "shadow": "#4e8a36", "more": ["#8cc866", "#36662a"] },
+      "eyes": "#202a20"
+    },
+    "reptilian": {
+      "skin": { "light": "#4a8a3a", "shadow": "#36682a", "more": ["#6aac52", "#24481c", "#c4d488", "#9cae64"] },
+      "eyes": "#e0c030"
+    },
+    "tall_white": {
+      "skin": { "light": "#f4f4f8", "shadow": "#d6d0e6", "more": ["#ab9fc4"] },
+      "hair": { "base": "#d0d8e8", "light": "#a2a9b5" },
+      "eyes": "#5ab0e0"
     }
   }
 }

@@ -310,9 +310,11 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   (`peopleActors`) desde la capa `people` de `lod`; buildings.ts `drawPlan` los dibuja entre
   edificios y objetos por la fila del pie (`TownActor.foot`). Sprite de art/personajes/ por raza y
   etapa (people.json `sprites`, detalle desde `people.detailFromCell` escalado a la altura de la
-  pequeña) con `Painter.sprite(..., opts)`: `sx`/`sy` (salto), `flip` y `swap` (personLook.ts
+  pequeña, todo × `Person.height`, la altura de su raza en races.json) con `Painter.sprite(..., opts)`: `sx`/`sy` (salto), `flip` y `swap` (personLook.ts
   `personSwap`: piel, pelo y ojos; sombra y luz con la misma relación que en el dibujo; la copia
-  recoloreada la hace spriteUrls.ts `spriteSource(path, swap)`). En Pixi, `next()` vuelve la
+  recoloreada la hace spriteUrls.ts `spriteSource(path, swap)`). Con sprite: las cinco razas (humanos,
+  grises, insectoides, reptilianos y altos blancos, 14-15 dic); la plantilla de los grises no tiene pelo y cambia también los tonos de `skin.more`
+  (luz y nariz). Una raza nueva = sus PNG y sus entradas en people.json. En Pixi, `next()` vuelve la
   escala a positiva (setSize conserva el signo). Sin dibujo, dos bloques. Sombra en el suelo. La
   entidad `people` (primera del registro) solo describe el toque: nombre, oficio y estado.
 - Hielo de las estaciones en el suelo dibujado (13 dic): surfaceWeather.ts `frozenTiles(scene,

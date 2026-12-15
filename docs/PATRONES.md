@@ -135,9 +135,9 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   Sin dibujo, se proponen formas antes de generar (comprobar: en blanco y negro se reconoce).
 - 2026-12-12 · arte · Leí la ciudad galáctica reptiliana como un caparazón con una grieta y era una
   cúpula sobre un cráter → Si un dibujo tiene más de una lectura (tapa o hueco, sombra o lava), se
-  dice la lectura y se espera la confirmación antes de dibujarlo; decirla no basta (el brazo del
-  humano espacial era una garra, no «pinzas de mantis») (comprobar: la tabla de «qué es cada
-  dibujo» va al diseñador y vuelve confirmada antes del sprite).
+  dice la lectura y se espera la confirmación antes de dibujarlo (comprobar: la tabla de «qué es
+  cada dibujo» vuelve confirmada antes del sprite). Reforzada 14 dic: llamé «tres cuartos» a un
+  reptiliano de perfil → tres cuartos = de frente girado: se ven los dos ojos y los dos hombros.
 - 2026-12-12 · arte · Las versiones en detalle (×3) tenían contorno de 1 px y motas al azar por
   píxel: parecían dibujadas a mano, no WorldBox → El contorno crece con la escala (3 px a ×3), el
   color va en zonas planas de 2-3 tonos y solo hay texturas con forma (ladrillo, teja, celda), nunca

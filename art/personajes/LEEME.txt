@@ -49,3 +49,144 @@ humanos-vista.png: cada uno junto a un edificio de su etapa (choza, casa de pied
 edificio de vidrio, torre de pisos, torres gemelas, cúpula), a ×6, para ver la escala.
 Los sprites salen de scripts/sprites/ (python3 scripts/sprites/generar.py humanos).
 Una sola pose: el salto, la deformación y el volteo los hace el juego.
+
+grises/  (raza «grey» de data/races.json)
+Lo que los distingue de los humanos es la forma, no el color: cabeza de bulbo más ancha que el
+cuerpo, ojos negros grandes en gota que acaban en punta hacia la nariz, sin pelo ni orejas, nariz
+de dos agujeros, boca de raya, cuello y brazos finos y manos de tres dedos. La ropa usa los colores
+de sus edificios (art/edificios/grises/): piedra, barro, acero frío, violeta y cian.
+  tribu.png       11 × 14  Tribus. Desnudo con taparrabos de barro, collar de cuentas de piedra y
+                           bastón con una piedra redonda pulida arriba (como su cueva).
+  metales.png     12 × 14  Metales. Túnica de tela gris con cordón, aros de metal apilados en el
+                           cuello y un disco de metal con agujero en la mano (arma arrojadiza).
+  industrial.png  12 × 15  Industrial. Mandil de cuero sobre abrigo oscuro, gafas de soldar redondas
+                           en la frente, depósito a la espalda con chimenea que echa vapor (más alto
+                           por ella, como el humano por la galera) y una llave en la mano.
+  electronica.png 11 × 15  Electrónica. Mono violeta oscuro con costura de luz cian, antena con
+                           bombilla en la cabeza (como su torre bulbo) y una pantalla encendida.
+  atomo.png       11 × 14  Átomo. Traje blanco con cuello alto en punta de canto cian, emblema del
+                           átomo en el pecho y diadema de metal con nodos cian en el cráneo.
+  espacial.png    13 × 15  Espacial. Casco de burbuja de cristal sobre toda la cabeza, traje lila y
+                           pistola de rayos con punta redonda.
+  galactica.png   12 × 15  Galáctica. Túnica violeta larga que tapa las piernas, cuello en abanico
+                           detrás de la cabeza, tercer ojo cian en la frente; flota sobre un disco
+                           pequeño con luz debajo (un platillo en miniatura).
+Colores para cambiar por persona:
+  piel  #a0a4a8 (= races.json grey skin[0])  #b8bcc0 (luz)  #868a92 (sombra)  #686c76 (nariz)
+  ojos  #0a0a12 (= races.json grey eyeColors[0]); el brillo #3a3050 / #2e2440 y #9a96b4 no cambia.
+En races.json los grises miden 0,55–0,75: el juego los encoge; los sprites tienen el tamaño de los
+humanos para que el detalle se lea igual.
+
+grises-detalle/  los mismos siete para el zoom cercano, con contorno de 3 px (28 × 37 los de base;
+  la industrial 31 × 41 por la chimenea, la electrónica 28 × 42 por la antena, el átomo 30 × 38, la
+  espacial 32 × 40 por el casco y la pistola, la galáctica 32 × 43 por el disco). La galáctica flota:
+  el disco queda bajo la túnica y su luz debajo.
+grises-vista.png: cada pequeño junto al edificio de su etapa, a ×6.
+grises-detalle-vista.png: cada pequeño a ×2 junto a su versión en detalle.
+Salen de scripts/sprites/grises_personas.py (python3 scripts/sprites/generar.py grises).
+
+insectoides/  (raza «mantis» de data/races.json)
+Lo que los distingue es la forma: cabeza en triángulo con la punta abajo, ojos compuestos que
+sobresalen de las esquinas de arriba (con facetas), dos antenas, mandíbulas, cuello largo, brazos de
+mantis plegados delante del pecho (muslo grueso y hoja con púas), abdomen ovalado con anillos y cuatro
+patas finas abiertas con la rodilla arriba. La ropa usa los colores de sus edificios
+(art/edificios/insectoides/): barro, resina, quitina pálida, cristal verde, luz lima, cian y gusano.
+  tribu.png       11 × 14  Tribus. Faldón de hierba trenzada, collar de gotas de resina, pintura de
+                           barro en la frente y una piedra de río atrapada en la hoja.
+  metales.png     11 × 14  Metales. Peto de placas de resina, cinto de bronce, hojas de los brazos
+                           forradas de metal y casco de bronce en punta.
+  industrial.png  12 × 15  Industrial. Capullo de seda a la espalda (como los de su colmena) con un
+                           tubo al pecho, ropa de barro, anteojos de latón sobre los ojos compuestos
+                           y una llave en la hoja. Más alto por el capullo.
+  electronica.png 11 × 15  Electrónica. Chaleco de cristal verde con ventanas lima en cuadrícula (sus
+                           prismas), puntas de las antenas encendidas, auricular y tablilla de luz.
+  atomo.png       11 × 15  Átomo. Caparazón de reactor en huevo sobre el abdomen (juntura en zigzag y
+                           dos ranuras de luz, como su huevo), núcleo en el pecho y hojas de quitina.
+  espacial.png    13 × 15  Espacial. Casco de cristal en huevo con las antenas fuera, traje de quitina
+                           pálida con dos franjas cian (su nave) y un gusano enroscado en el hombro.
+  galactica.png   17 × 16  Galáctica. Alas de cristal abiertas en V con venas de resina, túnica de
+                           facetas que tapa las patas, diadema y orbe lima entre las hojas; flota
+                           sobre su luz (ya no camina: vuela).
+Colores para cambiar por persona:
+  piel  #6ab04a (= races.json mantis skin[0])  #8cc866 (luz)  #4e8a36 (sombra)  #36662a (hondos)
+  ojos  #202a20 (= races.json mantis eyeColors[0]); las facetas #4a5c4a y el brillo #e4f4dc no cambian.
+
+insectoides-detalle/  los mismos siete para el zoom cercano, con contorno de 3 px (29 × 41 los de
+  base; la industrial 31 × 43 por el capullo, la espacial 32 × 41 por el gusano, la galáctica 35 × 45
+  por las alas; flota 1 px).
+insectoides-vista.png: cada pequeño junto al edificio de su etapa, a ×6.
+insectoides-detalle-vista.png: cada pequeño a ×2 junto a su versión en detalle.
+Salen de scripts/sprites/insectoides_personas.py (python3 scripts/sprites/generar.py insectoides).
+
+reptilianos/  (raza «reptilian» de data/races.json)
+De frente, como las demás razas. Lo que los distingue es la forma: cráneo ancho con los ojos saliendo
+a los lados (ámbar, pupila en ranura, ceja de escama), hocico que viene hacia delante con dos agujeros
+de nariz, boca ancha con dos colmillos y mandíbula clara, cresta de escamas por el centro del cráneo,
+cuello grueso, panza de placas claras a franjas, tres garras, piernas gruesas de pie ancho y la cola,
+que asoma por detrás de las piernas, a la derecha, y descansa en el suelo. La ropa usa los colores de
+sus edificios (art/edificios/reptilianos/): adobe, basalto, ámbar, lava, hueso con musgo, los paneles
+azules del búnker y el cristal del cráter.
+  tribu.png       16 × 17  Tribus (madriguera). Taparrabos de piel con correa, collar de dientes,
+                           barro ocre en la cresta y lanza con punta de basalto.
+  metales.png     16 × 17  Metales (escalones). Faldón de placas de cobre, aros de metal en la cresta
+                           y escudo redondo de adobe con una espiral ocre.
+  industrial.png  17 × 17  Industrial (forja). Mandil de cuero con tirantes, gafas ahumadas sobre los
+                           ojos y tenazas con un lingote al rojo.
+  electronica.png 16 × 17  Electrónica (búnker). Chaleco de basalto con costura ámbar, dos paneles
+                           azules a la espalda que asoman sobre los hombros y pantalla ámbar en la garra.
+  atomo.png       16 × 17  Átomo (reactor). Traje de basalto con franjas ámbar, ojo de reactor en el
+                           pecho, placa de metal con luz sobre la cresta y la aguja del reactor en la mano.
+  espacial.png    18 × 17  Espacial (vértebras). Armadura de hueso por vértebras con bandas de musgo,
+                           hombreras con púas, casco abierto de hueso (el hocico fuera), cola enfundada
+                           y arma corta de basalto con boca ámbar.
+  galactica.png   18 × 17  Galáctica (cráter). Manto de basalto hasta el suelo con vetas de lava, bajo
+                           encendido, cresta de lava, cúpula de cristal en arco sobre los hombros y (en
+                           detalle) cetro con un ojo de pupila en ranura. No flota: se apoya en la cola.
+Colores para cambiar por persona:
+  piel  #4a8a3a (= races.json reptilian skin[0])  #6aac52 (luz)  #36682a (sombra)  #24481c (hondos)
+  panza #c4d488 / #9cae64: también siguen a la piel (un reptiliano pardo tiene la panza parda clara).
+  ojos  #e0c030 (= races.json reptilian eyeColors[0]); el brillo #fff0b8 y la ranura #2a1a10 no cambian.
+En races.json miden 0,8–1: el juego los encoge.
+
+reptilianos-detalle/  los mismos siete para el zoom cercano, con contorno de 3 px (34 × 40 los de
+  base; más anchos la industrial y la electrónica por las tenazas y los paneles, la espacial por el
+  arma, la galáctica 39 × 42 por la cúpula y el cetro).
+reptilianos-vista.png: cada pequeño junto al edificio de su etapa, a ×6.
+reptilianos-detalle-vista.png: cada pequeño a ×2 junto a su versión en detalle.
+Salen de scripts/sprites/reptilianos_personas.py (python3 scripts/sprites/generar.py reptilianos).
+
+altos-blancos/  (raza «tall_white» de data/races.json)
+Salen de los humanos, pero lo que los distingue es la forma: más altos (16 filas contra 13: piernas y
+cuello largos), cráneo alto y estirado con la frente despejada, hombros estrechos, brazos y dedos
+largos y finos, ojos grandes en almendra con la punta de fuera más alta, casi sin nariz y boca pequeña,
+pelo platino largo y liso con raya al medio. Como pelo, piel y ropa son todos claros, el pelo lleva por
+dentro una raya lila (#8a84aa, no cambia) donde toca la cara o la ropa. La ropa usa los colores de sus
+edificios (art/edificios/altos-blancos/): mármol blanco con sombra lila, oro pálido, cristal de hielo
+lila y, en la tribu, pieles claras.
+  tribu.png       14 × 15  Tribus (tienda). Capa de pieles en A con capucha alta en punta, como la
+                           tienda, y báculo largo y fino con punta de cristal lila.
+  metales.png     12 × 16  Metales (torre almenada). Túnica blanca hasta el tobillo con franjas de oro,
+                           diadema de oro de tres puntas (las almenas) y lanza de oro muy larga.
+  industrial.png  11 × 16  Industrial (torre de vapor). Levita larga de cuello alto con botones de oro,
+                           gafas redondas de oro en la frente y un tubo de oro del pecho a un tanque
+                           redondo en la cadera.
+  electronica.png 11 × 16  Electrónica (obelisco). Mono blanco ajustado con cuatro franjas de luz lila,
+                           como el obelisco, y tablilla de cristal de hielo en la mano.
+  atomo.png       13 × 16  Átomo (aguja con anillos). Traje blanco en punta (hombreras afiladas, pico de
+                           hielo en el pecho) y dos anillos de oro que flotan alrededor sin tocarlo.
+  espacial.png    13 × 16  Espacial (torre con anillos). Traje de hielo lila, casco alto de cristal
+                           estirado como el cráneo y tres anillos pequeños que flotan junto al hombro.
+  galactica.png   13 × 17  Galáctica (ciudad flotante). Túnica hasta abajo con faja de hielo, halo de
+                           agujas de oro, ojos que brillan en lila (no usan el color de la persona) y
+                           flota sobre una placa de oro con su luz debajo.
+Colores para cambiar por persona:
+  piel  #f4f4f8 (= races.json tall_white skin[0])  #d6d0e6 (sombra)  #ab9fc4 (hondos, boca)
+  pelo  #d0d8e8 (= races.json tall_white hairColors[2])  #a2a9b5 (mechones, el pelo × 0,78: en
+        people.json va como `light`)
+  ojos  #5ab0e0 (= races.json tall_white eyeColors[0]); la pupila #1c2a48 y el brillo no cambian.
+
+altos-blancos-detalle/  los mismos siete para el zoom cercano, con contorno de 3 px (29 × 41 los de
+  base; más anchos o altos por la lanza, el báculo, el tanque, los anillos, el casco y el halo).
+altos-blancos-vista.png: cada pequeño junto al edificio de su etapa, a ×6.
+altos-blancos-detalle-vista.png: cada pequeño a ×2 junto a su versión en detalle.
+Salen de scripts/sprites/altos_blancos_personas.py (python3 scripts/sprites/generar.py altos-blancos).

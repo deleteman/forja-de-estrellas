@@ -9,7 +9,9 @@ cercano (art/edificios/<especie>-detalle/), más una vista de cada carpeta sobre
 personas van en art/personajes/. Los dibujos a mano de los que salen están en art/manuales/.
 
 Módulos: draw.py (lienzo pequeño, choza, casa, salón), modern.py (vidrio, torre, gemelas, cúpula),
-steam.py (caldera, taller), inter.py (aguja, cilindro), people.py y people_hd.py (personas),
+steam.py (caldera, taller), inter.py (aguja, cilindro), people.py y people_hd.py (personas humanas), grises_personas.py (personas grises),
+insectoides_personas.py (personas insectoides), reptilianos_personas.py (personas reptilianas),
+altos_blancos_personas.py (personas altas blancas),
 hd_lib.py (lienzo en detalle y texturas), hd_a/b/c.py (edificios humanos en detalle),
 reptilianos.py (edificios reptilianos, pequeño y detalle desde el mismo dibujo).
 """
@@ -129,7 +131,21 @@ def reptilianos():
     big = save_all(os.path.join(EDIF, "reptilianos-detalle"), [(n, f(k=3)) for n, f in rp.EDIFICIOS])
     up(strip([i for _, i in small]), 3).save(os.path.join(EDIF, "reptilianos-vista.png"))
     up(strip([i for _, i in big], gap=8, pad=5, extra=10), 2).save(os.path.join(EDIF, "reptilianos-detalle-vista.png"))
-    print(f"reptilianos: {len(small)} edificios en pequeño y en detalle")
+    import reptilianos_personas as rpp
+    ppl = save_all(os.path.join(PERS, "reptilianos"), [(n, f()) for n, f in rpp.PEQUENOS])
+    ppl_hd = save_all(os.path.join(PERS, "reptilianos-detalle"), [(n, f()) for n, f in rpp.DETALLE])
+    who = {"madriguera": "tribu", "escalones": "metales", "forja": "industrial", "bunker": "electronica",
+           "reactor": "atomo", "vertebras": "espacial", "crater": "galactica"}
+    sb, pl = dict(small), dict(ppl)
+    items = []
+    for b, p in who.items():
+        items += [sb[b], pl[p]]
+    up(strip(items, gap=4, pad=3), 6).save(os.path.join(PERS, "reptilianos-vista.png"))
+    pairs = []
+    for (_, a), (_, b) in zip(ppl, ppl_hd):
+        pairs += [up(a, 2), b]
+    up(strip(pairs, gap=6, pad=4), 6).save(os.path.join(PERS, "reptilianos-detalle-vista.png"))
+    print(f"reptilianos: {len(small)} edificios y {len(ppl)} personas, en pequeño y en detalle")
 
 
 # ---------------------------------------------------------------- insectoides
@@ -139,7 +155,21 @@ def insectoides():
     big = save_all(os.path.join(EDIF, "insectoides-detalle"), [(n, f(k=3)) for n, f in ins.EDIFICIOS])
     up(strip([i for _, i in small]), 3).save(os.path.join(EDIF, "insectoides-vista.png"))
     up(strip([i for _, i in big], gap=8, pad=5, extra=10), 2).save(os.path.join(EDIF, "insectoides-detalle-vista.png"))
-    print(f"insectoides: {len(small)} edificios en pequeño y en detalle")
+    import insectoides_personas as ip
+    ppl = save_all(os.path.join(PERS, "insectoides"), [(n, f()) for n, f in ip.PEQUENOS])
+    ppl_hd = save_all(os.path.join(PERS, "insectoides-detalle"), [(n, f()) for n, f in ip.DETALLE])
+    who = {"termitero": "tribu", "panal": "metales", "colmena": "industrial", "prismas": "electronica",
+           "huevo": "atomo", "nave": "espacial", "geodesica": "galactica"}
+    sb, pl = dict(small), dict(ppl)
+    items = []
+    for b, p in who.items():
+        items += [sb[b], pl[p]]
+    up(strip(items, gap=4, pad=3), 6).save(os.path.join(PERS, "insectoides-vista.png"))
+    pairs = []
+    for (_, a), (_, b) in zip(ppl, ppl_hd):
+        pairs += [up(a, 2), b]
+    up(strip(pairs, gap=6, pad=4), 6).save(os.path.join(PERS, "insectoides-detalle-vista.png"))
+    print(f"insectoides: {len(small)} edificios y {len(ppl)} personas, en pequeño y en detalle")
 
 
 # ---------------------------------------------------------------- altos blancos
@@ -149,7 +179,21 @@ def altos_blancos():
     big = save_all(os.path.join(EDIF, "altos-blancos-detalle"), [(n, f(k=3)) for n, f in ab.EDIFICIOS])
     up(strip([i for _, i in small]), 3).save(os.path.join(EDIF, "altos-blancos-vista.png"))
     up(strip([i for _, i in big], gap=8, pad=5, extra=10), 2).save(os.path.join(EDIF, "altos-blancos-detalle-vista.png"))
-    print(f"altos blancos: {len(small)} edificios en pequeño y en detalle")
+    import altos_blancos_personas as abp
+    ppl = save_all(os.path.join(PERS, "altos-blancos"), [(n, f()) for n, f in abp.PEQUENOS])
+    ppl_hd = save_all(os.path.join(PERS, "altos-blancos-detalle"), [(n, f()) for n, f in abp.DETALLE])
+    who = {"tienda": "tribu", "torre-almenada": "metales", "torre-vapor": "industrial", "obelisco": "electronica",
+           "aguja-anillos": "atomo", "torre-anillos": "espacial", "ciudad-flotante": "galactica"}
+    sb, pl = dict(small), dict(ppl)
+    items = []
+    for b, p in who.items():
+        items += [sb[b], pl[p]]
+    up(strip(items, gap=4, pad=3), 6).save(os.path.join(PERS, "altos-blancos-vista.png"))
+    pairs = []
+    for (_, a), (_, b) in zip(ppl, ppl_hd):
+        pairs += [up(a, 2), b]
+    up(strip(pairs, gap=6, pad=4), 6).save(os.path.join(PERS, "altos-blancos-detalle-vista.png"))
+    print(f"altos blancos: {len(small)} edificios y {len(ppl)} personas, en pequeño y en detalle")
 
 
 # ---------------------------------------------------------------- grises
@@ -159,7 +203,21 @@ def grises():
     big = save_all(os.path.join(EDIF, "grises-detalle"), [(n, f(k=3)) for n, f in gr.EDIFICIOS])
     up(strip([i for _, i in small]), 3).save(os.path.join(EDIF, "grises-vista.png"))
     up(strip([i for _, i in big], gap=8, pad=5, extra=10), 2).save(os.path.join(EDIF, "grises-detalle-vista.png"))
-    print(f"grises: {len(small)} edificios en pequeño y en detalle")
+    import grises_personas as gp
+    ppl = save_all(os.path.join(PERS, "grises"), [(n, f()) for n, f in gp.PEQUENOS])
+    ppl_hd = save_all(os.path.join(PERS, "grises-detalle"), [(n, f()) for n, f in gp.DETALLE])
+    who = {"cueva": "tribu", "burbujas": "metales", "tanques": "industrial", "bulbo": "electronica",
+           "cupula-ojos": "atomo", "platillo-patas": "espacial", "escotillas": "galactica"}
+    sb, pl = dict(small), dict(ppl)
+    items = []
+    for b, p in who.items():
+        items += [sb[b], pl[p]]
+    up(strip(items, gap=4, pad=3), 6).save(os.path.join(PERS, "grises-vista.png"))
+    pairs = []
+    for (_, a), (_, b) in zip(ppl, ppl_hd):
+        pairs += [up(a, 2), b]
+    up(strip(pairs, gap=6, pad=4), 6).save(os.path.join(PERS, "grises-detalle-vista.png"))
+    print(f"grises: {len(small)} edificios y {len(ppl)} personas, en pequeño y en detalle")
 
 
 ESPECIES = {"humanos": humanos, "reptilianos": reptilianos, "insectoides": insectoides,

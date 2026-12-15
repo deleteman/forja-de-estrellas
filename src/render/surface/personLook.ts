@@ -1,7 +1,9 @@
 // El aspecto de una persona de la superficie (fase 11, hito 4): su sprite de art/personajes/ por
 // raza y etapa (data/people.json `sprites`, el de detalle en la carpeta de `detailDir`) y los colores
 // de la imagen que se cambian por los suyos (`swap`): la sombra de la piel y la luz del pelo
-// guardan la misma relación con su color que en el dibujo; la barba de pocos días, entre los dos.
+// guardan la misma relación con su color que en el dibujo (también los tonos de `skin.more`, como la
+// luz y la nariz de los grises); la barba de pocos días, entre los dos. Sin pelo en la plantilla
+// (grises), solo piel y ojos.
 import { PEOPLE, type PeopleData } from '../../sim/people/peopleData';
 import type { ColorSwap } from '../painter';
 
@@ -64,14 +66,15 @@ export function personSwap(
   const pairs: Array<[string, string]> = [
     [t.skin.light, who.skin],
     [t.skin.shadow, relate(who.skin, t.skin.light, t.skin.shadow)],
+    ...(t.skin.more ?? []).map((c): [string, string] => [c, relate(who.skin, t.skin.light, c)]),
     [t.eyes, who.eyes],
   ];
-  if (who.hair) {
+  if (who.hair && t.hair) {
     pairs.push(
       [t.hair.base, who.hair],
       [t.hair.light, relate(who.hair, t.hair.base, t.hair.light)],
-      [t.stubble, mixHex(who.skin, who.hair, 0.5)],
     );
+    if (t.stubble) pairs.push([t.stubble, mixHex(who.skin, who.hair, 0.5)]);
   }
   return { key: `${who.skin}${who.hair}${who.eyes}`, pairs };
 }

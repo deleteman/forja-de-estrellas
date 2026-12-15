@@ -18,6 +18,7 @@ import {
   townsIn,
 } from '../src/render/surface/buildings';
 import { BUILDINGS } from '../src/rules/settlementLayout';
+import { raceOf } from '../src/rules/races';
 import { spriteUrl } from '../src/render/spriteUrls';
 import { stageGround } from '../src/render/surface/townFloor';
 import { chunkTowns } from '../src/render/pixi/surface/detailTowns';
@@ -153,7 +154,14 @@ describe('el plano de los pueblos en pantalla', () => {
     );
     expect(p.sprites.every((x) => x.alpha === 1)).toBe(true);
     const scale = (TOWNS * 2) / rules.surface.settlement.spritePxPerTile;
-    expect(p.sprites.every((x) => x.scale === scale)).toBe(true);
+    const town = p.sprites.filter((x) => !x.path.startsWith('art/personajes/'));
+    expect(town.every((x) => x.scale === scale)).toBe(true);
+    // La gente, a la altura de su raza (humanos 0,75-1 en races.json).
+    const [lo, hi] = raceOf('human').look.height;
+    for (const x of p.sprites.filter((y) => y.path.startsWith('art/personajes/'))) {
+      expect(x.scale).toBeGreaterThanOrEqual(scale * lo - 1e-9);
+      expect(x.scale).toBeLessThanOrEqual(scale * hi + 1e-9);
+    }
   });
 
   it('mientras se funde, los edificios salen con el alfa de la capa', () => {

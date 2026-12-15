@@ -8,7 +8,7 @@ import type { HopRules, PeopleRules } from '../../rules/config';
 import { downhill, neighbors } from '../../rules/flowField';
 import { hopCycle } from '../../rules/hop';
 import { hashSeed, makeName, NAMES, seededRandom } from '../../rules/names';
-import { raceOf } from '../../rules/races';
+import { raceHeight, raceOf } from '../../rules/races';
 import type { SettlementPlan } from '../../rules/settlementLayout';
 import { PEOPLE, pickJob, type JobDef, type PeopleData, type StateDef } from './peopleData';
 import { resolvePlace, TownPaths, type Target } from './townPaths';
@@ -32,6 +32,8 @@ export interface Person {
   skin: string;
   hair: string;
   eyes: string;
+  /** Lo que mide (1 = un humano alto), de la altura de su raza en races.json. */
+  height: number;
   needs: Record<string, number>;
   state: StateDef | null;
   phase: Phase;
@@ -147,21 +149,24 @@ export class Crowd {
   private spawn(index: number): Person {
     const { plan, seed, planetId, race, stage } = this.input;
     const rnd = seededRandom(hashSeed(seed, planetId, plan.tile, index, 0x9e09));
-    const look = raceOf(race).look;
+    const raceDef = raceOf(race);
+    const look = raceDef.look;
     const pick = <T>(list: readonly T[], fallback: T): T =>
       list.length > 0 ? list[Math.floor(rnd() * list.length) % list.length]! : fallback;
     const needs: Record<string, number> = {};
     for (const k of Object.keys(this.input.people.needs)) needs[k] = rnd() * 0.6;
     const home = this.houses.length > 0 ? this.houses[index % this.houses.length]! : -1;
+    const personSeed = hashSeed(seed, planetId, plan.tile, index, 0x5eed);
     const p: Person = {
       index,
-      seed: hashSeed(seed, planetId, plan.tile, index, 0x5eed),
+      seed: personSeed,
       name: makeName(NAMES.civ, rnd),
       job: pickJob(stage, rnd(), this.data),
       home,
       skin: pick(look.skin, '#d9a47c'),
       hair: pick(look.hairColors, ''),
       eyes: pick(look.eyeColors, '#3a6ab0'),
+      height: raceHeight(raceDef, personSeed),
       needs,
       state: null,
       phase: 'stay',

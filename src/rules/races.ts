@@ -49,6 +49,15 @@ export interface RacesData {
 
 export const RACES = racesJson as unknown as RacesData;
 
+/**
+ * Lo que mide alguien de esa raza (de `look.height`: mínimo y máximo, 1 = un humano alto), con su
+ * propia semilla. La usa la gente de la superficie para encoger su sprite (un gris, 0,55-0,75).
+ */
+export function raceHeight(race: Race, seed: number): number {
+  const [lo, hi] = race.look.height;
+  return lo + (hi - lo) * seededRandom(hashSeed(seed, 0x4e16))();
+}
+
 /** La raza con ese id (la primera si no existe). */
 export function raceOf(id: string | undefined, data: RacesData = RACES): Race {
   return data.races.find((r) => r.id === id) ?? data.races[0]!;
