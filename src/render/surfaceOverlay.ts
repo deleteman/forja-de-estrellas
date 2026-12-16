@@ -10,6 +10,7 @@ import type { Notable } from '../sim/people/notables';
 import type { ReactionFeed } from '../sim/people/reactionFeed';
 import type { Painter } from './painter';
 import { drawRubble, type TownsEnv } from './surface/buildings';
+import { faunaFrame, faunaOff, type FaunaView } from './surface/fauna';
 import { peopleActors } from './surface/people';
 import { sceneTiles } from './surface/types';
 import { lodAlpha } from './surfaceLod';
@@ -101,6 +102,19 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
       towns,
     );
   }
+  // Los animales de cerca (hito 7): desde la misma capa que la gente, también fuera de los pueblos.
+  let fauna: FaunaView | null = null;
+  if (peopleAlpha > 0 && !map.banded) {
+    fauna = faunaFrame({
+      scene,
+      frame,
+      rules,
+      seed: o.seed,
+      planetId: o.planetId,
+      alpha: peopleAlpha,
+      time: o.dayClock,
+    });
+  } else faunaOff(scene);
   const details = (layer: 'under' | 'over', dark: (col: number) => boolean) =>
     drawLifeDetails(px, scene, frame, o.dayClock, dark, {
       layer,
@@ -109,6 +123,7 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
       painter: p,
       tiled: o.tiled,
       ...(towns ? { towns } : {}),
+      ...(fauna ? { fauna } : {}),
     });
   // Las estaciones: el invierno de cada hemisferio agranda sus casquetes.
   if (!map.banded) drawSeasons(px, scene, frame, o.dayClock, rules, o.seasonsInGround ?? 0);

@@ -158,7 +158,7 @@
     "dangerEvents": ["supernova", "supernova_ia", "kilonova"],
     "lab": { "everyMyMin": 10, "everyMyMax": 50 },
     "civFrom": "tribes",
-    "abilities": { "detect": "electronic", "colonize": "space", "claim": "interstellar", "surviveSupernova": "space", "surviveClimate": "space", "evacuate": "space", "steerPlanet": "interstellar", "fleet": "galactic", "shieldStar": "galactic", "igniteStar": "galactic", "formPlanet": "galactic", "recyclePlanet": "galactic", "predictEruption": "electronic", "deflectHome": "space", "deflectAll": "interstellar", "shelterFlare": "metals", "quarantine": "industrial" },
+    "abilities": { "detect": "electronic", "colonize": "space", "claim": "interstellar", "surviveSupernova": "space", "surviveClimate": "space", "evacuate": "space", "steerPlanet": "interstellar", "fleet": "galactic", "shieldStar": "galactic", "igniteStar": "galactic", "formPlanet": "galactic", "recyclePlanet": "galactic", "predictEruption": "electronic", "deflectHome": "space", "deflectAll": "interstellar", "shelterFlare": "metals", "quarantine": "industrial", "domesticate": "tribes" },
     "galactic": {
       "everyMy": 20,
       "shield": { "dangerCells": 12, "pushCells": 8 },
@@ -254,6 +254,14 @@
       "relations": { "family": 3, "friends": 1, "rivals": 1 },
       "historyMax": 12
     },
+    "fauna": {
+      "maxAgents": 60, "tickHz": 5, "maxTicksPerFrame": 10,
+      "roam": 1.5, "tameRoam": 1, "sight": 3, "fear": 1.5, "catch": 1.5,
+      "hunger": 0.04, "huntFrom": 0.6, "grazeHop": 0.3,
+      "migrateTiles": 4, "predatorChance": 0.6, "predatorOffset": 2.5,
+      "respawnSeconds": 25, "markSeconds": 4, "shadowAlpha": 0.3,
+      "glideMove": 0.9, "wave": 0.1, "waveHz": 0.2, "flyHeight": 4, "flap": 0.15, "flapHz": 5
+    },
     "hop": { "height": 1.2, "air": 0.32, "pause": 0.28, "crouch": 0.06, "land": 0.08, "stride": 2, "squash": 0.18, "stretch": 0.12 },
     "daySeconds": 40,
     "weather": {
@@ -278,7 +286,7 @@
       "microbesFullMy": 300, "complexFullMy": 300, "seaCost": 3, "citySeaCost": 8, "mountainCost": 6,
       "citySpacing": 8, "capitalSpacing": 30, "borderTiles": 10, "citiesPerStage": [2, 4, 6, 8, 9, 10, 12],
       "cityRadius": [1, 1, 2, 2, 3, 3, 4], "fieldRadius": 2,
-      "fishSchools": 10, "herds": 8, "birdFlocks": 6, "whalePods": 3, "decorSpacing": 12, "shimmerShare": 0.08, "visualSteps": 32
+      "fishSchools": 10, "herds": 8, "birdFlocks": 6, "whalePods": 3, "wildHerds": 8, "decorSpacing": 12, "shimmerShare": 0.08, "visualSteps": 32
     }
   },
   "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "mapSize": 0, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false },

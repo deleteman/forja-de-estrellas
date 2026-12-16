@@ -427,3 +427,15 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   la que entra es la heredera (`heir`, `heirOf`: otra semilla; `findNotable` la lleva). Quien
   sobrevive al golpe al aire libre se guarda (`Person.notable`, la marca ya no sale de la
   historia). `meteor_impact`, `surface_plague` y `drought` llevan ahora `tile`.
+- Animales (fase 11, hito 7): src/sim/fauna/. Muestra viva con semilla y sin guardar, como la gente.
+  groups.ts `faunaGroups` (puro): un grupo por punto de lejos de surfaceDecor (`herds`, `wild`,
+  `fish`, `birds`, `whales` → herd/school/flock/pod) con la especie de su bioma (lo crecido o el
+  del suelo) y la etapa del planeta; con `fauna.predatorChance`, depredadores en su `lair` a
+  `predatorOffset`; y junto a cada pueblo que ya domestica (life.abilities.domesticate) un rebaño
+  `tame` justo fuera de él. wildlife.ts `Wildlife` (una por escena): subceldas del mundo (las de
+  `settlement.sub`, x da la vuelta), `occupied` por medio (el aire aparte), `setActive` por grupo
+  (primero la manada, luego los depredadores) y `advance` a `fauna.tickHz`. Estados como tabla en
+  states.ts (`FAUNA_STATES`: flee, hunt, migrate, tame, graze; gana el que más puntúa). La caza:
+  si el salto acaba a `catch` de la presa se le echa encima (`pounce`/`pinnedBy`: ya no salta) y
+  la atrapa al caer; la presa deja una marca `markSeconds` y su número vuelve a nacer (otra `gen`)
+  a los `respawnSeconds`. Migrar: `home` baja las filas de `migrationShift` (rules/fauna.ts).

@@ -327,6 +327,15 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   que abren opciones llevan «...»; el que aplicó algo brilla (`glowing`). Si la persona muere con la
   ficha abierta, lo dice y no deja hacer nada. Marca sobre la cabeza (people.ts `personMark`, dibujo
   en people.json `marks`): líder o notable (`Person.notable`: guardada en world.notables).
+- Animales (fase 11, hito 7): render/surface/fauna.ts. surfaceOverlay llama a `faunaFrame` desde
+  la capa `people` de `lod` (fuera de ella, `faunaOff`: el toque no los encuentra) y pasa la vista
+  en `DrawEnv.fauna`. Reparte `fauna.maxAgents` desde el centro (`peopleQuotas`), avanza la
+  Wildlife de la escena y dice qué grupos se ven uno a uno (`shown`): herds, fish, birds y whales
+  ya no pintan su punto (`faunaDot`). Cada animal según su medio (`animalAt`): los de tierra a
+  saltos; los del agua y el aire se deslizan ondulando (rules/fauna.ts `glidePose`), las aves a
+  `flyHeight` batiendo las alas; con su silueta (faunaLook.ts `faunaShape`: tramos por fila con el contorno) escalada a
+  cw / spritePxPerTile × `size` y su sombra; la marca `caught` donde hubo caza. Entidad `fauna`
+  (segunda del registro): «Especie · lo que hace» al tocar. Los dibujos son provisionales.
 - Reacciones (fase 11, hito 6): encima de la marca, el dibujo de lo que hace (`personBubble`,
   reactions.json `bubbles`); donde cayó alguien, `bubbles.dead` mientras dure `Crowd.fallen`. Aurora
   de un fogonazo: render/auroraFx.ts (`drawAurora`, desde `ReactionFeed.skyAt` en SurfaceView.draw,

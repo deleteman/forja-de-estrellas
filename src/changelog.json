@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.3.28",
+    "date": "2026-12-16",
+    "changes": [
+      "Al acercarse a la superficie, las manadas, los peces, las aves y las ballenas son animales uno a uno.",
+      "Los animales de tierra van a saltitos. Los peces y las ballenas nadan ondulando y las aves vuelan batiendo las alas.",
+      "Cada bioma tiene su fauna, y algunas especies desaparecen cuando la civilización avanza.",
+      "Los depredadores con hambre persiguen a sus presas, que huyen. Si las atrapan queda una marca.",
+      "En invierno algunas manadas migran hacia el ecuador.",
+      "Desde Tribus, junto a los pueblos pastan animales domesticados.",
+      "Tocar a un animal dice qué es y qué está haciendo."
+    ]
+  },
+  {
     "version": "0.3.27",
     "date": "2026-12-16",
     "changes": [

@@ -60,7 +60,7 @@ galáctica con cúpulas y faro. Lo destruido deja ruinas.
 
 ## 5. Movimiento: a saltitos
 
-- Las personas y los animales **no tienen animación de caminar: se mueven a saltos**. Cada salto es
+- Las personas y los animales de tierra **no tienen animación de caminar: se mueven a saltos**. Cada salto es
   una parábola con gravedad (velocidad inicial hacia arriba y una gravedad que la frena, no un
   seno), con su tiempo en el aire y una pausa en el suelo entre saltos (`rules.surface.hop`).
 - **Deformación mínima del sprite:** se aplasta un poco al aterrizar y al tomar impulso y se
@@ -91,7 +91,8 @@ persona) y queda en su historia:
 Las manadas, peces, aves y ballenas que hoy son puntos pasan a ser individuos al acercarse.
 Especies en `data/fauna.json` por bioma y etapa de la vida; comportamientos de la misma máquina de
 agentes con su propia tabla de estados: pastar, huir, cazar, migrar con las estaciones,
-domesticados junto a las tribus. También saltan.
+domesticados junto a las tribus. Los de tierra también saltan; peces, ballenas y aves se deslizan
+ondulando, como nadaban y volaban de lejos.
 
 ## 8. Sprites
 

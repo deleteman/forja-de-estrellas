@@ -141,3 +141,10 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   aplastada, siempre sx·sy = 1) y rules/flowField.ts (`walkGrid` del GroundGrid con los objetos
   cerrados y `people.costs` por KIND; `flowField` = Dijkstra multi-origen en Float64Array: en
   Float32 el redondeo saltaba nodos; 8 vecinas sin colarse por esquinas; `downhill`).
+- Animales (fase 11, hito 7): rules/fauna.ts con data/fauna.json (especies con `group`, `on`
+  land/water/air, `biomes`, `from`/`until` de life.stages, `prey`, `tame`, `migrates`, `size`,
+  `speed` × hop.stride, `leap` × hop.height, `labels`, `pixels` con el contorno puesto solo).
+  `livingBiomes` (sin `types` y naturales, más pasto y bosque: los que deben tener fauna),
+  `speciesFor`/`predatorFor` por pesos, `domesticates`, `migrationShift` (filas hacia el ecuador
+  en el invierno de su hemisferio, de seasonShiftK). surfaceDecor da `wild`: manadas en la tierra
+  que no es pasto (`life.wildHerds`, con su propio azar: `herds` no se mueve).

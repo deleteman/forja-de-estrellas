@@ -4,14 +4,15 @@
 import type { Painter, PixelCtx } from '../painter';
 import type { SceneFrame, SurfaceScene } from '../surfaceScene';
 import type { TownsEnv } from './buildings';
+import type { FaunaView } from './fauna';
 
 /** Un píxel dentro de la casilla que se está pintando (x, y en píxeles de la imagen). */
 export type Dot = (x: number, y: number, color: string) => void;
 
 /**
  * Lado máximo (px) del punto de un animal que se mueve en grupo (peces, manadas). Sin tope crecía
- * con el zoom (`unit` = casilla / 4) y de cerca eran cuadrados de 8 px sobre el mar; hasta que
- * sean individuos (fase 11, hito 7) se quedan en puntitos.
+ * con el zoom (`unit` = casilla / 4) y de cerca eran cuadrados de 8 px sobre el mar. Desde la capa
+ * `people` cada grupo a la vista pasa a ser individuos (fauna.ts) y su punto ya no se pinta.
  */
 export const CREATURE_DOT_MAX = 2;
 
@@ -40,6 +41,8 @@ export interface DrawEnv {
   shimmerShare: number;
   /** El plano de los pueblos, si la capa `towns` se ve (ver buildings.ts). */
   towns?: TownsEnv;
+  /** Los animales de cerca, si la capa `people` se ve (fauna.ts). */
+  fauna?: FaunaView;
 }
 
 /** Para describir lo tocado: nombres de civilizaciones y ciudades, y cuánto se perdona al dedo. */

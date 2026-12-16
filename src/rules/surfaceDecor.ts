@@ -33,6 +33,11 @@ export interface SurfaceDecor {
   /** Bandadas sobre el bosque y ballenas en mar abierto (lejos de la costa, en el profundo). */
   birds: number[];
   whales: number[];
+  /**
+   * Manadas en la tierra que no es pasto (desierto, nieve, roca, bosque...; fase 11, hito 7): con
+   * su propio azar, así las de `herds` siguen donde estaban.
+   */
+  wild: number[];
 }
 
 /** Columna y fila de una casilla. */
@@ -176,6 +181,7 @@ export function surfaceDecor(
     herds: [],
     birds: [],
     whales: [],
+    wild: [],
   };
   if (map.banded) return empty;
 
@@ -257,11 +263,19 @@ export function surfaceDecor(
     if (layer.growth[k] === forest || (map.biome[k] === forest && !isSea(k))) woods.push(k);
     if (isDeep(k) && around(k, 2, cols, rows).every(isSea)) open.push(k);
   }
+  // Manadas salvajes: el resto de la tierra con vida que no es de nadie (sin los biomas raros).
+  const wildLand = [];
+  for (let k = 0; k < n; k++) {
+    if (isSea(k) || urban[k] || fields[k] || roads[k] || layer.growth[k] === grass) continue;
+    const b = biomes[map.biome[k]!];
+    if (layer.growth[k] === forest || (b && !b.types && b.natural !== false)) wildLand.push(k);
+  }
   return {
     urban,
     fields,
     roads,
     ports,
+    wild: scatter(wildLand, L.wildHerds, L.decorSpacing, cols, order(0x31d)),
     fish: scatter(coast, L.fishSchools, L.decorSpacing, cols, order(0xf15)),
     herds: scatter(pasture, L.herds, L.decorSpacing, cols, order(0x4e2d)),
     birds: scatter(woods, L.birdFlocks, L.decorSpacing, cols, order(0xb1d)),

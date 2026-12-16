@@ -3,6 +3,7 @@
 // toque, preguntando a cada una en orden. Solo dibuja (y describe).
 import { SURFACE_ENTITIES } from './surface/registry';
 import type { TownsEnv } from './surface/buildings';
+import type { FaunaView } from './surface/fauna';
 import type { DescribeEnv, DrawEnv, DrawLayer } from './surface/types';
 import type { Painter, PixelCtx } from './painter';
 import type { SceneFrame, SurfaceScene } from './surfaceScene';
@@ -18,10 +19,12 @@ export interface DetailOptions {
   tiled?: boolean;
   /** El plano de los pueblos (fase 11), si su capa se ve. */
   towns?: TownsEnv;
+  /** Los animales de cerca (fase 11, hito 7), si su capa se ve. */
+  fauna?: FaunaView;
 }
 
 /** Lo que solo es adorno vivo: se salta en la miniatura. */
-const CREATURES = new Set(['ports', 'fish', 'herds', 'shimmer', 'volcano']);
+const CREATURES = new Set(['ports', 'fish', 'herds', 'shimmer', 'volcano', 'fauna']);
 
 export function drawLifeDetails(
   ctx: PixelCtx,
@@ -48,6 +51,7 @@ export function drawLifeDetails(
     unit,
     shimmerShare: opts.shimmerShare,
     ...(opts.towns ? { towns: opts.towns } : {}),
+    ...(opts.fauna ? { fauna: opts.fauna } : {}),
     at(k, dx, dy, color, size = unit) {
       const y = Math.round(rowY(k) + f.ch / 2 + dy * f.ch - size / 2);
       if (y + size < 0 || y > viewH) return;

@@ -1,0 +1,235 @@
+{
+  "_nota": "Animales de cerca (fase 11, hito 7; anexo 2 §7). Plantilla para el diseñador: una especie = una entrada. group: herd (tierra), school (peces), flock (aves), pod (ballenas). on: land, water o air (por dónde se mueve). biomes: dónde sale (ids de surface.json; el pasto y el bosque cuentan donde han crecido). from/until: etapa de la vida del planeta desde la que sale y en la que ya no (rules.json life.stages). count: cuántos en un grupo. weight: lo que sale frente a las otras del mismo sitio. prey: a quién caza (es depredador; va cerca de una manada de su presa). tame: domesticado, solo junto a los pueblos desde life.abilities.domesticate. migrates: baja hacia el ecuador en el invierno de su hemisferio. size: tamaño del dibujo (1 = un píxel del dibujo por píxel de un suelo de 48). speed: lo que avanza cada salto (× hop.stride). leap: lo alto que salta (× hop.height; solo los de tierra: los del agua y el aire se deslizan ondulando, rules.json surface.fauna). labels: cómo se dice lo que hace esta especie si no es lo de states. pixels: dibujo mirando a la derecha (a base, b sombra, c luz, d detalle; el contorno se pone solo con outline). Los dibujos son PROVISIONALES: siluetas para distinguir las especies hasta que haya sprites propios.",
+  "states": {
+    "graze": "pastando",
+    "flee": "huyendo",
+    "hunt": "cazando",
+    "migrate": "migrando",
+    "tame": "con su pueblo"
+  },
+  "caught": { "color": "#c8202a", "outline": "#300808", "pixels": ["x.x", ".x.", "x.x"] },
+  "species": [
+    {
+      "id": "pacedor", "label": "Pacedor", "group": "herd", "on": "land",
+      "biomes": ["grass", "dry"], "from": "complex", "count": [3, 5], "weight": 3,
+      "migrates": true, "size": 1, "speed": 1, "leap": 1,
+      "colors": { "a": "#a0784e", "b": "#6e5034", "c": "#c89c68", "d": "#2a1a10" }, "outline": "#24160c",
+      "pixels": [
+        "..........d.d",
+        ".........aaaa",
+        ".ccccccccadaa",
+        "aaaaaaaaaaaab",
+        ".aaaaaaaaaa..",
+        ".bbbbbbbbbb..",
+        ".b.b....b.b..",
+        ".b.b....b.b.."
+      ]
+    },
+    {
+      "id": "coloso", "label": "Coloso", "group": "herd", "on": "land",
+      "biomes": ["grass", "forest"], "from": "complex", "until": "metals", "count": [2, 3], "weight": 1,
+      "size": 1.2, "speed": 1, "leap": 0.5,
+      "colors": { "a": "#6e8a5a", "b": "#4a603c", "c": "#94b07a", "d": "#1a2410" }, "outline": "#141c0c",
+      "pixels": [
+        "............aaa",
+        "...........aada",
+        "...........aa..",
+        "..........aa...",
+        "...cccccccaa...",
+        ".ccaaaaaaaaa...",
+        "aaaaaaaaaaaa...",
+        "a..bbbbbbbbb...",
+        "....bb....bb...",
+        "....bb....bb..."
+      ]
+    },
+    {
+      "id": "ramoneador", "label": "Ramoneador", "group": "herd", "on": "land",
+      "biomes": ["forest"], "from": "complex", "count": [3, 4], "weight": 3,
+      "size": 1, "speed": 1, "leap": 1.3,
+      "colors": { "a": "#b06a38", "b": "#7a4824", "c": "#d8925a", "d": "#3a2410" }, "outline": "#2a180a",
+      "pixels": [
+        "......d.d..",
+        ".......d...",
+        ".......aaa.",
+        ".......adaa",
+        "cccccccaa..",
+        "aaaaaaaa...",
+        ".bbbbbbb...",
+        ".b.b..b.b..",
+        ".b.b..b.b.."
+      ]
+    },
+    {
+      "id": "corredor", "label": "Corredor", "group": "herd", "on": "land",
+      "biomes": ["desert", "dry", "beach"], "from": "complex", "count": [3, 5], "weight": 3,
+      "size": 1, "speed": 1.5, "leap": 1.2,
+      "colors": { "a": "#c8a878", "b": "#8a6e48", "c": "#e8d0a0", "d": "#e05a20" }, "outline": "#2c2214",
+      "pixels": [
+        ".....aa.",
+        ".....aad",
+        ".....a..",
+        "c...aa..",
+        "cccaaa..",
+        ".aaaaa..",
+        "..bbb...",
+        "..b.b...",
+        "..b.b...",
+        ".bb.bb.."
+      ]
+    },
+    {
+      "id": "lanudo", "label": "Lanudo", "group": "herd", "on": "land",
+      "biomes": ["snow", "mountain", "rock"], "from": "complex", "count": [3, 5], "weight": 3,
+      "migrates": true, "size": 1, "speed": 1, "leap": 1,
+      "colors": { "a": "#d8d0c0", "b": "#a09888", "c": "#f4f0e8", "d": "#3a3028" }, "outline": "#2a241e",
+      "pixels": [
+        "........dd..",
+        ".cccccc.daa.",
+        "cccccccc.ada",
+        "caaaaaaccaa.",
+        "aaaaaaaaa...",
+        ".bbbbbbbb...",
+        ".d.d..d.d..."
+      ]
+    },
+    {
+      "id": "acechador", "label": "Acechador", "group": "herd", "on": "land",
+      "biomes": ["grass", "dry", "forest"], "from": "complex", "count": [1, 2], "weight": 1,
+      "prey": ["pacedor", "ramoneador", "coloso"], "size": 1, "speed": 1.5, "leap": 0.8,
+      "colors": { "a": "#d0a040", "b": "#8a6420", "c": "#f0cc70", "d": "#2a1a08" }, "outline": "#221404",
+      "pixels": [
+        "...........d.d",
+        "..........aaaa",
+        "..ccccccccadac",
+        ".aaaaaaaaaaaa.",
+        "a.bbbbbbbbb...",
+        "a.b.b....b.b.."
+      ]
+    },
+    {
+      "id": "aullador", "label": "Aullador", "group": "herd", "on": "land",
+      "biomes": ["snow", "mountain", "rock"], "from": "complex", "count": [2, 3], "weight": 1,
+      "prey": ["lanudo"], "size": 1, "speed": 1.5, "leap": 0.9,
+      "colors": { "a": "#8890a0", "b": "#586070", "c": "#c0c8d4", "d": "#14181e" }, "outline": "#101418",
+      "pixels": [
+        "..........d...",
+        "c.........aa..",
+        ".c.......aadaa",
+        "..ccccccaaa...",
+        "..aaaaaaaa....",
+        "..b.b...b.b...",
+        "..b.b...b.b..."
+      ]
+    },
+    {
+      "id": "picador", "label": "Picador", "group": "herd", "on": "land",
+      "biomes": ["desert"], "from": "complex", "count": [1, 2], "weight": 1,
+      "prey": ["corredor"], "size": 1, "speed": 2, "leap": 0.5,
+      "colors": { "a": "#4a3020", "b": "#2a1a10", "c": "#a0582a", "d": "#d8a040" }, "outline": "#120a04",
+      "pixels": [
+        "..ccc......",
+        ".c...c.....",
+        ".a....aaa..",
+        "..aaaaaaaad",
+        ".b.b.b.b.d."
+      ]
+    },
+    {
+      "id": "lanar", "label": "Lanar", "group": "herd", "on": "land", "tame": true,
+      "biomes": ["grass", "forest", "dry", "rock", "snow", "mountain", "beach"], "from": "tribes", "count": [3, 5], "weight": 3,
+      "size": 0.9, "speed": 1, "leap": 1,
+      "colors": { "a": "#e8e4dc", "b": "#b8b0a4", "c": "#ffffff", "d": "#2a2420" }, "outline": "#2a2420",
+      "pixels": [
+        ".cccccc...",
+        "cccccccc..",
+        "ccccccccdd",
+        "aaccccaadd",
+        ".aaaaaaa..",
+        ".d.d..d.d."
+      ]
+    },
+    {
+      "id": "jorobado", "label": "Jorobado", "group": "herd", "on": "land", "tame": true,
+      "biomes": ["desert", "dry"], "from": "tribes", "count": [2, 4], "weight": 2,
+      "size": 1.1, "speed": 1, "leap": 0.7,
+      "colors": { "a": "#c89858", "b": "#8a6438", "c": "#e8be80", "d": "#2a1a0a" }, "outline": "#24160a",
+      "pixels": [
+        "..........aad",
+        "...cc..cc.a..",
+        "..cccccccca..",
+        ".aaaaaaaaaa..",
+        "a.aaaaaaaa...",
+        "..b......b...",
+        "..b......b...",
+        "..b......b...",
+        ".bb.....bb..."
+      ]
+    },
+    {
+      "id": "pez", "label": "Pez", "group": "school", "on": "water",
+      "biomes": ["sea"], "from": "complex", "count": [3, 5], "weight": 3,
+      "labels": { "graze": "nadando" },
+      "size": 0.8, "speed": 1, "leap": 0.6,
+      "colors": { "a": "#5a9ac8", "b": "#3a6a90", "c": "#a8d8f0", "d": "#0a1420" }, "outline": "#0c1a28",
+      "pixels": [
+        "...cc...",
+        "a.aaaada",
+        ".aaaaaaa",
+        "a.bbbbb."
+      ]
+    },
+    {
+      "id": "pez_hielo", "label": "Pez de hielo", "group": "school", "on": "water",
+      "biomes": ["sea_ice"], "from": "complex", "count": [3, 5], "weight": 3,
+      "labels": { "graze": "nadando" },
+      "size": 0.8, "speed": 1, "leap": 0.4,
+      "colors": { "a": "#c8e0f0", "b": "#90b0c8", "c": "#ffffff", "d": "#102030" }, "outline": "#18283a",
+      "pixels": [
+        "....ccc...",
+        "aaaaaaaada",
+        "a..bbbbb.."
+      ]
+    },
+    {
+      "id": "dienton", "label": "Dientón", "group": "school", "on": "water",
+      "biomes": ["sea", "deep_sea", "sea_ice"], "from": "complex", "count": [1, 1], "weight": 1,
+      "prey": ["pez", "pez_hielo"], "labels": { "graze": "nadando" },
+      "size": 1, "speed": 1.5, "leap": 0.5,
+      "colors": { "a": "#6a7a88", "b": "#48525c", "c": "#d8dce0", "d": "#0a0e12" }, "outline": "#0a0e12",
+      "pixels": [
+        ".....c......",
+        "....cc......",
+        "a.aaaaaaaad.",
+        ".aaaaaaaaaaa",
+        "a..bbbbbbb.."
+      ]
+    },
+    {
+      "id": "ave", "label": "Ave", "group": "flock", "on": "air",
+      "biomes": ["forest", "grass"], "from": "complex", "count": [4, 6], "weight": 1,
+      "size": 0.8, "speed": 1.5, "leap": 3,
+      "labels": { "graze": "volando" },
+      "colors": { "a": "#40342c", "b": "#2a221c", "c": "#806a58", "d": "#e0a020" }, "outline": "#140e0a",
+      "pixels": [
+        "c.....c",
+        ".ca.ac.",
+        "..aad.."
+      ]
+    },
+    {
+      "id": "ballena", "label": "Ballena", "group": "pod", "on": "water",
+      "biomes": ["deep_sea", "sea"], "from": "complex", "count": [2, 3], "weight": 1,
+      "size": 1.3, "speed": 1, "leap": 0.4,
+      "labels": { "graze": "nadando" },
+      "colors": { "a": "#3a4a68", "b": "#28344a", "c": "#c8d0dc", "d": "#0a0e18" }, "outline": "#0a0e18",
+      "pixels": [
+        "a...............",
+        "aa....cccccc....",
+        ".aaaaaaaaaaaaa..",
+        "a..aaaaaaaaaadaa",
+        "....bbbbbbbbbbb."
+      ]
+    }
+  ]
+}

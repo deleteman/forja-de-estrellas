@@ -54,7 +54,7 @@ sim/catastrophes.ts con `flareEffect`. Va después de cerrar la fase 10; los vis
   clima, plaga, guerra, noche, eclipse y **fogonazo**: muerte, enfermedad o rasgo nuevo por
   `flareEffect`, refugio según `life.abilities`). Cada reacción se ve y queda en la historia.
   Pruebas: una por reacción.
-- [ ] M · Hito 7, animales: `data/fauna.json` por bioma y etapa de la vida, mismos agentes con su
+- [x] M · Hito 7, animales: `data/fauna.json` por bioma y etapa de la vida, mismos agentes con su
   tabla de estados (pastar, huir, cazar, migrar, domesticados), también a saltos. Pruebas: un
   depredador persigue y la presa huye; cada bioma tiene su fauna.
 - [ ] M · Hito 8, linajes: un notable muerto deja descendientes que heredan rasgos; los rasgos de
@@ -87,16 +87,15 @@ de la fase 10 carga igual y las pruebas de la superficie pasan.
 
 ## Estado y siguiente paso
 
-16 dic, rama `fase-11`, v0.3.27 (sin commitear; v0.3.26 = hito 6 en 567fda7). Pincel Fogonazo en la
-barra de la superficie (desastre `flare` de sim/surfaceDisasters.ts, `wholePlanet` y `eventFields`):
-la estrella lanza su evento `flare` de verdad con `radiusAU` hasta el planeta y `god: true` (diario);
-la catástrofe `flare` respeta ese `radiusAU`. Candado `power:flare`: tienda (8) y logro
-`bajo_el_fogonazo` (evento nuevo `civ_struck` de sim/life.ts `strike`, con `cause`). Icono `flare`
-en icons.ts. Cerrar de la ficha de persona sin texto (tests/closeButton.test.ts). Pruebas en
-tests/surfaceDisasters.test.ts («Fogonazo») y tests/reactions.test.ts.
-Hito 6 (v0.3.26): reacciones en data/reactions.json, sim/people/reactions.ts y reactionFeed.ts;
-aurora en render/auroraFx.ts; zoom máximo `lod.maxCell` 144.
-Sin hacer: migrar con el calor, luces de noche de verdad, huida «contraria» al evento.
-Abierto (diseñador): revisar reactions.json, el logro nuevo (lección escrita por mí) y el precio;
-¿más zoom para los grises?
-Siguiente tarea: hito 7, animales (data/fauna.json).
+16 dic, rama `fase-11`, v0.3.28 (sin commitear; v0.3.27 = Fogonazo en 6b00f1c). Hito 7 hecho:
+data/fauna.json (15 especies por bioma y etapa, depredadores, domesticados; dibujos de píxeles
+PROVISIONALES con contorno puesto solo), rules/fauna.ts, sim/fauna/ (groups.ts, wildlife.ts,
+states.ts: pastar, huir, cazar, migrar, con su pueblo), render/surface/fauna.ts y faunaLook.ts.
+Números en `rules.surface.fauna`, `life.wildHerds` (manadas fuera del pasto, decor `wild`) y
+`life.abilities.domesticate`. De cerca los puntos pasan a individuos: los de tierra a saltos, peces,
+ballenas y aves deslizándose y ondulando (`glidePose`, corrección del 16 dic); tocar dice qué es.
+Pruebas en tests/fauna.test.ts. No se ha visto en el navegador: probar con `?bench=towns&zoom=`.
+Sin hacer: animales que reaccionan a volcanes/fogonazos, dormir de noche, sprites de verdad.
+Abierto (diseñador): revisar fauna.json (especies, nombres, números) y proponer formas para los
+sprites antes de dibujarlos; logro Pastor (propuesta) sin hacer.
+Siguiente tarea: hito 8, linajes.

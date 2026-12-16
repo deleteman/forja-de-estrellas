@@ -52,6 +52,9 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   su animación), y lo que se pinta «como otra cosa» (río = agua) usa también su dibujo y sus bordes
   (comprobar: en tests/surfaceDetail.test.ts el color de lo que entra es el `fill` de la vecina y el
   río lleva el dibujo del agua y orillas).
+- 2026-12-16 · animales · Puse a saltos a peces, ballenas y aves, que antes nadaban y volaban
+  seguido → En tierra a saltos; en agua y aire, deslizándose y ondulando; antes de cambiar cómo se
+  mueve algo que ya se veía, se mira cómo era (tests/fauna.test.ts «nadan y vuelan»).
 - 2026-11-09 · interfaz · La masa de la Estrella del editor solo salía en un aviso al volver a
   tocar el botón → Toda opción de un poder (masa, tipo, personalidad) se ve mientras está elegido:
   fila de botones encima de la barra con la elegida marcada, como la de Tribu (comprobar: con el

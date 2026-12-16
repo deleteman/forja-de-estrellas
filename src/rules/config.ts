@@ -339,6 +339,8 @@ export interface LifeRules {
     shelterFlare: string;
     /** Con una plaga, la gente de sus pueblos se queda en casa (cuarentena). */
     quarantine: string;
+    /** Junto a sus pueblos pastan animales domesticados (data/fauna.json, `tame`). */
+    domesticate: string;
   };
   /** Ritmos y umbrales de las habilidades galácticas. */
   galactic: GalacticRules;
@@ -539,6 +541,45 @@ export interface HopRules {
   stretch: number;
 }
 
+/**
+ * Animales de cerca (fase 11, hito 7, sim/fauna/): hasta maxAgents a la vista, a tickHz pasos por
+ * segundo. Distancias en casillas salvo `catch` (subceldas). Pastan a `roam` de su sitio (los
+ * domesticados a `tameRoam`), saltando en un paso con probabilidad `grazeHop`. Un depredador gana
+ * `hunger` por segundo y caza desde `huntFrom` a lo que vea a `sight`; la presa huye de lo que tenga
+ * a `fear`; a `catch` subceldas la atrapa y la presa vuelve a nacer a los `respawnSeconds` (su marca
+ * se ve `markSeconds`). Con el invierno de su hemisferio, las manadas que migran bajan hasta
+ * `migrateTiles` hacia el ecuador. Una manada lleva depredadores cerca con `predatorChance`, a
+ * `predatorOffset` casillas. Los del agua y el aire no saltan: se deslizan de una subcelda a otra
+ * en todo el ciclo del salto y se mueven en casi cada paso (`glideMove`), ondulando de lado `wave`
+ * subceldas a `waveHz` vueltas por segundo; las aves van a `flyHeight` subceldas del suelo y
+ * baten las alas (se estiran `flap` a `flapHz`).
+ */
+export interface FaunaRules {
+  maxAgents: number;
+  tickHz: number;
+  maxTicksPerFrame: number;
+  roam: number;
+  tameRoam: number;
+  sight: number;
+  fear: number;
+  catch: number;
+  hunger: number;
+  huntFrom: number;
+  grazeHop: number;
+  migrateTiles: number;
+  predatorChance: number;
+  predatorOffset: number;
+  respawnSeconds: number;
+  markSeconds: number;
+  shadowAlpha: number;
+  glideMove: number;
+  wave: number;
+  waveHz: number;
+  flyHeight: number;
+  flap: number;
+  flapHz: number;
+}
+
 /** Capas de la superficie según el tamaño de la casilla en pantalla (fase 11). */
 export type SurfaceLayer = 'edges' | 'tiles' | 'towns' | 'people';
 
@@ -644,6 +685,8 @@ export interface SurfaceRules {
   closeClock: CloseClockRules;
   /** Habitantes de los pueblos (fase 11, hito 4, sim/people/). */
   people: PeopleRules;
+  /** Animales de cerca (fase 11, hito 7, sim/fauna/). */
+  fauna: FaunaRules;
   /** Salto de personas y animales (fase 11, hito 4, rules/hop.ts). */
   hop: HopRules;
   /** Segundos reales de un día entero en la vista (con el tiempo corriendo). */
@@ -744,6 +787,8 @@ export interface SurfaceLifeRules {
   /** Bandadas sobre los bosques y grupos de ballenas en el mar profundo (con vida compleja). */
   birdFlocks: number;
   whalePods: number;
+  /** Manadas en la tierra que no es pasto (desierto, nieve, roca...; fase 11, hito 7). */
+  wildHerds: number;
   decorSpacing: number;
   /** Fracción del mar con microbios que brilla a la vez. */
   shimmerShare: number;

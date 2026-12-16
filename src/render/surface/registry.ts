@@ -4,6 +4,7 @@
 import { birds } from './birds';
 import { buildings } from './buildings';
 import { cities } from './cities';
+import { fauna } from './fauna';
 import { fields } from './fields';
 import { fish } from './fish';
 import { forest } from './forest';
@@ -20,6 +21,7 @@ import { whales } from './whales';
 
 export const SURFACE_ENTITIES: readonly SurfaceEntity[] = [
   people,
+  fauna,
   ports,
   fish,
   whales,

@@ -1,6 +1,7 @@
 // Ballenas en mar abierto: solo se ven cuando salen a respirar, y echan un chorro de agua.
 import { whaleAt } from '../../rules/surfaceDecor';
 import { LIFE_LOOK } from '../../rules/surfaceLife';
+import { faunaDot } from './fauna';
 import { hitsGroup, type SurfaceEntity } from './types';
 
 export const whales: SurfaceEntity = {
@@ -8,6 +9,7 @@ export const whales: SurfaceEntity = {
   layer: 'under',
   draw(env) {
     for (const c of env.scene.decor.whales) {
+      if (!faunaDot(env.fauna, `pod:${c}`)) continue;
       const w = whaleAt(c, env.time);
       if (!w) continue;
       for (const [dx, dy] of w.body) env.at(c, dx, dy, LIFE_LOOK.whale);
