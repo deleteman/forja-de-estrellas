@@ -523,6 +523,12 @@ export interface PeopleRules {
   relations: { family: number; friends: number; rivals: number };
   /** Entradas que guarda la historia de un notable (las más viejas se van). */
   historyMax: number;
+  /**
+   * Luces de noche de los pueblos: con gente a la vista, se enciende la casa en la que hay alguien;
+   * sin ella (de más lejos), `share` de las casas. `window` = lado de la ventana (× ancho del
+   * edificio), `halo` = lado del halo (× ancho) con `haloAlpha`.
+   */
+  lights: { share: number; window: number; halo: number; haloAlpha: number };
 }
 
 /**
@@ -578,6 +584,12 @@ export interface FaunaRules {
   flyHeight: number;
   flap: number;
   flapHz: number;
+  /** Lo que puntúa dormir (de noche o de día según `sleeps` de la especie). */
+  sleepScore: number;
+  /** Lo que puntúa un susto (volcán, meteorito, fogonazo: data/fauna.json `reactions`). */
+  scareScore: number;
+  /** Lo que se aplasta quien duerme o se agazapa. */
+  restSquash: number;
 }
 
 /** Capas de la superficie según el tamaño de la casilla en pantalla (fase 11). */

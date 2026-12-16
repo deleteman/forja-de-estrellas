@@ -41,7 +41,7 @@ export interface ReactionOption {
   ability?: string;
 }
 
-export type ReactionScope = 'planet' | 'star' | 'civ' | 'night';
+export type ReactionScope = 'planet' | 'star' | 'civ' | 'night' | 'dawn';
 
 export interface ReactionHit {
   seconds: number;
@@ -68,6 +68,10 @@ export interface ReactionDef {
   events: string[];
   /** Condiciones sobre el evento: un valor igual o { min, max }. */
   when?: Record<string, unknown>;
+  /** Con scope dawn: condiciones sobre el planeta del pueblo (el calor que dura). */
+  planetWhen?: Record<string, unknown>;
+  /** A dónde huye quien va a `away`: sin esto, al lado contrario del evento; `pole`, al polo más cercano. */
+  toward?: 'pole';
   scope: ReactionScope;
   /** Solo los pueblos a estas casillas o menos del sitio del evento (si lo trae). */
   reachTiles?: number;
@@ -93,8 +97,11 @@ export interface ReactionsData {
 
 export const REACTIONS = reactionsJson as unknown as ReactionsData;
 
-/** ¿Cumple el evento la condición `when` de una reacción? */
-function meets(e: SimEvent, when: Record<string, unknown> | undefined): boolean {
+/** ¿Cumple el evento (o el planeta) la condición `when` de una reacción? */
+export function meets(
+  e: Record<string, unknown>,
+  when: Record<string, unknown> | undefined,
+): boolean {
   if (!when) return true;
   return Object.entries(when).every(([k, want]) => {
     const v = e[k];
@@ -215,9 +222,11 @@ export interface ReactContext {
 
 /** Apunta una línea en su historia y, si es notable (o pasa a serlo), la guarda. */
 function remember(ctx: ReactContext, crowd: Crowd, p: Person, text: string, famous = false): void {
-  // Lo que se repite (rezar cada noche) no llena la historia: la última línea igual cambia de año.
-  const last = p.history.at(-1);
-  if (last?.text === text) last.year = crowd.year;
+  // Lo que se repite (rezar o encender la luz cada noche) no llena la historia: la línea igual que
+  // ya tenía pasa al final con el año de ahora.
+  const same = p.history.findIndex((h) => h.text === text);
+  if (same >= 0)
+    p.history.push(...p.history.splice(same, 1).map((h) => ({ ...h, year: crowd.year })));
   else addHistory(p.history, { year: crowd.year, text }, crowd.rules.historyMax);
   const kept = findNotable(ctx.world.notables, crowd.planetId, crowd.tile, p.index, p.gen, p.heir);
   if (kept || famous) {
@@ -234,6 +243,7 @@ function startResponse(
   response: string,
   until: number,
   data: ReactionsData,
+  dir: FleeDir | null,
 ): void {
   const def = data.responses[response];
   if (!def) return;
@@ -242,6 +252,7 @@ function startResponse(
     response,
     label: def.label,
     ...(def.at ? { at: def.at } : {}),
+    ...(dir ? { dir } : {}),
     bubble: def.bubble,
     until,
   };
@@ -264,6 +275,33 @@ function fallSick(crowd: Crowd, p: Person, r: ReactionDef, t: number, data: Reac
   crowd.force(p);
 }
 
+/** Hacia dónde se huye (en casillas: x a lo ancho, y hacia abajo), de largo 1. */
+export type FleeDir = [number, number];
+
+/** Dónde está el pueblo en el mapa (para saber hacia dónde huir). */
+export interface TownSpot {
+  tile: number;
+  cols: number;
+  rows: number;
+}
+
+/**
+ * Hacia dónde huye quien se va del pueblo por `r`: con `toward: pole`, al polo más cercano (el
+ * fresco); si no, al lado contrario de la casilla del evento (null si no la trae o es la del pueblo).
+ */
+export function fleeDir(r: ReactionDef, from: number | null, town: TownSpot): FleeDir | null {
+  const { tile, cols, rows } = town;
+  const row = Math.floor(tile / cols);
+  if (r.toward === 'pole') return rows > 0 ? [0, row + 0.5 < rows / 2 ? -1 : 1] : null;
+  if (from === null) return null;
+  let dx = (tile % cols) - (from % cols);
+  if (dx > cols / 2) dx -= cols;
+  if (dx < -cols / 2) dx += cols;
+  const dy = row - Math.floor(from / cols);
+  const d = Math.hypot(dx, dy);
+  return d > 0 ? [dx / d, dy / d] : null;
+}
+
 /** La línea de la historia de quien hizo `did` por la reacción `r`. */
 export function reactionLine(r: ReactionDef, did: string): string {
   return `${r.history}: ${did}`;
@@ -272,7 +310,8 @@ export function reactionLine(r: ReactionDef, did: string): string {
 /**
  * Reparte la reacción `r` a la gente que se ve de un pueblo en el momento `t` (segundos de la
  * vista): cada una hace lo suyo o puede enfermar, y quien hace algo lo apunta en su historia (quien
- * no hace nada, ni dibujo ni línea). Con `hit`, el golpe
+ * no hace nada, ni dibujo ni línea). Quien huye va al lado contrario del evento (`where.from`) o
+ * hacia el polo (`toward`). Con `hit`, el golpe
  * llega a `start + hit.seconds` (`start`: cuando llegó el evento, igual para todos los pueblos).
  */
 export function applyReaction(
@@ -281,15 +320,17 @@ export function applyReaction(
   r: ReactionDef,
   t: number,
   start = t,
+  where?: { from: number | null; cols: number; rows: number },
 ): void {
   const data = ctx.data ?? REACTIONS;
   const salt = hashSeed(r.id.length, ...[...r.id].map((c) => c.charCodeAt(0)));
+  const dir = where ? fleeDir(r, where.from, { tile: crowd.tile, ...where }) : null;
   for (let i = 0; i < crowd.active; i++) {
     const p = crowd.people[i]!;
     const response = pickResponse(r, p, crowd.stage, ctx.rules, salt);
     const def = response ? data.responses[response] : undefined;
     if (response && def) {
-      startResponse(crowd, p, r, response, start + r.seconds, data);
+      startResponse(crowd, p, r, response, start + r.seconds, data, dir);
       remember(ctx, crowd, p, reactionLine(r, def.did));
     }
     if (r.sickChance && roll(p, salt, 0x51c) < r.sickChance) {

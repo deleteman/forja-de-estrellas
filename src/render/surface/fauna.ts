@@ -3,12 +3,17 @@
 // tope `fauna.maxAgents` repartido desde el centro de la pantalla. Los de tierra se dibujan a
 // saltos (rules/hop.ts, más alto según su `leap`); peces, ballenas y aves se deslizan ondulando
 // (las aves por el aire, con la sombra en el suelo). Cada uno con su silueta de data/fauna.json
-// (faunaLook.ts). Tocar a uno dice qué es y qué hace.
+// (faunaLook.ts). Quien duerme o se agazapa se queda quieto y aplastado (las aves dormidas, posadas)
+// con su marca encima (data/fauna.json `marks`), como quien huye asustado. Tocar a uno dice qué es y
+// qué hace.
 import type { FaunaRules, HopRules, Rules } from '../../rules/config';
 import { FAUNA, glidePose, glides, type Medium, type MotionPose } from '../../rules/fauna';
 import { SURFACE } from '../../rules/surface';
 import { hopCycle, hopPose } from '../../rules/hop';
 import { faunaGroups } from '../../sim/fauna/groups';
+import { deliverScares } from '../../sim/fauna/scares';
+import { RESTING } from '../../sim/fauna/states';
+import type { ReactionFeed } from '../../sim/people/reactionFeed';
 import { Wildlife, type Animal, type FaunaGroup } from '../../sim/fauna/wildlife';
 import { peopleQuotas } from '../../sim/people/crowd';
 import type { PixelCtx } from '../painter';
@@ -47,6 +52,10 @@ export interface FaunaFrameInput {
   planetId: number;
   alpha: number;
   time: number;
+  /** Dónde es de noche (columna de casilla): duermen a su hora. */
+  isNight?: (col: number) => boolean;
+  /** Lo que pasa en el planeta (volcán, meteorito, fogonazo): los asusta. */
+  reactions?: ReactionFeed;
 }
 
 const groupsOf = new WeakMap<SurfaceScene, FaunaGroup[]>();
@@ -153,6 +162,8 @@ export function faunaFrame(o: FaunaFrameInput): FaunaView {
   const quotas = peopleQuotas(near, fauna.maxAgents);
   const list = near.map((n, i) => ({ group: n.group, count: quotas[i]! }));
   wild.setActive(list);
+  if (o.isNight) wild.setNight(o.isNight);
+  if (o.reactions) deliverScares(o.reactions, wild);
   wild.advance(o.time);
   showing.add(scene);
   const shown = new Set(list.filter((x) => x.count > 0).map((x) => x.group.key));
@@ -180,6 +191,10 @@ export function animalAt(
   W: number,
   f: FaunaRules,
 ): MotionPose {
+  // Dormido o agazapado: quieto y aplastado (un ave dormida se ha posado; agazapada sigue volando).
+  if (!a.hop && (a.state === 'sleep' || (RESTING.has(a.state) && a.species.on !== 'air'))) {
+    return { x: a.x, y: a.y, lift: 0, sx: 1 + f.restSquash, sy: 1 - f.restSquash };
+  }
   let dx = a.hop ? a.x - a.hop.fx : 0;
   if (dx > W / 2) dx -= W;
   if (dx < -W / 2) dx += W;
@@ -274,24 +289,22 @@ export const fauna: SurfaceEntity = {
           Math.max(1, Math.round(subPx / 3)),
         );
         ctx.globalAlpha = view.alpha;
-        drawShape(ctx, a, sxp, foot - p.lift * subPx, u, p.sx, p.sy);
+        const bottom = foot - p.lift * subPx;
+        drawShape(ctx, a, sxp, bottom, u, p.sx, p.sy);
+        const mark = animalMark(a);
+        if (mark) {
+          const top = bottom - faunaShape(a.species).h * u * p.sy;
+          drawPixels(ctx, FAUNA.marks[mark], sxp, top - 2, Math.max(1, Math.round(subPx / 6)));
+        }
       }
     }
     // Donde un depredador atrapó a su presa, una marca un rato.
     const m = FAUNA.caught;
     const mu = Math.max(1, Math.round(subPx / 6));
     for (const mark of wild.marks) {
-      const y0 = Math.round(f.y + (mark.y / view.sub) * f.ch - m.pixels.length * mu);
-      for (const sxp of screenXs(f, cols, (mark.x + 0.5) / view.sub, xs)) {
-        const x0 = Math.round(sxp - (m.pixels[0]!.length * mu) / 2);
-        ctx.fillStyle = m.outline;
-        ctx.fillRect(x0 - 1, y0 - 1, m.pixels[0]!.length * mu + 2, m.pixels.length * mu + 2);
-        ctx.fillStyle = m.color;
-        m.pixels.forEach((row, j) => {
-          for (let i = 0; i < row.length; i++)
-            if (row[i] === 'x') ctx.fillRect(x0 + i * mu, y0 + j * mu, mu, mu);
-        });
-      }
+      const bottom = f.y + (mark.y / view.sub) * f.ch;
+      for (const sxp of screenXs(f, cols, (mark.x + 0.5) / view.sub, xs))
+        drawPixels(ctx, m, sxp, bottom, mu);
     }
     ctx.globalAlpha = 1;
   },
@@ -301,6 +314,33 @@ export const fauna: SurfaceEntity = {
     return `${found.species.label} · ${stateLabel(found)}`;
   },
 };
+
+/** La marca de un animal: dormido o asustado (huyendo o agazapado por un susto), o nada. */
+export function animalMark(a: Pick<Animal, 'state'>): 'asleep' | 'scared' | null {
+  if (a.state === 'sleep') return 'asleep';
+  return a.state === 'panic' || a.state === 'cower' ? 'scared' : null;
+}
+
+/** Una marca de píxeles con su contorno, centrada en cx y con el pie en `bottom`. */
+function drawPixels(
+  ctx: PixelCtx,
+  m: { color: string; outline: string; pixels: string[] },
+  cx: number,
+  bottom: number,
+  u: number,
+): void {
+  const w = Math.max(...m.pixels.map((r) => r.length));
+  const h = m.pixels.length;
+  const x0 = Math.round(cx - (w * u) / 2);
+  const y0 = Math.round(bottom - h * u);
+  ctx.fillStyle = m.outline;
+  ctx.fillRect(x0 - 1, y0 - 1, w * u + 2, h * u + 2);
+  ctx.fillStyle = m.color;
+  m.pixels.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++)
+      if (row[i] === 'x') ctx.fillRect(x0 + i * u, y0 + j * u, u, u);
+  });
+}
 
 /** Cómo se dice lo que hace un animal (lo de su especie o lo de data/fauna.json `states`). */
 export function stateLabel(a: Pick<Animal, 'species' | 'state'>): string {

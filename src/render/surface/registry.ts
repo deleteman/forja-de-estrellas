@@ -15,6 +15,7 @@ import { ports } from './ports';
 import { roads } from './roads';
 import { shimmer } from './shimmer';
 import { town } from './town';
+import { townLights } from './townLights';
 import type { SurfaceEntity } from './types';
 import { volcano } from './volcano';
 import { whales } from './whales';
@@ -34,6 +35,7 @@ export const SURFACE_ENTITIES: readonly SurfaceEntity[] = [
   fields,
   forest,
   buildings,
+  townLights,
   cities,
   launches,
 ];

@@ -107,6 +107,7 @@
       { "id": "sand", "row": 2, "other": "desert", "rim": "other", "rimShade": 0.85 },
       { "id": "forest", "row": 5, "other": "forest", "rim": "other", "rimShade": 0.75 },
       { "id": "ice", "row": 1, "other": "sea_ice", "rim": "own", "rimShade": 0.75 },
+      { "id": "snow", "row": 1, "other": "snow", "rim": "own", "rimShade": 0.75 },
       { "id": "water", "row": 0, "other": "sea", "rim": "own", "rimShade": 0.75, "foam": true, "waves": true },
       { "id": "river", "row": 0, "other": "sea", "rim": "own", "rimShade": 0.75 }
     ],

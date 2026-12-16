@@ -427,6 +427,12 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   la que entra es la heredera (`heir`, `heirOf`: otra semilla; `findNotable` la lleva). Quien
   sobrevive al golpe al aire libre se guarda (`Person.notable`, la marca ya no sale de la
   historia). `meteor_impact`, `surface_plague` y `drought` llevan ahora `tile`.
+  Huida (16 dic): `away` con `Seeker.dir` (`fleeDir`): al lado contrario de la casilla del evento
+  (`applyReaction(..., where)`, el suscriptor pasa `reach.tile`) o, con `toward: pole`, al polo más
+  cercano (`deliver(..., rows)`). Scope `dawn`: al amanecer, si el planeta cumple `planetWhen`
+  (`heat_long`: `climateLevel` ≥ 1 → `migrate`). Noche: `lamp` (a casa a encender la luz). La misma
+  línea en la historia no se repite: pasa al final con el año nuevo. `Crowd.litBuildings()` = los
+  edificios con alguien dentro (`TownPaths.doorOwner`), para las luces.
 - Animales (fase 11, hito 7): src/sim/fauna/. Muestra viva con semilla y sin guardar, como la gente.
   groups.ts `faunaGroups` (puro): un grupo por punto de lejos de surfaceDecor (`herds`, `wild`,
   `fish`, `birds`, `whales` → herd/school/flock/pod) con la especie de su bioma (lo crecido o el
@@ -439,3 +445,8 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   si el salto acaba a `catch` de la presa se le echa encima (`pounce`/`pinnedBy`: ya no salta) y
   la atrapa al caer; la presa deja una marca `markSeconds` y su número vuelve a nacer (otra `gen`)
   a los `respawnSeconds`. Migrar: `home` baja las filas de `migrationShift` (rules/fauna.ts).
+  Dormir y sustos (16 dic): `sleep` a su hora (`sleeps` night/day de fauna.json, `sleepsNow`, la
+  noche de su columna con `setNight`; las aves solo sobre tierra), `panic` (huye del sitio del
+  evento) y `cower` (quieto), con `sleepScore`/`scareScore`. sim/fauna/scares.ts `deliverScares`
+  lee el ReactionFeed (`after`, `last`) y, con fauna.json `reactions`, llama a `scareTile`; el susto
+  que le llegó a un animal (`Animal.fright`) le dura aunque huya más allá de su alcance.

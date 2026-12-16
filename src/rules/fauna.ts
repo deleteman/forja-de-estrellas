@@ -32,6 +32,8 @@ export interface SpeciesDef {
   size: number;
   speed: number;
   leap: number;
+  /** Cuándo duerme: de noche o de día (los que cazan de noche); sin él, nunca. */
+  sleeps?: 'night' | 'day';
   /** Cómo se dice lo que hace si no es lo de `states` (un ave no pasta: vuela). */
   labels?: Record<string, string>;
   colors: Record<string, string>;
@@ -44,7 +46,19 @@ export interface FaunaData {
   states: Record<string, string>;
   /** Marca donde un depredador atrapó a su presa ('x' = color; contorno alrededor). */
   caught: { color: string; outline: string; pixels: string[] };
+  /** Lo que hacen ante cada reacción de data/reactions.json (por su id) y cuánto les dura. */
+  reactions: Record<string, { state: ScareState; seconds: number }>;
+  /** Lo que llevan encima dormidos o asustados. */
+  marks: Record<'asleep' | 'scared', { color: string; outline: string; pixels: string[] }>;
   species: SpeciesDef[];
+}
+
+/** Lo que hace un animal asustado: huir del sitio del evento o agazaparse quieto. */
+export type ScareState = 'panic' | 'cower';
+
+/** ¿Duerme ahora? (`night`: si es de noche donde está.) */
+export function sleepsNow(s: Pick<SpeciesDef, 'sleeps'>, night: boolean): boolean {
+  return s.sleeps === 'night' ? night : s.sleeps === 'day' ? !night : false;
 }
 
 export const FAUNA = faunaJson as unknown as FaunaData;

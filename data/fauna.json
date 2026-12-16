@@ -1,18 +1,30 @@
 {
-  "_nota": "Animales de cerca (fase 11, hito 7; anexo 2 §7). Plantilla para el diseñador: una especie = una entrada. group: herd (tierra), school (peces), flock (aves), pod (ballenas). on: land, water o air (por dónde se mueve). biomes: dónde sale (ids de surface.json; el pasto y el bosque cuentan donde han crecido). from/until: etapa de la vida del planeta desde la que sale y en la que ya no (rules.json life.stages). count: cuántos en un grupo. weight: lo que sale frente a las otras del mismo sitio. prey: a quién caza (es depredador; va cerca de una manada de su presa). tame: domesticado, solo junto a los pueblos desde life.abilities.domesticate. migrates: baja hacia el ecuador en el invierno de su hemisferio. size: tamaño del dibujo (1 = un píxel del dibujo por píxel de un suelo de 48). speed: lo que avanza cada salto (× hop.stride). leap: lo alto que salta (× hop.height; solo los de tierra: los del agua y el aire se deslizan ondulando, rules.json surface.fauna). labels: cómo se dice lo que hace esta especie si no es lo de states. pixels: dibujo mirando a la derecha (a base, b sombra, c luz, d detalle; el contorno se pone solo con outline). Los dibujos son PROVISIONALES: siluetas para distinguir las especies hasta que haya sprites propios.",
+  "_nota": "Animales de cerca (fase 11, hito 7; anexo 2 §7). Plantilla para el diseñador: una especie = una entrada. group: herd (tierra), school (peces), flock (aves), pod (ballenas). on: land, water o air (por dónde se mueve). biomes: dónde sale (ids de surface.json; el pasto y el bosque cuentan donde han crecido). from/until: etapa de la vida del planeta desde la que sale y en la que ya no (rules.json life.stages). count: cuántos en un grupo. weight: lo que sale frente a las otras del mismo sitio. prey: a quién caza (es depredador; va cerca de una manada de su presa). tame: domesticado, solo junto a los pueblos desde life.abilities.domesticate. migrates: baja hacia el ecuador en el invierno de su hemisferio. size: tamaño del dibujo (1 = un píxel del dibujo por píxel de un suelo de 48). speed: lo que avanza cada salto (× hop.stride). leap: lo alto que salta (× hop.height; solo los de tierra: los del agua y el aire se deslizan ondulando, rules.json surface.fauna). labels: cómo se dice lo que hace esta especie si no es lo de states. sleeps: cuándo duerme (night = de noche, day = de día, los que cazan de noche; sin él no duerme): quieto, aplastado y con su marca; las aves solo se posan a dormir sobre tierra. reactions: lo que hacen ante una reacción de data/reactions.json (su id): state panic = huyen lejos del sitio del evento (sin sitio, lejos de donde estaban), cower = se agazapan quietos; seconds = cuánto les dura. marks: lo que llevan encima dormidos (asleep) o asustados (scared). pixels: dibujo mirando a la derecha (a base, b sombra, c luz, d detalle; el contorno se pone solo con outline). Los dibujos son PROVISIONALES: siluetas para distinguir las especies hasta que haya sprites propios.",
   "states": {
     "graze": "pastando",
     "flee": "huyendo",
     "hunt": "cazando",
     "migrate": "migrando",
-    "tame": "con su pueblo"
+    "tame": "con su pueblo",
+    "sleep": "durmiendo",
+    "panic": "huye asustado",
+    "cower": "se agazapa asustado"
+  },
+  "reactions": {
+    "volcano": { "state": "panic", "seconds": 15 },
+    "meteor": { "state": "panic", "seconds": 12 },
+    "flare": { "state": "cower", "seconds": 12 }
+  },
+  "marks": {
+    "asleep": { "color": "#c8d8ff", "outline": "#18203a", "pixels": ["xxx", ".x.", "xxx"] },
+    "scared": { "color": "#ff5a4a", "outline": "#3a0c08", "pixels": ["x", "x", ".", "x"] }
   },
   "caught": { "color": "#c8202a", "outline": "#300808", "pixels": ["x.x", ".x.", "x.x"] },
   "species": [
     {
       "id": "pacedor", "label": "Pacedor", "group": "herd", "on": "land",
       "biomes": ["grass", "dry"], "from": "complex", "count": [3, 5], "weight": 3,
-      "migrates": true, "size": 1, "speed": 1, "leap": 1,
+      "migrates": true, "sleeps": "night", "size": 1, "speed": 1, "leap": 1,
       "colors": { "a": "#a0784e", "b": "#6e5034", "c": "#c89c68", "d": "#2a1a10" }, "outline": "#24160c",
       "pixels": [
         "..........d.d",
@@ -28,7 +40,7 @@
     {
       "id": "coloso", "label": "Coloso", "group": "herd", "on": "land",
       "biomes": ["grass", "forest"], "from": "complex", "until": "metals", "count": [2, 3], "weight": 1,
-      "size": 1.2, "speed": 1, "leap": 0.5,
+      "sleeps": "night", "size": 1.2, "speed": 1, "leap": 0.5,
       "colors": { "a": "#6e8a5a", "b": "#4a603c", "c": "#94b07a", "d": "#1a2410" }, "outline": "#141c0c",
       "pixels": [
         "............aaa",
@@ -46,7 +58,7 @@
     {
       "id": "ramoneador", "label": "Ramoneador", "group": "herd", "on": "land",
       "biomes": ["forest"], "from": "complex", "count": [3, 4], "weight": 3,
-      "size": 1, "speed": 1, "leap": 1.3,
+      "sleeps": "night", "size": 1, "speed": 1, "leap": 1.3,
       "colors": { "a": "#b06a38", "b": "#7a4824", "c": "#d8925a", "d": "#3a2410" }, "outline": "#2a180a",
       "pixels": [
         "......d.d..",
@@ -63,7 +75,7 @@
     {
       "id": "corredor", "label": "Corredor", "group": "herd", "on": "land",
       "biomes": ["desert", "dry", "beach"], "from": "complex", "count": [3, 5], "weight": 3,
-      "size": 1, "speed": 1.5, "leap": 1.2,
+      "sleeps": "night", "size": 1, "speed": 1.5, "leap": 1.2,
       "colors": { "a": "#c8a878", "b": "#8a6e48", "c": "#e8d0a0", "d": "#e05a20" }, "outline": "#2c2214",
       "pixels": [
         ".....aa.",
@@ -81,7 +93,7 @@
     {
       "id": "lanudo", "label": "Lanudo", "group": "herd", "on": "land",
       "biomes": ["snow", "mountain", "rock"], "from": "complex", "count": [3, 5], "weight": 3,
-      "migrates": true, "size": 1, "speed": 1, "leap": 1,
+      "migrates": true, "sleeps": "night", "size": 1, "speed": 1, "leap": 1,
       "colors": { "a": "#d8d0c0", "b": "#a09888", "c": "#f4f0e8", "d": "#3a3028" }, "outline": "#2a241e",
       "pixels": [
         "........dd..",
@@ -96,7 +108,7 @@
     {
       "id": "acechador", "label": "Acechador", "group": "herd", "on": "land",
       "biomes": ["grass", "dry", "forest"], "from": "complex", "count": [1, 2], "weight": 1,
-      "prey": ["pacedor", "ramoneador", "coloso"], "size": 1, "speed": 1.5, "leap": 0.8,
+      "prey": ["pacedor", "ramoneador", "coloso"], "sleeps": "day", "size": 1, "speed": 1.5, "leap": 0.8,
       "colors": { "a": "#d0a040", "b": "#8a6420", "c": "#f0cc70", "d": "#2a1a08" }, "outline": "#221404",
       "pixels": [
         "...........d.d",
@@ -110,7 +122,7 @@
     {
       "id": "aullador", "label": "Aullador", "group": "herd", "on": "land",
       "biomes": ["snow", "mountain", "rock"], "from": "complex", "count": [2, 3], "weight": 1,
-      "prey": ["lanudo"], "size": 1, "speed": 1.5, "leap": 0.9,
+      "prey": ["lanudo"], "sleeps": "day", "size": 1, "speed": 1.5, "leap": 0.9,
       "colors": { "a": "#8890a0", "b": "#586070", "c": "#c0c8d4", "d": "#14181e" }, "outline": "#101418",
       "pixels": [
         "..........d...",
@@ -125,7 +137,7 @@
     {
       "id": "picador", "label": "Picador", "group": "herd", "on": "land",
       "biomes": ["desert"], "from": "complex", "count": [1, 2], "weight": 1,
-      "prey": ["corredor"], "size": 1, "speed": 2, "leap": 0.5,
+      "prey": ["corredor"], "sleeps": "day", "size": 1, "speed": 2, "leap": 0.5,
       "colors": { "a": "#4a3020", "b": "#2a1a10", "c": "#a0582a", "d": "#d8a040" }, "outline": "#120a04",
       "pixels": [
         "..ccc......",
@@ -138,7 +150,7 @@
     {
       "id": "lanar", "label": "Lanar", "group": "herd", "on": "land", "tame": true,
       "biomes": ["grass", "forest", "dry", "rock", "snow", "mountain", "beach"], "from": "tribes", "count": [3, 5], "weight": 3,
-      "size": 0.9, "speed": 1, "leap": 1,
+      "sleeps": "night", "size": 0.9, "speed": 1, "leap": 1,
       "colors": { "a": "#e8e4dc", "b": "#b8b0a4", "c": "#ffffff", "d": "#2a2420" }, "outline": "#2a2420",
       "pixels": [
         ".cccccc...",
@@ -152,7 +164,7 @@
     {
       "id": "jorobado", "label": "Jorobado", "group": "herd", "on": "land", "tame": true,
       "biomes": ["desert", "dry"], "from": "tribes", "count": [2, 4], "weight": 2,
-      "size": 1.1, "speed": 1, "leap": 0.7,
+      "sleeps": "night", "size": 1.1, "speed": 1, "leap": 0.7,
       "colors": { "a": "#c89858", "b": "#8a6438", "c": "#e8be80", "d": "#2a1a0a" }, "outline": "#24160a",
       "pixels": [
         "..........aad",
@@ -208,7 +220,7 @@
     {
       "id": "ave", "label": "Ave", "group": "flock", "on": "air",
       "biomes": ["forest", "grass"], "from": "complex", "count": [4, 6], "weight": 1,
-      "size": 0.8, "speed": 1.5, "leap": 3,
+      "sleeps": "night", "size": 0.8, "speed": 1.5, "leap": 3,
       "labels": { "graze": "volando" },
       "colors": { "a": "#40342c", "b": "#2a221c", "c": "#806a58", "d": "#e0a020" }, "outline": "#140e0a",
       "pixels": [

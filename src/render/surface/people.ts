@@ -107,12 +107,17 @@ export function peopleActors(
     crowd.setNotables(pe.notables ?? []);
     crowd.setYear(pe.year ?? 0);
     crowd.setActive(quotas[n]!);
-    pe.reactions?.deliver(crowd, cols, pe.time, night);
+    pe.reactions?.deliver(crowd, cols, pe.time, night, scene.map.rows);
     crowd.advance(pe.time, night);
     byIndex.set(t.index, crowd);
     list.push({ tile: city.tile, crowd });
   });
   shown.set(scene, list);
+  // Las luces de noche (townLights.ts): con gente a la vista, las casas en las que hay alguien.
+  towns.lit = (index) => {
+    const crowd = byIndex.get(index);
+    return crowd && crowd.active > 0 ? crowd.litBuildings() : null;
+  };
   return (index) => {
     const crowd = byIndex.get(index);
     if (!crowd) return [];

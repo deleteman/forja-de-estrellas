@@ -52,6 +52,10 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   su animación), y lo que se pinta «como otra cosa» (río = agua) usa también su dibujo y sus bordes
   (comprobar: en tests/surfaceDetail.test.ts el color de lo que entra es el `fill` de la vecina y el
   río lleva el dibujo del agua y orillas).
+- 2026-12-16 · render · Entre la nieve de las estaciones y el bosque entraban dos parejas a la vez
+  (copas en la nieve y el hielo, con grietas de mar helado y línea recta, en el bosque) → Por un
+  borde entra solo un lado: al añadir una pareja o un bioma que la active, se mira que su vecina
+  no entre ya en ella (tests/surfaceDetail.test.ts «nunca entran las dos casillas una en la otra»).
 - 2026-12-16 · animales · Puse a saltos a peces, ballenas y aves, que antes nadaban y volaban
   seguido → En tierra a saltos; en agua y aire, deslizándose y ondulando; antes de cambiar cómo se
   mueve algo que ya se veía, se mira cómo era (tests/fauna.test.ts «nadan y vuelan»).

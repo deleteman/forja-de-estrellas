@@ -12,6 +12,7 @@ import {
   livingBiomes,
   migrationShift,
   predatorFor,
+  sleepsNow,
   speciesFor,
   type GroupKind,
   type Medium,
@@ -24,8 +25,13 @@ import { hopCycle } from '../src/rules/hop';
 import { faunaGroups, type GroupsInput } from '../src/sim/fauna/groups';
 import { Wildlife, type Animal, type FaunaGroup } from '../src/sim/fauna/wildlife';
 import { faunaShape } from '../src/render/surface/faunaLook';
+import { deliverScares } from '../src/sim/fauna/scares';
+import { ReactionFeed } from '../src/sim/people/reactionFeed';
+import { createWorld } from '../src/sim/world';
+import type { Planet } from '../src/sim/planets';
 import {
   animalAt,
+  animalMark,
   animalNear,
   fauna,
   faunaDot,
@@ -470,6 +476,7 @@ describe('nadan y vuelan: solo los de tierra saltan', () => {
       choices: 0,
       pinnedBy: null,
       pounce: null,
+      fright: null,
     };
   }
 
@@ -608,5 +615,168 @@ describe('lo que se ve', () => {
     for (const r of shape.runs.filter((r) => r.y === 0 || r.y === shape.h - 1)) {
       expect(r.color).toBe(s.outline);
     }
+  });
+});
+
+describe('duermen y se asustan', () => {
+  it('cada especie de tierra y aire dice cuándo duerme; los que cazan, de día', () => {
+    for (const s of FAUNA.species) {
+      if (s.on === 'water') continue;
+      expect(['night', 'day'], s.id).toContain(s.sleeps);
+    }
+    for (const s of FAUNA.species.filter((x) => x.prey && x.on === 'land'))
+      expect(s.sleeps, s.id).toBe('day');
+    expect(sleepsNow(sp('pacedor'), true)).toBe(true);
+    expect(sleepsNow(sp('pacedor'), false)).toBe(false);
+    expect(sleepsNow(sp('acechador'), false)).toBe(true);
+    expect(sleepsNow(sp('pez'), true)).toBe(false);
+  });
+
+  it('de noche la manada duerme quieta, con su marca y aplastada; de día pasta', () => {
+    const w = wildlife();
+    w.setNight(() => true);
+    w.setActive([{ group: group(sp('pacedor'), at(14, 8), { size: 3 }), count: 3 }]);
+    for (let t = 0; t < 1; t += dt) w.step(t, dt);
+    const where = w.animals.map((a) => [a.x, a.y]);
+    for (let t = 1; t < 10; t += dt) w.step(t, dt);
+    for (const a of w.animals) {
+      expect(a.state).toBe('sleep');
+      expect(animalMark(a)).toBe('asleep');
+      const pose = animalAt(a, 10, rules.surface.hop, w.W, F);
+      expect(pose.lift).toBe(0);
+      expect(pose.sy).toBeCloseTo(1 - F.restSquash);
+      expect(stateLabel(a)).toBe(FAUNA.states.sleep);
+    }
+    expect(w.animals.map((a) => [a.x, a.y])).toEqual(where);
+    w.setNight(() => false);
+    w.step(10 + dt, dt);
+    for (const a of w.animals) expect(a.state).not.toBe('sleep');
+  });
+
+  it('la noche es la de su columna: medio planeta duerme y el otro no', () => {
+    const w = wildlife();
+    w.setNight((col) => col >= 12);
+    w.setActive([
+      { group: group(sp('pacedor'), at(8, 8), { key: 'herd:a', size: 2 }), count: 2 },
+      { group: group(sp('pacedor'), at(18, 8), { key: 'herd:b', size: 2 }), count: 2 },
+    ]);
+    w.step(0, dt);
+    for (const a of w.animals) expect(a.state === 'sleep').toBe(a.group.key === 'herd:b');
+  });
+
+  it('un depredador cerca despierta a la presa; el que caza de noche no duerme de noche', () => {
+    const w = wildlife();
+    w.setNight(() => true);
+    const g = group(sp('pacedor'), at(14, 8), {
+      predator: sp('acechador'),
+      predators: 1,
+      lair: at(14, 8),
+    });
+    w.setActive([{ group: g, count: 2 }]);
+    w.step(0, dt);
+    const prey = w.animals.find((a) => a.slot === 0)!;
+    const hunter = w.animals.find((a) => a.slot === 1)!;
+    expect(hunter.state).not.toBe('sleep');
+    expect(prey.state).toBe('flee');
+  });
+
+  it('las aves solo se posan a dormir sobre tierra', () => {
+    const w = wildlife();
+    w.setNight(() => true);
+    w.setActive([
+      { group: group(sp('ave'), at(14, 8), { key: 'flock:land', size: 1 }), count: 1 },
+      { group: group(sp('ave'), at(2, 8), { key: 'flock:sea', size: 1 }), count: 1 },
+    ]);
+    w.step(0, dt);
+    const onLand = w.animals.find((a) => a.group.key === 'flock:land')!;
+    const onSea = w.animals.find((a) => a.group.key === 'flock:sea')!;
+    expect(onLand.state).toBe('sleep');
+    expect(onSea.state).not.toBe('sleep');
+    expect(animalAt(onLand, 0, rules.surface.hop, w.W, F).lift).toBe(0);
+  });
+
+  it('un volcán los hace huir lejos de su sitio, con su marca; a los de más allá de su alcance, no', () => {
+    const w = wildlife();
+    w.setNight(() => true);
+    const near = group(sp('pacedor'), at(12, 8), { key: 'herd:near', size: 3 });
+    const far = group(sp('pacedor'), at(22, 8), { key: 'herd:far', size: 2 });
+    w.setActive([
+      { group: near, count: 3 },
+      { group: far, count: 2 },
+    ]);
+    w.step(0, dt);
+    const volcano = at(9, 8);
+    w.scareTile('panic', 20, volcano, 5);
+    const vx = 9.5 * SUB;
+    const vy = 8.5 * SUB;
+    const d0 = new Map(w.animals.map((a) => [a, w.dist(a.x, a.y, vx, vy)]));
+    for (let t = dt; t < 6; t += dt) w.step(t, dt);
+    for (const a of w.animals) {
+      if (a.group === near) {
+        expect(a.state).toBe('panic');
+        expect(animalMark(a)).toBe('scared');
+        expect(w.dist(a.x, a.y, vx, vy)).toBeGreaterThan(d0.get(a)!);
+      } else expect(a.state).toBe('sleep');
+    }
+    // Se les pasa: vuelven a lo suyo.
+    w.step(20 + dt, dt);
+    for (const a of w.animals) expect(a.state).not.toBe('panic');
+  });
+
+  it('con un fogonazo se agazapan quietos (las aves siguen volando)', () => {
+    const w = wildlife();
+    w.setActive([
+      { group: group(sp('pacedor'), at(14, 8), { size: 2 }), count: 2 },
+      { group: group(sp('ave'), at(16, 8), { key: 'flock:1', size: 1 }), count: 1 },
+    ]);
+    w.step(0, dt);
+    w.scareTile('cower', 10, null);
+    for (let t = dt; t < 1; t += dt) w.step(t, dt);
+    const where = w.animals.map((a) => [a.x, a.y]);
+    for (let t = 1; t < 5; t += dt) w.step(t, dt);
+    expect(w.animals.map((a) => [a.x, a.y])).toEqual(where);
+    for (const a of w.animals) {
+      expect(a.state).toBe('cower');
+      expect(animalMark(a)).toBe('scared');
+      const lift = animalAt(a, 5, rules.surface.hop, w.W, F).lift;
+      if (a.species.on === 'air') expect(lift).toBeGreaterThan(0);
+      else expect(lift).toBe(0);
+    }
+  });
+
+  it('leen el diario de reacciones: volcán, meteorito y fogonazo de su planeta, y no lo de antes', () => {
+    expect(FAUNA.reactions.volcano!.state).toBe('panic');
+    expect(FAUNA.reactions.meteor!.state).toBe('panic');
+    expect(FAUNA.reactions.flare!.state).toBe('cower');
+    const world = createWorld(rules, 1);
+    world.planets.push({ id: 3, hostId: 50, distance: 0.1 } as Planet);
+    const feed = new ReactionFeed();
+    feed.world = world;
+    feed.rules = rules;
+    feed.onEvent({ type: 'supervolcano', year: 0, id: 3, tile: at(14, 8) });
+    const w = wildlife();
+    w.setActive([{ group: group(sp('pacedor'), at(14, 8), { size: 2 }), count: 2 }]);
+    // Lo de antes de verlos no lo reviven.
+    deliverScares(feed, w);
+    w.step(0, dt);
+    for (const a of w.animals) expect(a.state).not.toBe('panic');
+    // Otro planeta: nada.
+    feed.onEvent({ type: 'supervolcano', year: 0, id: 4, tile: at(14, 8) });
+    deliverScares(feed, w);
+    w.step(dt, dt);
+    for (const a of w.animals) expect(a.state).not.toBe('panic');
+    feed.now = 1;
+    feed.onEvent({ type: 'supervolcano', year: 0, id: 3, tile: at(14, 8) });
+    deliverScares(feed, w);
+    w.step(1, dt);
+    for (const a of w.animals) expect(a.state).toBe('panic');
+    // El fogonazo de su estrella.
+    const w2 = wildlife();
+    w2.setActive([{ group: group(sp('pacedor'), at(14, 8), { size: 2 }), count: 2 }]);
+    deliverScares(feed, w2);
+    feed.onEvent({ type: 'flare', year: 0, id: 50, radiusAU: 0.3 });
+    deliverScares(feed, w2);
+    w2.step(1.5, dt);
+    for (const a of w2.animals) expect(a.state).toBe('cower');
   });
 });

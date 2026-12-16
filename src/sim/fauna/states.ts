@@ -1,6 +1,7 @@
 // Los estados de los animales (fase 11, hito 7; anexo 2 §7) como tabla: cada uno puntúa lo que le
 // conviene a un animal ahora y, si gana, actúa (un salto o nada). La máquina (wildlife.ts) elige el
 // que más puntúa en cada paso; un estado nuevo es una entrada más aquí y su nombre en data/fauna.json.
+import type { ScareState } from '../../rules/fauna';
 import type { Animal } from './wildlife';
 
 /** Lo que un estado puede preguntar y hacer (lo da Wildlife). */
@@ -14,10 +15,21 @@ export interface FaunaCtx {
   /** Subceldas que se aleja de su sitio pastando (`roam` o `tameRoam`). */
   roamOf(a: Animal): number;
   hungry(a: Animal): boolean;
+  /** ¿Es su hora de dormir y tiene dónde (las aves, sobre tierra)? */
+  sleepy(a: Animal): boolean;
+  /**
+   * El susto que le dura ahora (volcán, meteorito, fogonazo), si alguno le llega, y de dónde huye
+   * (el sitio del evento o, si no lo trae, su propio sitio: se dispersa).
+   */
+  scare(a: Animal): { state: ScareState; x: number; y: number } | null;
+  sleepScore: number;
+  scareScore: number;
   /** Subceldas a las que un depredador atrapa a su presa. */
   catchReach: number;
   distance(a: Animal, b: Animal): number;
   away(a: Animal, from: Animal, t: number): void;
+  /** Salta a donde más se aleja del punto (x, y) en subceldas. */
+  awayFrom(a: Animal, x: number, y: number, t: number): void;
   toward(a: Animal, x: number, y: number, t: number): void;
   toHome(a: Animal, t: number): void;
   graze(a: Animal, t: number): void;
@@ -40,6 +52,35 @@ const flee: FaunaState = {
     const from = c.threat(a);
     if (from) c.away(a, from, t);
   },
+};
+
+const scared = (a: Animal, c: FaunaCtx, state: ScareState): boolean => c.scare(a)?.state === state;
+
+/**
+ * Huir asustado (volcán, meteorito): lejos del sitio del evento o, si no lo trae, de su sitio.
+ * Antes que nada, también antes que el depredador.
+ */
+const panic: FaunaState = {
+  id: 'panic',
+  score: (a, c) => (scared(a, c, 'panic') ? c.scareScore : 0),
+  act(a, c, t) {
+    const s = c.scare(a);
+    if (s) c.awayFrom(a, s.x, s.y, t);
+  },
+};
+
+/** Agazaparse (el fogonazo): quieto donde está mientras le dure el susto. */
+const cower: FaunaState = {
+  id: 'cower',
+  score: (a, c) => (scared(a, c, 'cower') ? c.scareScore : 0),
+  act: () => {},
+};
+
+/** Dormir: a su hora (de noche o de día) se queda quieto; un depredador cerca lo despierta. */
+const sleep: FaunaState = {
+  id: 'sleep',
+  score: (a, c) => (c.sleepy(a) ? c.sleepScore : 0),
+  act: () => {},
 };
 
 /**
@@ -82,4 +123,16 @@ const graze: FaunaState = {
   act: (a, c, t) => c.graze(a, t),
 };
 
-export const FAUNA_STATES: readonly FaunaState[] = [flee, hunt, migrate, tame, graze];
+export const FAUNA_STATES: readonly FaunaState[] = [
+  panic,
+  cower,
+  flee,
+  hunt,
+  sleep,
+  migrate,
+  tame,
+  graze,
+];
+
+/** Los estados en los que no se mueve (se dibuja aplastado: dormido o agazapado). */
+export const RESTING = new Set(['sleep', 'cower']);

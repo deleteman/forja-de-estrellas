@@ -42,7 +42,8 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   bioma `other` ya recortado por el borde (assets/detailSheets.ts, hecho al cargar), espuma en la
   pareja con `foam` y olas recortadas (`clipWaves`, PixiSurface `coastWaves`) en la que lleva
   `waves`. El río se dibuja como agua (`detail.riverBiome`, luz del nivel de costa) con su pareja
-  `river` sin espuma. El agua que se mueve pasa a art/terreno/agua.png con el mismo fundido. Objetos (paso 3): el
+  `river` sin espuma. La nieve entra con su dibujo (pareja `snow`, la fila de borde del hielo), salvo
+  en el bosque, cuyas copas entran en ella; por un borde nunca entran los dos lados. El agua que se mueve pasa a art/terreno/agua.png con el mismo fundido. Objetos (paso 3): el
   PNG a color de art/terreno/objetos/<nombre de `names`>.png (glob en Atlas.ts, `objectDetail`),
   sin teñir ni girar, centrado y con la base BASE_LIFT sobre el borde (`propSpot`, detailProps.ts,
   igual que objetos-vista.png); lo que no tiene dibujo (caminos, iconos de ciudad) sigue con

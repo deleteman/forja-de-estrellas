@@ -3,7 +3,7 @@
 // fundido. Los humanos van con sus sprites a color de art/edificios/ (sin teñir); lo que no tiene
 // sprite, con el tile de Kenney teñido del color de su civilización; sin ninguno (Canvas), unos
 // rectángulos. El plano solo se calcula para las ciudades que se ven y se guarda por escena.
-import type { SettlementRules } from '../../rules/config';
+import type { PeopleRules, SettlementRules } from '../../rules/config';
 import {
   BUILDINGS,
   cityTilesOf,
@@ -39,6 +39,13 @@ export interface TownsEnv {
    * dibuja entre los edificios ordenado por su pie.
    */
   actors?: (index: number, plan: SettlementPlan) => TownActor[];
+  /**
+   * Los edificios con alguien dentro del pueblo `index` (render/surface/people.ts), o null si no
+   * hay gente a la vista: entonces las luces de noche se reparten (townLights.ts).
+   */
+  lit?: (index: number) => ReadonlySet<number> | null;
+  /** Números de las luces de noche (rules.surface.people.lights; townLights.ts). */
+  lights?: PeopleRules['lights'];
 }
 
 const plans = new WeakMap<SurfaceScene, Map<number, SettlementPlan>>();
@@ -84,7 +91,12 @@ export function planOf(scene: SurfaceScene, index: number, t: TownsEnv): Settlem
 }
 
 /** Las esquinas de pantalla de la casilla central de una ciudad (también la de la vuelta). */
-function originsOf(tile: number, scene: SurfaceScene, f: SceneFrame, reach: number): number[][] {
+export function originsOf(
+  tile: number,
+  scene: SurfaceScene,
+  f: SceneFrame,
+  reach: number,
+): number[][] {
   const { cols } = scene.map;
   const mapW = cols * f.cw;
   const i = tile % cols;

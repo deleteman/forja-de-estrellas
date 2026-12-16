@@ -275,7 +275,7 @@ describe('una prueba por reacción', () => {
     expect(ours.people.some((p) => p.reaction?.response === 'fight')).toBe(true);
   });
 
-  it('noche: llega al caer, solo a quien va a rezar, su historia lo dice y no se repite', () => {
+  it('noche: llega al caer; unos van a rezar y otros a encender la luz de casa, su historia lo dice y no se repite', () => {
     const feed = new ReactionFeed();
     feed.world = world();
     feed.rules = rules;
@@ -284,14 +284,20 @@ describe('una prueba por reacción', () => {
     feed.deliver(c, COLS, 0, false);
     expect(c.people.some((p) => p.reaction)).toBe(false);
     feed.deliver(c, COLS, 1, true);
-    const prayed = c.people.filter((p) => p.reaction);
-    expect(prayed.length).toBeGreaterThan(0);
-    expect(prayed.length).toBeLessThan(c.active);
-    const line = reactionLine(reaction('night'), REACTIONS.responses.pray!.did);
+    const did = c.people.filter((p) => p.reaction);
+    expect(did.length).toBeGreaterThan(0);
+    expect(did.length).toBeLessThan(c.active);
+    const night = reaction('night');
+    const line = reactionLine(night, REACTIONS.responses.pray!.did);
+    const lamp = reactionLine(night, REACTIONS.responses.lamp!.did);
+    expect(did.some((p) => p.reaction!.response === 'pray')).toBe(true);
+    expect(did.some((p) => p.reaction!.response === 'lamp')).toBe(true);
     for (const p of c.people) {
-      // Un dibujo encima es algo que hace de verdad (ir al templo) y su historia lo dice.
-      if (p.reaction) expect(p.reaction.at).toBe('cult');
-      expect(p.history.map((h) => h.text)).toEqual(p.reaction ? [line] : []);
+      // Un dibujo encima es algo que hace de verdad (ir al templo, ir a casa a encender la luz) y
+      // su historia lo dice.
+      const r = p.reaction?.response;
+      if (r) expect(p.reaction!.at).toBe(r === 'pray' ? 'cult' : 'home');
+      expect(p.history.map((h) => h.text)).toEqual(r ? [r === 'pray' ? line : lamp] : []);
     }
     // No cada fotograma: sigue siendo de noche.
     for (const p of c.people) p.reaction = null;
@@ -303,8 +309,10 @@ describe('una prueba por reacción', () => {
       for (const p of c.people) p.choices++;
       feed.deliver(c, COLS, 4 + night * 2, true);
     }
-    for (const p of c.people)
+    for (const p of c.people) {
       expect(p.history.filter((h) => h.text === line).length).toBeLessThanOrEqual(1);
+      expect(p.history.filter((h) => h.text === lamp).length).toBeLessThanOrEqual(1);
+    }
   });
 
   it('eclipse: rezan, miran o se recogen, y lo cuentan', () => {
@@ -461,5 +469,98 @@ describe('fogonazo', () => {
     const c = crowd('metals');
     feed.deliver(c, COLS, 5, false);
     expect(c.people.some((p) => p.reaction)).toBe(false);
+  });
+});
+
+describe('cabos sueltos de las reacciones', () => {
+  const ctx = () => ({ world: world(), rules });
+  const goalOf = (p: Person) => Number(p.target!.key.slice(2));
+
+  it('quien huye se va al lado contrario del evento (volcán al oeste: huyen al este)', () => {
+    for (const [dx, sign] of [
+      [-6, 1],
+      [6, -1],
+    ] as const) {
+      const c = crowd();
+      for (const p of c.people) p.traits = [];
+      const r = { ...reaction('volcano'), do: [{ response: 'flee', chance: 1 }] };
+      const { walk } = c.paths;
+      const cx = walk.x + walk.w / 2;
+      applyReaction(ctx(), c, r, 0, 0, { from: c.tile + dx, cols: COLS, rows: 20 });
+      const fleeing = c.people.slice(0, c.active).filter((p) => p.phase === 'go');
+      expect(fleeing.length).toBeGreaterThan(c.active / 2);
+      for (const p of fleeing) {
+        expect(p.reaction!.dir).toEqual([sign, 0]);
+        expect((c.paths.center(goalOf(p))[0] - cx) * sign).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('el suscriptor pasa el sitio del evento: la huida mira al lado contrario', () => {
+    const feed = new ReactionFeed();
+    feed.world = world();
+    feed.rules = rules;
+    const c = crowd();
+    feed.deliver(c, COLS, 0, false);
+    feed.onEvent(ev('supervolcano', { tile: c.tile - COLS * 3 }));
+    feed.deliver(c, COLS, 1, false, 20);
+    const fled = c.people.filter((p) => p.reaction?.response === 'flee');
+    expect(fled.length).toBeGreaterThan(0);
+    for (const p of fled) expect(p.reaction!.dir).toEqual([0, 1]);
+  });
+
+  it('si el calor dura, al amanecer algunos se marchan hacia el polo y lo cuentan', () => {
+    const r = REACTIONS.reactions.find((x) => x.scope === 'dawn')!;
+    expect(r.id).toBe('heat_long');
+    expect(r.toward).toBe('pole');
+    // Con unos datos en los que todos se marchan.
+    const data: ReactionsData = {
+      ...REACTIONS,
+      reactions: REACTIONS.reactions.map((x) =>
+        x.id === r.id ? { ...x, do: [{ response: 'migrate', chance: 1 }] } : x,
+      ),
+    };
+    const run1 = (level: number, rows: number) => {
+      const w = world();
+      (w.planets[0] as Planet & { climateLevel: number }).climateLevel = level;
+      const feed = new ReactionFeed(data);
+      feed.world = w;
+      feed.rules = rules;
+      const c = crowd();
+      for (const p of c.people) p.traits = [];
+      feed.deliver(c, COLS, 0, true, rows);
+      feed.deliver(c, COLS, 1, false, rows);
+      return c;
+    };
+    // Sin calor, nadie.
+    expect(run1(0, 40).people.some((p) => p.reaction)).toBe(false);
+    // Pueblo en la fila 10 de 40: el polo cercano es el norte.
+    const c = run1(1, 40);
+    const gone = c.people.slice(0, c.active).filter((p) => p.reaction?.response === 'migrate');
+    expect(gone.length).toBeGreaterThan(0);
+    const line = reactionLine(r, REACTIONS.responses.migrate!.did);
+    const cy = c.paths.walk.y + c.paths.walk.h / 2;
+    for (const p of gone) {
+      expect(p.reaction!.dir).toEqual([0, -1]);
+      expect(p.history.at(-1)?.text).toBe(line);
+      if (p.target) expect(c.paths.center(goalOf(p))[1]).toBeLessThan(cy);
+    }
+    // Pueblo en la fila 10 de 16: el sur.
+    const s = run1(1, 16);
+    for (const p of s.people.filter((q) => q.reaction)) expect(p.reaction!.dir).toEqual([0, 1]);
+  });
+
+  it('la luz de una casa se enciende cuando hay alguien dentro', () => {
+    const c = crowd();
+    for (const p of c.people.slice(0, c.active)) {
+      if (!p.inside && p.cell >= 0) c.occupied[p.cell] = 0;
+      p.inside = true;
+      p.cell = -1;
+    }
+    expect(c.litBuildings().size).toBe(0);
+    const p = c.people[0]!;
+    p.inside = true;
+    p.cell = c.paths.doors[p.home]![0]!;
+    expect([...c.litBuildings()]).toEqual([p.home]);
   });
 });

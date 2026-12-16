@@ -1,5 +1,5 @@
 {
-  "_nota": "Reacciones de la gente de los pueblos a lo que pasa en su planeta (fase 11, hito 6; anexo 2 §6). Plantilla para el diseñador. 'responses': lo que puede hacer alguien al reaccionar: 'label' (lo que dice su ficha mientras lo hace), 'did' (lo que dirá su historia), 'at' (a dónde va: cover = el refugio más cercano o, sin él, el edificio más cercano, home, cult, plaza, nature o away = lo más lejos del centro del pueblo; sin 'at' se queda haciendo lo que hacía), 'bubble' (el dibujo que lleva encima mientras dura) y 'needs' (lo que suma a cada necesidad, 0 a 1). 'bubbles': esos dibujos en píxeles ('x' = color, contorno alrededor). 'reactions': una por cosa que pasa. 'events': los eventos del diario que la provocan; 'when': condiciones sobre el evento (un valor o { min, max }); 'scope': a quién llega (planet = el planeta del evento, star = los planetas de la estrella del evento a su 'radiusAU' o menos, civ = los pueblos de las civilizaciones de 'civFields', night = al caer la noche en el pueblo); 'reachTiles': solo los pueblos a esas casillas o menos del sitio del evento (si lo trae). 'seconds': cuánto dura (segundos de la vista). 'do': lo que hace cada persona, en orden: la primera opción que sale con su 'chance' (multiplicada por el 'react' de sus rasgos en traits.json; 0 = nunca) es la suya; 'ability' = solo si la etapa del pueblo ya sabe hacerlo (life.abilities en rules.json). 'history': lo que pasó, para la historia de quien hizo algo: «<history>: <did>» (quien no hizo nada no lleva dibujo ni línea; si la línea es igual a la última que tiene, no se repite: se cambia su año). 'hit': lo que pasa a los 'seconds' segundos a quien sigue al aire libre: con 'flare', lo que diga flareEffect (stars.flare en rules.json) pasado por 'outcomes' (die, sick, trait:<id> o none). 'sky': lo que se ve en el cielo del planeta (aurora) desde que llega el golpe, con lo que tarda en entrar y en irse. 'sick': cuánto dura una enfermedad. 'fallenSeconds': cuánto se ve la marca de quien murió.",
+  "_nota": "Reacciones de la gente de los pueblos a lo que pasa en su planeta (fase 11, hito 6; anexo 2 §6). Plantilla para el diseñador. 'responses': lo que puede hacer alguien al reaccionar: 'label' (lo que dice su ficha mientras lo hace), 'did' (lo que dirá su historia), 'at' (a dónde va: cover = el refugio más cercano o, sin él, el edificio más cercano, home, cult, plaza, nature o away = lo más lejos del centro del pueblo hacia el lado contrario al sitio del evento, o hacia el polo más cercano si la reacción lleva 'toward': 'pole'; sin 'at' se queda haciendo lo que hacía), 'bubble' (el dibujo que lleva encima mientras dura) y 'needs' (lo que suma a cada necesidad, 0 a 1). 'bubbles': esos dibujos en píxeles ('x' = color, contorno alrededor). 'reactions': una por cosa que pasa. 'events': los eventos del diario que la provocan; 'when': condiciones sobre el evento (un valor o { min, max }); 'scope': a quién llega (planet = el planeta del evento, star = los planetas de la estrella del evento a su 'radiusAU' o menos, civ = los pueblos de las civilizaciones de 'civFields', night = al caer la noche en el pueblo, dawn = al amanecer en el pueblo mientras su planeta cumpla 'planetWhen', condiciones sobre el planeta como las de 'when'); 'reachTiles': solo los pueblos a esas casillas o menos del sitio del evento (si lo trae). 'seconds': cuánto dura (segundos de la vista). 'do': lo que hace cada persona, en orden: la primera opción que sale con su 'chance' (multiplicada por el 'react' de sus rasgos en traits.json; 0 = nunca) es la suya; 'ability' = solo si la etapa del pueblo ya sabe hacerlo (life.abilities en rules.json). 'history': lo que pasó, para la historia de quien hizo algo: «<history>: <did>» (quien no hizo nada no lleva dibujo ni línea; si la línea es igual a la última que tiene, no se repite: se cambia su año). 'hit': lo que pasa a los 'seconds' segundos a quien sigue al aire libre: con 'flare', lo que diga flareEffect (stars.flare en rules.json) pasado por 'outcomes' (die, sick, trait:<id> o none). 'sky': lo que se ve en el cielo del planeta (aurora) desde que llega el golpe, con lo que tarda en entrar y en irse. 'sick': cuánto dura una enfermedad. 'fallenSeconds': cuánto se ve la marca de quien murió.",
   "sick": { "seconds": 30, "label": "enferma", "did": "enfermó", "bubble": "sick" },
   "fallenSeconds": 20,
   "responses": {
@@ -10,7 +10,9 @@
     "fight": { "label": "se arma", "did": "se armó", "at": "plaza", "bubble": "fight" },
     "watch": { "label": "mira el cielo", "did": "miró al cielo", "at": "plaza", "bubble": "watch" },
     "hungry": { "label": "pasa hambre", "did": "pasó hambre", "bubble": "hungry", "needs": { "hunger": 0.5 } },
-    "quarantine": { "label": "en cuarentena", "did": "pasó la cuarentena en casa", "at": "home", "bubble": "sick" }
+    "quarantine": { "label": "en cuarentena", "did": "pasó la cuarentena en casa", "at": "home", "bubble": "sick" },
+    "lamp": { "label": "va a encender la luz", "did": "encendió la luz en casa", "at": "home", "bubble": "lamp" },
+    "migrate": { "label": "se marcha", "did": "se marchó buscando un sitio más fresco", "at": "away", "bubble": "migrate" }
   },
   "bubbles": {
     "alarm": { "color": "#ff5a4a", "outline": "#3a0c08", "pixels": ["x", "x", "x", ".", "x"] },
@@ -20,7 +22,9 @@
     "watch": { "color": "#ffffff", "outline": "#202838", "pixels": [".xxx.", "x.x.x", ".xxx."] },
     "hungry": { "color": "#ffa040", "outline": "#3a1c08", "pixels": ["x.x", "xxx", ".x."] },
     "sick": { "color": "#8ee05a", "outline": "#183a10", "pixels": [".xx.", "xxxx", ".xx."] },
-    "dead": { "color": "#b8b8c0", "outline": "#202028", "pixels": [".x.", "xxx", ".x.", ".x."] }
+    "dead": { "color": "#b8b8c0", "outline": "#202028", "pixels": [".x.", "xxx", ".x.", ".x."] },
+    "lamp": { "color": "#ffd060", "outline": "#3a2808", "pixels": [".x.", "xxx", "xxx", ".x."] },
+    "migrate": { "color": "#ffb070", "outline": "#3a1c08", "pixels": ["..x.", "xxxx", "..x."] }
   },
   "reactions": [
     {
@@ -56,8 +60,14 @@
     },
     {
       "id": "night", "label": "Noche", "events": [], "scope": "night", "seconds": 10,
-      "do": [{ "response": "pray", "chance": 0.1 }],
+      "do": [{ "response": "pray", "chance": 0.1 }, { "response": "lamp", "chance": 0.5 }],
       "history": "De noche"
+    },
+    {
+      "id": "heat_long", "label": "Calor que dura", "events": [], "scope": "dawn", "planetWhen": { "climateLevel": { "min": 1 } }, "seconds": 30,
+      "toward": "pole",
+      "do": [{ "response": "migrate", "chance": 0.15 }],
+      "history": "El calor que no se iba"
     },
     {
       "id": "eclipse", "label": "Eclipse", "events": ["eclipse_seen"], "scope": "planet", "seconds": 10,

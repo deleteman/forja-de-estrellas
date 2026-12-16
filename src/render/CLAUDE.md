@@ -336,10 +336,16 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `flyHeight` batiendo las alas; con su silueta (faunaLook.ts `faunaShape`: tramos por fila con el contorno) escalada a
   cw / spritePxPerTile × `size` y su sombra; la marca `caught` donde hubo caza. Entidad `fauna`
   (segunda del registro): «Especie · lo que hace» al tocar. Los dibujos son provisionales.
+  Dormidos o agazapados (`sleep`, `cower` salvo las aves), quietos y aplastados por `restSquash`;
+  marca encima (`animalMark`: fauna.json `marks` asleep/scared). `faunaFrame` recibe `isNight` y
+  `reactions` (sustos) desde surfaceOverlay.
 - Reacciones (fase 11, hito 6): encima de la marca, el dibujo de lo que hace (`personBubble`,
   reactions.json `bubbles`); donde cayó alguien, `bubbles.dead` mientras dure `Crowd.fallen`. Aurora
   de un fogonazo: render/auroraFx.ts (`drawAurora`, desde `ReactionFeed.skyAt` en SurfaceView.draw,
   antes del destello; vale para los dos renders). `OverlayDraw.reactions` lleva el suscriptor.
+- Luces de noche del plano (16 dic): render/surface/townLights.ts (entidad `glow`, capa over): con
+  gente a la vista, las casas con alguien dentro (`TownsEnv.lit`, que pone peopleActors); sin ella,
+  `people.lights.share` de las casas (`litBuildings`). Ventana y halo del `look.light` de la civ.
 - Hielo de las estaciones en el suelo dibujado (13 dic): surfaceWeather.ts `frozenTiles(scene,
   dayClock, rules)` da la máscara (rules/weather.ts `frozenMask`, FROZEN: nieve o mar helado) a
   saltos de `weather.seasonSteps` y una clave que solo cambia si cambia alguna casilla; tileLooks la

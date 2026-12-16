@@ -87,15 +87,16 @@ de la fase 10 carga igual y las pruebas de la superficie pasan.
 
 ## Estado y siguiente paso
 
-16 dic, rama `fase-11`, v0.3.28 (sin commitear; v0.3.27 = Fogonazo en 6b00f1c). Hito 7 hecho:
-data/fauna.json (15 especies por bioma y etapa, depredadores, domesticados; dibujos de píxeles
-PROVISIONALES con contorno puesto solo), rules/fauna.ts, sim/fauna/ (groups.ts, wildlife.ts,
-states.ts: pastar, huir, cazar, migrar, con su pueblo), render/surface/fauna.ts y faunaLook.ts.
-Números en `rules.surface.fauna`, `life.wildHerds` (manadas fuera del pasto, decor `wild`) y
-`life.abilities.domesticate`. De cerca los puntos pasan a individuos: los de tierra a saltos, peces,
-ballenas y aves deslizándose y ondulando (`glidePose`, corrección del 16 dic); tocar dice qué es.
-Pruebas en tests/fauna.test.ts. No se ha visto en el navegador: probar con `?bench=towns&zoom=`.
-Sin hacer: animales que reaccionan a volcanes/fogonazos, dormir de noche, sprites de verdad.
-Abierto (diseñador): revisar fauna.json (especies, nombres, números) y proponer formas para los
-sprites antes de dibujarlos; logro Pastor (propuesta) sin hacer.
-Siguiente tarea: hito 8, linajes.
+16 dic, rama `fase-11`, v0.3.29 (v0.3.28 = animales en 75a4a12). Cabos sueltos de
+los hitos 6 y 7 hechos: huida al lado contrario del evento (`fleeDir`, `Seeker.dir`), calor que dura
+→ al amanecer algunos migran hacia el polo (reacción `heat_long`, scope `dawn` con `planetWhen`),
+luces de noche de verdad (render/surface/townLights.ts: casas con alguien dentro, `litBuildings`;
+de noche hay quien va a casa a encender la luz, `lamp`), y los animales duermen a su hora (`sleeps`
+en fauna.json), huyen de volcanes y meteoritos y se agazapan con los fogonazos (sim/fauna/scares.ts,
+fauna.json `reactions` y `marks`). Números nuevos en `people.lights` y `fauna.sleepScore`,
+`scareScore`, `restSquash`. Pruebas: tests/reactions.test.ts, tests/fauna.test.ts, tests/townLights.test.ts.
+Suelo a 48 px: la nieve entra con su dibujo (pareja `snow` en tileset.json) y no en el bosque.
+No se ha visto en el navegador: probar con `?bench=towns&zoom=` de noche.
+Abierto (diseñador): revisar las entradas nuevas de reactions.json y fauna.json; formas de los
+sprites de animales (propuesta en el chat del 16 dic) antes de dibujarlos; logro Pastor sin hacer.
+Siguiente tarea: sprites de animales cuando se confirmen las formas; luego hito 8, linajes.

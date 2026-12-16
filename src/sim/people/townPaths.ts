@@ -22,6 +22,8 @@ export interface Seeker {
   jobAt: PlaceKind;
   /** Azar de la elección (0..1), p. ej. qué trozo de hierba. */
   pick: number;
+  /** Quien huye, hacia dónde (de largo 1): al lado contrario del evento o al polo. */
+  dir?: readonly [number, number];
 }
 
 /** Entre cuántos sitios de los más lejanos elige quien huye (para no ir todos al mismo). */
@@ -59,7 +61,13 @@ export class TownPaths {
       if (c >= 0) this.plaza.push(c);
     }
     this.doors = plan.buildings.map((b) => this.doorOf(b));
+    this.doors.forEach((list, n) => {
+      for (const c of list) if (!this.doorOwner.has(c)) this.doorOwner.set(c, n);
+    });
   }
+
+  /** De qué edificio es la puerta en la subcelda c (el primero, si la comparten). */
+  readonly doorOwner = new Map<number, number>();
 
   /** Índice de la rejilla de la subcelda (x, y) del plano (-1 si cae fuera). */
   index(x: number, y: number): number {
@@ -175,7 +183,8 @@ export const PLACES: Record<Exclude<PlaceKind, 'job'>, PlaceResolver> = {
     if (sources.length === 0) return null;
     return { key: 'cover', field: paths.field('cover', () => sources), inside: true };
   },
-  // Huir: la hierba (o, sin ella, el suelo) más lejos del centro del pueblo, una de las más lejanas.
+  // Huir: la hierba (o, sin ella, el suelo) más lejos del centro del pueblo, una de las más lejanas;
+  // con `dir`, la que más se adentra hacia ese lado (lejos de lo que pasa, o hacia el fresco).
   away(paths, who) {
     const list = paths.nature.length > 0 ? paths.nature : paths.stand;
     if (list.length === 0) return null;
@@ -185,7 +194,10 @@ export const PLACES: Record<Exclude<PlaceKind, 'job'>, PlaceResolver> = {
     const far = list
       .map((i) => {
         const [x, y] = paths.center(i);
-        return { i, d: Math.hypot(x - cx, y - cy) };
+        const d = who.dir
+          ? (x - cx) * who.dir[0] + (y - cy) * who.dir[1]
+          : Math.hypot(x - cx, y - cy);
+        return { i, d };
       })
       .sort((a, b) => b.d - a.d || a.i - b.i)
       .slice(0, AWAY_PICKS);

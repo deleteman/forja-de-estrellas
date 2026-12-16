@@ -252,7 +252,8 @@
         "leader": { "mood": 0.15 }
       },
       "relations": { "family": 3, "friends": 1, "rivals": 1 },
-      "historyMax": 12
+      "historyMax": 12,
+      "lights": { "share": 0.6, "window": 0.3, "halo": 0.8, "haloAlpha": 0.22 }
     },
     "fauna": {
       "maxAgents": 60, "tickHz": 5, "maxTicksPerFrame": 10,
@@ -260,7 +261,8 @@
       "hunger": 0.04, "huntFrom": 0.6, "grazeHop": 0.3,
       "migrateTiles": 4, "predatorChance": 0.6, "predatorOffset": 2.5,
       "respawnSeconds": 25, "markSeconds": 4, "shadowAlpha": 0.3,
-      "glideMove": 0.9, "wave": 0.1, "waveHz": 0.2, "flyHeight": 4, "flap": 0.15, "flapHz": 5
+      "glideMove": 0.9, "wave": 0.1, "waveHz": 0.2, "flyHeight": 4, "flap": 0.15, "flapHz": 5,
+      "sleepScore": 4, "scareScore": 12, "restSquash": 0.18
     },
     "hop": { "height": 1.2, "air": 0.32, "pause": 0.28, "crouch": 0.06, "land": 0.08, "stride": 2, "squash": 0.18, "stretch": 0.12 },
     "daySeconds": 40,

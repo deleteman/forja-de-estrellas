@@ -113,6 +113,8 @@ export function paintSurfaceOverlay(p: Painter, o: OverlayDraw): void {
       planetId: o.planetId,
       alpha: peopleAlpha,
       time: o.dayClock,
+      isNight,
+      ...(o.reactions ? { reactions: o.reactions } : {}),
     });
   } else faunaOff(scene);
   const details = (layer: 'under' | 'over', dark: (col: number) => boolean) =>
@@ -172,6 +174,7 @@ export function townsEnv(o: OverlayDraw): TownsEnv | null {
     planetId: o.planetId,
     reach: Math.max(...rules.surface.life.cityRadius) + 1,
     baked: o.townBaked ?? 0,
+    lights: rules.surface.people.lights,
   };
 }
 

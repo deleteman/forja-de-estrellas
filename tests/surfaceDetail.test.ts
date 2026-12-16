@@ -130,6 +130,14 @@ describe('parejas de borde a 48 px', () => {
     for (const v of out.variant) expect(v).toBeLessThan(TILESET.detail.variants);
   });
 
+  it('la nieve entra con su propio dibujo (no el del hielo de mar) por el mismo borde', () => {
+    const ids = TILESET.detail.pairs.map((p) => p.id);
+    const snow = TILESET.detail.pairs[ids.indexOf('snow')]!;
+    const ice = TILESET.detail.pairs[ids.indexOf('ice')]!;
+    expect(snow.other).toBe('snow');
+    expect(snow.row).toBe(ice.row);
+  });
+
   it('el hielo de mar es la pareja del hielo, no la del agua; la nieve no se bordea a sí misma', () => {
     const g = grid(['iii', 'gsg', 'ggg']);
     const out = detailLooks({
@@ -143,9 +151,16 @@ describe('parejas de borde a 48 px', () => {
     const P = TILESET.detail.pairs.length;
     const ids = TILESET.detail.pairs.map((p) => p.id);
     expect(out.pairs[3 * P + ids.indexOf('water')]).toBe(0);
-    expect(out.pairs[3 * P + ids.indexOf('ice')]).toBe(N | E);
+    // El pasto (0,1): el hielo de mar al norte; la nieve del este va en su propia pareja (abajo).
+    expect(out.pairs[3 * P + ids.indexOf('ice')]).toBe(N);
     // La nieve del centro: borde con el hielo de mar de arriba, no con otra nieve.
     expect(out.pairs[4 * P + ids.indexOf('ice')]).toBe(N);
+    expect(out.pairs[4 * P + ids.indexOf('snow')]).toBe(0);
+    // El pasto junto a la nieve: entra la nieve con su dibujo, no el del hielo de mar.
+    expect(out.pairs[7 * P + ids.indexOf('snow')]).toBe(N);
+    expect(out.pairs[7 * P + ids.indexOf('ice')]).toBe(0);
+    expect(out.pairs[3 * P + ids.indexOf('snow')]).toBe(E);
+    expect(out.pairs[3 * P + ids.indexOf('ice')]).toBe(N);
     const snow = grid(['sss', 'sss']);
     const flat = detailLooks({
       cols: 3,
@@ -183,6 +198,60 @@ describe('el borde del bosque a 48 px', () => {
     expect(out.pairs[3 * P + forest]! & (E | W)).toBe(E | W);
     expect(out.pairs[6 * P + forest]).toBe(0);
     expect(out.pairs[4 * P + forest]).toBe(0);
+  });
+
+  it('junto a la nieve entran las copas en la nieve, no la nieve en el bosque', () => {
+    const lines = ['sss', 'fff', 'sss'];
+    const at = (k: number): PairCell =>
+      lines[Math.floor(k / 3)]![k % 3] === 'f'
+        ? { sea: false, river: false, biome: 'forest' }
+        : grid(lines).at(k);
+    const out = detailLooks({
+      cols: 3,
+      rows: 3,
+      detail: TILESET.detail,
+      cell: at,
+      fill: () => 0,
+      variant: () => 0,
+    });
+    const P = TILESET.detail.pairs.length;
+    const ids = TILESET.detail.pairs.map((p) => p.id);
+    expect(out.pairs[0 * P + ids.indexOf('forest')]).toBe(S);
+    expect(out.pairs[4 * P + ids.indexOf('snow')]).toBe(0);
+    expect(out.pairs[4 * P + ids.indexOf('ice')]).toBe(0);
+  });
+
+  it('por un mismo borde nunca entran las dos casillas una en la otra', () => {
+    // Todas las casillas que puede haber (cada bioma en tierra o en mar, según el suyo, y un río),
+    // una junto a la otra.
+    const kinds: PairCell[] = SURFACE.biomes.map((b) => ({
+      sea: b.sea === true,
+      river: false,
+      biome: b.id,
+    }));
+    kinds.push({ sea: false, river: true, biome: 'grass' });
+    const P = TILESET.detail.pairs.length;
+    for (const a of kinds) {
+      for (const b of kinds) {
+        // Dos filas: a arriba, b abajo (sin vuelta: 3 filas con la de abajo igual a b).
+        const cells = [a, b, b];
+        const out = detailLooks({
+          cols: 1,
+          rows: 3,
+          detail: TILESET.detail,
+          cell: (k) => cells[k]!,
+          fill: () => 0,
+          variant: () => 0,
+        });
+        let aTakes = false;
+        let bTakes = false;
+        for (let p = 0; p < P; p++) {
+          if (out.pairs[0 * P + p]! & S) aTakes = true;
+          if (out.pairs[1 * P + p]! & N) bTakes = true;
+        }
+        expect(aTakes && bTakes, `${JSON.stringify(a)} / ${JSON.stringify(b)}`).toBe(false);
+      }
+    }
   });
 
   it('se pinta encima de la arena y debajo de la costa', () => {

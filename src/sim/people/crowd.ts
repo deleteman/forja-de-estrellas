@@ -42,6 +42,8 @@ export interface Reacting {
   response: string;
   label: string;
   at?: PlaceKind;
+  /** Hacia dónde huye (lado contrario al evento o el polo), de largo 1; sin él, lejos del centro. */
+  dir?: [number, number];
   bubble: string;
   until: number;
 }
@@ -291,6 +293,22 @@ export class Crowd {
     return this.people[p.index] === p;
   }
 
+  /**
+   * Los edificios en los que hay alguien de los que se ven (su casa, si es la puerta de su casa):
+   * de noche, los que tienen la luz encendida.
+   */
+  litBuildings(): Set<number> {
+    const out = new Set<number>();
+    for (let i = 0; i < this.active; i++) {
+      const p = this.people[i]!;
+      if (!p.inside || p.cell < 0) continue;
+      const home = p.home >= 0 && this.paths.doors[p.home]?.includes(p.cell);
+      const n = home ? p.home : this.paths.doorOwner.get(p.cell);
+      if (n !== undefined) out.add(n);
+    }
+    return out;
+  }
+
   /** Avanza el sim hasta `now` a pasos de 1 / tickHz (sin pasar de maxTicksPerFrame de golpe). */
   advance(now: number, night: boolean): void {
     const dt = 1 / this.input.people.tickHz;
@@ -333,7 +351,12 @@ export class Crowd {
     const target = resolvePlace(
       this.paths,
       r.at,
-      { home: p.home, jobAt: p.job.at, pick: this.rand(p, 0xf1ee) },
+      {
+        home: p.home,
+        jobAt: p.job.at,
+        pick: this.rand(p, 0xf1ee),
+        ...(r.dir ? { dir: r.dir } : {}),
+      },
       this.data,
     );
     const state: StateDef = { id: `react:${r.response}`, label: r.label, at: r.at, seconds: 0 };

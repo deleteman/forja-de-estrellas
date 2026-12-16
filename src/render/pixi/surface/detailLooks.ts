@@ -47,11 +47,17 @@ export const PAIR_RULES: Record<string, PairRule> = {
   },
   // La tierra junto a un río (el río mismo no: sus casillas ya son agua).
   river: { applies: (c) => !c.sea && !c.river, isOther: (c) => c.river },
-  // La tierra junto al hielo de mar o la nieve; la nieve, solo junto al hielo de mar (si no, una
-  // costa nevada contra el mar helado quedaba recta).
+  // La tierra junto al hielo de mar, también la nieve (si no, una costa nevada contra el mar helado
+  // quedaba recta).
   ice: {
     applies: (c) => !c.sea && !c.river,
-    isOther: (c, self) => c.biome === 'sea_ice' || (c.biome === 'snow' && self.biome !== 'snow'),
+    isOther: (c) => c.biome === 'sea_ice',
+  },
+  // La nieve entra con su propio dibujo en la tierra de al lado. En el bosque no: ese borde ya lo
+  // hacen sus copas entrando en la nieve, y con las dos parejas cada lado entraba en el otro.
+  snow: {
+    applies: (c) => !c.sea && !c.river && c.biome !== 'snow' && c.biome !== 'forest',
+    isOther: (c) => c.biome === 'snow' && !c.sea && !c.river,
   },
   sand: {
     applies: (c) => !c.sea && !c.river && c.biome === 'grass',

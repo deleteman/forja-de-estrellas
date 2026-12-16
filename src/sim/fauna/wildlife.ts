@@ -3,14 +3,18 @@
 // agente como los habitantes: elige su estado por puntuación (tabla de states.ts) y se mueve a
 // saltos (rules/hop.ts) por subceldas del mundo, sin pisar a otro ni salirse de su medio (tierra,
 // agua o aire). Un depredador con hambre persigue a su presa, que huye; al atraparla deja una marca
-// y la presa vuelve a nacer al rato. El sim va a `fauna.tickHz` pasos por segundo.
+// y la presa vuelve a nacer al rato. Duermen a su hora (`sleeps`, la noche de su columna:
+// `setNight`) y se asustan con lo que pasa en el planeta (`scare`, desde sim/fauna/scares.ts). El
+// sim va a `fauna.tickHz` pasos por segundo.
 import type { FaunaRules, HopRules, SurfaceRules } from '../../rules/config';
 import {
   faunaStride,
   glides,
   migrationShift,
+  sleepsNow,
   type GroupKind,
   type Medium,
+  type ScareState,
   type SpeciesDef,
 } from '../../rules/fauna';
 import { hopCycle } from '../../rules/hop';
@@ -61,6 +65,20 @@ export interface Animal {
   pinnedBy: Animal | null;
   /** La presa a la que se ha echado encima (la atrapa al terminar el salto). */
   pounce: Animal | null;
+  /** El susto que le llegó (le dura hasta su `until` aunque huya más allá de su alcance). */
+  fright: Scare | null;
+}
+
+/**
+ * Un susto (volcán, meteorito, fogonazo): lo que hacen, hasta cuándo y, si lo trae, de dónde
+ * (subceldas del mundo) y a cuántas subceldas llega.
+ */
+export interface Scare {
+  state: ScareState;
+  until: number;
+  x: number | null;
+  y: number | null;
+  reach: number | null;
 }
 
 /** Donde un depredador atrapó a su presa (se ve un rato). */
@@ -99,6 +117,10 @@ export class Wildlife {
   private readonly occupied = new Map<number, Animal>();
   private last: number | null = null;
   private now = 0;
+  private scares: Scare[] = [];
+  private night: (col: number) => boolean = () => false;
+  /** Último número del diario de reacciones que ya han leído (sim/fauna/scares.ts). */
+  reactionSeq = -1;
   readonly W: number;
   readonly H: number;
   private readonly ctx: FaunaCtx;
@@ -139,6 +161,62 @@ export class Wildlife {
     this.collect();
   }
 
+  /** Dónde es de noche (columna de casilla del mapa). */
+  setNight(isNight: (col: number) => boolean): void {
+    this.night = isNight;
+  }
+
+  /** Un susto nuevo: a quien le llegue, le dura hasta `until`. */
+  scare(s: Scare): void {
+    this.scares.push(s);
+  }
+
+  /** Un susto con su sitio en casillas del mapa (null: llega a todos) y su alcance en casillas. */
+  scareTile(state: ScareState, until: number, tile: number | null, reachTiles?: number): void {
+    const { cols, sub } = this.input;
+    const at =
+      tile === null ? null : [((tile % cols) + 0.5) * sub, (Math.floor(tile / cols) + 0.5) * sub];
+    this.scare({
+      state,
+      until,
+      x: at ? at[0]! : null,
+      y: at ? at[1]! : null,
+      reach: at && reachTiles !== undefined ? reachTiles * sub : null,
+    });
+  }
+
+  get planetId(): number {
+    return this.input.planetId;
+  }
+
+  /** ¿Es de noche donde está `a`? */
+  isNight(a: Animal): boolean {
+    return this.night(Math.floor(this.wrapX(a.x) / this.input.sub));
+  }
+
+  /**
+   * El susto de `a` (null si ninguno): el que le llegó mientras le dure o, si no, el más reciente
+   * que le alcanza ahora (y desde entonces es el suyo).
+   */
+  scareOf(a: Animal): Scare | null {
+    if (a.fright && a.fright.until > this.now) return a.fright;
+    a.fright = null;
+    for (let k = this.scares.length - 1; k >= 0; k--) {
+      const s = this.scares[k]!;
+      if (s.until <= this.now) continue;
+      if (
+        s.reach !== null &&
+        s.x !== null &&
+        s.y !== null &&
+        this.dist(a.x, a.y, s.x, s.y) > s.reach
+      )
+        continue;
+      a.fright = s;
+      return s;
+    }
+    return null;
+  }
+
   /** Avanza hasta `now` a pasos de 1 / tickHz (sin pasar de maxTicksPerFrame de golpe). */
   advance(now: number): void {
     const dt = 1 / this.input.fauna.tickHz;
@@ -159,6 +237,7 @@ export class Wildlife {
     this.now = t;
     for (let k = this.marks.length - 1; k >= 0; k--)
       if (this.marks[k]!.until <= t) this.marks.splice(k, 1);
+    if (this.scares.length > 0) this.scares = this.scares.filter((s) => s.until > t);
     this.reborn();
     for (const a of [...this.animals]) if (this.alive(a)) this.think(a, t, dt);
   }
@@ -237,6 +316,7 @@ export class Wildlife {
       choices: 0,
       pinnedBy: null,
       pounce: null,
+      fright: null,
     };
     this.place(a);
     return a;
@@ -423,9 +503,26 @@ export class Wildlife {
       },
       roamOf: (a) => this.roamOf(a),
       hungry: (a) => a.hunger >= f().huntFrom,
+      sleepy: (a) => {
+        if (a.x < 0 || !sleepsNow(a.species, this.isNight(a))) return false;
+        if (a.species.on !== 'air') return true;
+        // Un ave se posa a dormir solo sobre tierra.
+        const k = Math.floor(a.y / sub) * this.input.cols + Math.floor(this.wrapX(a.x) / sub);
+        return this.input.walkable(k, 'land');
+      },
+      scare: (a) => {
+        if (a.x < 0) return null;
+        const s = this.scareOf(a);
+        if (!s) return null;
+        const [hx, hy] = this.home(a);
+        return { state: s.state, x: s.x ?? hx, y: s.y ?? hy };
+      },
+      sleepScore: f().sleepScore,
+      scareScore: f().scareScore,
       catchReach: f().catch,
       distance: (a, b) => this.dist(a.x, a.y, b.x, b.y),
       away: (a, from, t) => this.leap(a, t, (x, y) => this.dist(x, y, from.x, from.y)),
+      awayFrom: (a, x, y, t) => this.leap(a, t, (nx, ny) => this.dist(nx, ny, x, y)),
       toward: (a, x, y, t) => this.leap(a, t, (nx, ny) => -this.dist(nx, ny, x, y)),
       toHome: (a, t) => {
         const [hx, hy] = this.home(a, t);
