@@ -154,11 +154,18 @@ export function benchSystemStar(world: World): number | null {
   return members[0]?.id ?? null;
 }
 
-export type BenchView = 'region' | 'system' | 'surface' | 'galactic' | 'towns';
+export type BenchView = 'region' | 'system' | 'surface' | 'galactic' | 'towns' | 'lineage';
 
-const BENCH_VIEWS: readonly BenchView[] = ['region', 'system', 'surface', 'galactic', 'towns'];
+const BENCH_VIEWS: readonly BenchView[] = [
+  'region',
+  'system',
+  'surface',
+  'galactic',
+  'towns',
+  'lineage',
+];
 
-/** La escena pedida en la dirección (?bench=region, system, surface, galactic o towns), o null. */
+/** La escena pedida en la dirección (?bench=region, system, surface, galactic, towns o lineage), o null. */
 export function benchFromUrl(search: string): BenchView | null {
   const v = new URLSearchParams(search).get('bench');
   return BENCH_VIEWS.find((b) => b === v) ?? null;

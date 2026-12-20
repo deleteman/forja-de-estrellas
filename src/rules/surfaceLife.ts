@@ -76,6 +76,8 @@ export interface SurfaceLifeLook {
   urbanDark: string;
   port: string;
   boat: string;
+  /** La espuma de la estela del barco (rules.json `surface.life.boat.wake`). */
+  wake: string;
   roadLight: string;
   /** Volcán: roca, grietas de lava, su brillo y el humo. */
   volcanoRock: string;

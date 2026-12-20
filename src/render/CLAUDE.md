@@ -77,6 +77,9 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   (launches.ts) encogen a cell/16. Para probarlo: `?bench=towns` (render/perf/townsScene.ts: una
   estrella y un planeta por etapa con civilización; `&race=` fija la raza, si no van por turnos;
   `&stage=` cuál se abre, Metales por defecto; `&zoom=` entra centrada en la capital).
+  `?bench=lineage` (perf/lineageScene.ts) es la misma y, al verse gente en la capital
+  (`shownCrowds`), hace notables con rasgos que empujan a su civilización y adelanta el reloj a
+  `LINEAGE_LEAD_YEARS` antes de la primera muerte (con ▶ a velocidad Año muere y deja linaje).
 - Rendimiento de la superficie: la vida se ve crecer a saltos (`surface.life.visualSteps`,
   `visualStep` en sim/surface.ts), así que la escena no se rehace en cada comprobación; la imagen
   se escribe en un ImageData (surfaceTexture.ts) y la huella de las ediciones se recuerda por

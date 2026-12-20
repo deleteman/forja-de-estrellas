@@ -276,7 +276,16 @@ export function drawPlanetSheet(
   row(ctx, tx, y + 45, 'Vida', lifeText.value);
   if (lifeText.civ) {
     const kind = life?.civPersonality ? ` (${life.civPersonality})` : '';
-    row(ctx, tx, y + 54, 'Civ.', fitLabel([`${lifeText.civ}${kind}`, lifeText.civ], SHEET.w - 50));
+    // Si sus linajes la empujan hacia otra personalidad, se dice (hito 8).
+    const lean =
+      life?.civPersonality && life.civLean
+        ? ` (${life.civPersonality}, tira a ${life.civLean})`
+        : '';
+    const civText = fitLabel(
+      [...(lean ? [`${lifeText.civ}${lean}`] : []), `${lifeText.civ}${kind}`, lifeText.civ],
+      SHEET.w - 50,
+    );
+    row(ctx, tx, y + 54, 'Civ.', civText);
     if (life?.civFlag) drawFlag(ctx, life.civFlag, SHEET.x + SHEET.w - 14, y + 53);
     // Tocar la línea de la civilización la renombra.
     ui.button({

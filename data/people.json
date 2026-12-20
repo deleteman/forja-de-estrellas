@@ -1,5 +1,5 @@
 {
-  "_nota": "Habitantes de los pueblos (fase 11, hito 4). Plantilla para el diseñador. 'states': lo que puede hacer una persona; elige el que más puntúa (su necesidad 'need', 0 a 1) y va a 'at'. 'at' puede ser home (su casa), food, work, cult, shelter (el edificio más cercano de ese uso en buildings.json), job (lo de su oficio), plaza (la fogata o la plaza; si no hay, el centro) o nature (un sitio de hierba). Si es un edificio, entra y no se ve; si no, se queda fuera paseando. 'seconds': cuánto se queda (segundos reales). 'satisfy': cuánto baja su necesidad por segundo allí. 'night'/'day': suma el número de rules.json (nightRest, dayWork). 'jobs': oficios por etapa con su 'at' y su peso. 'marks': lo que se ve encima de la cabeza de quien es líder o de quien el jugador cambió (notable), en píxeles ('x' = color, contorno alrededor). 'needLabels': el nombre de cada necesidad en la ficha. 'sprites': imagen por raza y etapa (pequeña y de detalle); 'swap': los colores de la imagen que se cambian por los de cada persona (races.json look).",
+  "_nota": "Habitantes de los pueblos (fase 11, hito 4). Plantilla para el diseñador. 'states': lo que puede hacer una persona; elige el que más puntúa (su necesidad 'need', 0 a 1) y va a 'at'. 'at' puede ser home (su casa), food, work, cult, shelter (el edificio más cercano de ese uso en buildings.json), job (lo de su oficio), plaza (la fogata o la plaza; si no hay, el centro) o nature (un sitio de hierba). Si es un edificio, entra y no se ve; si no, se queda fuera paseando. 'seconds': cuánto se queda (segundos reales). 'satisfy': cuánto baja su necesidad por segundo allí. 'night'/'day': suma el número de rules.json (nightRest, dayWork). 'jobs': oficios por etapa con su 'at' y su peso. 'marks': lo que se ve encima de la cabeza de quien es líder o de quien el jugador cambió (notable) o de quien desciende de un notable (lineage, hito 8), en píxeles ('x' = color, contorno alrededor). 'needLabels': el nombre de cada necesidad en la ficha. 'sprites': imagen por raza y etapa (pequeña y de detalle); 'swap': los colores de la imagen que se cambian por los de cada persona (races.json look).",
   "states": [
     { "id": "sleep", "label": "duerme", "need": "rest", "at": "home", "seconds": 8, "satisfy": 0.12, "night": true },
     { "id": "eat", "label": "come", "need": "hunger", "at": "food", "seconds": 3, "satisfy": 0.3 },
@@ -9,7 +9,8 @@
   ],
   "marks": {
     "leader": { "color": "#ffd65a", "outline": "#3a2a08", "pixels": ["x.x.x", "xxxxx", "xxxxx"] },
-    "notable": { "color": "#ffd65a", "outline": "#3a2a08", "pixels": [".x.", "xxx", ".x."] }
+    "notable": { "color": "#ffd65a", "outline": "#3a2a08", "pixels": [".x.", "xxx", ".x."] },
+    "lineage": { "color": "#c8d4e6", "outline": "#26303e", "pixels": ["x.x", ".x.", ".x."] }
   },
   "needLabels": { "hunger": "hambre", "rest": "descanso", "social": "compañía", "faith": "fe" },
   "fallback": { "food": "home", "work": "plaza", "cult": "plaza", "shelter": "home", "job": "plaza" },

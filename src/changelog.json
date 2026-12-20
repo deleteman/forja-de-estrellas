@@ -1,5 +1,20 @@
 [
   {
+    "version": "0.3.30",
+    "date": "2026-12-17",
+    "changes": [
+      "Linajes. Cuando muere alguien a quien cambiaste, quien ocupa su casa desciende de esa persona y hereda sus rasgos.",
+      "Cada generación puede perder alguno de los rasgos heredados. Cuando no queda ninguno, el linaje se acaba.",
+      "Quien desciende de un linaje lleva una marca encima y su ficha y su historia dicen de quién viene.",
+      "La muerte de quien cambiaste queda en el diario, aunque su pueblo no esté a la vista, y dice si su linaje sigue.",
+      "Los rasgos de los linajes empujan la personalidad de su civilización. Los valientes la vuelven más expansiva y los racionales más científica.",
+      "La ficha del planeta dice hacia dónde tira la civilización, y el diario lo cuenta cuando cambia.",
+      "Al tocar a alguien solo se abre su ficha, sin el globo de antes con su retrato y su nombre.",
+      "Los barcos y los peces ya no pasan por encima de la costa: navegan y nadan en mar abierto.",
+      "Los barcos rodean la costa sin saltos y dejan ondas en el agua a su paso."
+    ]
+  },
+  {
     "version": "0.3.29",
     "date": "2026-12-16",
     "changes": [

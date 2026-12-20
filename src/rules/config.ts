@@ -1,4 +1,5 @@
 // Tipos de data/rules.json. Los números los decide el diseñador en ese archivo, nunca aquí.
+import type { BoatRules } from './shore';
 import rulesJson from '../../data/rules.json';
 
 export interface StarBand {
@@ -529,6 +530,20 @@ export interface PeopleRules {
    * edificio), `halo` = lado del halo (× ancho) con `haloAlpha`.
    */
   lights: { share: number; window: number; halo: number; haloAlpha: number };
+  /**
+   * Linajes (hito 8, sim/people/lineage.ts): cada rasgo de un notable pasa a la generación
+   * siguiente de su sitio con `inheritChance` (y así de una en otra); pasadas `maxGenerations` el
+   * linaje se acaba. Cada rasgo de un linaje vivo empuja su personalidad (traits.json
+   * `personality` × `pushPerTrait`) y entre todas no pasan de `maxPush` (0,35 = la civilización va
+   * un 35 % del camino hacia la otra). La ficha y el diario lo dicen desde `showFrom`.
+   */
+  lineage: {
+    inheritChance: number;
+    maxGenerations: number;
+    pushPerTrait: number;
+    maxPush: number;
+    showFrom: number;
+  };
 }
 
 /**
@@ -590,6 +605,8 @@ export interface FaunaRules {
   scareScore: number;
   /** Lo que se aplasta quien duerme o se agazapa. */
   restSquash: number;
+  /** Casillas que dejan hasta la tierra los animales del agua (la orilla dibujada; rules/shore.ts). */
+  shore: number;
 }
 
 /** Capas de la superficie según el tamaño de la casilla en pantalla (fase 11). */
@@ -809,6 +826,8 @@ export interface SurfaceLifeRules {
    * solo se rehace en cada salto, no en cada comprobación de la vida.
    */
   visualSteps: number;
+  /** El barco de los puertos: su vuelta y lo que deja hasta la tierra (rules/shore.ts). */
+  boat: BoatRules;
 }
 
 export interface Rules {

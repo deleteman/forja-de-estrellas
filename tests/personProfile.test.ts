@@ -427,7 +427,7 @@ describe('vida y muerte (generaciones derivadas)', () => {
     expect(again.people.map((q) => q.name)).toEqual(c.people.map((q) => q.name));
   });
 
-  it('un notable vive su vida; muerto, su sitio no lo hereda nadie (eso es el hito 8)', () => {
+  it('un notable vive su vida; muerto, su sitio no hereda el mando ni su historia (solo el linaje)', () => {
     const world = createWorld(rules, 1);
     const c = crowd({ year: 5000 });
     const p = c.people[0]!;
@@ -435,7 +435,8 @@ describe('vida y muerte (generaciones derivadas)', () => {
     expect(world.notables[0]!.gen).toBe(p.gen);
     const later = crowd({ year: 5000 + 10 * people.lifespan.metals!, notables: world.notables });
     expect(later.people[0]!.leader).toBe(false);
-    expect(later.people[0]!.history).toEqual([]);
+    // Lo único que le puede llegar es de quién desciende (hito 8, tests/lineage.test.ts).
+    expect(later.people[0]!.history.every((h) => h.text.startsWith('Desciende de'))).toBe(true);
   });
 
   it('la ficha de alguien que murió lo dice y no deja hacerle nada', async () => {

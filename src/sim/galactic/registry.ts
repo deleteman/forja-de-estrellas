@@ -23,7 +23,7 @@ export function updateGalactic(world: World, rules: Rules, years: number): void 
     const own = GALACTIC_ABILITIES.filter((a) => hasAbility(civ.stage, a.ability, rules));
     if (own.length === 0) continue;
     civ.galacticYears = (civ.galacticYears ?? 0) + years;
-    const pace = civBias(civ.personality, civ.race, rules).expansionPace;
+    const pace = civBias(civ.personality, civ.race, rules, civ.lean).expansionPace;
     if (civ.galacticYears < rules.life.galactic.everyMy * 1e6 * pace) continue;
     civ.galacticYears = 0;
     for (const a of own) {

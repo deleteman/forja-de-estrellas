@@ -409,7 +409,7 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   (game.ts → `SurfaceView.pendingYears`): world.year va a saltos de stepYears y con él sola la edad
   no se movía. `Crowd.setYear` (cada fotograma, desde people.ts) sube
   edades y sustituye a quien murió por la siguiente generación en su mismo sitio; `alive(p)`.
-  Un notable es de una generación (`Notable.gen`): muerto, su sitio no hereda nada (hito 8).
+  Un notable es de una generación (`Notable.gen`); muerto, deja linaje (ver «Linajes»).
   Cambio de líder: la anterior viva (a la vista o solo en world.notables, `genOf`) pierde
   `actions.leader.mood`, pasa a `exLeader` y su historia lo cuenta (`addHistory`); las que
   murieron siendo líderes no se tocan.
@@ -450,3 +450,19 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   evento) y `cower` (quieto), con `sleepScore`/`scareScore`. sim/fauna/scares.ts `deliverScares`
   lee el ReactionFeed (`after`, `last`) y, con fauna.json `reactions`, llama a `scareTile`; el susto
   que le llegó a un animal (`Animal.fright`) le dura aunque huya más allá de su alcance.
+- Linajes (fase 11, hito 8): sim/people/lineage.ts (puro, nada guardado). `lineageOf`: quien vive en
+  un sitio desciende del último notable anterior de ese sitio (`parentOf`, por gen y heir; la
+  heredera de quien murió antes de tiempo también); cada rasgo pasa con `people.lineage.inheritChance`
+  por generación (`inheritedTraits`, tirada propia por sitio, generación y rasgo; lo perdido no vuelve;
+  más allá de `maxGenerations`, nada) y, sin rasgos, no hay linaje. Si la de antes descendía a su
+  vez, el fundador viene de más atrás. Crowd.spawn pone `Person.lineage`, junta rasgos
+  (`mergeTraits`: los heredados primero) y apunta «Desciende de X» en su historia; marca `lineage`
+  (people.json). `Notable.life` (el reloj de su sitio, `Crowd.slot`) y `civId` los pone keepNotable
+  (y restore a los de antes). sim/people/lineageUpdate.ts `updateLineages(world, rules, año)`, desde
+  game.ts en cada fotograma con world.year + pendingYears: `notable_died` una vez (`ended`; `heirs`,
+  `early`, `story` = su última línea) y `civ.lean` = `civLeans(livingLines(...))` (traits.json
+  `personality` × `pushPerTrait`, tope `maxPush` repartido en proporción); si cambia `topLean`
+  (desde `showFrom`), `civ.leanTop` y `civ_leaned`. `civBias(..., civ.lean)` (rules/civs.ts
+  `leanedBias`: alianza sumada, ritmos en proporción) en todos sus usos; la ficha del planeta dice
+  «pacífica, tira a expansiva» (`LifeStatus.civLean`).
+

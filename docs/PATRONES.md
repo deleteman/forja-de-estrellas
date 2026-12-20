@@ -67,7 +67,16 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   lo que abre opciones se distingue de lo que aplica, y lo que aplica responde a la vista.
 - 2026-12-16 · interfaz · El cerrar de la ficha de una persona llevaba el dibujo de la X y además
   el texto «x» → Un botón con icono que ya dice lo que hace no repite su texto; se copia el aspecto
-  de los cerrar que ya hay (`{ icon: 'close' }`) (tests/closeButton.test.ts).
+  de los cerrar que ya hay (`{ icon: 'close' }`) (tests/closeButton.test.ts). Reforzada 20 dic:
+  tocar a alguien abría su ficha y además el globo de la casilla con su retrato y nombre → lo que
+  abre un panel completo no deja además el aviso corto de antes (tests/personTap.test.ts).
+- 2026-12-20 · render · El barco daba vueltas de 1,6 casillas alrededor del puerto sin mirar el
+  suelo y los peces solo miraban que su casilla fuera mar: los dos pasaban sobre la orilla dibujada
+  → Lo que va por el agua se queda a un margen de toda tierra (rules/shore.ts `openWater`, con su
+  número en rules.json), no solo en una casilla de mar (tests/shore.test.ts, tests/fauna.test.ts).
+- 2026-12-20 · textos · «Desciende de X (2.ª generación)» salía con «?»: la fuente 3×5 no tiene
+  «ª» (ni «;» ni «×») → Todo texto nuevo que se ve en pantalla se escribe con lo que tiene la fuente
+  y su prueba lo pasa por `glyphKey` (tests/lineage.test.ts «se pueden escribir con la fuente»).
 - 2026-11-09 · compartir · Enseñé y pedí los códigos con `window.prompt`, que recorta los textos
   largos (el código llegó con «...» en medio) → Los textos largos van en un diálogo HTML propio con
   `<textarea>`, nunca en prompt/alert; un código con caracteres que no son base64url se rechaza
@@ -144,7 +153,8 @@ Formato: `- AAAA-MM-DD · área · Lo que hice mal → Regla a seguir (cómo com
   distingue a una especie (o etapa) es la forma: silueta, proporciones, detalles; el color acompaña.
   Sin dibujo, se proponen formas antes de generar (comprobar: en blanco y negro se reconoce).
 - 2026-12-12 · arte · Leí la ciudad galáctica reptiliana como un caparazón con una grieta y era una
-  cúpula sobre un cráter → Si un dibujo tiene más de una lectura (tapa o hueco, sombra o lava), se
+  cúpula sobre un cráter (reforzada 20 dic: «estela» del barco, la hice puntos en V y eran ondas en
+  el agua; un efecto pedido con una palabra también se describe antes) → Si un dibujo tiene más de una lectura (tapa o hueco, sombra o lava), se
   dice la lectura y se espera la confirmación antes de dibujarlo (comprobar: la tabla de «qué es
   cada dibujo» vuelve confirmada antes del sprite). Reforzada 14 dic: llamé «tres cuartos» a un
   reptiliano de perfil → tres cuartos = de frente girado: se ven los dos ojos y los dos hombros.

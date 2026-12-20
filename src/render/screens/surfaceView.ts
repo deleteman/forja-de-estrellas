@@ -492,6 +492,9 @@ export class SurfaceView implements Zoomable {
               this.person = new PersonCard(near.crowd, near.person, civId);
               this.historyOpen = false;
               this.lifeOpen = false;
+              // Su ficha ya lo dice todo: sin el globo de la casilla (retrato, nombre y oficio).
+              this.tip = null;
+              return;
             }
             this.tip = pt && {
               ...(town ? { civId: town } : {}),

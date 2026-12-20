@@ -31,7 +31,7 @@
   "life": {
     "microbeTint": "#2ab08a", "tintShare": 0.45, "territoryShare": 0.22, "falloutTint": "#8a9a3a", "falloutShare": 0.45, "scorchTint": "#6a4a2a", "scorchShare": 0.55, "craterGlow": "#9aff5a",
     "shimmer": "#8affd8", "fish": "#d8f0ff", "herd": "#f2e2b8", "cloud": "#ffffff", "river": "#3a7ae0", "bird": "#22282c", "whale": "#2a3a5a", "spout": "#eaf6ff", "rocketFlame": "#ffb040", "treeDark": "#1f5a2a", "treeLight": "#5ab84a",
-    "field": "#c8b04a", "fieldDark": "#9a8a32", "road": "#8a7452", "urban": "#b8b0a0", "urbanDark": "#5a5650", "port": "#6a5a42", "boat": "#ffffff", "roadLight": "#fff4c0",
+    "field": "#c8b04a", "fieldDark": "#9a8a32", "road": "#8a7452", "urban": "#b8b0a0", "urbanDark": "#5a5650", "port": "#6a5a42", "boat": "#ffffff", "wake": "#d8ecf0", "roadLight": "#fff4c0",
     "volcanoRock": "#2a1e1c", "volcanoLava": "#ff5a1a", "volcanoGlow": "#ffb040", "smoke": "#a0a0a0",
     "tent": "#c89a5a", "building": "#d8d0c0", "buildingDark": "#4a4650", "window": "#ffe080", "flag": "#ffd65a"
   },

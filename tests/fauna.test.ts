@@ -285,6 +285,24 @@ describe('la máquina de estados de los animales', () => {
     expect(new Set(cells).size).toBe(cells.length);
   });
 
+  it('los peces no nadan sobre la orilla: siempre a fauna.shore casillas de la tierra', () => {
+    const w = wildlife();
+    // Mar en las columnas 0-5; la 23 (tierra) es vecina de la 0 por la vuelta del mapa.
+    w.setActive([{ group: group(sp('pez'), at(5, 8), { key: 'school:2', size: 6 }), count: 6 }]);
+    let seen = 0;
+    for (let t = 0; t < 60; t += dt) {
+      w.step(t, dt);
+      for (const a of w.animals) {
+        if (a.x < 0) continue;
+        const x = (a.x + 0.5) / SUB;
+        expect(x).toBeGreaterThanOrEqual(F.shore);
+        expect(x).toBeLessThanOrEqual(6 - F.shore);
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
   it('en el invierno de su hemisferio, la manada que migra se va hacia el ecuador', () => {
     const w = wildlife();
     // Al norte (fila 2 de 16): en su invierno, su sitio baja migrateTiles filas.

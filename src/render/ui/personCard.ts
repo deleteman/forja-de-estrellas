@@ -116,7 +116,14 @@ export function pickOptions(card: PersonCard): Array<{ id: string; label: string
   return [];
 }
 
-function bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, v: number, color: string) {
+function bar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  v: number,
+  color: string,
+) {
   ctx.fillStyle = THEME.panelBorder;
   ctx.fillRect(x, y, w, 5);
   ctx.fillStyle = color;
@@ -146,13 +153,17 @@ export function drawPersonCard(
   const race = civ ? raceOf(civ.race).label : '';
   drawText(ctx, fitLabel([`${race} · ${p.age} años`], tw), tx, (y += LINE), THEME.text);
   const rank = p.leader ? ' · líder' : p.exLeader ? ' · exlíder' : '';
-  drawText(ctx, fitLabel([p.job.label + rank], tw), tx, (y += LINE), THEME.text);
+  // Si desciende de un notable, de qué linaje (hito 8), si cabe.
+  const line = p.lineage ? ` · linaje de ${p.lineage.founder}` : '';
+  drawText(
+    ctx,
+    fitLabel([p.job.label + rank + line, p.job.label + rank], tw),
+    tx,
+    (y += LINE),
+    THEME.text,
+  );
   const dead = !card.alive;
-  const doing = dead
-    ? `Murió a los ${p.age} años`
-    : p.inside
-      ? 'en casa'
-      : (p.state?.label ?? '');
+  const doing = dead ? `Murió a los ${p.age} años` : p.inside ? 'en casa' : (p.state?.label ?? '');
   drawText(ctx, fitLabel([doing], tw), tx, (y += LINE), dead ? THEME.warn : THEME.dim);
   const close = { x: r.x + r.w - MIN_BUTTON - 1, y: r.y + 1, w: MIN_BUTTON, h: MIN_BUTTON };
   drawButton(ctx, close, { icon: 'close' });
@@ -168,7 +179,13 @@ export function drawPersonCard(
   const bw = Math.floor((w - (cols - 1) * 2) / cols);
   const buttonsY = r.y + r.h - PAD - 2 * MIN_BUTTON - 2;
   const target: PersonTarget = { world, crowd: card.crowd, person: p };
-  const slots: Array<{ id: string; label: string; active?: boolean; disabled?: boolean; press: () => void }> = [
+  const slots: Array<{
+    id: string;
+    label: string;
+    active?: boolean;
+    disabled?: boolean;
+    press: () => void;
+  }> = [
     ...PERSON_ACTIONS.map((a) => ({
       id: a.id,
       // Lo que abre opciones lleva «...»; lo que aplica al tocar, no (y brilla al aplicarse).
@@ -207,15 +224,30 @@ export function drawPersonCard(
   if (card.picking && !dead) {
     // Elegir rasgo u oficio: rejilla de botones en lugar de lo de debajo.
     const action = PERSON_ACTIONS.find((a) => a.arg === card.picking)!;
-    drawText(ctx, card.picking === 'trait' ? 'Elige un rasgo:' : 'Elige un oficio:', x, y, THEME.gold);
+    drawText(
+      ctx,
+      card.picking === 'trait' ? 'Elige un rasgo:' : 'Elige un oficio:',
+      x,
+      y,
+      THEME.gold,
+    );
     y += LINE;
     const pc = 3;
     const pw = Math.floor((w - (pc - 1) * 2) / pc);
     pickOptions(card).forEach((o, i) => {
-      const b = { x: x + (i % pc) * (pw + 2), y: y + Math.floor(i / pc) * (PICK_H + 2), w: pw, h: PICK_H };
+      const b = {
+        x: x + (i % pc) * (pw + 2),
+        y: y + Math.floor(i / pc) * (PICK_H + 2),
+        w: pw,
+        h: PICK_H,
+      };
       if (b.y + b.h > buttonsY - 2) return;
       drawButton(ctx, b, { label: fitLabel([o.label], pw - 4) });
-      ui.button({ ...b, id: `person:pick:${o.id}`, onPress: () => card.run(world, action, clock, o.id) });
+      ui.button({
+        ...b,
+        id: `person:pick:${o.id}`,
+        onPress: () => card.run(world, action, clock, o.id),
+      });
     });
     return;
   }

@@ -172,8 +172,8 @@ function meetNeighbors(world: World, rules: Rules, civ: Civ): void {
     civ.met.push(other.id);
     other.met.push(civ.id);
     const chance = allianceChance(
-      civBias(civ.personality, civ.race, rules),
-      civBias(other.personality, other.race, rules),
+      civBias(civ.personality, civ.race, rules, civ.lean),
+      civBias(other.personality, other.race, rules, other.lean),
       rules,
     );
     if (nextRandom(world.rng) < chance) {
@@ -217,7 +217,7 @@ function updateColonies(world: World, rules: Rules, civ: Civ, years: number): vo
   if (!hasAbility(civ.stage, 'colonize', rules)) return;
   const e = rules.life.expansion;
   civ.colonyYears += years;
-  const pace = civBias(civ.personality, civ.race, rules).expansionPace;
+  const pace = civBias(civ.personality, civ.race, rules, civ.lean).expansionPace;
   if (civ.colonyYears < e.colonyEveryMy * 1e6 * pace) return;
   civ.colonyYears = 0;
   // Primero las lunas: las de su planeta natal y luego las heladas de los gigantes (moonColonies.ts).
@@ -309,7 +309,7 @@ function updateClaims(world: World, rules: Rules, civ: Civ, years: number): void
   if (!hasAbility(civ.stage, 'claim', rules)) return;
   const fleet = fleetOf(civ, rules);
   civ.claimYears += years;
-  const pace = civBias(civ.personality, civ.race, rules).expansionPace;
+  const pace = civBias(civ.personality, civ.race, rules, civ.lean).expansionPace;
   if (civ.claimYears < claimIntervalYears(fleet.claimEveryMy, pace, civ.systems.length, rules)) {
     return;
   }

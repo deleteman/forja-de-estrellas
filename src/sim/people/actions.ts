@@ -154,6 +154,9 @@ export function keepNotable(world: World, crowd: Crowd, p: Person): Notable {
       index: p.index,
       gen: p.gen,
       ...(p.heir > 0 ? { heir: p.heir } : {}),
+      // Su reloj y su civilización: para saber cuándo muere y a quién empuja su linaje (hito 8).
+      life: { ...crowd.slot(p.index) },
+      ...(crowd.civId !== undefined ? { civId: crowd.civId } : {}),
       name: p.name,
       traits: [],
       job: '',

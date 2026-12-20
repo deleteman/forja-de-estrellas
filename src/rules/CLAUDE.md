@@ -148,3 +148,10 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `speciesFor`/`predatorFor` por pesos, `domesticates`, `migrationShift` (filas hacia el ecuador
   en el invierno de su hemisferio, de seasonShiftK). surfaceDecor da `wild`: manadas en la tierra
   que no es pasto (`life.wildHerds`, con su propio azar: `herds` no se mueve).
+- Mar abierto (20 dic): rules/shore.ts (`openWater`: el punto y los ocho de alrededor a `margin`
+  casillas son mar; `openWaterNear`). El barco de un puerto (render/surface/ports.ts `boatAt`,
+  `surface.life.boat`) da vueltas alrededor del mar abierto más cercano por `boatLoop`: el radio
+  libre por ángulo, suavizado sin pasar de él (mínimo y media de los vecinos: sin saltos), con
+  estela de ondas que nacen donde pasa, crecen en elipse y se apagan (`wakeRipples`, `boat.wake`;
+  ports.ts las pinta con píxeles del tamaño del dibujo y no sobre la orilla); los animales del agua (sim/fauna/wildlife.ts `offShore`) se quedan a
+  `surface.fauna.shore` de la tierra: la orilla dibujada entra en el borde de las casillas de mar.

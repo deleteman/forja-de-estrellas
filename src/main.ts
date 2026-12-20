@@ -17,6 +17,8 @@ import {
   buildBenchWorld,
 } from './render/perf/benchScene';
 import { buildTownsWorld, townsCapital, townsStart } from './render/perf/townsScene';
+import { seedLineages } from './render/perf/lineageScene';
+import { shownCrowds } from './render/surface/people';
 import { buildGalacticWorld, galacticCapital } from './render/perf/galacticScene';
 import { runSimBenchPage, simBenchFromUrl } from './render/perf/simBenchPage';
 import { tryFullscreen, tryLockLandscape } from './input/orientation';
@@ -43,7 +45,9 @@ const benchView = benchFromUrl(window.location.search);
 const query = new URLSearchParams(window.location.search);
 // ?bench=towns: un planeta con civilización por etapa (de Tribus a Galáctica) para probar los
 // planos de los pueblos; &race= fija la raza (si no, van por turnos) y &stage= cuál se abre.
-const towns = benchView === 'towns' ? buildTownsWorld(rules, query.get('race')) : null;
+// ?bench=lineage: la misma, con notables en la capital a punto de dejar linaje (lineageScene.ts).
+const towns =
+  benchView === 'towns' || benchView === 'lineage' ? buildTownsWorld(rules, query.get('race')) : null;
 const bench = towns
   ? towns.world
   : benchView === 'galactic'
@@ -85,6 +89,21 @@ if (towns) {
     num('col') ?? capital?.col ?? null,
     num('row') ?? capital?.row ?? null,
   );
+}
+/** En ?bench=lineage, en cuanto se ve gente en la capital: sus notables y el reloj adelantado. */
+let lineagePending = benchView === 'lineage';
+function seedLineageScene(): void {
+  if (!lineagePending || !towns) return;
+  const start = townsStart(towns.planets, query.get('stage'));
+  const capital = start ? townsCapital(towns.world, rules, start.planetId) : null;
+  if (!start || !capital) return;
+  const tile = Math.floor(capital.row) * rules.surface.cols + Math.floor(capital.col);
+  const crowd = shownCrowds().find((c) => c.tile === tile && c.crowd.active > 0)?.crowd;
+  if (!crowd) return;
+  lineagePending = false;
+  const seeded = seedLineages(game.world, crowd, rules);
+  if (seeded) game.world.year = seeded.year;
+  console.info('Escena de linajes', seeded);
 }
 if (new URLSearchParams(window.location.search).has('perf')) game.togglePerf();
 // ?bench=sim: mide la simulación (gas por celda, cada parte del paso por cuerpo) con el juego en
@@ -161,6 +180,7 @@ function frame(now: number): void {
   const dt = now - last;
   last = now;
   game.frame(dt);
+  seedLineageScene();
   qualityStep?.(dt);
   requestAnimationFrame(frame);
 }

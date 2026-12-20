@@ -52,6 +52,12 @@ export interface PeopleEnv {
 
 /** Los pueblos con gente a la vista en el último fotograma de cada escena (para el toque). */
 const shown = new WeakMap<SurfaceScene, Array<{ tile: number; crowd: Crowd }>>();
+let lastShown: ReadonlyArray<{ tile: number; crowd: Crowd }> = [];
+
+/** Las multitudes que se vieron en el último fotograma (para las escenas de prueba). */
+export function shownCrowds(): ReadonlyArray<{ tile: number; crowd: Crowd }> {
+  return lastShown;
+}
 
 /**
  * Los actores de cada pueblo en este fotograma: reparte el tope entre los pueblos a la vista (el
@@ -113,6 +119,7 @@ export function peopleActors(
     list.push({ tile: city.tile, crowd });
   });
   shown.set(scene, list);
+  lastShown = list;
   // Las luces de noche (townLights.ts): con gente a la vista, las casas en las que hay alguien.
   towns.lit = (index) => {
     const crowd = byIndex.get(index);
@@ -223,10 +230,16 @@ function drawPerson(
 /** Lo que mide un píxel de las marcas. */
 const unit = (subPx: number) => Math.max(1, Math.round(subPx / 6));
 
-/** La marca de alguien: líder, notable (guardada: el jugador la cambió o se hizo famosa) o nada. */
-export function personMark(p: Pick<Person, 'leader' | 'notable'>): 'leader' | 'notable' | null {
+/**
+ * La marca de alguien: líder, notable (guardada: el jugador la cambió o se hizo famosa), de un
+ * linaje (desciende de un notable, hito 8) o nada.
+ */
+export function personMark(
+  p: Pick<Person, 'leader' | 'notable' | 'lineage'>,
+): 'leader' | 'notable' | 'lineage' | null {
   if (p.leader) return 'leader';
-  return p.notable ? 'notable' : null;
+  if (p.notable) return 'notable';
+  return p.lineage ? 'lineage' : null;
 }
 
 /** El dibujo de lo que hace por una reacción (data/reactions.json `bubbles`), si reacciona. */

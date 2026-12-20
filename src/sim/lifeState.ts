@@ -185,6 +185,8 @@ export interface LifeStatus {
   civFlag: Flag | null;
   /** Etiqueta de su personalidad («pacífica»...), o null. */
   civPersonality: string | null;
+  /** Hacia qué personalidad la empujan sus linajes (hito 8), si se nota y no es la suya. */
+  civLean?: string;
   /** Ya debería avanzar pero no puede. */
   stuck: boolean;
   /** Elementos que le faltan para la siguiente etapa. */
@@ -209,6 +211,9 @@ export function lifeStatus(world: World, rules: Rules, p: Planet): LifeStatus | 
       civId: civ.id,
       civFlag: civ.flag,
       civPersonality: personalityOf(civ.personality, rules).label,
+      ...(civ.leanTop && civ.leanTop !== civ.personality
+        ? { civLean: personalityOf(civ.leanTop, rules).label }
+        : {}),
       stuck: civ.stuck,
       missing: civ.missing,
       needsStability: civ.needsStability,

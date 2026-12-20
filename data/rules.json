@@ -253,7 +253,8 @@
       },
       "relations": { "family": 3, "friends": 1, "rivals": 1 },
       "historyMax": 12,
-      "lights": { "share": 0.6, "window": 0.3, "halo": 0.8, "haloAlpha": 0.22 }
+      "lights": { "share": 0.6, "window": 0.3, "halo": 0.8, "haloAlpha": 0.22 },
+      "lineage": { "inheritChance": 0.75, "maxGenerations": 40, "pushPerTrait": 0.04, "maxPush": 0.35, "showFrom": 0.08 }
     },
     "fauna": {
       "maxAgents": 60, "tickHz": 5, "maxTicksPerFrame": 10,
@@ -262,7 +263,7 @@
       "migrateTiles": 4, "predatorChance": 0.6, "predatorOffset": 2.5,
       "respawnSeconds": 25, "markSeconds": 4, "shadowAlpha": 0.3,
       "glideMove": 0.9, "wave": 0.1, "waveHz": 0.2, "flyHeight": 4, "flap": 0.15, "flapHz": 5,
-      "sleepScore": 4, "scareScore": 12, "restSquash": 0.18
+      "sleepScore": 4, "scareScore": 12, "restSquash": 0.18, "shore": 0.35
     },
     "hop": { "height": 1.2, "air": 0.32, "pause": 0.28, "crouch": 0.06, "land": 0.08, "stride": 2, "squash": 0.18, "stretch": 0.12 },
     "daySeconds": 40,
@@ -288,7 +289,11 @@
       "microbesFullMy": 300, "complexFullMy": 300, "seaCost": 3, "citySeaCost": 8, "mountainCost": 6,
       "citySpacing": 8, "capitalSpacing": 30, "borderTiles": 10, "citiesPerStage": [2, 4, 6, 8, 9, 10, 12],
       "cityRadius": [1, 1, 2, 2, 3, 3, 4], "fieldRadius": 2,
-      "fishSchools": 10, "herds": 8, "birdFlocks": 6, "whalePods": 3, "wildHerds": 8, "decorSpacing": 12, "shimmerShare": 0.08, "visualSteps": 32
+      "fishSchools": 10, "herds": 8, "birdFlocks": 6, "whalePods": 3, "wildHerds": 8, "decorSpacing": 12, "shimmerShare": 0.08, "visualSteps": 32,
+      "boat": {
+        "radius": 1.45, "flatten": 0.55, "turn": 0.32, "shore": 0.6, "reach": 3, "samples": 64, "smooth": 4,
+        "wake": { "period": 0.8, "rings": 4, "start": 0.25, "grow": 0.3, "flatten": 0.45, "alpha": 0.85, "size": 0.032, "shore": 0.2, "hull": 0.33 }
+      }
     }
   },
   "laws": { "gravity": 1, "fusion": 1, "starPace": 1, "lifeEase": 1, "initialMetallicity": 0, "mapSize": 0, "dangerousSupernovae": true, "civilizations": true, "decay": true, "chaos": false },

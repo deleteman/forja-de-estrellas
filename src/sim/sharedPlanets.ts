@@ -118,8 +118,8 @@ function resolveTerritory(world: World, rules: Rules, p: Planet, host: Body, a: 
     a.met.push(b.id);
     b.met.push(a.id);
     const chance = allianceChance(
-      civBias(a.personality, a.race, rules),
-      civBias(b.personality, b.race, rules),
+      civBias(a.personality, a.race, rules, a.lean),
+      civBias(b.personality, b.race, rules, b.lean),
       rules,
     );
     if (nextRandom(world.rng) < chance) {

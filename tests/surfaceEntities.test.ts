@@ -208,7 +208,7 @@ describe('tocar lo que hay en el mapa', () => {
       'Manada de animales',
     );
     const port = s.decor.ports[0]!;
-    const [bx, by] = boatAt(port.tile, t);
+    const [bx, by] = boatAt(s.map, port.tile, t)!;
     expect(
       describeAt(s, (port.tile % COLS) + 0.5 + bx, Math.floor(port.tile / COLS) + 0.5 + by, t, ENV),
     ).toBe('Barco · Tarvi');

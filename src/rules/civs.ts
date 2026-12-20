@@ -86,21 +86,50 @@ export function personalityOf(id: string | undefined, rules: Rules): Personality
 
 /**
  * Los ritmos de una civilización: los de su personalidad inclinados por su raza (data/races.json).
- * Los ritmos se multiplican y la alianza se suma.
+ * Los ritmos se multiplican y la alianza se suma. Con `lean` (civ.lean, hito 8), además, lo que
+ * la empujan los rasgos de sus linajes (sim/people/lineage.ts).
  */
 export function civBias(
   personality: string | undefined,
   race: string | undefined,
   rules: Rules,
+  lean?: Record<string, number>,
 ): Personality {
   const p = personalityOf(personality, rules);
   const r = raceOf(race).bias;
-  return {
-    ...p,
-    alliance: p.alliance + r.alliance,
-    expansionPace: p.expansionPace * r.expansionPace,
-    labPace: p.labPace * r.labPace,
-  };
+  return leanedBias(
+    {
+      ...p,
+      alliance: p.alliance + r.alliance,
+      expansionPace: p.expansionPace * r.expansionPace,
+      labPace: p.labPace * r.labPace,
+    },
+    lean,
+    rules,
+  );
+}
+
+/**
+ * Los ritmos de una civilización inclinados por sus linajes: de cada número, la parte `lean[k]`
+ * del camino hacia el de la personalidad k (en proporción para los ritmos).
+ */
+export function leanedBias(
+  base: Personality,
+  lean: Record<string, number> | undefined,
+  rules: Rules,
+): Personality {
+  if (!lean) return base;
+  const out = { ...base };
+  for (const [k, share] of Object.entries(lean)) {
+    const to = rules.life.personalities.find((p) => p.id === k);
+    if (!to || share <= 0) continue;
+    const own = rules.life.personalities.find((p) => p.id === base.id) ?? to;
+    // La alianza se suma; los ritmos se multiplican (así no se pierde lo que les pone la raza).
+    out.alliance += share * (to.alliance - own.alliance);
+    out.expansionPace *= 1 + share * (to.expansionPace / own.expansionPace - 1);
+    out.labPace *= 1 + share * (to.labPace / own.labPace - 1);
+  }
+  return out;
 }
 
 /** Probabilidad de aliarse entre dos civilizaciones, con lo que suman sus personalidades. */

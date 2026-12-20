@@ -12,6 +12,7 @@ import { lifeAt, lifeSlot, type LifeSlot } from '../../rules/lifespan';
 import { raceHeight, raceOf } from '../../rules/races';
 import type { SettlementPlan } from '../../rules/settlementLayout';
 import { needRate, rollTraits, stateBias, TRAITS, type TraitsData } from '../../rules/traits';
+import { lineageOf, mergeTraits } from './lineage';
 import { findNotable, heirOf, type HistoryEntry, type Notable } from './notables';
 import {
   PEOPLE,
@@ -85,6 +86,8 @@ export interface Person {
   notable: boolean;
   /** La heredera número `heir` de su sitio y generación (las de antes murieron antes de tiempo). */
   heir: number;
+  /** De quién desciende (hito 8, sim/people/lineage.ts): quien empezó el linaje y cuántas generaciones van. */
+  lineage: { founder: string; generations: number } | null;
   /** Lo que está haciendo por una reacción (hito 6). */
   reaction: Reacting | null;
   needs: Record<string, number>;
@@ -237,7 +240,7 @@ export class Crowd {
   }
 
   /** El reloj de la vida del sitio `index` (uno por sitio, con su semilla). */
-  private slot(index: number): LifeSlot {
+  slot(index: number): LifeSlot {
     let s = this.slots[index];
     if (!s) {
       const { seed, planetId, plan, stage, race, people } = this.input;
@@ -433,6 +436,7 @@ export class Crowd {
       history: [],
       notable: false,
       heir,
+      lineage: null,
       reaction: null,
       needs,
       state: null,
@@ -457,6 +461,22 @@ export class Crowd {
       }
     }
     if (p.inside) p.cell = this.paths.doors[home]?.[0] ?? stand[0] ?? -1;
+    // Si alguien de antes en su sitio fue notable, desciende de esa persona y hereda sus rasgos.
+    const slotKey = { planetId, tile: plan.tile, index };
+    const line = lineageOf(this.notables_, slotKey, gen, heir, this.input.people.lineage);
+    if (line) {
+      p.lineage = { founder: line.founder, generations: line.generations };
+      p.traits = mergeTraits(line.traits, p.traits, this.traitData);
+      // Desde cuándo: la heredera, desde que murió la de antes; la generación siguiente, desde su edad adulta.
+      const since =
+        heir > 0
+          ? (line.parent.died ?? this.year_)
+          : this.year_ - (life.age - this.input.people.adultAge);
+      p.history.push({
+        year: Math.max(0, since),
+        text: lineageText(line.founder, line.generations),
+      });
+    }
     const kept = findNotable(this.notables_, planetId, plan.tile, index, gen, heir);
     if (kept) this.restore(p, kept);
     return p;
@@ -464,6 +484,9 @@ export class Crowd {
 
   /** Lo guardado de un notable, sobre la persona de su número. */
   private restore(p: Person, n: Notable): void {
+    // Las de antes del hito 8 no llevaban el reloj de su sitio ni su civilización.
+    if (!n.life) n.life = { ...this.slot(p.index) };
+    if (n.civId === undefined && this.input.civId !== undefined) n.civId = this.input.civId;
     p.traits = [...n.traits];
     p.job = this.jobs.find((j) => j.id === n.job) ?? p.job;
     p.leader = n.leader;
@@ -638,4 +661,14 @@ export function crowdOf(input: CrowdInput): Crowd {
   let c = crowds.get(input.plan);
   if (!c) crowds.set(input.plan, (c = new Crowd(input)));
   return c;
+}
+
+/**
+ * La línea de la historia de una descendiente: «Desciende de X (generación 3)». Sin «ª»: la
+ * fuente 3×5 no la tiene (tests/lineage.test.ts).
+ */
+export function lineageText(founder: string, generations: number): string {
+  return generations > 1
+    ? `Desciende de ${founder} (generación ${generations})`
+    : `Desciende de ${founder}`;
 }

@@ -78,6 +78,13 @@ export interface Civ {
   flag: Flag;
   /** Personalidad (id de rules.life.personalities): pacífica, expansiva, científica... */
   personality: string;
+  /**
+   * Lo que la empujan los rasgos de sus linajes hacia cada personalidad (hito 8, derivado de
+   * world.notables en sim/people/lineageUpdate.ts; sin él, nada) y hacia cuál más (`leanTop`,
+   * para contarlo en el diario cuando cambia).
+   */
+  lean?: Record<string, number>;
+  leanTop?: string;
   /** Raza (id de data/races.json) y semilla de los rasgos de su retrato. */
   race: string;
   look: number;
@@ -450,7 +457,7 @@ function updateLab(world: World, rules: Rules, civ: Civ, years: number): void {
   if (z === null) return;
   const l = rules.life.lab;
   if (civ.labDue <= 0) {
-    const pace = civBias(civ.personality, civ.race, rules).labPace;
+    const pace = civBias(civ.personality, civ.race, rules, civ.lean).labPace;
     civ.labDue = randomRange(world.rng, l.everyMyMin, l.everyMyMax) * 1e6 * pace;
   }
   civ.labYears += years;

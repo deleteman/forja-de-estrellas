@@ -3,6 +3,8 @@
 // multitud) con lo que se le cambió y su historia; al volver a poblarse el pueblo, la persona de
 // ese número vuelve con ello. Se guarda en `world.notables` (SAVE_VERSION 17).
 
+import type { LifeSlot } from '../../rules/lifespan';
+
 /** Una línea de la historia de alguien. */
 export interface HistoryEntry {
   /** Año del mundo. */
@@ -25,6 +27,15 @@ export interface Notable {
   heir?: number;
   /** Año en que murió antes de tiempo (sin él, vive o murió de vieja). */
   died?: number;
+  /**
+   * El reloj de la vida de su sitio (rules/lifespan.ts), para saber sin su pueblo a la vista cuándo
+   * muere y qué generación vive ahí (hito 8). Las de antes lo reciben al volver a poblarse el pueblo.
+   */
+  life?: LifeSlot;
+  /** Su civilización (la de su pueblo): a ella empujan los rasgos de su linaje. */
+  civId?: number;
+  /** Su muerte ya está en el diario (sim/people/lineageUpdate.ts). */
+  ended?: boolean;
   name: string;
   traits: string[];
   /** Id de su oficio (people.json `jobs`). */
@@ -41,7 +52,7 @@ export interface Notable {
 /** Lo que se le puede cambiar a una persona (y lo que se guarda de un notable). */
 export type NotableFields = Omit<
   Notable,
-  'planetId' | 'tile' | 'index' | 'gen' | 'name' | 'heir' | 'died'
+  'planetId' | 'tile' | 'index' | 'gen' | 'name' | 'heir' | 'died' | 'life' | 'civId' | 'ended'
 >;
 
 export function findNotable(
@@ -93,6 +104,7 @@ export function addHistory(list: HistoryEntry[], entry: HistoryEntry, max: numbe
 export function copyNotable(n: Notable): Notable {
   return {
     ...n,
+    ...(n.life ? { life: { ...n.life } } : {}),
     traits: [...n.traits],
     history: n.history.map((h) => ({ ...h })),
   };

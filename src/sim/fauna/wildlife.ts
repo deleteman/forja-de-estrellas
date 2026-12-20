@@ -7,6 +7,7 @@
 // `setNight`) y se asustan con lo que pasa en el planeta (`scare`, desde sim/fauna/scares.ts). El
 // sim va a `fauna.tickHz` pasos por segundo.
 import type { FaunaRules, HopRules, SurfaceRules } from '../../rules/config';
+import { openWater } from '../../rules/shore';
 import {
   faunaStride,
   glides,
@@ -369,8 +370,19 @@ export class Wildlife {
     const { sub, cols } = this.input;
     const k = Math.floor(y / sub) * cols + Math.floor(wx / sub);
     if (!this.input.walkable(k, a.species.on)) return false;
+    if (a.species.on === 'water' && !this.offShore(wx, y)) return false;
     const who = this.occupied.get(this.key(a, wx, y));
     return !who || who === a;
+  }
+
+  /**
+   * ¿Está la subcelda (x, y) en mar abierto, a `fauna.shore` casillas de la tierra? La orilla
+   * dibujada entra en el borde de las casillas de mar: ahí un pez parece que nada sobre la costa.
+   */
+  private offShore(x: number, y: number): boolean {
+    const { sub, cols, rows, fauna } = this.input;
+    const isSea = (k: number) => this.input.walkable(k, 'water');
+    return openWater(isSea, cols, rows, (x + 0.5) / sub, (y + 0.5) / sub, fauna.shore);
   }
 
   private release(a: Animal): void {

@@ -410,7 +410,8 @@ describe('fogonazo', () => {
     const again = crowd('tribes', { notables: w.notables });
     expect(again.people[0]!.seed).toBe(heir.seed);
     expect(again.people[0]!.heir).toBe(1);
-    expect(again.people[0]!.history).toEqual([]);
+    // La heredera desciende de quien murió (hito 8): eso es lo único de su historia.
+    expect(again.people[0]!.history.every((h) => h.text.startsWith('Desciende de'))).toBe(true);
     // La marca se va a su tiempo.
     run(c, hit, hit + REACTIONS.fallenSeconds + 1);
     expect(c.fallen.length).toBe(0);

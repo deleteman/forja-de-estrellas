@@ -24,6 +24,7 @@ import { surfaceEdits } from './gameSurfaceActions';
 import { touchBody } from './sim/star';
 import { RealSpeedMeter, TimeControl } from './sim/time';
 import { createWorld, drainEvents, findBody, nameBody, step, type World } from './sim/world';
+import { updateLineages } from './sim/people/lineageUpdate';
 import type { Power, PowerEnv } from './input/powers/types';
 import { PointerInput } from './input/pointer';
 import { Background } from './render/background';
@@ -423,6 +424,8 @@ export class Game {
     advanceBolides(this.world, this.rules, dtSec);
     if (!plan.stopped) this.realSpeed.tick(dtMs, plan.steps * plan.yearsPerStep);
 
+    // Linajes (hito 8): con el año del reloj, también los años que aún no han dado un paso.
+    updateLineages(this.world, this.rules, this.world.year + this.time.pendingYears);
     for (const e of drainEvents(this.world)) this.bus.publish(e);
     this.named.refresh(this.world);
     if (this.banner.flush()) {
