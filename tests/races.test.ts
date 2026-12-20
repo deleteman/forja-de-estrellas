@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { rules } from '../src/rules/config';
 import type { Rules } from '../src/rules/config';
-import { civBias, personalityOf } from '../src/rules/civs';
+import { civBias, longevityNote, personalityOf } from '../src/rules/civs';
 import { COMPOSITION_LENGTH } from '../src/rules/groups';
 import { stageIndex } from '../src/rules/life';
 import {
@@ -134,14 +134,50 @@ describe('sesgos de la raza', () => {
     const p = personalityOf('expansive', rules);
     const race = raceOf('mantis');
     const b = civBias('expansive', 'mantis', rules);
-    expect(b.expansionPace).toBeCloseTo(p.expansionPace * race.bias.expansionPace);
-    expect(b.labPace).toBeCloseTo(p.labPace * race.bias.labPace);
+    const life = race.lifespan ?? 1;
+    const lg = rules.life.longevity;
+    expect(b.expansionPace).toBeCloseTo(
+      p.expansionPace * race.bias.expansionPace * life ** lg.expansion,
+    );
+    expect(b.labPace).toBeCloseTo(p.labPace * race.bias.labPace * life ** -lg.lab);
     expect(b.alliance).toBeCloseTo(p.alliance + race.bias.alliance);
     expect(b.label).toBe(p.label);
   });
 
   it('los humanoides dejan la personalidad tal cual', () => {
     expect(civBias('scientific', 'human', rules)).toEqual(personalityOf('scientific', rules));
+    expect(longevityNote('human')).toBeNull();
+  });
+
+  it('la esperanza de vida es un sesgo más: las longevas investigan antes y se expanden después', () => {
+    const lg = rules.life.longevity;
+    expect(lg.lab).toBeGreaterThan(0);
+    expect(lg.expansion).toBeGreaterThan(0);
+    // Con la misma personalidad y sin el sesgo propio de la raza, solo cuenta la vida.
+    const only = (lifespan: number) => {
+      const r = structuredClone(rules);
+      const base = civBias('peaceful', 'human', r);
+      return {
+        lab: base.labPace * lifespan ** -lg.lab,
+        expansion: base.expansionPace * lifespan ** lg.expansion,
+      };
+    };
+    const long = raceOf('tall_white');
+    const short = raceOf('mantis');
+    expect(long.lifespan!).toBeGreaterThan(1);
+    expect(short.lifespan!).toBeLessThan(1);
+    // Menos ritmo = más rápido: la longeva, laboratorio más rápido y expansión más lenta.
+    expect(only(long.lifespan!).lab).toBeLessThan(only(1).lab);
+    expect(only(long.lifespan!).expansion).toBeGreaterThan(only(1).expansion);
+    expect(only(short.lifespan!).lab).toBeGreaterThan(only(1).lab);
+    expect(only(short.lifespan!).expansion).toBeLessThan(only(1).expansion);
+    // civBias lo aplica encima del sesgo de la raza.
+    const p = personalityOf('peaceful', rules);
+    const b = civBias('peaceful', 'tall_white', rules);
+    expect(b.labPace).toBeCloseTo(p.labPace * long.bias.labPace * long.lifespan! ** -lg.lab);
+    // La ficha lo dice.
+    expect(longevityNote('tall_white')).toMatch(/más ciencia/);
+    expect(longevityNote('mantis')).toMatch(/más colonias/);
   });
 });
 

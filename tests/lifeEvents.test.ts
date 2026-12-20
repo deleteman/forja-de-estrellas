@@ -551,9 +551,9 @@ describe('logros de la sesión', () => {
     expect(unlocked(born, { stars_alive: 1 })).not.toContain('silencio');
   });
 
-  it('hay 35 logros E (Bajo el fogonazo, Primer paso, Panspermia, Calor prestado, Arca de piedra y Nada se pierde, ocultos; Doble atardecer; Colonos de las estrellas; Éxodo; Primera ciudad; Arquitecto de continentes; los cinco galácticos; Vida en una supertierra y Trampa de gravedad...) y 9 F, Silencio oculto', () => {
+  it('hay 39 logros E (Bajo el fogonazo, Dios cotilla, Bajo la estrella, Linaje, Pastor, Primer paso, Panspermia, Calor prestado, Arca de piedra y Nada se pierde, ocultos; Doble atardecer; Colonos de las estrellas; Éxodo; Primera ciudad; Arquitecto de continentes; los cinco galácticos; Vida en una supertierra y Trampa de gravedad...) y 9 F, Silencio oculto', () => {
     const e = defs.filter((d) => d.category === 'E');
-    expect(e).toHaveLength(35);
+    expect(e).toHaveLength(39);
     expect(e.filter((d) => d.hidden).map((d) => d.id)).toEqual([
       'panspermia',
       'calor_prestado',

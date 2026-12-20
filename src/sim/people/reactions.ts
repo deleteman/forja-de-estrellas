@@ -12,7 +12,7 @@ import { stageIndex } from '../../rules/life';
 import { hashSeed } from '../../rules/names';
 import { reactWeight, traitOf, withTrait } from '../../rules/traits';
 import type { SimEvent } from '../events';
-import type { World } from '../state';
+import { emit, type World } from '../state';
 import { keepNotable } from './actions';
 import type { Crowd, Person } from './crowd';
 import { addHistory, findNotable } from './notables';
@@ -370,6 +370,13 @@ function strike(
       const id = what.slice(6);
       p.traits = withTrait(p.traits, id);
       remember(ctx, crowd, p, hit.texts.trait.replace('{trait}', traitOf(id)!.label), true);
+      // Sobrevivió y le quedó la marca (logro Bajo la estrella); sin plantilla: no va al diario.
+      emit(ctx.world, {
+        type: 'flare_marked',
+        planetId: crowd.planetId,
+        name: p.name,
+        trait: id,
+      });
     } else {
       remember(ctx, crowd, p, hit.texts.none, true);
     }

@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.3.31",
+    "date": "2026-12-20",
+    "changes": [
+      "Alejarse del todo en la superficie pasa al globo, y acercarse vuelve al mapa. Ya no hay botón Globo.",
+      "La esperanza de vida de cada raza cuenta: las longevas investigan antes y colonizan más despacio, y las de vida corta al revés.",
+      "La pestaña Vida dice qué le hace a cada civilización la vida de su raza.",
+      "Cuatro logros nuevos: Dios cotilla, Bajo la estrella, Linaje y Pastor.",
+      "Cuando el linaje de alguien que cambiaste llega a cinco generaciones, el diario lo cuenta."
+    ]
+  },
+  {
     "version": "0.3.30",
     "date": "2026-12-17",
     "changes": [

@@ -86,8 +86,10 @@ export function personalityOf(id: string | undefined, rules: Rules): Personality
 
 /**
  * Los ritmos de una civilización: los de su personalidad inclinados por su raza (data/races.json).
- * Los ritmos se multiplican y la alianza se suma. Con `lean` (civ.lean, hito 8), además, lo que
- * la empujan los rasgos de sus linajes (sim/people/lineage.ts).
+ * Los ritmos se multiplican y la alianza se suma. La esperanza de vida de la raza (`lifespan`) es
+ * un sesgo más (`life.longevity`): las longevas investigan más deprisa y se expanden más despacio
+ * (ritmo del laboratorio × vida^−lab, de la expansión × vida^expansion; menos ritmo = más rápido).
+ * Con `lean` (civ.lean, hito 8), además, lo que la empujan los rasgos de sus linajes.
  */
 export function civBias(
   personality: string | undefined,
@@ -96,13 +98,16 @@ export function civBias(
   lean?: Record<string, number>,
 ): Personality {
   const p = personalityOf(personality, rules);
-  const r = raceOf(race).bias;
+  const def = raceOf(race);
+  const r = def.bias;
+  const life = def.lifespan ?? 1;
+  const lg = rules.life.longevity;
   return leanedBias(
     {
       ...p,
       alliance: p.alliance + r.alliance,
-      expansionPace: p.expansionPace * r.expansionPace,
-      labPace: p.labPace * r.labPace,
+      expansionPace: p.expansionPace * r.expansionPace * life ** lg.expansion,
+      labPace: p.labPace * r.labPace * life ** -lg.lab,
     },
     lean,
     rules,
@@ -165,4 +170,14 @@ export function secessionChance(systems: number, years: number, rules: Rules): n
 export function secessionSize(systems: number, rules: Rules): number {
   const share = rules.life.expansion.secession.share;
   return Math.max(1, Math.min(systems - 1, Math.round(systems * share)));
+}
+
+/**
+ * Lo que la esperanza de vida de su raza le hace a una civilización, en una línea para la ficha;
+ * null si vive lo normal (lifespan 1).
+ */
+export function longevityNote(race: string | undefined): string | null {
+  const life = raceOf(race).lifespan ?? 1;
+  if (life === 1) return null;
+  return life > 1 ? 'larga: más ciencia, menos colonias' : 'corta: más colonias, menos ciencia';
 }

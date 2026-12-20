@@ -105,9 +105,11 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   con remolino y franjas por latitud), no el del relieve; máscara 0/1/2 (fina/espesa). De cerca
   (casilla ≥ `weather.cloudFine.fromCell`) la imagen es `cloudMaskFine` a `sub` texeles por
   casilla: el campo interpolado y cortado con los mismos umbrales (bordes redondeados).
-- Vista de globo: render/surfaceGlobe.ts (proyección ortográfica; `globePoint`/`globeTile`
+- Vista de globo (sin botón desde el 20 dic): se llega alejando más allá del mínimo (`SurfaceView.zoomAt`:
+  lo que se tira de más se acumula en `pulled` y al llegar a `lod.globeBelow` × el mínimo pasa al globo;
+  en el globo el pellizco y la rueda siguen llegando y acercar vuelve al plano). render/surfaceGlobe.ts (proyección ortográfica; `globePoint`/`globeTile`
   pantalla → casilla y `globeScreen` al revés; `drawGlobe` con una tabla por radio y un lienzo
-  aparte). Botón Globo/Plano en la vista de superficie (`view.globe`): tocar, pintar y el globo de
+  aparte). En el globo (`view.globe`), tocar, pintar y el globo de
   información usan la casilla bajo el dedo en el globo; arrastrar de borde a borde da media vuelta.
   En el globo no se dibujan los sprites, las nubes ni los efectos (solo colores, sombra y noche).
 - Migración del render a Pixi (docs/MIGRACION.md, contrato en docs/render-paridad.md, rama
@@ -356,3 +358,6 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   CanvasDetail rehacen los looks al cambiar la clave. `drawSeasons` solo pinta cuadrados donde el
   suelo no lo lleva (`OverlayDraw.seasonsInGround`: 1 en Pixi, el suelo de cerca en el Canvas).
   El brillo del mar (shimmer.ts) es un `creatureDot`, como peces y manadas.
+- Lo que solo sabe la vista va a los logros por `SurfaceActions.extra` (gameSurfaceActions.ts):
+  `person_opened` al abrir la ficha de alguien (Dios cotilla) y `tame_seen` al tocar un animal de una
+  manada domesticada (`animalNear`, `group.tame`; Pastor).

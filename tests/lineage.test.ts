@@ -16,6 +16,10 @@ import type { Civ } from '../src/sim/civ';
 import { Crowd, lineageText, type CrowdInput } from '../src/sim/people/crowd';
 import { glyphKey } from '../src/render/font';
 import journalJson from '../data/journal.json';
+import achievementsJson from '../data/achievements.json';
+import { eventLeaves, matchesEvent } from '../src/achievements/conditions';
+import type { AchievementDef } from '../src/achievements/tracker';
+import type { SimEvent } from '../src/sim/events';
 import {
   civLeans,
   inheritedTraits,
@@ -340,5 +344,51 @@ describe('los textos del linaje se pueden escribir con la fuente', () => {
       .filter((t) => /Muere \{name\}|Los linajes de/.test(t));
     expect(texts.length).toBeGreaterThan(0);
     for (const t of texts) expect(missing(t.replace(/\{\w+\}/g, ''))).toEqual([]);
+  });
+});
+
+describe('logro Linaje: el linaje de un notable muerto llega a lastedAt generaciones', () => {
+  it('se cuenta una vez, al llegar, en el diario; si el linaje se acaba antes, nunca', () => {
+    const r = withLineage({ inheritChance: 1 });
+    const world = createWorld(r, 1);
+    // Vive 40 años por generación desde el año 0: la generación g vive de 40g a 40(g+1).
+    const life = { span: 40, offset: 0 };
+    world.notables.push(notable({ life, civId: 3, gen: 2 }));
+    const genYear = (g: number) => g * 40 + 1;
+    const lasted = () => drainEvents(world).filter((e) => e.type === 'lineage_lasted');
+    updateLineages(world, r, genYear(2 + lr.lastedAt - 1));
+    expect(lasted()).toHaveLength(0);
+    updateLineages(world, r, genYear(2 + lr.lastedAt));
+    const got = lasted();
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ founder: 'Ana', generations: lr.lastedAt });
+    expect(journalText(got[0]!, r, world)).toMatch(/^El linaje de Ana, de .*llega a 5 generaciones$/);
+    // Una sola vez.
+    updateLineages(world, r, genYear(2 + lr.lastedAt + 3));
+    expect(lasted()).toHaveLength(0);
+    // Sin herencia el linaje se acaba enseguida: no llega.
+    const r0 = withLineage({ inheritChance: 0 });
+    const w0 = createWorld(r0, 1);
+    w0.notables.push(notable({ life, civId: 3, gen: 2 }));
+    updateLineages(w0, r0, genYear(2 + lr.lastedAt + 1));
+    expect(drainEvents(w0).filter((e) => e.type === 'lineage_lasted')).toHaveLength(0);
+  });
+});
+
+describe('logros de la fase 11 (Dios cotilla, Bajo la estrella, Linaje, Pastor)', () => {
+  const defs = achievementsJson as AchievementDef[];
+  const def = (id: string) => defs.find((d) => d.id === id)!;
+  const earns = (id: string, e: Record<string, unknown> & { type: string }) =>
+    eventLeaves(def(id).when).some((leaf) => matchesEvent(leaf, { year: 0, ...e } as SimEvent));
+
+  it('cada uno sale de su evento, con su lección', () => {
+    for (const id of ['dios_cotilla', 'bajo_la_estrella', 'linaje', 'pastor']) {
+      expect(def(id).lesson.length).toBeGreaterThan(10);
+    }
+    expect(earns('dios_cotilla', { type: 'person_opened' })).toBe(true);
+    expect(earns('bajo_la_estrella', { type: 'flare_marked', trait: 'starscar' })).toBe(true);
+    expect(earns('linaje', { type: 'lineage_lasted', generations: lr.lastedAt })).toBe(true);
+    expect(earns('linaje', { type: 'lineage_lasted', generations: lr.lastedAt - 1 })).toBe(false);
+    expect(earns('pastor', { type: 'tame_seen' })).toBe(true);
   });
 });

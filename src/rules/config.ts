@@ -379,6 +379,11 @@ export interface LifeRules {
    * multiplican el tiempo entre colonias y reclamaciones (expansionPace) y entre elementos de
    * laboratorio (labPace): menos de 1 es más deprisa.
    */
+  /**
+   * Cuánto pesa la esperanza de vida de la raza (races.json `lifespan`) en sus ritmos: el del
+   * laboratorio × vida^−lab y el de la expansión × vida^expansion (rules/civs.ts `civBias`).
+   */
+  longevity: { lab: number; expansion: number };
   personalities: Personality[];
   /** Guerras: probabilidad de que gane la menos favorita y de aliarse con un vecino. */
   war: { surprise: number; allianceChance: number };
@@ -543,6 +548,8 @@ export interface PeopleRules {
     pushPerTrait: number;
     maxPush: number;
     showFrom: number;
+    /** Generaciones a las que un linaje se cuenta en el diario (`lineage_lasted`, logro Linaje). */
+    lastedAt: number;
   };
 }
 
@@ -615,6 +622,8 @@ export type SurfaceLayer = 'edges' | 'tiles' | 'towns' | 'people';
 export interface SurfaceLod {
   minCell: number;
   maxCell: number;
+  /** Alejar hasta esta parte del mínimo pasa al globo (render/screens/surfaceView.ts `zoomAt`). */
+  globeBelow: number;
   startCell: number;
   fade: number;
   bakeCells: number[];

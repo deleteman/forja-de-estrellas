@@ -14,6 +14,7 @@ import {
 } from '../../rules/lifeStats';
 import { shortCount, type PopulationSample } from '../../rules/population';
 import { raceOf } from '../../rules/races';
+import { longevityNote } from '../../rules/civs';
 import { findCiv, planetCivIds } from '../../sim/civ';
 import { civPopulation, hasLived, populationOf } from '../../sim/population';
 import { hasBigMoon } from '../../sim/moons';
@@ -179,6 +180,9 @@ export function lifeRows(
         drawText(ctx, fitLabel([`En total ${total}`, total], tw), tx, y + 25, THEME.dim);
       },
     });
+    // Lo que le hace la esperanza de vida de su raza a sus ritmos (rules/civs.ts).
+    const longevity = longevityNote(civ.race);
+    if (longevity) rows.push(textRow('Vida', longevity));
     // La nave interestelar en camino (sim/ships.ts).
     const ship = shipText(world, civ);
     if (ship) rows.push(textRow('Nave', ship, SHIP_COLOR));

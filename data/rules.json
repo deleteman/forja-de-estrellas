@@ -178,6 +178,7 @@
     },
     "war": { "surprise": 0.2, "allianceChance": 0.5 },
     "sharedPlanet": { "birthChance": 0.3, "extraMax": 2, "meetAfterMy": 50, "settleChance": 0.5 },
+    "longevity": { "lab": 0.25, "expansion": 0.25 },
     "personalities": [
       { "id": "peaceful",   "label": "pacífica",   "alliance": 0.3,  "expansionPace": 1.5, "labPace": 1 },
       { "id": "expansive",  "label": "expansiva",  "alliance": -0.2, "expansionPace": 0.5, "labPace": 1.2 },
@@ -220,7 +221,7 @@
     "levels": { "deepBelow": -0.08, "mountainFrom": 0.22, "deepDepth": 0.12, "mountainHeight": 0.28 },
     "bandRows": 3, "bandWobble": 2, "bandSpeed": 0.02,
     "lod": {
-      "minCell": 2, "maxCell": 144, "startCell": 2, "fade": 1.5, "rebakePerFrame": 2,
+      "minCell": 2, "maxCell": 144, "startCell": 2, "globeBelow": 0.75, "fade": 1.5, "rebakePerFrame": 2,
       "bakeCells": [2, 4, 8, 16],
       "layers": { "edges": 4, "tiles": 8, "towns": 16, "people": 32 },
       "detail": { "px": 48, "fadeFrom": 32, "from": 48, "chunk": 8, "maxChunks": 40, "perFrame": 2 }
@@ -254,7 +255,7 @@
       "relations": { "family": 3, "friends": 1, "rivals": 1 },
       "historyMax": 12,
       "lights": { "share": 0.6, "window": 0.3, "halo": 0.8, "haloAlpha": 0.22 },
-      "lineage": { "inheritChance": 0.75, "maxGenerations": 40, "pushPerTrait": 0.04, "maxPush": 0.35, "showFrom": 0.08 }
+      "lineage": { "inheritChance": 0.75, "maxGenerations": 40, "pushPerTrait": 0.04, "maxPush": 0.35, "showFrom": 0.08, "lastedAt": 5 }
     },
     "fauna": {
       "maxAgents": 60, "tickHz": 5, "maxTicksPerFrame": 10,

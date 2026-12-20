@@ -83,30 +83,51 @@ describe('en la vista de superficie', () => {
     set: (t, k, v) => ((t[k] = v), true),
   }) as unknown as CanvasRenderingContext2D;
 
-  it('el botón Globo va junto a Atrás y no tapa los datos del planeta de arriba a la izquierda', () => {
+  it('no hay botón Globo: alejarse del todo pasa al globo y acercarse vuelve al plano', () => {
     const { world, p } = setup();
     const view = new SurfaceView();
     view.enter(p);
     const ui = new UiFrame();
     view.draw(ctx, ui, world, rules, 0, 0, { close: () => undefined });
-    const globe = ui.buttons.find((b) => b.id === 'surface:globe')!;
-    const back = ui.buttons.find((b) => b.id === 'surface:back')!;
+    expect(ui.buttons.some((b) => b.id === 'surface:globe')).toBe(false);
     expect(ui.buttons.some((b) => b.id === 'surface:zoom')).toBe(false);
-    expect(globe.y).toBe(back.y);
-    expect(globe.x).toBeGreaterThanOrEqual(back.x + back.w);
-    // El cuadro de datos (nombre y hasta cinco líneas desde y = 48) acaba antes de y = 100.
-    for (const b of ui.buttons.filter((x) => x.x < 60 && x.id.startsWith('surface:'))) {
-      expect(b.y).toBeGreaterThanOrEqual(100);
+    const lod = rules.surface.lod;
+    const min = lod.minCell;
+    view.zoomAt(100, 100, 8);
+    expect(view.cell).toBe(8);
+    // Alejar hasta el mínimo todavía es el plano; un poco más (sin llegar a globeBelow), también.
+    view.zoomAt(100, 100, min);
+    view.zoomAt(100, 100, min * (lod.globeBelow + 0.1));
+    expect(view.globe).toBe(false);
+    expect(view.cell).toBe(min);
+    // Pasos pequeños de la rueda (o del trackpad) se acumulan hasta pasar al globo.
+    let steps = 0;
+    while (!view.globe && steps < 1000) {
+      view.zoomAt(100, 100, view.zoom * 0.99);
+      steps++;
     }
+    expect(view.globe).toBe(true);
+    expect(steps).toBeGreaterThan(1);
+    // En el globo, el pellizco y la rueda siguen llegando; alejar más no hace nada.
+    expect(view.zoomable()).toBe(view);
+    view.zoomAt(100, 100, view.zoom * 0.5);
+    expect(view.globe).toBe(true);
+    // Acercar un poco vuelve al plano, con la casilla mínima.
+    view.zoomAt(100, 100, view.zoom * 1.05);
+    expect(view.globe).toBe(false);
+    expect(view.cell).toBe(min);
+    // Un pellizco de una vez hasta globeBelow también va al globo.
+    view.zoomAt(100, 100, min * lod.globeBelow);
+    expect(view.globe).toBe(true);
   });
 
-  it('el botón Globo lo cambia, y en el globo arrastrar gira y pintar va a la casilla de debajo', () => {
+  it('alejándose se llega al globo, y en el globo arrastrar gira y pintar va a la casilla de debajo', () => {
     const { world, p } = setup();
     const view = new SurfaceView();
     view.enter(p);
     let ui = new UiFrame();
     view.draw(ctx, ui, world, rules, 0, 0, { close: () => undefined });
-    ui.buttons.find((b) => b.id === 'surface:globe')!.onPress();
+    view.zoomAt(100, 100, rules.surface.lod.minCell * rules.surface.lod.globeBelow);
     expect(view.globe).toBe(true);
     const painted: number[][] = [];
     ui = new UiFrame();

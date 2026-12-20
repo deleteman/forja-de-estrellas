@@ -13,7 +13,7 @@ import { paintSurface } from './sim/surfaceEdit';
 import { findBody, type World } from './sim/world';
 
 type Edits = Required<
-  Pick<SurfaceActions, 'paint' | 'placeLife' | 'strike' | 'supervolcano' | 'eclipseSeen'>
+  Pick<SurfaceActions, 'paint' | 'placeLife' | 'strike' | 'supervolcano' | 'eclipseSeen' | 'extra'>
 >;
 
 /** Lo que se apunta fuera de la simulación (logros de lo que ve el jugador). */
@@ -21,7 +21,8 @@ type ExtraEvent = (type: string, data: Record<string, unknown>) => void;
 
 /**
  * Los pinceles de la superficie sobre `world`, con `say` para el aviso de lo que pasó, y el eclipse
- * del gigante visto desde su luna (`eclipse_seen` por `event`).
+ * del gigante visto desde su luna (`eclipse_seen` por `event`) y lo demás que solo sabe la vista
+ * (`extra`: `person_opened`, `tame_seen`).
  */
 export function surfaceEdits(
   world: World,
@@ -55,6 +56,10 @@ export function surfaceEdits(
         planetType: planet.type,
         hasLife: planet.life !== null,
       });
+    },
+    // Lo que solo sabe la vista (abrir la ficha de alguien, tocar un animal domesticado).
+    extra(type, data = {}) {
+      event(type, data);
     },
   };
 }

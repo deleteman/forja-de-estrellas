@@ -36,6 +36,8 @@ export interface Notable {
   civId?: number;
   /** Su muerte ya está en el diario (sim/people/lineageUpdate.ts). */
   ended?: boolean;
+  /** Su linaje ya llegó a `lineage.lastedAt` generaciones y se contó (`lineage_lasted`). */
+  lasted?: boolean;
   name: string;
   traits: string[];
   /** Id de su oficio (people.json `jobs`). */
@@ -52,7 +54,7 @@ export interface Notable {
 /** Lo que se le puede cambiar a una persona (y lo que se guarda de un notable). */
 export type NotableFields = Omit<
   Notable,
-  'planetId' | 'tile' | 'index' | 'gen' | 'name' | 'heir' | 'died' | 'life' | 'civId' | 'ended'
+  'planetId' | 'tile' | 'index' | 'gen' | 'name' | 'heir' | 'died' | 'life' | 'civId' | 'ended' | 'lasted'
 >;
 
 export function findNotable(

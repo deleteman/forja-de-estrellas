@@ -155,3 +155,6 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   estela de ondas que nacen donde pasa, crecen en elipse y se apagan (`wakeRipples`, `boat.wake`;
   ports.ts las pinta con píxeles del tamaño del dibujo y no sobre la orilla); los animales del agua (sim/fauna/wildlife.ts `offShore`) se quedan a
   `surface.fauna.shore` de la tierra: la orilla dibujada entra en el borde de las casillas de mar.
+- Esperanza de vida de la raza (20 dic): `civBias` multiplica el ritmo del laboratorio por
+  vida^−`life.longevity.lab` y el de la expansión por vida^`expansion` (races.json `lifespan`;
+  menos ritmo = más rápido). `longevityNote` da la fila «Vida» de la pestaña Vida.

@@ -7,7 +7,7 @@ import achievementsJson from '../data/achievements.json';
 import type { Rules } from './rules/config';
 import { lawsAltered, mapSizeIndexOf, withLaws } from './rules/laws';
 import { dustFactor } from './rules/stardust';
-import { OPENED_CODE, STRAIGHT_TO_MAP, lawsActions, menuActions, takeFlag } from './gameScreens';
+import { OPENED_CODE, STRAIGHT_TO_MAP, takeFlag } from './gameScreens';
 import { discoverInitialElements } from './sim/laws';
 import { AchievementTracker, type AchievementDef } from './achievements/tracker';
 import { currentRadius, type Body } from './sim/bodies';
@@ -30,7 +30,7 @@ import { PointerInput } from './input/pointer';
 import { Background } from './render/background';
 import { Camera } from './render/camera';
 import { Minimap } from './render/ui/minimap';
-import { sizeChoices, sizePick } from './render/screens/mapSizes';
+import { sizePick } from './render/screens/mapSizes';
 import { onViewResize } from './render/screen';
 import { Effects } from './render/fx/Effects';
 import { RateMeter } from './render/fps';
@@ -44,13 +44,7 @@ import { GeoOverlay } from './render/geoLayer';
 import { GridOverlay } from './render/gridLayer';
 import { Sound } from './render/sound';
 import { drawRing } from './render/starLayer';
-import { AchievementsScreen } from './render/screens/achievementsScreen';
-import { DiaryScreen } from './render/screens/diaryScreen';
-import { LawsScreen } from './render/screens/lawsScreen';
-import { MainMenu } from './render/screens/mainMenu';
-import { ElementPicker } from './render/screens/elementPicker';
 import { Chronicle } from './journal/chronicle';
-import { PeriodicTableScreen } from './render/screens/periodicTable';
 import { SurfaceView } from './render/screens/surfaceView';
 import { sceneFrame } from './render/sceneFrame';
 import { SystemView, type SystemScene } from './render/screens/systemView';
@@ -65,13 +59,14 @@ import { deserialize } from './save/serialize';
 import { readSave } from './save/storage';
 import { drawSheet, type Sheet as SheetKind } from './render/ui/sheets';
 import { VERSION } from './version';
-import { AchievementMode, SCENARIO_NO_AWARDS, worldEarnsAwards } from './gameAchievements';
+import { AchievementMode, worldEarnsAwards } from './gameAchievements';
+import { ModalScreens } from './gameModals';
 import { PowerBarMode } from './gamePowers';
 import { GameSaver } from './gameSave';
 import { missionsLayout } from './render/ui/missionsPanel';
 import { ChallengeMode } from './gameChallenge';
 import type { ChallengeRun } from './share/challenge';
-import { includedChallenges, includedScenarios, scenarioChoices } from './share/included';
+import { includedScenarios } from './share/included';
 import { readWorkshop } from './share/workshop';
 import { worldFromScenario } from './share/scenario';
 
@@ -92,12 +87,6 @@ export class Game {
   private readonly banner = new DiscoveryBanner();
   private readonly effects: Effects;
   private readonly sound = new Sound();
-  private readonly table = new PeriodicTableScreen();
-  private readonly achievements = new AchievementsScreen();
-  private readonly picker = new ElementPicker();
-  private readonly diary = new DiaryScreen();
-  private readonly laws = new LawsScreen();
-  private readonly menu = new MainMenu();
   /** Modo editor: tiempo parado, todos los poderes y Guardar como código. */
   readonly editor: EditorMode;
   /** Tienda del dios: lo que se compra con el polvo de estrellas (se abre desde los logros). */
@@ -108,6 +97,8 @@ export class Game {
   /** Diario del dios: escucha el bus y se guarda con la partida. */
   readonly chronicle = new Chronicle();
   readonly named = new NamedIndex();
+  /** Las pantallas que tapan el mapa (gameModals.ts). */
+  private readonly modals: ModalScreens;
   private readonly system = new SystemView();
   /** Superficie del planeta (se entra desde la vista de sistema; Atrás vuelve a ella). */
   private readonly surface = new SurfaceView();
@@ -139,8 +130,6 @@ export class Game {
   private orbitClock = 0;
   /** El próximo popstate lo provoca el propio juego al cerrar el sistema (no hay que tratarlo). */
   private ignorePop = false;
-  /** Si el tiempo estaba en pausa antes de abrir una pantalla. */
-  private pausedBeforeModal: boolean | null = null;
 
   /** Reglas de la partida: las de rules.json con las leyes del mundo y el tamaño de su mapa. */
   private readonly rules: Rules;
@@ -191,7 +180,7 @@ export class Game {
       rules: () => this.rules,
       isLocked: (p) => this.isLocked(p),
       sayLocked: (p) => this.sayLocked(p),
-      noElement: () => this.picker.selected === null,
+      noElement: () => this.modals.picker.selected === null,
       editing: () => this.editor.active,
       inSystem: () => this.system.open,
     });
@@ -207,8 +196,8 @@ export class Game {
       leaveEditorTools: () => {
         this.bar.leaveEditorTools();
       },
-      openModal: (open) => this.openModal(open),
-      closeModals: () => this.closeModals(),
+      openModal: (open) => this.modals.openWith(open),
+      closeModals: () => this.modals.closeAll(),
       shared: () => this.extraEvent('scenario_shared'),
       saveGame: () => this.saver.save(),
       reload: (prepare) => this.saver.reload(prepare),
@@ -243,8 +232,31 @@ export class Game {
         this.sound.play('medal');
       },
       say: (text) => this.notices.say(text),
-      backToMenu: () => (this.menu.open = true),
+      backToMenu: () => (this.modals.menu.open = true),
       event: (type, data) => this.extraEvent(type, data),
+    });
+    this.modals = new ModalScreens({
+      time: this.time,
+      tracker: this.tracker,
+      shop: this.shop,
+      awards: this.awards,
+      challenge: this.challenge,
+      editor: this.editor,
+      chronicle: this.chronicle,
+      named: this.named,
+      codeDialog: this.codeDialog,
+      notices: this.notices,
+      baseRules,
+      world: () => this.world,
+      rules: () => this.rules,
+      clock: () => this.clock,
+      earnsAwards: () => this.earnsAwards,
+      goToNamed: (t) => this.goToNamed(t),
+      extraEvent: (type, data) => this.extraEvent(type, data),
+      replaceWorld: (fresh, q, run, fromCode) => this.replaceWorld(fresh, q, run, fromCode),
+      newGame: (i) => this.newGame(i),
+      newScenario: (id) => this.newScenario(id),
+      mapSizeIndex: () => this.mapSizeIndex(),
     });
     // En el taller, el diario, los nombres y el reto en marcha son de la partida: no se cargan.
     const best = loaded?.challenges.best ?? {};
@@ -272,7 +284,7 @@ export class Game {
           sound: this.sound,
           notices: this.notices,
           banner: this.banner,
-          table: this.table,
+          table: this.modals.table,
           clock: () => this.clock,
         },
         e,
@@ -294,8 +306,8 @@ export class Game {
       },
       askName: (body) => this.askName(body),
       notify: (text) => this.notices.say(text),
-      seedZ: () => this.picker.selected,
-      openElementPicker: () => this.openModal(() => (this.picker.open = true)),
+      seedZ: () => this.modals.picker.selected,
+      openElementPicker: () => this.modals.openWith(() => (this.modals.picker.open = true)),
       openSystem: (body) => this.openSystem(body),
       openPlanetSheet: (planet) => this.openPlanetSheet(planet),
       askPlanetName: (planet) => this.askPlanetName(planet),
@@ -312,9 +324,9 @@ export class Game {
       onPointerDown: () => this.sound.unlock(),
       onBodyTap: (body) => touchBody(this.world, rules, body),
       onBodyDoubleTap: (body) => this.openSystem(body),
-      modal: () => this.isModal() || this.system.open || this.surface.open,
+      modal: () => this.modals.open || this.system.open || this.surface.open,
       zoomTarget: () => {
-        if (this.isModal()) return null;
+        if (this.modals.open) return null;
         if (this.surface.open) return this.surface.zoomable();
         return this.system.open ? this.system.zoom : this.camera;
       },
@@ -343,10 +355,10 @@ export class Game {
     );
     // Al abrir el juego se empieza por el menú, salvo en la escena de referencia o si se acaba
     // de elegir universo en el propio menú (la recarga de replaceWorld).
-    if (!bench && !takeFlag(STRAIGHT_TO_MAP)) this.openModal(() => (this.menu.open = true));
+    if (!bench && !takeFlag(STRAIGHT_TO_MAP)) this.modals.openWith(() => (this.modals.menu.open = true));
     // Se acaba de abrir un código de otra persona (logro Fan).
     if (takeFlag(OPENED_CODE)) this.extraEvent('scenario_opened');
-    this.table.onRead = (z) => this.extraEvent('element_read', { z });
+    this.modals.table.onRead = (z) => this.extraEvent('element_read', { z });
     if (workshop) this.editor.resume(workshop);
   }
 
@@ -397,7 +409,7 @@ export class Game {
     const dtSec = Math.min(dtMs, 250) / 1000;
     this.clock += dtSec;
 
-    if (!this.isModal()) this.input.update(dtSec);
+    if (!this.modals.open) this.input.update(dtSec);
     // En el editor el tiempo no corre (lo que pase al abrir o cerrar pantallas da igual).
     if (this.editor.active && !this.time.paused) this.time.togglePause();
     // De cerca, donde se ven las personas, manda el reloj cercano (días por segundo).
@@ -434,7 +446,7 @@ export class Game {
     }
     if (this.earnsAwards) this.awards.check(this.world.year);
     if (!this.editor.inWorkshop) this.challenge.check();
-    this.notices.holdMedals = this.isModal();
+    this.notices.holdMedals = this.modals.open;
     this.notices.update(dtSec);
     this.banner.update(dtSec);
     this.effects.update(dtSec);
@@ -583,30 +595,9 @@ export class Game {
     else p.tapBelt(this.env, belt);
   }
 
-  private isModal(): boolean {
-    return (
-      this.table.open ||
-      this.achievements.open ||
-      this.shop.screen.open ||
-      this.challenge.screen.open ||
-      this.picker.open ||
-      this.diary.open ||
-      this.laws.open ||
-      this.menu.open ||
-      this.editor.elements.open
-    );
-  }
-
-  /** Abre una pantalla encima del mapa: el tiempo se para mientras tanto. */
-  private openModal(open: () => void): void {
-    if (!this.isModal()) this.pausedBeforeModal = this.time.paused;
-    open();
-    if (!this.time.paused) this.time.togglePause();
-  }
-
   /** Desde el diario: cierra lo que haya abierto y lleva la cámara a donde pasó. */
   private goTo(x: number, y: number): void {
-    this.closeModals();
+    this.modals.closeAll();
     if (this.surface.open) this.closeSurface();
     if (this.system.open) this.closeSystem();
     this.sheet = null;
@@ -631,7 +622,7 @@ export class Game {
     }
     const planet = t.kind === 'planet' ? findPlanet(this.world, t.planetId) : undefined;
     if (t.kind === 'planet' && !planet) return;
-    this.closeModals();
+    this.modals.closeAll();
     if (this.surface.open) this.closeSurface();
     // Al salir del sistema, el mapa queda mirando a esa estrella.
     this.camera.centerOn(star.x, star.y);
@@ -639,22 +630,6 @@ export class Game {
     // En una pareja cerrada la vista es la de la mayor, que es la que lleva el planeta.
     if (planet) this.openPlanetSheet(planet);
     else this.system.selectedPlanet = null;
-  }
-
-  private closeModals(): void {
-    this.table.open = false;
-    this.achievements.open = false;
-    this.shop.screen.open = false;
-    this.challenge.screen.open = false;
-    this.challenge.screen.selected = null;
-    this.achievements.selected = null;
-    this.picker.open = false;
-    this.diary.open = false;
-    this.laws.open = false;
-    this.menu.close();
-    this.editor.elements.open = false;
-    if (this.pausedBeforeModal === false && this.time.paused) this.time.togglePause();
-    this.pausedBeforeModal = null;
   }
 
   private key(e: KeyboardEvent): void {
@@ -668,12 +643,12 @@ export class Game {
       if (this.time.close) this.time.setCloseSpeed(Number(e.key) - 1);
       else this.time.setSpeed(Number(e.key) - 1);
     } else if (e.key === 'Escape') {
-      if (this.isModal()) this.closeModals();
+      if (this.modals.open) this.modals.closeAll();
       else if (this.sheet) this.sheet = null;
       else if (this.surface.open) this.closeSurface();
       else if (this.system.open) this.closeSystem();
     } else if (e.key === 't') {
-      this.openModal(() => (this.table.open = true));
+      this.modals.openWith(() => (this.modals.table.open = true));
     } else if (e.key === 'm') {
       this.sound.muted = !this.sound.muted;
     } else if (e.key === 'f') {
@@ -689,19 +664,19 @@ export class Game {
     const selected = this.sheet?.kind === 'star' ? findBody(world, this.sheet.id) : undefined;
     // Con Pixi, la escena va en su lienzo, debajo: este solo lleva la interfaz.
     if (this.scene.kind === 'pixi') ctx.clearRect(0, 0, VIEW_W, VIEW_H);
-    const inSystem = !this.isModal() && !this.surface.open && this.system.open;
+    const inSystem = !this.modals.open && !this.surface.open && this.system.open;
     this.systemScene = inSystem
       ? this.system.prepare(world, rules, this.sheet !== null, this.clock, this.orbitClock)
       : null;
     // La estrella del sistema ya no existe: se vuelve al mapa.
     if (inSystem && !this.systemScene) this.closeSystem();
-    const onMap = !this.isModal() && !this.surface.open && !this.system.open;
+    const onMap = !this.modals.open && !this.surface.open && !this.system.open;
     // La gente de la superficie cuenta su edad con los años que aún no han dado un paso (como la
     // fecha del reloj cercano): world.year avanza a saltos de stepYears.
     this.surface.pendingYears = this.time.pendingYears;
     // En la superficie, con Pixi el suelo va con tiles debajo y el Canvas pinta solo lo de encima.
     const base =
-      !this.isModal() && this.surface.open && this.scene.kind === 'pixi'
+      !this.modals.open && this.surface.open && this.scene.kind === 'pixi'
         ? this.surface.baseFrame(world, rules, this.clock, this.orbitClock)
         : null;
     this.surface.baseElsewhere = base !== null;
@@ -726,49 +701,12 @@ export class Game {
       }),
     );
     // Las pantallas modales tapan todo con un fondo opaco: lo de debajo no se dibuja.
-    if (!this.isModal()) {
+    if (!this.modals.open) {
       this.drawScene(selected);
       this.drawHud(selected);
     }
 
-    if (this.table.open) {
-      this.table.draw(ctx, this.ui, world, this.clock, () => this.closeModals());
-    } else if (this.achievements.open) {
-      this.achievements.draw(
-        ctx,
-        this.ui,
-        this.tracker,
-        () => this.closeModals(),
-        {
-          balance: this.shop.shop.balance,
-          open: () => {
-            this.achievements.open = false;
-            this.shop.screen.open = true;
-          },
-        },
-        this.awards.titles.bar(),
-        this.earnsAwards || this.editor.inWorkshop ? undefined : SCENARIO_NO_AWARDS,
-      );
-    } else if (this.shop.screen.open) {
-      const back = () => (this.achievements.open = true);
-      this.shop.draw(ctx, this.ui, back, (t) => this.notices.say(t), this.awards.titles.bar());
-    } else if (this.picker.open) {
-      this.picker.draw(ctx, this.ui, world, () => this.closeModals());
-    } else if (this.diary.open) {
-      this.diary.draw(ctx, this.ui, this.chronicle, rules, () => this.closeModals(), {
-        index: this.named,
-        world,
-        onTarget: (t) => this.goToNamed(t),
-      });
-    } else if (this.laws.open) {
-      this.drawLaws();
-    } else if (this.menu.open) {
-      this.drawMenu();
-    } else if (this.challenge.screen.open) {
-      this.challenge.drawScreen(ctx, this.ui);
-    } else {
-      this.editor.drawElements(ctx, this.ui);
-    }
+    this.modals.draw(ctx, this.ui);
     this.notices.draw(ctx);
     if (this.perf.open) {
       drawPerfOverlay(ctx, this.perf.numbers(this.scene.stats()));
@@ -859,9 +797,9 @@ export class Game {
       const missions = onMap && this.earnsAwards;
       if (missions) {
         this.awards.missions.draw(ctx, this.ui, this.clock, (def) => {
-          this.openModal(() => (this.achievements.open = true));
-          this.achievements.tab = def.category;
-          this.achievements.selected = def.id;
+          this.modals.openWith(() => (this.modals.achievements.open = true));
+          this.modals.achievements.tab = def.category;
+          this.modals.achievements.selected = def.id;
         });
       }
       const right = missions ? missionsLayout(0).button.x - 2 : undefined;
@@ -869,11 +807,11 @@ export class Game {
       else if (!this.surface.open) this.challenge.drawStrip(ctx, this.ui, right);
     }
     drawSideButtons(ctx, this.ui, {
-      table: () => this.openModal(() => (this.table.open = true)),
-      achievements: () => this.openModal(() => (this.achievements.open = true)),
-      diary: () => this.openModal(() => (this.diary.open = true)),
-      laws: () => this.openModal(() => (this.laws.open = true)),
-      menu: onMap ? () => this.openModal(() => (this.menu.open = true)) : undefined,
+      table: () => this.modals.openWith(() => (this.modals.table.open = true)),
+      achievements: () => this.modals.openWith(() => (this.modals.achievements.open = true)),
+      diary: () => this.modals.openWith(() => (this.modals.diary.open = true)),
+      laws: () => this.modals.openWith(() => (this.modals.laws.open = true)),
+      menu: onMap ? () => this.modals.openWith(() => (this.modals.menu.open = true)) : undefined,
     });
     if (onMap) this.grid.drawLegend(ctx, this.ui, rules, !!selected);
     // Dentro de la superficie no hay poderes del mapa (llegarán sus pinceles).
@@ -918,54 +856,13 @@ export class Game {
           : undefined,
       });
     if (!shown) this.sheet = null;
-    this.banner.draw(ctx, this.ui, () => this.openModal(() => (this.table.open = true)));
+    this.banner.draw(ctx, this.ui, () => this.modals.openWith(() => (this.modals.table.open = true)));
     drawDebug(ctx, VERSION, this.fps.rate);
     this.ui.button({ id: 'perf', ...debugRect(), onPress: () => this.togglePerf() });
   }
 
-  /** Pantalla de leyes: cada cambio va al mundo (y por tanto a las reglas) al momento. */
-  private drawLaws(): void {
-    const { world, rules } = this;
-    const normal = this.baseRules.laws;
-    const close = () => this.closeModals();
-    const actions = lawsActions(world, rules, normal, close, this.challenge.lawsWarning);
-    this.laws.draw(this.ctx, this.ui, world.laws, normal, rules, actions);
-  }
-
-  /** Menú principal: continuar, universo nuevo, retos y códigos para compartir. */
-  private drawMenu(): void {
-    const actions = menuActions({
-      world: this.world,
-      baseRules: this.baseRules,
-      codeUi: this.codeDialog,
-      notify: (text) => this.notices.say(text),
-      replaceWorld: (fresh, question, from) =>
-        this.replaceWorld(fresh, question, from && this.challenge.runForCode(from, fresh), !!from),
-      shared: () => this.extraEvent('scenario_shared'),
-      newGame: (i) => this.newGame(i),
-      newScenario: (id) => this.newScenario(id),
-      challenges: () => {
-        this.menu.close();
-        this.challenge.screen.open = true;
-      },
-      close: () => this.closeModals(),
-      editor: () => this.editor.enter(),
-      backToEditor: () => this.editor.backToEditor(),
-      exitEditor: () => this.editor.exit(),
-    });
-    const state = {
-      mapSizes: sizeChoices(this.baseRules, (r) => this.shop.owns(r)),
-      lockedText: (r: string) => this.shop.lockedText(r),
-      currentSize: this.mapSizeIndex(),
-      challengesReady: includedChallenges().length > 0,
-      workshop: this.editor.mode,
-      scenarios: scenarioChoices((r) => (this.shop.owns(r) ? null : this.shop.lockedText(r))),
-    };
-    this.menu.draw(this.ctx, this.ui, state, actions, this.clock);
-  }
-
   /** Tamaño del mapa de esta partida (índice en rules.map.sizes). */
-  private mapSizeIndex(): number {
+  mapSizeIndex(): number {
     const g = this.world.gas;
     return Math.max(0, mapSizeIndexOf(this.rules, g.cols, g.rows, g.infinite));
   }

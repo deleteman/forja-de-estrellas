@@ -466,3 +466,7 @@ Se carga al trabajar en esta carpeta. Las normas generales están en el CLAUDE.m
   `leanedBias`: alianza sumada, ritmos en proporción) en todos sus usos; la ficha del planeta dice
   «pacífica, tira a expansiva» (`LifeStatus.civLean`).
 
+- Logros de la gente (20 dic): `flare_marked` (sim/people/reactions.ts, quien sobrevive a un
+  fogonazo con rasgo; sin plantilla, no va al diario) y `lineage_lasted` (lineageUpdate.ts: el
+  linaje del último notable muerto de un sitio llega a `lineage.lastedAt` generaciones; una vez,
+  `Notable.lasted`; con su línea en el diario).

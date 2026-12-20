@@ -1498,5 +1498,45 @@
     "hidden": false,
     "unlocks": [],
     "when": {"event": "civ_claimed", "where": {"homeMoon": true}}
+  },
+  {
+    "id": "dios_cotilla", "category": "E", "name": "Dios cotilla",
+    "how": "Abre la ficha de una persona",
+    "hint": "Acércate a un pueblo hasta ver a su gente y toca a alguien con Mover",
+    "lesson": "Una persona puede conocer de verdad a unas 150 personas: es el número de Dunbar",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "person_opened"}
+  },
+  {
+    "id": "bajo_la_estrella", "category": "E", "name": "Bajo la estrella",
+    "how": "Alguien sobrevive a un fogonazo y le queda la marca",
+    "hint": "Lanza un Fogonazo sobre un pueblo con gente fuera de casa",
+    "lesson": "En 1859 una tormenta solar encendió auroras hasta en el Caribe y quemó telégrafos",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "flare_marked"}
+  },
+  {
+    "id": "linaje", "category": "E", "name": "Linaje",
+    "how": "El linaje de alguien que cambiaste llega a cinco generaciones",
+    "hint": "Cambia a alguien para que lo recuerden y deja correr el tiempo",
+    "lesson": "Los descendientes de Confucio llevan más de 80 generaciones apuntadas",
+    "points": 2,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "lineage_lasted", "where": {"generations": {"gte": 5}}}
+  },
+  {
+    "id": "pastor", "category": "E", "name": "Pastor",
+    "how": "Toca un animal que cría un pueblo",
+    "hint": "Los pueblos crían animales junto a sus casas desde las Tribus",
+    "lesson": "La oveja se domesticó hace unos 11.000 años, en Mesopotamia",
+    "points": 1,
+    "hidden": false,
+    "unlocks": [],
+    "when": {"event": "tame_seen"}
   }
 ]

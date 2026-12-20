@@ -41,7 +41,7 @@ import {
   wrapCols,
   type SurfaceLayout,
 } from '../surfaceLayout';
-import { clampCell, closeClockOn, lodAlpha, startCell, zoomCamAt } from '../surfaceLod';
+import { cellRange, clampCell, closeClockOn, lodAlpha, startCell, zoomCamAt } from '../surfaceLod';
 import type { Zoomable } from '../../input/pointer';
 import { drawTipLabel, drawTipPortrait, tipText } from '../surfaceTip';
 import { findCiv } from '../../sim/civ';
@@ -54,6 +54,7 @@ import { MIN_BUTTON, THEME, contains, drawButton, type UiFrame } from '../ui/wid
 import { BELOW_PAD, belowTimeBar } from '../ui/hud';
 import type { Notable } from '../../sim/people/notables';
 import { personNear } from '../surface/people';
+import { animalNear } from '../surface/fauna';
 import { ReactionFeed } from '../../sim/people/reactionFeed';
 import type { SimEvent } from '../../sim/events';
 import { drawAurora } from '../auroraFx';
@@ -76,6 +77,11 @@ export interface SurfaceActions {
   sayLocked?(reward: string): void;
   /** Se ha visto un eclipse del gigante en la superficie de su luna (una vez por eclipse). */
   eclipseSeen?(planet: Planet): void;
+  /**
+   * Algo para los logros que solo se sabe en la vista: `person_opened` (se abre la ficha de
+   * alguien) y `tame_seen` (se toca un animal domesticado de un pueblo).
+   */
+  extra?(type: string, data?: Record<string, unknown>): void;
 }
 
 /** Segundos que se sigue viendo un planeta que ya no está, y lo que se funde un cambio grande. */
@@ -167,6 +173,8 @@ export class SurfaceView implements Zoomable {
   toolPage = 0;
   /** Se ve como globo (proyección ortográfica) en vez de como mapa plano. */
   globe = false;
+  /** Lo que se ha alejado de más bajo el zoom mínimo (camino del globo); null si nada. */
+  private pulled: number | null = null;
   /** Casilla central de la última pincelada (para no repintar la misma al arrastrar). */
   private lastBrush: number | null = null;
   /** Casillas ya pintadas en esta pasada: Subir y Hundir mueven cada una un solo nivel. */
@@ -212,6 +220,7 @@ export class SurfaceView implements Zoomable {
       const s = RULES.surface;
       this.size = p.moon ? moonSurfaceSize() : { cols: s.cols, rows: s.rows };
       this.cell = startCell(this.size.cols, s.cols, s.lod);
+      this.pulled = null;
     }
     if (this.planetId !== p.id) {
       this.painted = null;
@@ -231,15 +240,38 @@ export class SurfaceView implements Zoomable {
     this.ending = null;
   }
 
-  /** El zoom del pellizco y la rueda: el tamaño de la casilla. */
+  /**
+   * El zoom del pellizco y la rueda: el tamaño de la casilla. Al alejar más allá del mínimo, lo que
+   * se tira de más (`pulled`) se acumula y al pasar `lod.globeBelow` × el mínimo se pasa al globo;
+   * en el globo, acercar vuelve al plano (con la casilla mínima).
+   */
   get zoom(): number {
-    return this.cell;
+    if (this.globe) return this.minCell() * RULES.surface.lod.globeBelow;
+    return this.pulled ?? this.cell;
+  }
+
+  private minCell(): number {
+    return cellRange(this.size.cols, RULES.surface.cols, RULES.surface.lod).min;
   }
 
   /** Acerca o aleja dejando quieto el punto del mapa que hay bajo (sx, sy). */
   zoomAt(sx: number, sy: number, zoom: number): void {
+    const lod = RULES.surface.lod;
+    const min = this.minCell();
+    if (this.globe) {
+      if (zoom > this.zoom) {
+        this.globe = false;
+        this.pulled = null;
+      }
+      return;
+    }
+    this.pulled = zoom < min ? zoom : null;
+    if (this.pulled !== null && this.pulled <= min * lod.globeBelow) {
+      this.globe = true;
+      this.pulled = null;
+    }
     const { cols, rows } = this.size;
-    const cell = clampCell(zoom, cols, RULES.surface.cols, RULES.surface.lod);
+    const cell = clampCell(zoom, cols, RULES.surface.cols, lod);
     const cam = zoomCamAt(this, sx, sy, cell, cols, rows);
     this.cell = cam.cell;
     this.scroll = cam.scroll;
@@ -250,6 +282,8 @@ export class SurfaceView implements Zoomable {
   panBy(dsx: number, dsy: number): void {
     const { cols, rows } = this.size;
     this.scroll = wrapCols(this.scroll - dsx / this.cell, cols);
+    // En el globo solo gira.
+    if (this.globe) return;
     this.panY = surfaceLayout(this.cell, cols, rows, this.panY + dsy).top;
   }
 
@@ -259,14 +293,15 @@ export class SurfaceView implements Zoomable {
     return closeClockOn(this.cell, RULES.surface.lod);
   }
 
-  /** Lo que recibe el pellizco y la rueda ahora (null en el globo o con una ficha abierta). */
+  /** Lo que recibe el pellizco y la rueda ahora (null con una ficha abierta). */
   zoomable(): Zoomable | null {
-    if (!this.open || this.globe || this.historyOpen || this.lifeOpen || this.ending) return null;
+    if (!this.open || this.historyOpen || this.lifeOpen || this.ending) return null;
     return this;
   }
 
   leave(): void {
     this.planetId = null;
+    this.pulled = null;
     this.dragLast = null;
     this.tip = null;
     this.ending = null;
@@ -492,9 +527,17 @@ export class SurfaceView implements Zoomable {
               this.person = new PersonCard(near.crowd, near.person, civId);
               this.historyOpen = false;
               this.lifeOpen = false;
+              actions.extra?.('person_opened', { planetId: planet.id });
               // Su ficha ya lo dice todo: sin el globo de la casilla (retrato, nombre y oficio).
               this.tip = null;
               return;
+            }
+            const animal =
+              pt && !this.globe
+                ? animalNear(painted.scene, pt[0], pt[1], Math.max(0.8, 8 / layout.cell))
+                : null;
+            if (animal?.group.tame) {
+              actions.extra?.('tame_seen', { planetId: planet.id, species: animal.species.id });
             }
             this.tip = pt && {
               ...(town ? { civId: town } : {}),
@@ -595,16 +638,9 @@ export class SurfaceView implements Zoomable {
         ...(actions.sayLocked && { onLocked: (r: string) => actions.sayLocked!(r) }),
       });
     }
-    // Globo/Plano junto a Atrás, en su fila: en la columna de la izquierda tapaba la última línea
-    // de los datos del planeta. El zoom va con el pellizco y la rueda (ya no hay lupa).
-    const sphere = { x: back.x + back.w + 2, y: back.y, w: 50, h: MIN_BUTTON };
-    drawButton(ctx, sphere, {
-      icon: this.globe ? 'grid' : 'planet',
-      label: this.globe ? 'Plano' : 'Globo',
-    });
-    ui.button({ ...sphere, id: 'surface:globe', onPress: () => (this.globe = !this.globe) });
+    // Sin botón Globo (20 dic): alejarse del todo pasa al globo y acercarse vuelve al plano.
     if (this.tool === 'tribe' && !map.banded && actions.placeLife) {
-      drawTribeOptions(ctx, ui, rules, sphere.x + sphere.w + 4, this.personality, (id) => {
+      drawTribeOptions(ctx, ui, rules, back.x + back.w + 4, this.personality, (id) => {
         this.personality = id;
       });
     }

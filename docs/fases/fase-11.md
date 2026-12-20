@@ -62,16 +62,19 @@ sim/catastrophes.ts con `flareEffect`. Va después de cerrar la fase 10; los vis
   en rules.json y su tope. Propuesta anotada (15 dic): la esperanza de vida de la raza como sesgo
   más de `civBias` (longevas: laboratorio más rápido, expansión más lenta); no la mueve directo
   porque una etapa son cientos de miles de generaciones.
-- [ ] E · La gravedad del salto sale de la del cuerpo (lunas con saltos altos y lentos).
-- [ ] E · Alejarse del todo pasa al globo.
-- [ ] E · Logros (propuesta): Vecino (abrir un perfil), Bajo la estrella (alguien sobrevive a un
-  fogonazo marcado), Linaje (cinco generaciones de un notable), Pastor (una manada domesticada).
+- [x] ~~E · La gravedad del salto sale de la del cuerpo~~ Descartado (20 dic, diseñador): no saltan,
+  se desplazan; se queda como está.
+- [x] E · Alejarse del todo pasa al globo (y acercarse vuelve al plano); sin botón Globo.
+- [x] E · Logros: Dios cotilla (abrir un perfil; «Vecino» chocaba con Vecinos), Bajo la estrella
+  (alguien sobrevive a un fogonazo marcado), Linaje (cinco generaciones de un notable), Pastor
+  (tocar un animal domesticado).
+- [x] E · La esperanza de vida de la raza como sesgo más de `civBias` (`life.longevity`; 20 dic).
 
 **Tareas del diseñador**
 
 - [ ] Revisar las plantillas de `buildings.json`, `traits.json`, `reactions.json` y `fauna.json`.
 - [ ] Números de `hop` (altura, tiempo en el aire, pausa, deformación) jugando en el móvil.
-- [ ] Decidir si la gravedad del salto depende del cuerpo.
+- [x] Decidir si la gravedad del salto depende del cuerpo: no (20 dic).
 - [ ] Sprites propios para reemplazar los de Kenney cuando quiera; medallas de los logros.
 - [ ] Dibujo de los caminos entre pueblos (16 máscaras) y de los iconos de ciudad de lejos: son lo
   único del suelo que sigue con Kenney. Y si los suelos y calles de pueblo pasan a roles de
@@ -87,16 +90,15 @@ de la fase 10 carga igual y las pruebas de la superficie pasan.
 
 ## Estado y siguiente paso
 
-20 dic, rama `fase-11`, v0.3.30. Hito 8 hecho (17 dic): quien ocupa el sitio de un notable muerto
-desciende de esa persona y hereda sus rasgos (`people.lineage`: `inheritChance`, `maxGenerations`),
-con marca `lineage`, «linaje de X» y «Desciende de X (generación N)». Su muerte va al diario aunque
-el pueblo no se vea (`notable_died`) y los rasgos de los linajes empujan `civ.lean` (`pushPerTrait`,
-tope `maxPush`; `civBias`, «tira a X», `civ_leaned`). Código en sim/people/lineage.ts y
-lineageUpdate.ts; pruebas en tests/lineage.test.ts. Para probarlo: `?bench=lineage&zoom=64`
-(render/perf/lineageScene.ts). 20 dic: tocar a alguien solo abre su ficha (sin globo); barco y
-peces en mar abierto (rules/shore.ts, `boat` y `fauna.shore`), vuelta del barco sin saltos y ondas
-desde el casco (`boat.wake`). Abierto (diseñador): números de `lineage`, `boat` y `wake`, marca y
-textos del diario; la esperanza de vida de la raza en `civBias` (no confirmada). game.ts en 979
-líneas: partirlo antes de añadirle más. Faltan los logros de la fase, los dos extras y los puntitos
-de peces de lejos (siguen sin mirar la orilla).
-Siguiente tarea: logros de la fase (Vecino, Bajo la estrella, Linaje, Pastor), partiendo game.ts.
+20 dic, rama `fase-11`, v0.3.31. Hitos 1-8 hechos (v0.3.30: linajes, `?bench=lineage`, barco y
+peces en mar abierto con ondas). v0.3.31: game.ts partido (pantallas modales en gameModals.ts, 876
+líneas); alejarse del todo pasa al globo (`lod.globeBelow`, `SurfaceView.zoomAt` con `pulled`) y
+se quita el botón Globo; esperanza de vida de la raza en `civBias` (`life.longevity`, fila «Vida»
+de la pestaña Vida, `longevityNote`); logros Dios cotilla (`person_opened`), Bajo la estrella
+(`flare_marked`), Linaje (`lineage_lasted`, `lineage.lastedAt`, con su línea en el diario) y Pastor
+(`tame_seen`), los de la vista por `SurfaceActions.extra`. Pruebas: tests/personTap, lineage,
+races, surfaceGlobe, reactions. Gravedad del salto: descartada.
+Abierto (diseñador): lecciones de los cuatro logros, números de `lineage`, `boat`, `wake`,
+`longevity` y `globeBelow`; plantillas y sprites. Puntitos de peces de lejos sin mirar la orilla.
+Siguiente tarea: cerrar la fase (30 fps en el móvil con el tope de agentes y cargar una partida
+de la fase 10) o lo que pida el diseñador.

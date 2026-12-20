@@ -3,7 +3,8 @@
 // antes de tiempo) va al diario una vez (`notable_died`, con si su linaje sigue) aunque su pueblo
 // no esté a la vista: su sitio lleva su reloj (`Notable.life`). Luego rehace lo que los linajes
 // vivos empujan a cada civilización (`civ.lean`) y, si cambia hacia dónde empujan más, lo cuenta
-// (`civ_leaned`). No dibuja nada.
+// (`civ_leaned`). Cuando el linaje de un notable muerto llega a `lineage.lastedAt` generaciones,
+// lo cuenta una vez (`lineage_lasted`, logro Linaje). No dibuja nada.
 import type { Rules } from '../../rules/config';
 import { lifeAt } from '../../rules/lifespan';
 import { findPlanet, planetName } from '../planets';
@@ -36,6 +37,24 @@ export function updateLineages(world: World, rules: Rules, year: number): void {
       story: storyOf(n.history[n.history.length - 1]?.text),
       founder: own?.founder ?? n.name,
       generations: own?.generations ?? 0,
+    });
+  }
+  // Linajes que llegan a `lastedAt` generaciones (logro Linaje), una vez por notable muerto: el
+  // último de su sitio, con descendientes que aún heredan algo.
+  for (const n of world.notables) {
+    if (!n.ended || n.lasted || !n.life) continue;
+    const gen = lifeAt(n.life, year, adult).gen;
+    if (gen <= n.gen) continue;
+    const line = lineageOf(world.notables, n, gen, 0, lr);
+    if (!line || line.parent !== n || line.generations < lr.lastedAt) continue;
+    n.lasted = true;
+    const planet = findPlanet(world, n.planetId);
+    emit(world, {
+      type: 'lineage_lasted',
+      founder: line.founder,
+      generations: line.generations,
+      planetId: n.planetId,
+      planet: planet ? planetName(planet) : '',
     });
   }
   const leans = civLeans(livingLines(world.notables, year, rules), rules);

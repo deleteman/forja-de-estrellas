@@ -19,7 +19,7 @@ import {
   type ReactionsData,
 } from '../src/sim/people/reactions';
 import { personBubble, personMark } from '../src/render/surface/people';
-import { createWorld } from '../src/sim/world';
+import { createWorld, drainEvents } from '../src/sim/world';
 import type { World } from '../src/sim/state';
 import type { Planet } from '../src/sim/planets';
 import type { SimEvent } from '../src/sim/events';
@@ -437,6 +437,9 @@ describe('fogonazo', () => {
       run(c, 0, hit);
       expect(p.traits).toContain(id);
       expect(w.notables.find((n) => n.name === p.name)?.traits).toContain(id);
+      // Sobrevive marcada: el aviso del logro Bajo la estrella (sin plantilla del diario).
+      const marked = drainEvents(w).filter((e) => e.type === 'flare_marked');
+      expect(marked.some((e) => e.name === p.name && e.trait === id)).toBe(true);
     }
     expect(reaction('flare').hit!.outcomes.mutate_up).toBe('trait:starlit');
     expect(reaction('flare').hit!.outcomes.mutate_down).toBe('trait:starscar');

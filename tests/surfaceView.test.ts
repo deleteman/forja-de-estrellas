@@ -268,8 +268,11 @@ describe('vista de superficie', () => {
     expect(view.cell).toBe(lod.maxCell);
     cam.zoomAt(150, 120, 0.01);
     expect(view.cell).toBe(lod.minCell);
-    // En el globo o con una ficha abierta, el pellizco no hace nada aquí.
-    view.globe = true;
+    // Tan lejos pasa al globo, donde el pellizco sigue llegando (para volver al plano).
+    expect(view.globe).toBe(true);
+    expect(view.zoomable()).toBe(view);
+    // Con una ficha abierta, el pellizco no hace nada aquí.
+    view.historyOpen = true;
     expect(view.zoomable()).toBeNull();
   });
 

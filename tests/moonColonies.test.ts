@@ -91,6 +91,8 @@ function spaceWorld() {
   const ocean = moon(world, giant, 'under_ice_ocean', 4);
   startLife(world, home, star);
   const civ = createCiv(world, rules, home, star)!;
+  // Humana: su esperanza de vida no cambia el ritmo de la expansión (rules/civs.ts).
+  civ.race = 'human';
   civ.stage = stageIndex('space', rules);
   home.life!.stage = civ.stage;
   drainEvents(world);
